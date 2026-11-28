@@ -1483,10 +1483,9 @@ block.type == NoteBlockType.image ||
 
     if (widget.parityPreview) return item;
 
-    // Fixed right action rail: activation and selection never change width,
-    // wrapping, or vertical metrics of the block.
     final selectedForBulk = _selectedBlockIds.contains(block.id);
-    final blockContent = !editable && !_blockSelectionMode
+    final blockContent = !editable && !_blockSelectionMode &&
+        (index + 1 == blocks.length || !NotesEditorDocumentController.isEditableText(blocks[index + 1].type))
         ? Column(
   crossAxisAlignment: CrossAxisAlignment.stretch,
   mainAxisSize: MainAxisSize.min,
@@ -1497,7 +1496,7 @@ block.type == NoteBlockType.image ||
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _focusOrInsertParagraphAfter(block.id),
-        child: const SizedBox(height: 24),
+        child: const SizedBox(height: 8),
       ),
     ),
   ],

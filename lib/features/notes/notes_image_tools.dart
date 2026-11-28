@@ -62,6 +62,7 @@ class RecordLocalPhotoJournal {
   final String key;
   final Set<String> _knownIds = {};
   String? _last;
+  List<NoteBlock>? _lastBlocks;
   Future<void> _pending = Future<void>.value();
 
   static Future<RecordLocalPhotoJournal?> open(String recordKey) async {
@@ -110,6 +111,24 @@ class RecordLocalPhotoJournal {
   }
 
   void save(NoteDocument document) {
+    // Typing replaces only the text block; photo membership, placement and
+    // captions are unchanged. Avoid rebuilding JSON on every keystroke.
+    final previous = _lastBlocks;
+    final blocks = document.blocks;
+    if (previous != null && previous.length == blocks.length) {
+      var same = true;
+      for (var i = 0; i < blocks.length; i++) {
+        final before = previous[i], after = blocks[i];
+        if (before.id != after.id ||
+            ((isLocalNotesImage(before.imageData) || isLocalNotesImage(after.imageData)) &&
+                !identical(before, after))) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    _lastBlocks = blocks;
     final photos = document.blocks.where((b) =>
         b.type == NoteBlockType.image && isLocalNotesImage(b.imageData)).toList();
     if (photos.isEmpty && _knownIds.isEmpty) return;
@@ -124,6 +143,7 @@ class RecordLocalPhotoJournal {
     _pending = _pending.catchError((Object _) {}).then((_) async {
       if (!await _prefs.setString(key, next)) {
         _last = null;
+        _lastBlocks = null;
         throw StateError('local_photo_journal_write_failed');
       }
     });

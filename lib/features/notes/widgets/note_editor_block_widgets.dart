@@ -7,6 +7,7 @@ import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_image_tools.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -450,6 +451,7 @@ class NotesEditorBlockItem extends StatelessWidget {
           state: state,
           captionController: captionController,
           captionHint: 'Caption',
+          compactCaption: true,
           onCaptionChanged: onCaptionChanged,
           onTap: onTap,
         );
@@ -617,27 +619,10 @@ class NotesEditorBlockItem extends StatelessWidget {
     final raw = block.type == NoteBlockType.drawing
         ? block.drawingData
         : block.imageData;
-    if (isLocalNotesImage(raw)) {
-      return _LocalNotesImagePreview(key: ValueKey(raw), reference: raw!, onOpen: onOpenImage);
-    }
-    final bytes = _decodeImagePayload(raw);
-    if (bytes == null) return _mediaPlaceholder(context);
-    const previewHeight = 240.0;
-    return RepaintBoundary(
-      child: SizedBox(
-        width: double.infinity,
-        height: previewHeight,
-        child: Image.memory(
-          bytes,
-          width: double.infinity,
-          height: previewHeight,
-          alignment: Alignment.topCenter,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => _mediaPlaceholder(context),
-        ),
-      ),
+    if (raw == null || raw.isEmpty) return _mediaPlaceholder(context);
+    return _LocalNotesImagePreview(
+      key: ValueKey(raw), reference: raw,
+      onOpen: isLocalNotesImage(raw) ? onOpenImage : null,
     );
   }
 
@@ -690,7 +675,9 @@ class _LocalNotesImagePreview extends StatefulWidget {
   State<_LocalNotesImagePreview> createState() => _LocalNotesImagePreviewState();
 }
 class _LocalNotesImagePreviewState extends State<_LocalNotesImagePreview> {
-  late final Future<Uint8List?> _preview = readNotesImagePreview(widget.reference);
+  late final Future<Uint8List?> _preview = isLocalNotesImage(widget.reference)
+      ? readNotesImagePreview(widget.reference)
+      : compute(_decodeImagePayload, widget.reference);
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: AspectRatio(
@@ -704,7 +691,7 @@ class _LocalNotesImagePreviewState extends State<_LocalNotesImagePreview> {
               fit: StackFit.expand,
               children: [
                 Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
+                  cacheWidth: 720, filterQuality: FilterQuality.low,
                   errorBuilder: (_, __, ___) => Center(child: Text(t(currentLocale.value, 'state_unavailable')))),
                 if (widget.onOpen != null)
                   Positioned(top: 8, right: 8, child: IconButton.filledTonal(
