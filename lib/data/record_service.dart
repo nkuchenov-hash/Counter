@@ -91,25 +91,11 @@ extension RecordServiceExtension on DatabaseService {
       final da = CategoryServiceExtension._parseDateTimeUtc(a);
       final db = CategoryServiceExtension._parseDateTimeUtc(b);
       if (da != null && db != null) {
-        final ua = da.toUtc();
-        final ub = db.toUtc();
-        final aSec = DateTime.utc(
-          ua.year,
-          ua.month,
-          ua.day,
-          ua.hour,
-          ua.minute,
-          ua.second,
-        );
-        final bSec = DateTime.utc(
-          ub.year,
-          ub.month,
-          ub.day,
-          ub.hour,
-          ub.minute,
-          ub.second,
-        );
-        return aSec == bSec;
+        DateTime second(DateTime value) {
+          final u = value.toUtc();
+          return DateTime.utc(u.year, u.month, u.day, u.hour, u.minute, u.second);
+        }
+        return second(da) == second(db);
       }
       final sa = normalizeRecordIsoToUtcSecondPrecision(a);
       final sb = normalizeRecordIsoToUtcSecondPrecision(b);
@@ -123,18 +109,14 @@ extension RecordServiceExtension on DatabaseService {
         ns(after['status']).toLowerCase()) {
       return false;
     }
-    if (ns(before['title']) != ns(after['title'])) return false;
-    if (ns(before['record_id']) != ns(after['record_id'])) return false;
+    for (final key in [
+      'title', 'record_id', 'type', 'parent_id', 'tags', 'category_id',
+      'note', 'notes',
+    ]) {
+      if (ns(before[key]) != ns(after[key])) return false;
+    }
     if (!sameTime(before['start_time'], after['start_time'])) return false;
     if (!sameTime(before['end_time'], after['end_time'])) return false;
-    if (ns(before['type']) != ns(after['type'])) return false;
-    if (ns(before['parent_id']) != ns(after['parent_id'])) return false;
-    if (ns(before['tags']) != ns(after['tags'])) return false;
-    if (ns(before['category_id']) != ns(after['category_id'])) return false;
-    if (ns(before['note']) != ns(after['note']) ||
-        ns(before['notes']) != ns(after['notes'])) {
-      return false;
-    }
     // Formatting, media placement and block order can change without
     // changing the plain-text note. Compare the complete document payload.
     String noteDelta(dynamic value) {
@@ -143,10 +125,9 @@ extension RecordServiceExtension on DatabaseService {
         if (value is String) {
           final raw = value.trim();
           if (raw.isEmpty) return '';
-          final decoded = jsonDecode(raw);
-          return decoded == null ? '' : jsonEncode(decoded);
+          value = jsonDecode(raw);
         }
-        return jsonEncode(value);
+        return value == null ? '' : jsonEncode(value);
       } catch (_) {
         return value.toString();
       }
@@ -626,17 +607,9 @@ extension RecordServiceExtension on DatabaseService {
         ? sysObj
         : int.tryParse(restPk.isNotEmpty ? restPk : '');
     // Calendar day for timeline bucket: profile wall Y-M-D ([DATA_MAP] records §8; [wall_clock]).
-    String calendarDayStr;
-    if (start != null) {
-      calendarDayStr = _timelineDeviceLocalDayKeyFromUtc(start);
-    } else {
-      final stFallback = CategoryServiceExtension._parseDateTimeUtc(
-        row['start_time'],
-      );
-      calendarDayStr = stFallback != null
-          ? _timelineDeviceLocalDayKeyFromUtc(stFallback)
-          : '';
-    }
+    final calendarDayStr = start == null
+        ? ''
+        : _timelineDeviceLocalDayKeyFromUtc(start);
     final ownerUid = normalizeLinkScalar(row['user_id'])?.toString().trim();
     final srcPlanRaw =
         normalizeLinkScalar(row['source_plan_id'])?.toString() ??
@@ -702,11 +675,6 @@ extension RecordServiceExtension on DatabaseService {
     }
     return false;
   }
-
-  /// Newest primary running row in cache (after optimistic overlays), or null.
-
-  /// Merge [end_time] for rows the user just stopped (PATCH in flight).
-
 
   /// Warms neighbor day caches after settle — never blocks swipe (fire-and-forget).
   void prefetchTimelineDayNeighbors(DateTime center) {
