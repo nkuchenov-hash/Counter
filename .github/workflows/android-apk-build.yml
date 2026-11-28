@@ -32,9 +32,6 @@ on:
       - 'pubspec.lock'
       - 'android/**'
       - '.github/workflows/android-apk-build.yml'
-      - 'scripts/ci/android_release_policy.sh'
-      - 'scripts/ci/test_android_release_policy.sh'
-      - 'scripts/ci/ensure_android_ndk.sh'
   push:
     branches: [main]
     paths:
@@ -55,9 +52,6 @@ on:
       - 'pubspec.lock'
       - 'android/**'
       - '.github/workflows/android-apk-build.yml'
-      - 'scripts/ci/android_release_policy.sh'
-      - 'scripts/ci/test_android_release_policy.sh'
-      - 'scripts/ci/ensure_android_ndk.sh'
 
 concurrency:
   group: android-release-${{ github.event.pull_request.number || github.ref }}
@@ -183,19 +177,50 @@ jobs:
             # the prior tree is unavailable, fall back to refreshing the cache.
             if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] &&
                git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
-              if ! git diff --quiet "$BEFORE_SHA" HEAD -- android pubspec.yaml pubspec.lock scripts/ci/ensure_android_ndk.sh .github/workflows/android-apk-build.yml; then
+              if ! git diff --quiet "$BEFORE_SHA" HEAD -- android pubspec.yaml pubspec.lock .github/workflows/android-apk-build.yml; then
                 write=true
               fi
             else
               write=true
             fi
           fi
+          cat > "$RUNNER_TEMP/lifeos-android-release-policy.sh" <<'POLICY'
+          #!/usr/bin/env bash
+          # A source-only PR must pass all checks, but the trusted main tree is the
+          # only place it needs a real APK. Native/build changes keep the PR compile.
+          set -euo pipefail
+          event="${1:?event required}"
+          base="${2:-}"
+          head="${3:-HEAD}"
+          if [[ "$event" != pull_request ]]; then
+            printf 'true\n'
+            exit 0
+          fi
+          # Fail closed: uncertain diffs always require a compile.
+          if [[ ! "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            printf 'true\n'
+            exit 0
+          fi
+          changes="$(mktemp)"
+          trap 'rm -f "$changes"' EXIT
+          if ! git diff --no-renames --name-only -z "$base" "$head" > "$changes"; then
+            printf 'true\n'
+            exit 0
+          fi
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              lib/*.dart|test/*.dart|docs/*|CHANGELOG.md|README.md) ;;
+              *) printf 'true\n'; exit 0 ;;
+            esac
+          done < "$changes"
+          printf 'false\n'
+          POLICY
           compile=true
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             if [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
               git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" || true
             fi
-            compile="$(bash scripts/ci/android_release_policy.sh "$GITHUB_EVENT_NAME" "$PR_BASE_SHA" HEAD)"
+            compile="$(bash "$RUNNER_TEMP/lifeos-android-release-policy.sh" "$GITHUB_EVENT_NAME" "$PR_BASE_SHA" HEAD)"
           fi
           echo "compile=$compile" >> "$GITHUB_OUTPUT"
           echo "write=$write" >> "$GITHUB_OUTPUT"
@@ -205,7 +230,70 @@ jobs:
           fi
 
       - name: Test release compilation policy
-        run: bash scripts/ci/test_android_release_policy.sh
+        shell: bash
+        run: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          policy="$RUNNER_TEMP/lifeos-android-release-policy.sh"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          cd "$tmp"
+          git init -q
+          git config user.email ci@example.invalid
+          git config user.name "CI test"
+          mkdir -p lib/features android test
+          printf 'initial\n' > lib/features/view.dart
+          git add .
+          git commit -qm base
+          base="$(git rev-parse HEAD)"
+          check() {
+            local expected="$1"
+            shift
+            local actual
+            actual="$(bash "$policy" "$@")"
+            [[ "$actual" == "$expected" ]] || {
+              echo "Expected $expected; got $actual for $*" >&2
+              exit 1
+            }
+          }
+          printf 'updated\n' > lib/features/view.dart
+          git add .
+          git commit -qm dart
+          check false pull_request "$base"
+          check true push "$base"
+          check true workflow_dispatch "$base"
+          check true pull_request not-a-sha
+          check true pull_request 0000000000000000000000000000000000000000
+          printf 'native\n' > android/build.gradle
+          git add .
+          git commit -qm native
+          check true pull_request "$base"
+          git reset --hard -q "$base"
+          printf 'dependency\n' > pubspec.yaml
+          git add .
+          git commit -qm dependency
+          check true pull_request "$base"
+          git reset --hard -q "$base"
+          mkdir -p .github/workflows
+          printf 'workflow\n' > .github/workflows/android-apk-build.yml
+          git add .
+          git commit -qm workflow
+          check true pull_request "$base"
+          git reset --hard -q "$base"
+          printf 'binary\n' > lib/features/asset.bin
+          git add .
+          git commit -qm asset
+          check true pull_request "$base"
+          git reset --hard -q "$base"
+          mkdir -p android
+          printf 'native\n' > android/example.dart
+          git add .
+          git commit -qm native-original
+          native_base="$(git rev-parse HEAD)"
+          git mv android/example.dart lib/features/example.dart
+          git commit -qm native-moved
+          check true pull_request "$native_base"
+          echo "Android release policy: all cases passed"
 
       - name: Require owner approval for critical runtime content
         env:
@@ -255,11 +343,41 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/lifeos-ensure-ndk.sh" <<'NDK'
+          #!/usr/bin/env bash
+          # Installs the exact Flutter-pinned NDK; never mutates app dependencies.
+          set -euo pipefail
+          NDK_VERSION="28.2.13676358"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          for attempt in 1 2 3; do
+            if [[ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]]; then
+              echo "Verified NDK $NDK_VERSION is already installed."
+              break
+            fi
+            rm -rf "$SDK_ROOT/ndk/$NDK_VERSION"
+            # yes may exit with SIGPIPE after sdkmanager succeeds, so
+            # verify the installed payload instead of the pipeline status.
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;$NDK_VERSION" || true
+            if [[ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]]; then
+              echo "Installed NDK $NDK_VERSION."
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo "::error::NDK download is broken after 3 attempts"
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+          NDK
           rm -f "$RUNNER_TEMP/lifeos-ndk.status" "$RUNNER_TEMP/lifeos-ndk.status.tmp"
           # Detach stdio so this step returns immediately; next step requires
           # a verified status marker before compilation is permitted.
           nohup bash -c '
-            timeout 240 bash scripts/ci/ensure_android_ndk.sh
+            timeout 240 bash "$RUNNER_TEMP/lifeos-ensure-ndk.sh"
             rc=$?
             printf "%s\n" "$rc" > "$RUNNER_TEMP/lifeos-ndk.status.tmp"
             mv "$RUNNER_TEMP/lifeos-ndk.status.tmp" "$RUNNER_TEMP/lifeos-ndk.status"
