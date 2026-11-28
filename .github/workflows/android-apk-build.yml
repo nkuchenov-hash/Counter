@@ -32,6 +32,9 @@ on:
       - 'pubspec.lock'
       - 'android/**'
       - '.github/workflows/android-apk-build.yml'
+      - 'scripts/ci/android_release_policy.sh'
+      - 'scripts/ci/test_android_release_policy.sh'
+      - 'scripts/ci/ensure_android_ndk.sh'
   push:
     branches: [main]
     paths:
@@ -52,6 +55,9 @@ on:
       - 'pubspec.lock'
       - 'android/**'
       - '.github/workflows/android-apk-build.yml'
+      - 'scripts/ci/android_release_policy.sh'
+      - 'scripts/ci/test_android_release_policy.sh'
+      - 'scripts/ci/ensure_android_ndk.sh'
 
 concurrency:
   group: android-release-${{ github.event.pull_request.number || github.ref }}
@@ -161,6 +167,7 @@ jobs:
         id: cache-policy
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -176,15 +183,29 @@ jobs:
             # the prior tree is unavailable, fall back to refreshing the cache.
             if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] &&
                git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
-              if ! git diff --quiet "$BEFORE_SHA" HEAD -- android pubspec.yaml pubspec.lock .github/workflows/android-apk-build.yml; then
+              if ! git diff --quiet "$BEFORE_SHA" HEAD -- android pubspec.yaml pubspec.lock scripts/ci/ensure_android_ndk.sh .github/workflows/android-apk-build.yml; then
                 write=true
               fi
             else
               write=true
             fi
           fi
+          compile=true
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            if [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" || true
+            fi
+            compile="$(bash scripts/ci/android_release_policy.sh "$GITHUB_EVENT_NAME" "$PR_BASE_SHA" HEAD)"
+          fi
+          echo "compile=$compile" >> "$GITHUB_OUTPUT"
           echo "write=$write" >> "$GITHUB_OUTPUT"
-          echo "Gradle cache refresh: $write"
+          echo "Gradle cache refresh: $write; compilation required: $compile"
+          if [[ "$compile" == false ]]; then
+            echo "Routine Dart PR: all verification retained; compile once from trusted main." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Test release compilation policy
+        run: bash scripts/ci/test_android_release_policy.sh
 
       - name: Require owner approval for critical runtime content
         env:
@@ -223,12 +244,29 @@ jobs:
       # wrapper cannot parse (Unsupported class file major version 69).
       # Keep the Android release build on a compatible, fixed JDK.
       - name: Set up Java 17 for Android Gradle
+        if: steps.cache-policy.outputs.compile == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Start Android NDK setup alongside Flutter and Gradle cache
+        if: steps.cache-policy.outputs.compile == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/lifeos-ndk.status" "$RUNNER_TEMP/lifeos-ndk.status.tmp"
+          # Detach stdio so this step returns immediately; next step requires
+          # a verified status marker before compilation is permitted.
+          nohup bash -c '
+            timeout 240 bash scripts/ci/ensure_android_ndk.sh
+            rc=$?
+            printf "%s\n" "$rc" > "$RUNNER_TEMP/lifeos-ndk.status.tmp"
+            mv "$RUNNER_TEMP/lifeos-ndk.status.tmp" "$RUNNER_TEMP/lifeos-ndk.status"
+          ' > "$RUNNER_TEMP/lifeos-ndk.log" 2>&1 < /dev/null &
+
       - name: Set up Flutter 3.41.6
+        if: steps.cache-policy.outputs.compile == 'true'
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.6'
@@ -239,16 +277,19 @@ jobs:
       # Normal source-only changes reuse the existing dependency cache without
       # a costly post-build upload. Toolchain changes and manual main runs refresh it.
       - name: Restore Gradle build cache
+        if: steps.cache-policy.outputs.compile == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ steps.cache-policy.outputs.write != 'true' }}
 
       - name: Create env.dart
+        if: steps.cache-policy.outputs.compile == 'true'
         run: |
           mkdir -p lib/core/env
           printf '%s\n' 'abstract final class Env {' '  static const String placeholder = '\'''\'';' '}' > lib/core/env/env.dart
 
       - name: Install dependencies
+        if: steps.cache-policy.outputs.compile == 'true'
         run: flutter pub get
 
       # Single production signing identity, kept in a private encrypted draft
@@ -323,40 +364,26 @@ jobs:
           [[ -n "$ANDROID_KEY_ALIAS" ]]
           [[ -n "$ANDROID_KEY_PASSWORD" ]]
 
-      # Android SDK mirrors sometimes return a truncated ZIP for the Flutter
-      # pinned NDK. Install it explicitly with bounded retries and clear only
-      # the failed NDK directory before retrying; never change app dependencies.
-      - name: Install required Android NDK with retries
+      - name: Require completed Android NDK setup
+        if: steps.cache-policy.outputs.compile == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          NDK_VERSION="28.2.13676358"
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$SDKMANAGER" ]]; then
-            SDKMANAGER="$(command -v sdkmanager)"
-          fi
-          for attempt in 1 2 3; do
-            if [[ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]]; then
-              echo "Verified NDK $NDK_VERSION is already installed."
-              break
-            fi
-            rm -rf "$SDK_ROOT/ndk/$NDK_VERSION"
-            # yes may exit with SIGPIPE after sdkmanager succeeds, so
-            # verify the installed payload instead of the pipeline status.
-            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;$NDK_VERSION" || true
-            if [[ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]]; then
-              echo "Installed NDK $NDK_VERSION."
-              break
-            fi
-            if [[ "$attempt" == 3 ]]; then
-              echo "::error::NDK download is broken after 3 attempts"
-              exit 1
-            fi
-            sleep $((attempt * 10))
+          status="$RUNNER_TEMP/lifeos-ndk.status"
+          for attempt in $(seq 1 240); do
+            [[ -f "$status" ]] && break
+            sleep 1
           done
+          cat "$RUNNER_TEMP/lifeos-ndk.log"
+          [[ -f "$status" && "$(cat "$status")" == 0 ]] || {
+            echo "::error::Required Android NDK setup failed or timed out."
+            exit 1
+          }
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          test -f "$sdk/ndk/28.2.13676358/source.properties"
 
       - name: Build one canonical ARM64 release APK
+        if: steps.cache-policy.outputs.compile == 'true'
         # PR build may compile with a debug cert for CI verification only.
         # Published builds never enable this flag and must use the v2 key.
         env:
