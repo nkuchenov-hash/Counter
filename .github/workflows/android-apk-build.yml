@@ -364,8 +364,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          flutter build apk --release --target-platform android-arm64 --split-per-abi --no-tree-shake-icons
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk LIFE-OS-Android-arm64.apk
+          # Each CI release must be an actual Android update rather than
+          # another APK with the same versionCode. Keep the existing identity.
+          build_number=$((202613131 + GITHUB_RUN_NUMBER))
+          flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons --build-number "$build_number"
+          cp build/app/outputs/flutter-apk/app-release.apk LIFE-OS-Android-arm64.apk
+          echo "LIFEOS_ANDROID_VERSION_CODE=$build_number" >> "$GITHUB_ENV"
 
       - name: Verify canonical package ID and signing
         if: github.event_name != 'pull_request'
@@ -382,7 +386,15 @@ jobs:
             echo "::error::Noncanonical app package ID: $actual"
             exit 1
           }
-          "$apksigner" verify --verbose LIFE-OS-Android-arm64.apk >/dev/null
+          "$aapt" dump badging LIFE-OS-Android-arm64.apk > "$RUNNER_TEMP/lifeos-apk-badging.txt"
+          actual_version="$(sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/lifeos-apk-badging.txt")"
+          [[ "$actual_version" == "$LIFEOS_ANDROID_VERSION_CODE" ]]
+          grep -q "^native-code:.*'arm64-v8a'" "$RUNNER_TEMP/lifeos-apk-badging.txt"
+          "$apksigner" verify --verbose LIFE-OS-Android-arm64.apk | tee "$RUNNER_TEMP/lifeos-apk-signature.txt"
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/lifeos-apk-signature.txt"
+          grep -Fq 'Verified using v3 scheme (APK Signature Scheme v3): true' "$RUNNER_TEMP/lifeos-apk-signature.txt"
+          align="$(find "$sdk/build-tools" -name zipalign -type f | sort -V | tail -n1)"
+          "$align" -c -P 16 4 LIFE-OS-Android-arm64.apk
           expected_fp="$(keytool -exportcert -keystore "$LIFE_OS_KEYSTORE_PATH" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" |
             openssl x509 -inform DER -noout -fingerprint -sha256 |
