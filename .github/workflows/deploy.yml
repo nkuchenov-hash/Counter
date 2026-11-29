@@ -365,3 +365,6 @@ jobs:
         with:
           folder: build/web
           branch: gh-pages
+          clean-exclude: |
+            /mouser/
+
