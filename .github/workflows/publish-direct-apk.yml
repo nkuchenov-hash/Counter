@@ -32,7 +32,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
             tag="life-os-android-${{ github.event.workflow_run.run_number }}-${{ github.event.workflow_run.head_sha }}"
           else
-            tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName')"
+            tag="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq '.[] | select(.draft == false and .prerelease == false and (.tag_name | startswith("life-os-android-"))) | .tag_name' | sed -n '1p')"
           fi
           [[ "$tag" == life-os-android-* ]] || { echo "::error::Not an official Android release"; exit 1; }
           digest="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
@@ -44,6 +44,7 @@ jobs:
             --dir "$RUNNER_TEMP"
           echo "$digest  $RUNNER_TEMP/LIFE-OS-Android-arm64.apk" | sha256sum --check
           echo "LIFEOS_APK_SHA256=$digest" >> "$GITHUB_ENV"
+          echo "LIFEOS_APK_TAG=$tag" >> "$GITHUB_ENV"
           echo "Mirroring canonical release $tag"
 
       - name: Mirror release to existing PocketBase static public directory
@@ -65,9 +66,14 @@ jobs:
           scp -i "$RUNNER_TEMP/lifeos_host_key" -P "$port" \
             -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes \
             "$RUNNER_TEMP/LIFE-OS-Android-arm64.apk" "$user@$host:/tmp/lifeos-publish-apk-${GITHUB_RUN_ID}.apk"
-          ssh "${ssh_opts[@]}" "$user@$host" "bash -s -- /tmp/lifeos-publish-apk-${GITHUB_RUN_ID}.apk" <<'REMOTE'
+          ssh "${ssh_opts[@]}" "$user@$host" "bash -s -- /tmp/lifeos-publish-apk-${GITHUB_RUN_ID}.apk $LIFEOS_APK_TAG $LIFEOS_APK_SHA256" <<'REMOTE'
           set -euo pipefail
           upload="$1"
+          tag="$2"
+          digest="$3"
+          [[ "$tag" =~ ^life-os-android-[0-9]+-[a-f0-9]{40}$ ]]
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "$digest  $upload" | sha256sum --check
           root_cmd=()
           if [[ "$(id -u)" != 0 ]]; then root_cmd=(sudo -n); fi
           service="$("${root_cmd[@]}" systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk 'tolower($1) ~ /pocketbase/ && !found {print $1; found=1}')"
@@ -115,7 +121,11 @@ jobs:
             exit 1
           fi
           "${root_cmd[@]}" mkdir -p /var/www/lifeos-recovery/downloads
-          "${root_cmd[@]}" install -m 644 "$upload" /var/www/lifeos-recovery/downloads/LIFE-OS-Android-arm64.apk
+          target="/var/www/lifeos-recovery/downloads/LIFE-OS-Android-${tag#life-os-android-}.apk"
+          "${root_cmd[@]}" install -m 644 "$upload" "$target.tmp"
+          "${root_cmd[@]}" mv -f "$target.tmp" "$target"
+          "${root_cmd[@]}" install -m 644 "$upload" /var/www/lifeos-recovery/downloads/LIFE-OS-Android-arm64.apk.tmp
+          "${root_cmd[@]}" mv -f /var/www/lifeos-recovery/downloads/LIFE-OS-Android-arm64.apk.tmp /var/www/lifeos-recovery/downloads/LIFE-OS-Android-arm64.apk
           "${root_cmd[@]}" rm -f "$upload"
           echo "APK placed in PocketBase static asset path."
           echo "Routing diagnostics:"
@@ -137,7 +147,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url="https://137-22-146-109.sslip.io/downloads/LIFE-OS-Android-arm64.apk"
+          url="https://137-22-146-109.sslip.io/downloads/LIFE-OS-Android-${LIFEOS_APK_TAG#life-os-android-}.apk"
           curl -fSL --connect-timeout 8 --max-time 90 --retry 2 "$url" --output "$RUNNER_TEMP/direct.apk"
           echo "Public response bytes: $(wc -c < "$RUNNER_TEMP/direct.apk")"
           file "$RUNNER_TEMP/direct.apk"
