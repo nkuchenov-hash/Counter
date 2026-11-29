@@ -627,7 +627,7 @@ class NotesEditorBlockItem extends StatelessWidget {
     if (raw == null || raw.isEmpty) return _mediaPlaceholder(context);
     return _LocalNotesImagePreview(
       key: ValueKey(raw), reference: raw,
-      onOpen: isLocalNotesImage(raw) ? onOpenImage : null,
+      onOpen: isLocalNotesImage(raw) ? onOpenImage : null, drawing: block.type == NoteBlockType.drawing,
     );
   }
 
@@ -673,9 +673,10 @@ class NotesEditorBlockItem extends StatelessWidget {
 // Keep a single preview future per mounted image rather than reading or
 // decoding the original on every editor rebuild or keystroke.
 class _LocalNotesImagePreview extends StatefulWidget {
-  const _LocalNotesImagePreview({super.key, required this.reference, this.onOpen});
+  const _LocalNotesImagePreview({super.key, required this.reference, this.onOpen, required this.drawing});
   final String reference;
   final VoidCallback? onOpen;
+  final bool drawing;
   @override
   State<_LocalNotesImagePreview> createState() => _LocalNotesImagePreviewState();
 }
@@ -695,7 +696,7 @@ class _LocalNotesImagePreviewState extends State<_LocalNotesImagePreview> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true,
+                Image.memory(bytes, fit: widget.drawing ? BoxFit.contain : BoxFit.cover, gaplessPlayback: true,
                   cacheWidth: 720, filterQuality: FilterQuality.low,
                   errorBuilder: (_, __, ___) => Center(child: Text(t(currentLocale.value, 'state_unavailable')))),
                 if (widget.onOpen != null)

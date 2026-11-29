@@ -21,8 +21,7 @@ class NotesMediaBlock extends StatefulWidget {
   final String? captionHint;
   final bool compactCaption;
   final ValueChanged<String>? onCaptionChanged;
-  final VoidCallback? onTap;
-  final VoidCallback? onDelete;
+  final VoidCallback? onTap, onDelete;
   final String addCaptionLabel, deleteLabel;
   @override
   State<NotesMediaBlock> createState() => _NotesMediaBlockState();
@@ -71,15 +70,13 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
           ),
           if (active && widget.compactCaption)
             Wrap(
-              spacing: 8,
-              alignment: WrapAlignment.end,
+              spacing: 8, alignment: WrapAlignment.end,
               children: [
                 if (captionController != null && !showCaption)
                   TextButton.icon(
                     key: const ValueKey('notes-media-add-caption'),
                     onPressed: () => setState(() => _captionRequested = true),
-                    icon: const Icon(Icons.short_text_rounded, size: 20),
-                    label: Text(widget.addCaptionLabel),
+                    icon: const Icon(Icons.short_text_rounded, size: 20), label: Text(widget.addCaptionLabel),
                   ),
                 if (widget.onDelete != null)
                   TextButton.icon(
@@ -87,8 +84,7 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
                     onPressed: widget.onDelete,
                     style: TextButton.styleFrom(foregroundColor: scheme.error,
                       minimumSize: const Size(48, 48)),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 22),
-                    label: Text(widget.deleteLabel),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 22), label: Text(widget.deleteLabel),
                   ),
               ],
             ),
@@ -98,9 +94,7 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
               key: const ValueKey('notes-media-caption'),
               controller: captionController,
               autofocus: widget.compactCaption && _captionRequested && active,
-              minLines: 1,
-              maxLines: null,
-              onChanged: widget.onCaptionChanged,
+              minLines: 1, maxLines: null, onChanged: widget.onCaptionChanged,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: 16,
                 color: scheme.onSurfaceVariant,

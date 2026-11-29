@@ -48,6 +48,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('writing after the photo inserts a paragraph at the intended position', () {
+    const photo = NoteBlock(id: 'image', type: NoteBlockType.image, imageData: 'lifeos-local-image:v1:example.jpg');
+    final editor = NotesEditorDocumentController(const NoteDocument(blocks: [
+      NoteBlock(id: 'before', type: NoteBlockType.paragraph, text: 'Before'),
+      photo,
+      NoteBlock(id: 'another-photo', type: NoteBlockType.image, imageData: 'lifeos-local-image:v1:other.jpg'),
+    ]));
+    final inserted = editor.insertAfter('image', NoteBlockType.paragraph);
+    expect(inserted.changed, isTrue);
+    expect(inserted.focusBlockId, isNotNull);
+    expect(editor.document.blocks[1].id, 'image');
+    expect(editor.document.blocks[2].type, NoteBlockType.paragraph);
+    expect(editor.document.blocks[3].id, 'another-photo');
+    final id = inserted.focusBlockId!;
+    editor.applyTextInput(id, 'After', const TextSelection.collapsed(offset: 5));
+    expect(editor.document.blocks[2].effectiveText, 'After');
+  });
+
   test('ordinary text edits never enqueue another local photo journal write', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
