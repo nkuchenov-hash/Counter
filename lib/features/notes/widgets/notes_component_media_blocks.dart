@@ -52,8 +52,10 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Stack(
+            fit: StackFit.passthrough,
             children: [
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () { widget.onTap?.call(); if (widget.compactCaption) setState(() => _menuRevealed = true); },
                 child: DecoratedBox(
                   key: const ValueKey('notes-media-frame'),
@@ -78,8 +80,8 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
                       value: 'delete', child: Text(widget.deleteLabel, style: TextStyle(color: scheme.error))),
                   ],
                   child: SizedBox.square(dimension: 48, child: Center(child: DecoratedBox(
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .42), shape: BoxShape.circle),
-                    child: const SizedBox.square(dimension: 36, child: Icon(Icons.more_horiz_rounded, color: Colors.white, size: 23)),
+                    decoration: BoxDecoration(color: AppNeutralTones.black.withValues(alpha: .42), shape: BoxShape.circle),
+                    child: const SizedBox.square(dimension: 36, child: Icon(Icons.more_horiz_rounded, color: AppNeutralTones.white, size: 23)),
                   ))),
                 )),
             ],
