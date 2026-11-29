@@ -929,8 +929,9 @@ _deleteBlockFromMenu(block.id);
     final changed = _editor.selectBlock(blockId, selection);
     if (NotesEditorDocumentController.isEditableText(block.type)) {
       _requestFocus(block.id, safeSelection);
-    } else if (changed && mounted) {
-      setState(() {});
+    } else if (mounted) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (changed || _editingBlockId != null) setState(() => _editingBlockId = null);
     }
   }
   void _convertActive(NotesBlockConversion conversion) =>
@@ -1132,7 +1133,7 @@ _editor.insertAfter(
       final picked = await pickNotesImage(context: context);
       if (!mounted || picked == null) return;
       if (replaceBlockId == null) {
-        _applyMutation(_editor.insertAfter(
+        _applyInsertedNonTextWithTrailingParagraph(_editor.insertAfter(
           _editor.activeBlockId, NoteBlockType.image, imageData: picked.dataUrl,
         ));
       } else {
@@ -1489,13 +1490,10 @@ block.type == NoteBlockType.image ||
         (index + 1 == blocks.length || !NotesEditorDocumentController.isEditableText(blocks[index + 1].type))
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             item,
-            TextButton(
-              key: ValueKey('notes-continue-after-${block.id}'),
-              onPressed: () => _focusOrInsertParagraphAfter(block.id),
-              style: TextButton.styleFrom(alignment: Alignment.centerLeft, minimumSize: const Size(48, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 20)),
-              child: Text(currentLocale.value.startsWith('ru') ? 'Продолжить текст' : 'Continue writing'),
-            ),
+            Semantics(button: true, label: currentLocale.value.startsWith('ru') ? 'Продолжить текст' : 'Continue writing',
+              child: GestureDetector(key: ValueKey('notes-continue-after-${block.id}'),
+                behavior: HitTestBehavior.opaque, onTap: () => _focusOrInsertParagraphAfter(block.id),
+                child: const SizedBox(height: 32))),
           ])
         : item;
     final content = Padding(
