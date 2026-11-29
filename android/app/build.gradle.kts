@@ -45,6 +45,9 @@ android {
                 storePassword = lifeOsKeystorePassword
                 keyAlias = lifeOsKeyAlias
                 keyPassword = lifeOsKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
