@@ -43,7 +43,7 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
         (!widget.compactCaption || captionController.text.isNotEmpty ||
             (active && _captionRequested));
     return Padding(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         horizontal: kNotesContentInset,
         vertical: widget.compactCaption ? 4 : kNotesBlockVerticalPadding,
       ),
