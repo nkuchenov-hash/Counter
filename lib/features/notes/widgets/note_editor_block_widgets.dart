@@ -54,6 +54,7 @@ class NotesEditorBlockItem extends StatelessWidget {
     this.directEditOnTap = false,
     required this.onTap,
     this.onOpenImage,
+    this.onDeleteMedia,
     required this.onKeyEvent,
     this.textController,
     this.focusNode,
@@ -80,6 +81,7 @@ class NotesEditorBlockItem extends StatelessWidget {
   final bool directEditOnTap;
   final VoidCallback onTap;
   final VoidCallback? onOpenImage;
+  final VoidCallback? onDeleteMedia;
   final KeyEventResult Function(KeyEvent event) onKeyEvent;
   final TextEditingController? textController;
   final FocusNode? focusNode;
@@ -450,8 +452,11 @@ class NotesEditorBlockItem extends StatelessWidget {
           media: _mobileMediaContent(context),
           state: state,
           captionController: captionController,
-          captionHint: 'Caption',
+          captionHint: ru ? 'Подпись' : 'Caption',
           compactCaption: true,
+          addCaptionLabel: ru ? 'Добавить подпись' : 'Add caption',
+          deleteLabel: ru ? 'Удалить' : 'Delete',
+          onDelete: onDeleteMedia,
           onCaptionChanged: onCaptionChanged,
           onTap: onTap,
         );

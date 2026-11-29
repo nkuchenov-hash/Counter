@@ -10,6 +10,9 @@ class NotesMediaBlock extends StatefulWidget {
     this.compactCaption = false,
     this.onCaptionChanged,
     this.onTap,
+    this.onDelete,
+    this.addCaptionLabel = 'Add caption',
+    this.deleteLabel = 'Delete',
   });
   final NotesMediaKind kind;
   final Widget media;
@@ -19,12 +22,19 @@ class NotesMediaBlock extends StatefulWidget {
   final bool compactCaption;
   final ValueChanged<String>? onCaptionChanged;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
+  final String addCaptionLabel, deleteLabel;
   @override
   State<NotesMediaBlock> createState() => _NotesMediaBlockState();
 }
 
 class _NotesMediaBlockState extends State<NotesMediaBlock> {
   bool _captionRequested = false;
+  @override
+  void didUpdateWidget(covariant NotesMediaBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state != NotesBlockState.active) _captionRequested = false;
+  }
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -36,19 +46,14 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: kNotesContentInset,
-        vertical: kNotesBlockVerticalPadding,
+        vertical: widget.compactCaption ? 4 : kNotesBlockVerticalPadding,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GestureDetector(
-            onTap: () {
-              if (widget.compactCaption && !_captionRequested) {
-                setState(() => _captionRequested = true);
-              }
-              widget.onTap?.call();
-            },
+            onTap: widget.onTap,
             child: DecoratedBox(
               key: const ValueKey('notes-media-frame'),
               decoration: BoxDecoration(
@@ -64,11 +69,35 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
               ),
             ),
           ),
+          if (active && widget.compactCaption)
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                if (captionController != null && !showCaption)
+                  TextButton.icon(
+                    key: const ValueKey('notes-media-add-caption'),
+                    onPressed: () => setState(() => _captionRequested = true),
+                    icon: const Icon(Icons.short_text_rounded, size: 20),
+                    label: Text(widget.addCaptionLabel),
+                  ),
+                if (widget.onDelete != null)
+                  TextButton.icon(
+                    key: const ValueKey('notes-media-delete'),
+                    onPressed: widget.onDelete,
+                    style: TextButton.styleFrom(foregroundColor: scheme.error,
+                      minimumSize: const Size(48, 48)),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 22),
+                    label: Text(widget.deleteLabel),
+                  ),
+              ],
+            ),
           if (showCaption) ...[
             const SizedBox(height: 8),
             TextField(
               key: const ValueKey('notes-media-caption'),
               controller: captionController,
+              autofocus: widget.compactCaption && _captionRequested && active,
               minLines: 1,
               maxLines: null,
               onChanged: widget.onCaptionChanged,

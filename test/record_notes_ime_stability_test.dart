@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('reading media has no empty caption space; captions remain editable', (tester) async {
     final caption = TextEditingController();
+    var deletes = 0;
     addTearDown(caption.dispose);
     Widget media(NotesBlockState state) => MaterialApp(
       home: Scaffold(body: NotesMediaBlock(
@@ -26,6 +27,7 @@ void main() {
         compactCaption: true,
         captionController: caption,
         onTap: () {},
+        onDelete: () => deletes++,
       )),
     );
     await tester.pumpWidget(media(NotesBlockState.defaultState));
@@ -34,6 +36,11 @@ void main() {
     expect(tester.getSize(frame).height, 120);
     await tester.tap(frame);
     await tester.pumpWidget(media(NotesBlockState.active));
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('notes-media-delete')));
+    expect(deletes, 1);
+    await tester.tap(find.byKey(const ValueKey('notes-media-add-caption')));
+    await tester.pump();
     expect(find.byKey(const ValueKey('notes-media-caption')), findsOneWidget);
     caption.text = 'Photo caption';
     await tester.pumpWidget(media(NotesBlockState.defaultState));

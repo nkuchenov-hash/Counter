@@ -128,45 +128,70 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    // Copy the original byte-for-byte before acknowledging the attachment.
-    // Preview decoding is bounded and occurs off the Flutter/UI thread.
+    // New imports keep an optimized attachment and a small preview only.
     private fun storeNoteImage(dir: java.io.File, path: String?, bytes: ByteArray?, name: String): String {
-        val extension = name.substringAfterLast('.', "img").lowercase()
-            .takeIf { it.matches(Regex("[a-z0-9]{1,12}")) } ?: "img"
-        val id = "${java.util.UUID.randomUUID()}.$extension"
-        val original = java.io.File(dir, id)
-        val preview = java.io.File(dir, "$id.preview.png")
+        val source = java.io.File.createTempFile("note-image-import-", ".tmp", cacheDir)
+        var stored: java.io.File? = null
+        var preview: java.io.File? = null
         try {
-            java.io.FileOutputStream(original).use { output ->
-                if (bytes != null) {
-                    output.write(bytes)
-                } else {
+            java.io.FileOutputStream(source).use { output ->
+                if (bytes != null) output.write(bytes)
+                else {
                     require(!path.isNullOrEmpty())
                     val input = if (path.startsWith("content://") || path.startsWith("file://")) {
                         contentResolver.openInputStream(android.net.Uri.parse(path))
                     } else java.io.FileInputStream(path)
                     checkNotNull(input).use { it.copyTo(output) }
                 }
-                output.fd.sync()
             }
-            check(original.length() > 0)
-            val bitmap = decodeNoteBitmap(original, 720)
+            check(source.length() > 0)
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(source.absolutePath, bounds)
+            val bitmap = decodeNoteBitmap(source, 1600)
             try {
-                java.io.FileOutputStream(preview).use { output ->
-                    check(bitmap.compress(
-                        if (bitmap.hasAlpha()) android.graphics.Bitmap.CompressFormat.PNG
-                        else android.graphics.Bitmap.CompressFormat.JPEG, 82, output))
+                val lossless = bitmap.hasAlpha() || bounds.outMimeType == "image/png" ||
+                    name.endsWith(".png", ignoreCase = true)
+                val modern = android.os.Build.VERSION.SDK_INT >= 30
+                val format = if (lossless) {
+                    if (modern) android.graphics.Bitmap.CompressFormat.WEBP_LOSSLESS
+                    else android.graphics.Bitmap.CompressFormat.PNG
+                } else {
+                    if (modern) android.graphics.Bitmap.CompressFormat.WEBP_LOSSY
+                    else android.graphics.Bitmap.CompressFormat.WEBP
+                }
+                val extension = if (lossless && !modern) "png" else "webp"
+                val id = "${java.util.UUID.randomUUID()}.$extension"
+                val target = java.io.File(dir, id)
+                val thumb = java.io.File(dir, "$id.preview.png")
+                stored = target
+                preview = thumb
+                java.io.FileOutputStream(target).use { output ->
+                    check(bitmap.compress(format, if (lossless) 100 else 85, output))
                     output.fd.sync()
                 }
-            } finally {
-                bitmap.recycle()
-            }
-            return id
+                val longest = maxOf(bitmap.width, bitmap.height)
+                val scaled = if (longest <= 480) bitmap else android.graphics.Bitmap.createScaledBitmap(
+                    bitmap, maxOf(1, bitmap.width * 480 / longest),
+                    maxOf(1, bitmap.height * 480 / longest), true)
+                try {
+                    java.io.FileOutputStream(thumb).use { output ->
+                        check(scaled.compress(format, if (lossless) 100 else 82, output))
+                        output.fd.sync()
+                    }
+                } finally {
+                    if (scaled !== bitmap) scaled.recycle()
+                }
+                val verify = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(target.absolutePath, verify)
+                check(target.length() > 0 && thumb.length() > 0 &&
+                    verify.outWidth in 1..1600 && verify.outHeight in 1..1600)
+                return id
+            } finally { bitmap.recycle() }
         } catch (error: Exception) {
-            original.delete()
-            preview.delete()
+            stored?.delete()
+            preview?.delete()
             throw error
-        }
+        } finally { source.delete() }
     }
 
     private fun decodeNoteBitmap(original: java.io.File, limit: Int): android.graphics.Bitmap {
