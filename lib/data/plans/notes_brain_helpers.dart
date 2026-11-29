@@ -48,10 +48,85 @@ extension NotesBrainExtension on DatabaseService {
     );
   }
 
+  List<PlanningTask> getNotesLibrarySnapshot({int? categoryId}) {
+    if (!(currentProfileId?.isNotEmpty ?? false)) return [];
+    final plans = <String, PlanningTask>{
+      for (final task in _allPlansUserCache)
+        if (!_isOptimisticPlanDeleted(task) &&
+            !task.planRowIdForBackend.startsWith('virt-'))
+          task.planRowIdForBackend: task,
+    };
+    for (final overlay in _planningOptimisticByDateKey.values) {
+      for (final task in overlay.values) {
+        if (!_isOptimisticPlanDeleted(task) &&
+            !task.planRowIdForBackend.startsWith('virt-')) {
+          plans[task.planRowIdForBackend] = task;
+        }
+      }
+    }
+    final out = <PlanningTask>[
+      for (final task in getBacklogPlansSnapshot(includeCompleted: true))
+        if (!task.isLinkedPlanNote && task.dateKey != '2099-12-31') task,
+      for (final task in _dedupePlanningTasksByBusinessId(plans.values.toList()))
+        if (task.isLinkedPlanNote && task.dateKey != '2099-12-31' &&
+            !parseNoteDocument(task).isEmpty) task,
+    ];
+    final ownerIds = _recordRowOwnerIdMatchSet();
+    for (final row in _cachedFlatRecords) {
+      final owner = normalizeLinkScalar(row['user_id'])?.toString().trim();
+      if (owner == null || !ownerIds.contains(owner)) continue;
+      final map = _mergeOptimisticIntoRecordMap(_rowToRecordMap(row));
+      final id = (map['record_id'] ?? '').toString().trim();
+      final key = id.isNotEmpty ? id : (map['id'] ?? '').toString().trim();
+      if (key.isEmpty) continue;
+      final rec = TimelineRecord.fromMap(map);
+      final doc = NoteDocument.tryParse(
+        notesDeltaJson: rec.notesDeltaJson,
+        notesPlain: rec.note,
+        checklist: rec.checklist ?? const [],
+      );
+      if (doc.isEmpty) continue;
+      out.add(PlanningTask(
+        id: 0, planRowId: 'record-note:$key', title: rec.title,
+        categoryId: rec.categoryId ?? 0,
+        dateKey: (map['calendarDayStr'] ?? '').toString(),
+        notesDeltaJson: doc.encode(), notesPlain: doc.toPlainText(),
+        checklist: doc.toChecklistProjection(),
+        createdAt: DateTime.tryParse((row['created'] ?? '').toString()),
+        updatedAt: DateTime.tryParse((row['updated'] ?? '').toString()),
+      ));
+    }
+    return out.where((task) =>
+        categoryId == null || task.categoryId == categoryId).toList();
+  }
+
+  Future<void> refreshNotesLibrary() async {
+    await Future.wait([_ensureAllPlansUserCacheFresh(), fetchRecords()]);
+  }
+
+  Future<void> _writeRecordLibraryNote(
+    String recordId, NoteDocument doc, {String? title}
+  ) async {
+    final result = await updateRecord(
+      recordId: recordId,
+      title: (title?.trim().isNotEmpty ?? false) ? title : null,
+      note: doc.toPlainText(),
+      notesDeltaJson: doc.isEmpty ? '' : doc.encode(),
+      checklist: doc.toChecklistProjection(),
+    );
+    if (result == null) AppSnack.failed();
+  }
+
   /// Returns the latest cached [PlanningTask] for a given row id, or null.
   /// Public read accessor for editor/library so they can refresh after a
   /// background sync without triggering a full refetch.
   PlanningTask? getCachedPlanningTaskForEdit(String planRowIdForBackend) {
+    if (planRowIdForBackend.startsWith('record-note:')) {
+      for (final task in getNotesLibrarySnapshot()) {
+        if (task.planRowIdForBackend == planRowIdForBackend) return task;
+      }
+      return null;
+    }
     final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
     if (task == null) return null;
     final visibleTitle = _notesVisibleTitle(task.title);
@@ -164,12 +239,16 @@ extension NotesBrainExtension on DatabaseService {
   /// Toggle a note's pin. Local-first: applies optimistically, then schedules
   /// a background PATCH with the full document envelope.
   void toggleNotePin(String planRowIdForBackend) {
-    final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
+    final task = getCachedPlanningTaskForEdit(planRowIdForBackend);
     if (task == null) return;
     final doc = parseNoteDocument(task);
     final next = doc.copyWith(
       meta: doc.meta.copyWith(pinned: !doc.meta.pinned),
     );
+    if (task.isRecordNote) {
+      unawaited(_writeRecordLibraryNote(task.noteRecordId!, next));
+      return;
+    }
     _applyNoteDocument(
       task,
       next,
@@ -180,8 +259,8 @@ extension NotesBrainExtension on DatabaseService {
 
   /// Toggle a note's whole-note done state. Local-first.
   void toggleNoteDone(String planRowIdForBackend) {
-    final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
-    if (task == null) return;
+    final task = getCachedPlanningTaskForEdit(planRowIdForBackend);
+    if (task == null || task.isLinkedNote) return;
     final updated = task.copyWith(
       isDone: !task.isDone,
       updatedAt: DateTime.now(),
@@ -215,8 +294,12 @@ extension NotesBrainExtension on DatabaseService {
     List<Tag>? tags,
     bool? isDone,
   }) {
-    final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
+    final task = getCachedPlanningTaskForEdit(planRowIdForBackend);
     if (task == null) return;
+    if (task.isRecordNote) {
+      unawaited(_writeRecordLibraryNote(task.noteRecordId!, doc, title: title));
+      return;
+    }
     _applyNoteDocument(
       task,
       doc,
@@ -239,13 +322,13 @@ extension NotesBrainExtension on DatabaseService {
   }) {
     final visibleTitle = _notesVisibleTitle(title ?? task.title).trim();
     final encoded = doc.encode();
-    final plain = doc.toPlainText(title: visibleTitle);
+    final plain = task.isLinkedPlanNote ? doc.toPlainText() : doc.toPlainText(title: visibleTitle);
     final checklistProjection = doc.toChecklistProjection();
 
     final updated = task.copyWith(
       title: visibleTitle,
       categoryId: categoryId ?? task.categoryId,
-      isDone: isDone ?? task.isDone,
+      isDone: task.isLinkedPlanNote ? task.isDone : (isDone ?? task.isDone),
       notesDeltaJson: doc.blocks.isEmpty && plain.isEmpty ? null : encoded,
       notesPlain: plain.isEmpty ? null : plain,
       checklist: checklistProjection,
@@ -262,8 +345,8 @@ extension NotesBrainExtension on DatabaseService {
         planBusinessId: updated.planRowId,
         title: _notesPersistenceTitle(updated.title),
         categoryId: updated.categoryId,
-        notesPlain: updated.notesPlain,
-        notesDeltaJson: updated.notesDeltaJson,
+        notesPlain: updated.notesPlain ?? '',
+        notesDeltaJson: updated.notesDeltaJson ?? '',
         checklist: updated.checklist,
         isDone: updated.isDone,
         tags: updated.tags,
@@ -390,8 +473,21 @@ extension NotesBrainExtension on DatabaseService {
   /// Deletes a note (plan) optimistically: removes from local cache first,
   /// then schedules a background DELETE. The editor calls this and pops.
   Future<void> deleteNote(String planRowIdForBackend) async {
-    final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
+    final task = getCachedPlanningTaskForEdit(planRowIdForBackend);
     if (task == null) return;
+    if (task.isRecordNote) {
+      await _writeRecordLibraryNote(task.noteRecordId!, const NoteDocument());
+      return;
+    }
+    if (task.isLinkedPlanNote) {
+      final ok = await updatePlanningTask(
+        task.planRowIdForBackend, planBusinessId: task.planRowId,
+        notesPlain: '', notesDeltaJson: '', checklist: const [],
+        suppressAppSnack: true,
+      );
+      if (!ok) AppSnack.failed();
+      return;
+    }
     final pid = task.planRowIdForBackend;
     _removePlanFromUserCache(pid);
     clearOptimisticPlanningForPlanRow(pid);

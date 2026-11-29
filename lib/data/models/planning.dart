@@ -189,6 +189,20 @@ class PlanningTask {
   /// sort order (pinned first, then by updated desc) and card labels.
   final DateTime? updatedAt;
 
+  // Library adapters are not plans and must never reach plan CRUD.
+  bool get isRecordNote => (planRowId ?? '').startsWith('record-note:');
+  String? get noteRecordId =>
+      isRecordNote ? planRowId!.substring('record-note:'.length) : null;
+  bool get isLinkedPlanNote => !isRecordNote &&
+      (startTime != null ||
+       (initialDateKey?.trim().isNotEmpty ?? false) ||
+       (rrule?.trim().isNotEmpty ?? false));
+  bool get isLinkedNote => isRecordNote || isLinkedPlanNote;
+  String get noteOrigin => isRecordNote ? 'record' :
+      isLinkedPlanNote ? 'plan' : 'standalone';
+  DateTime? get noteEventDate => isLinkedNote && dateKey.length >= 10
+      ? DateTime.tryParse(dateKey.substring(0, 10)) : null;
+
   /// True when rich notes or legacy plain-only content exists.
   bool get hasNotes {
     final p = notesPlain?.trim() ?? '';

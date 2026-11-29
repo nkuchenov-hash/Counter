@@ -325,7 +325,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
     return NoteCard(
       data: data,
       view: view,
-      checkboxesOn: widget.checkboxesOn,
+      checkboxesOn: widget.checkboxesOn && !data.task.isLinkedNote,
       selected: selected || bulkSelected,
       onOpen: () {
         if (widget.selectionMode) {
