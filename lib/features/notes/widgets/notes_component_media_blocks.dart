@@ -68,14 +68,14 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
               ),
             ),
           ),
-          if (active && widget.compactCaption)
+          if (widget.compactCaption && (active || widget.onDelete != null))
             Wrap(
               spacing: 8, alignment: WrapAlignment.end,
               children: [
                 if (captionController != null && !showCaption)
                   TextButton.icon(
                     key: const ValueKey('notes-media-add-caption'),
-                    onPressed: () => setState(() => _captionRequested = true),
+                    onPressed: () { widget.onTap?.call(); setState(() => _captionRequested = true); },
                     icon: const Icon(Icons.short_text_rounded, size: 20), label: Text(widget.addCaptionLabel),
                   ),
                 if (widget.onDelete != null)

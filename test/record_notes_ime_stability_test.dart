@@ -34,6 +34,7 @@ void main() {
     expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
     final frame = find.byKey(const ValueKey('notes-media-frame'));
     expect(tester.getSize(frame).height, 120);
+    expect(find.byKey(const ValueKey('notes-media-delete')), findsOneWidget);
     await tester.tap(frame);
     await tester.pumpWidget(media(NotesBlockState.active));
     expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
@@ -45,6 +46,47 @@ void main() {
     caption.text = 'Photo caption';
     await tester.pumpWidget(media(NotesBlockState.defaultState));
     expect(find.byKey(const ValueKey('notes-media-caption')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('production embedded Android editor supports tapping blank space after photo and deleting photo', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = DatabaseService.instance;
+    db.debugActivateRecordBrainTestHarness(userId: 'testuserbrain01', categories: []);
+    addTearDown(db.debugResetRecordBrainTestHarness);
+    const doc = NoteDocument(blocks: [
+      NoteBlock(id: 'image', type: NoteBlockType.image),
+    ]);
+    NoteDocument current = doc;
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(platform: TargetPlatform.android),
+      home: Scaffold(body: SizedBox(height: 650, child: NoteEditorPage(
+        task: PlanningTask(id: 0, planRowId: 'production-media-test', title: 'Record',
+          categoryId: CategoryRule.uncategorizedSyntheticId, dateKey: '2026-11-29'),
+        inlineBodyOnly: true, initialDocument: doc,
+        onDocumentChanged: (value) => current = value,
+      ))),
+    ));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
+    final blank = find.byKey(const ValueKey('notes-continue-after-image'));
+    expect(blank, findsOneWidget);
+    await tester.tap(blank);
+    await tester.pump();
+    await tester.pump();
+    expect(current.blocks[1].type, NoteBlockType.paragraph);
+    final input = find.byType(EditableText);
+    expect(input, findsOneWidget);
+    await tester.enterText(input, 'After photo');
+    await tester.pump();
+    expect(current.blocks[1].effectiveText, 'After photo');
+    await tester.tap(find.byKey(const ValueKey('notes-media-delete')));
+    await tester.pump();
+    expect(current.blocks.any((b) => b.id == 'image'), isFalse);
+    expect(current.blocks.single.effectiveText, 'After photo');
     await tester.pumpWidget(const SizedBox());
   });
 
