@@ -301,8 +301,9 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   void _onRecordNoteChanged(NoteDocument document) {
     _recordNoteDocument = document;
     final journal = _photoJournal;
+    final previousWrite = journal?.pending;
     journal?.save(document);
-    if (journal != null) unawaited(journal.pending.catchError((Object _) {
+    if (journal != null && !identical(previousWrite, journal.pending)) unawaited(journal.pending.catchError((Object _) {
       if (mounted) AppSnack.failed();
     }));
     _recordAutosaveGate.schedule(_commitRecordAutosave, delay: const Duration(seconds: 15));

@@ -15,6 +15,82 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('reading media has no empty caption space; captions remain editable', (tester) async {
+    final caption = TextEditingController();
+    var deletes = 0;
+    addTearDown(caption.dispose);
+    Widget media(NotesBlockState state) => MaterialApp(
+      home: Scaffold(body: NotesMediaBlock(
+        kind: NotesMediaKind.image,
+        media: const SizedBox(height: 120),
+        state: state,
+        compactCaption: true,
+        captionController: caption,
+        onTap: () {},
+        onDelete: () => deletes++,
+      )),
+    );
+    await tester.pumpWidget(media(NotesBlockState.defaultState));
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
+    final frame = find.byKey(const ValueKey('notes-media-frame'));
+    expect(tester.getSize(frame).height, 120);
+    await tester.tap(frame);
+    await tester.pumpWidget(media(NotesBlockState.active));
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('notes-media-delete')));
+    expect(deletes, 1);
+    await tester.tap(find.byKey(const ValueKey('notes-media-add-caption')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsOneWidget);
+    caption.text = 'Photo caption';
+    await tester.pumpWidget(media(NotesBlockState.defaultState));
+    expect(find.byKey(const ValueKey('notes-media-caption')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('writing after the photo inserts a paragraph at the intended position', () {
+    const photo = NoteBlock(id: 'image', type: NoteBlockType.image, imageData: 'lifeos-local-image:v1:example.jpg');
+    final editor = NotesEditorDocumentController(const NoteDocument(blocks: [
+      NoteBlock(id: 'before', type: NoteBlockType.paragraph, text: 'Before'),
+      photo,
+      NoteBlock(id: 'another-photo', type: NoteBlockType.image, imageData: 'lifeos-local-image:v1:other.jpg'),
+    ]));
+    final inserted = editor.insertAfter('image', NoteBlockType.paragraph);
+    expect(inserted.changed, isTrue);
+    expect(inserted.focusBlockId, isNotNull);
+    expect(editor.document.blocks[1].id, 'image');
+    expect(editor.document.blocks[2].type, NoteBlockType.paragraph);
+    expect(editor.document.blocks[3].id, 'another-photo');
+    final id = inserted.focusBlockId!;
+    editor.applyTextInput(id, 'After', const TextSelection.collapsed(offset: 5));
+    expect(editor.document.blocks[2].effectiveText, 'After');
+  });
+
+  test('ordinary text edits never enqueue another local photo journal write', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    const photo = NoteBlock(id: 'image', type: NoteBlockType.image,
+      imageData: 'lifeos-local-image:v1:example.jpg');
+    final journal = RecordLocalPhotoJournal(prefs, 'typing-photo-test');
+    NoteDocument draft(String text) => NoteDocument(blocks: [
+      const NoteBlock(id: 'before', type: NoteBlockType.paragraph, text: 'Before'),
+      photo,
+      NoteBlock(id: 'after', type: NoteBlockType.paragraph, text: text),
+    ]);
+    journal.save(draft(''));
+    await journal.pending;
+    final pending = journal.pending;
+    for (var i = 0; i < 100; i++) {
+      journal.save(draft('typed $i'));
+      expect(identical(journal.pending, pending), isTrue);
+    }
+    journal.save(draft('typed').copyWith(blocks: [photo]));
+    expect(identical(journal.pending, pending), isFalse);
+    await journal.pending;
+    expect(RecordLocalPhotoJournal(prefs, 'typing-photo-test')
+        .restore(NoteDocument(blocks: [photo])).blocks.single.id, 'image');
+  });
+
   test('record rich note survives timeline projection, reopen and format-only changes', () {
     final db = DatabaseService.instance;
     const owner = 'testuserbrain01';

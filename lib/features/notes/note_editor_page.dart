@@ -1442,6 +1442,7 @@ block.type == NoteBlockType.image ||
       onTap: () => _handleBlockTap(block.id),
       onOpenImage: !widget.parityPreview && !_blockSelectionMode && isLocalNotesImage(block.imageData)
           ? () => unawaited(showNotesImageViewer(context, block.imageData!)) : null,
+      onDeleteMedia: !widget.parityPreview && !_blockSelectionMode && (block.type == NoteBlockType.image || block.type == NoteBlockType.drawing) ? () => _deleteBlockFromMenu(block.id) : null,
       onKeyEvent: (event) => _onBlockKeyEvent(block, event),
       onTextChanged: editable
 ? (value) => _onBlockTextChanged(block, value)
@@ -1483,25 +1484,19 @@ block.type == NoteBlockType.image ||
 
     if (widget.parityPreview) return item;
 
-    // Fixed right action rail: activation and selection never change width,
-    // wrapping, or vertical metrics of the block.
     final selectedForBulk = _selectedBlockIds.contains(block.id);
-    final blockContent = !editable && !_blockSelectionMode
-        ? Column(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    item,
-    MouseRegion(
-      cursor: SystemMouseCursors.text,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _focusOrInsertParagraphAfter(block.id),
-        child: const SizedBox(height: 24),
-      ),
-    ),
-  ],
-)
+    final blockContent = !editable && !_blockSelectionMode &&
+        (index + 1 == blocks.length || !NotesEditorDocumentController.isEditableText(blocks[index + 1].type))
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            item,
+            TextButton(
+              key: ValueKey('notes-continue-after-${block.id}'),
+              onPressed: () => _focusOrInsertParagraphAfter(block.id),
+              style: TextButton.styleFrom(alignment: Alignment.centerLeft, minimumSize: const Size(48, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 20)),
+              child: Text(currentLocale.value.startsWith('ru') ? 'Продолжить текст' : 'Continue writing'),
+            ),
+          ])
         : item;
     final content = Padding(
       key: ValueKey<String>(block.id),

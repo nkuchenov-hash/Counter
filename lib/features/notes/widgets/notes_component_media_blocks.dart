@@ -1,5 +1,5 @@
 part of 'notes_canonical_components.dart';
-class NotesMediaBlock extends StatelessWidget {
+class NotesMediaBlock extends StatefulWidget {
   const NotesMediaBlock({
     super.key,
     required this.kind,
@@ -7,31 +7,52 @@ class NotesMediaBlock extends StatelessWidget {
     this.state = NotesBlockState.defaultState,
     this.captionController,
     this.captionHint,
+    this.compactCaption = false,
     this.onCaptionChanged,
     this.onTap,
+    this.onDelete,
+    this.addCaptionLabel = 'Add caption',
+    this.deleteLabel = 'Delete',
   });
   final NotesMediaKind kind;
   final Widget media;
   final NotesBlockState state;
   final TextEditingController? captionController;
   final String? captionHint;
+  final bool compactCaption;
   final ValueChanged<String>? onCaptionChanged;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onDelete;
+  final String addCaptionLabel, deleteLabel;
+  @override
+  State<NotesMediaBlock> createState() => _NotesMediaBlockState();
+}
+
+class _NotesMediaBlockState extends State<NotesMediaBlock> {
+  bool _captionRequested = false;
+  @override
+  void didUpdateWidget(covariant NotesMediaBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state != NotesBlockState.active) _captionRequested = false;
+  }
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final active = state == NotesBlockState.active;
+    final active = widget.state == NotesBlockState.active;
+    final captionController = widget.captionController;
+    final showCaption = captionController != null &&
+        (!widget.compactCaption || captionController.text.isNotEmpty ||
+            (active && _captionRequested));
     return Padding(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         horizontal: kNotesContentInset,
-        vertical: kNotesBlockVerticalPadding,
+        vertical: widget.compactCaption ? 4 : kNotesBlockVerticalPadding,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GestureDetector(
-            onTap: onTap,
+            onTap: widget.onTap,
             child: DecoratedBox(
               key: const ValueKey('notes-media-frame'),
               decoration: BoxDecoration(
@@ -43,24 +64,43 @@ class NotesMediaBlock extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: media,
+                child: widget.media,
               ),
             ),
           ),
-          if (captionController != null) ...[
+          if (active && widget.compactCaption)
+            Wrap(
+              spacing: 8, alignment: WrapAlignment.end,
+              children: [
+                if (captionController != null && !showCaption)
+                  TextButton.icon(
+                    key: const ValueKey('notes-media-add-caption'),
+                    onPressed: () => setState(() => _captionRequested = true),
+                    icon: const Icon(Icons.short_text_rounded, size: 20), label: Text(widget.addCaptionLabel),
+                  ),
+                if (widget.onDelete != null)
+                  TextButton.icon(
+                    key: const ValueKey('notes-media-delete'),
+                    onPressed: widget.onDelete,
+                    style: TextButton.styleFrom(foregroundColor: scheme.error,
+                      minimumSize: const Size(48, 48)),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 22), label: Text(widget.deleteLabel),
+                  ),
+              ],
+            ),
+          if (showCaption) ...[
             const SizedBox(height: 8),
             TextField(
               key: const ValueKey('notes-media-caption'),
               controller: captionController,
-              minLines: 1,
-              maxLines: null,
-              onChanged: onCaptionChanged,
+              autofocus: widget.compactCaption && _captionRequested && active,
+              minLines: 1, maxLines: null, onChanged: widget.onCaptionChanged,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: 16,
                 color: scheme.onSurfaceVariant,
               ),
               decoration: InputDecoration(
-                hintText: captionHint,
+                hintText: widget.captionHint,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
