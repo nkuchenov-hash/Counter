@@ -10,7 +10,7 @@ class NotesMediaBlock extends StatefulWidget {
     this.compactCaption = false,
     this.onCaptionChanged,
     this.onTap,
-    this.onDelete,
+    this.onDelete, this.onOpen, this.menuLabel = 'Photo actions', this.openLabel = 'Open photo',
     this.addCaptionLabel = 'Add caption',
     this.deleteLabel = 'Delete',
   });
@@ -21,18 +21,18 @@ class NotesMediaBlock extends StatefulWidget {
   final String? captionHint;
   final bool compactCaption;
   final ValueChanged<String>? onCaptionChanged;
-  final VoidCallback? onTap, onDelete;
-  final String addCaptionLabel, deleteLabel;
+  final VoidCallback? onTap, onDelete, onOpen;
+  final String addCaptionLabel, deleteLabel, menuLabel, openLabel;
   @override
   State<NotesMediaBlock> createState() => _NotesMediaBlockState();
 }
 
 class _NotesMediaBlockState extends State<NotesMediaBlock> {
-  bool _captionRequested = false;
+  bool _captionRequested = false, _menuRevealed = false;
   @override
   void didUpdateWidget(covariant NotesMediaBlock oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.state != NotesBlockState.active) _captionRequested = false;
+    if (widget.state != NotesBlockState.active) { _captionRequested = false; _menuRevealed = false; }
   }
   @override
   Widget build(BuildContext context) {
@@ -51,43 +51,41 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GestureDetector(
-            onTap: widget.onTap,
-            child: DecoratedBox(
-              key: const ValueKey('notes-media-frame'),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: active ? scheme.outline : scheme.outlineVariant,
-                  width: active ? 1.5 : 1,
+          Stack(
+            fit: StackFit.passthrough,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () { widget.onTap?.call(); if (widget.compactCaption) setState(() => _menuRevealed = true); },
+                child: DecoratedBox(
+                  key: const ValueKey('notes-media-frame'),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: active ? scheme.outline : scheme.outlineVariant, width: active ? 1.5 : 1)),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(11), child: widget.media),
                 ),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(11),
-                child: widget.media,
-              ),
-            ),
+              if (widget.compactCaption && active && _menuRevealed)
+                Positioned(top: 6, right: 6, child: PopupMenuButton<String>(
+                  key: const ValueKey('notes-media-menu'), tooltip: widget.menuLabel,
+                  onSelected: (action) {
+                    if (action == 'caption') setState(() => _captionRequested = true);
+                    if (action == 'delete') widget.onDelete?.call();
+                    if (action == 'open') widget.onOpen?.call();
+                  },
+                  itemBuilder: (_) => [
+                    if (widget.onOpen != null) PopupMenuItem(value: 'open', child: Text(widget.openLabel)),
+                    if (captionController != null && !showCaption) PopupMenuItem(
+                      key: const ValueKey('notes-media-add-caption'), value: 'caption', child: Text(widget.addCaptionLabel)),
+                    if (widget.onDelete != null) PopupMenuItem(key: const ValueKey('notes-media-delete'),
+                      value: 'delete', child: Text(widget.deleteLabel, style: TextStyle(color: scheme.error))),
+                  ],
+                  child: SizedBox.square(dimension: 48, child: Center(child: DecoratedBox(
+                    decoration: BoxDecoration(color: AppNeutralTones.black.withValues(alpha: .42), shape: BoxShape.circle),
+                    child: const SizedBox.square(dimension: 36, child: Icon(Icons.more_horiz_rounded, color: AppNeutralTones.white, size: 23)),
+                  ))),
+                )),
+            ],
           ),
-          if (widget.compactCaption && (active || widget.onDelete != null))
-            Wrap(
-              spacing: 8, alignment: WrapAlignment.end,
-              children: [
-                if (captionController != null && !showCaption)
-                  TextButton.icon(
-                    key: const ValueKey('notes-media-add-caption'),
-                    onPressed: () { widget.onTap?.call(); setState(() => _captionRequested = true); },
-                    icon: const Icon(Icons.short_text_rounded, size: 20), label: Text(widget.addCaptionLabel),
-                  ),
-                if (widget.onDelete != null)
-                  TextButton.icon(
-                    key: const ValueKey('notes-media-delete'),
-                    onPressed: widget.onDelete,
-                    style: TextButton.styleFrom(foregroundColor: scheme.error,
-                      minimumSize: const Size(48, 48)),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 22), label: Text(widget.deleteLabel),
-                  ),
-              ],
-            ),
           if (showCaption) ...[
             const SizedBox(height: 8),
             TextField(

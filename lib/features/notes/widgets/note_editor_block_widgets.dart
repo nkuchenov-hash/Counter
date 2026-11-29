@@ -457,6 +457,9 @@ class NotesEditorBlockItem extends StatelessWidget {
           addCaptionLabel: ru ? 'Добавить подпись' : 'Add caption',
           deleteLabel: ru ? 'Удалить' : 'Delete',
           onDelete: onDeleteMedia,
+          onOpen: onOpenImage,
+          menuLabel: ru ? 'Действия с фото' : 'Photo actions',
+          openLabel: ru ? 'Открыть фото' : 'Open photo',
           onCaptionChanged: onCaptionChanged,
           onTap: onTap,
         );
@@ -627,7 +630,7 @@ class NotesEditorBlockItem extends StatelessWidget {
     if (raw == null || raw.isEmpty) return _mediaPlaceholder(context);
     return _LocalNotesImagePreview(
       key: ValueKey(raw), reference: raw,
-      onOpen: isLocalNotesImage(raw) ? onOpenImage : null, drawing: block.type == NoteBlockType.drawing,
+      drawing: block.type == NoteBlockType.drawing,
     );
   }
 
@@ -673,9 +676,8 @@ class NotesEditorBlockItem extends StatelessWidget {
 // Keep a single preview future per mounted image rather than reading or
 // decoding the original on every editor rebuild or keystroke.
 class _LocalNotesImagePreview extends StatefulWidget {
-  const _LocalNotesImagePreview({super.key, required this.reference, this.onOpen, required this.drawing});
+  const _LocalNotesImagePreview({super.key, required this.reference, required this.drawing});
   final String reference;
-  final VoidCallback? onOpen;
   final bool drawing;
   @override
   State<_LocalNotesImagePreview> createState() => _LocalNotesImagePreviewState();
@@ -693,21 +695,9 @@ class _LocalNotesImagePreviewState extends State<_LocalNotesImagePreview> {
         builder: (context, snapshot) {
           final bytes = snapshot.data;
           if (bytes != null) {
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.memory(bytes, fit: widget.drawing ? BoxFit.contain : BoxFit.cover, gaplessPlayback: true,
-                  cacheWidth: 720, filterQuality: FilterQuality.low,
-                  errorBuilder: (_, __, ___) => Center(child: Text(t(currentLocale.value, 'state_unavailable')))),
-                if (widget.onOpen != null)
-                  Positioned(top: 8, right: 8, child: IconButton.filledTonal(
-                    key: const ValueKey('notes-photo-open'),
-                    tooltip: t(currentLocale.value, 'notes_v3_image_badge'),
-                    icon: const Icon(Icons.open_in_full_rounded),
-                    onPressed: widget.onOpen,
-                  )),
-              ],
-            );
+            return Image.memory(bytes, fit: widget.drawing ? BoxFit.contain : BoxFit.cover, gaplessPlayback: true,
+              cacheWidth: 720, filterQuality: FilterQuality.low,
+              errorBuilder: (_, __, ___) => Center(child: Text(t(currentLocale.value, 'state_unavailable'))));
           }
           return Center(child: snapshot.connectionState != ConnectionState.done
             ? const CircularProgressIndicator()
