@@ -289,105 +289,56 @@ extension RecordOverlapExtension on DatabaseService {
     }
   }
 
-  bool _rangesOverlap(DateTime a1, DateTime a2, DateTime b1, DateTime b2) {
-    final a = _truncateToMinuteUtc(a1);
-    final b = _truncateToMinuteUtc(a2);
-    final c = _truncateToMinuteUtc(b1);
-    final d = _truncateToMinuteUtc(b2);
-    return a.isBefore(d) && c.isBefore(b);
+  bool _rangesOverlap(DateTime a1, DateTime a2, DateTime b1, DateTime b2) =>
+      a1.isBefore(a2) && b1.isBefore(b2) &&
+      a1.isBefore(b2) && b1.isBefore(a2);
+
+  /// Precise local validation for exceptional historical edits.
+  bool _hasConflictingPrimaryInterval(DateTime start, DateTime? end, {
+    String? excludeRecordId,
+    bool allowOpenPredecessor = false,
+  }) {
+    if (end != null && end.isBefore(start)) return true;
+    if (end == start) return false;
+    var predecessors = 0;
+    for (final row in _cachedFlatRecords) {
+      if (_rowHasNonEmptyParent(row['parent_id'])) continue;
+      if (_optimisticRowDeletedRaw(row)) continue;
+      final pk = CategoryServiceExtension.recordsTablePk(row);
+      final biz = (row['record_id'] ?? '').toString();
+      if (excludeRecordId != null &&
+          (pk == excludeRecordId || biz == excludeRecordId)) continue;
+      final otherStart = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+      final otherEnd = (_optimisticEndByKey[biz] ?? _optimisticEndByKey[pk])?.endUtc ??
+          CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
+      if (otherStart == null) continue;
+      if (otherEnd != null && !otherEnd.isAfter(otherStart)) continue;
+      if (end != null && !otherStart.isBefore(end)) continue;
+      if (otherEnd != null && !start.isBefore(otherEnd)) continue;
+      if (allowOpenPredecessor && otherEnd == null && otherStart.isBefore(start) &&
+          ++predecessors == 1) continue;
+      return true;
+    }
+    return false;
   }
 
-  static DateTime _truncateToMinuteUtc(DateTime d) {
-    final u = d.toUtc();
-    return DateTime.utc(u.year, u.month, u.day, u.hour, u.minute);
-  }
+  /// Legacy Stop-all is only an explicit stop of the unique primary.
   Future<bool> stopAllRunningRecords() async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
-    try {
-      final nowIso = DatabaseService.getPlanetaryNow()
-          .toUtc()
-          .toIso8601String();
-      final byPk = <String, Map<String, dynamic>>{};
-      var serverOk = false;
-
-      try {
-        final serverRows = await _fetchRunningRecordsFromNoco();
-        serverOk = true;
-        for (final r in serverRows) {
-          if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-          if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-          if (!_rowStartWallDayIsProjectedToday(r)) continue;
-          final id = CategoryServiceExtension.recordsTablePk(r);
-          if (id.isEmpty) continue;
-          byPk[id] = r;
-        }
-        final todayOnly = byPk.length;
-        _mergeSacredStaleOpenCandidates(serverRows, byPk);
-        if (serverRows.isNotEmpty) {
-          DatabaseService._log(
-            'SACRED_LAW: server running=${serverRows.length} -> today=$todayOnly total_stop_candidates=${byPk.length}',
-          );
-        }
-      } catch (e) {
-        DatabaseService._log(
-          'SACRED_LAW: server running-query failed ($e); using cache merge',
-        );
+    Map<String, dynamic>? target;
+    for (final row in _cachedFlatRecords) {
+      if (_rowHasNonEmptyParent(row['parent_id']) ||
+          !CategoryServiceExtension._isNocoRowActiveRunning(row)) continue;
+      if (target != null) {
+        offlineSync.setLastError('timeline_integrity_conflict');
+        return false;
       }
-
-      if (!serverOk) {
-        try {
-          await _fetchRecordsIntoCache(forceNetwork: true);
-          final local = _cachedFlatRecords;
-          for (final r in local) {
-            if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-            if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) {
-              continue;
-            }
-            if (!_rowStartWallDayIsProjectedToday(r)) continue;
-            final id = CategoryServiceExtension.recordsTablePk(r);
-            if (id.isEmpty) continue;
-            byPk[id] = r;
-          }
-          _mergeSacredStaleOpenCandidates(local, byPk);
-        } catch (e) {
-          DatabaseService._log('SACRED_LAW: cache merge failed ($e)');
-        }
-      }
-
-      DatabaseService._log(
-        'SACRED_LAW: PocketBase per-row stop ${byPk.length} record(s)',
-      );
-      for (final id in byPk.keys) {
-        final row = byPk[id];
-        if (row == null) continue;
-        DatabaseService._log('PATCH_ID_TRACE: stopAllRunningRecords pb id=$id');
-        final fields = _nocoFieldsForPatch(<String, dynamic>{
-          'end_time': nowIso,
-          'status': 'stopped',
-        });
-        final biz = (row['record_id'] ?? '').toString().trim();
-        final originalOid = biz.isNotEmpty ? biz : id;
-        final code = await _patchRecordsRowWith404Recovery(
-          originalQueryId: originalOid,
-          restId: id,
-          fields: fields,
-        );
-        if (code == 404) {
-          _purgeGhostRecordById(id);
-          continue;
-        }
-        if (code < 200 || code >= 300) {
-          DatabaseService._log(
-            'STOP_SWITCH_ABORT: failed to stop record id=$id status=$code',
-          );
-          return false;
-        }
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      return true;
-    } catch (_) {
-      return false;
+      target = row;
     }
+    if (target == null) return true;
+    final biz = (target['record_id'] ?? '').toString().trim();
+    return stopRecordByDocId(biz.isEmpty
+        ? CategoryServiceExtension.recordsTablePk(target) : biz);
   }
 
   String get _todayKey => getTimelineDeviceLocalTodayDateKey();

@@ -121,6 +121,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
           businessId: biz.isNotEmpty ? biz : id,
           pocketBaseId: id,
           originalQueryId: biz.isNotEmpty ? biz : id,
+          ownerId: _pidForPbFilter,
           endTimeIso: startIso,
         ),
       );
@@ -178,34 +179,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
     } catch (e) {
       DatabaseService._log('RECORD_OUTBOX_ENQUEUE create: $e');
       return false;
-    }
-  }
-
-  Future<void> _enqueueStopPatchMutation({
-    required String originalInput,
-    required String endTimeIso,
-    required String pocketBaseId,
-    Object? error,
-    String syncStatus = RecordMutationOutbox.syncStatusPending,
-  }) async {
-    try {
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final businessId = _outboxBusinessIdForRecord(originalInput);
-      if (businessId.isEmpty) return;
-      await RecordMutationOutbox.enqueue(
-        prefs,
-        RecordMutationOutbox.newStopPatchItem(
-          businessId: businessId,
-          pocketBaseId: pocketBaseId.trim(),
-          originalQueryId: originalInput.trim(),
-          endTimeIso: endTimeIso,
-          error: error,
-          syncStatus: syncStatus,
-        ),
-      );
-      unawaited(offlineSync.refreshPendingCount());
-    } catch (e) {
-      DatabaseService._log('RECORD_OUTBOX_ENQUEUE stop: $e');
     }
   }
 
@@ -323,8 +296,13 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       // Snapshot for iteration only. Never replace the whole queue afterwards:
       // new user writes can arrive while a PocketBase request is in flight.
+      final owner = _pidForPbFilter;
       final pending = await RecordMutationOutbox.load(prefs);
       for (final item in pending) {
+        if (!_hasAuthenticatedUserId || _pidForPbFilter != owner) break;
+        final payload = item['payload'];
+        final itemOwner = (item['ownerId'] ?? (payload is Map ? payload['user_id'] : null) ?? '').toString();
+        if (itemOwner.isNotEmpty && itemOwner != owner) continue;
         final operationId = (item['operationId'] ?? '').toString().trim();
         if (operationId.isEmpty) {
           offlineSync.setLastError('record_outbox_missing_operation_id');
@@ -463,6 +441,28 @@ extension RecordOutboxSyncExtension on DatabaseService {
         return false;
       }
       final stopIso = effectiveEnd.toUtc().toIso8601String();
+      // Stop is not a historical edit. Never overwrite an already closed interval.
+      RecordModel serverRow;
+      try {
+        serverRow = await _pb.collection(PbCollections.records).getOne(pbId);
+      } on ClientException catch (error) {
+        offlineSync.setLastError('timeline_stop HTTP ${error.statusCode}');
+        return false;
+      }
+      final serverFields = _recordMapFromPb(serverRow);
+      if (serverFields['user_id'] != _pidForPbFilter) {
+        offlineSync.setLastError('timeline_stop_owner_mismatch');
+        return false;
+      }
+      final closedAt = CategoryServiceExtension._parseDateTimeUtc(serverFields['end_time']);
+      if (closedAt != null) {
+        if (closedAt == effectiveEnd) {
+          _upsertFlatRecordFromPbModel(serverRow);
+          return true;
+        }
+        offlineSync.setLastError('timeline_stop_conflict');
+        return false;
+      }
       final stopFields = _nocoFieldsForPatch(<String, dynamic>{
         'end_time': stopIso,
         'status': 'stopped',
@@ -500,9 +500,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
         );
         return false;
       }
-      _clearOptimisticStopKeysForRecord(originalInput);
-      _notifyTimelineAfterRecordCacheMutation();
-      return true;
+      offlineSync.setLastError('timeline_stop HTTP $stopCode');
+      return false;
     }
     if (kind == RecordMutationOutbox.kindRecordUpdate) {
       final wrapped = item['payload'];
@@ -755,7 +754,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
   }) async {
     final failureCode = await _runHighlanderStartServerPhase(runningFields);
     if (failureCode == null) {
-      clearOptimisticTimelineUi(notifyTimeline: false);
       unawaited(offlineSync.refreshPendingCount());
       return;
     }

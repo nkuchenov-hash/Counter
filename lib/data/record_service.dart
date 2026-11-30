@@ -263,6 +263,13 @@ extension RecordServiceExtension on DatabaseService {
     SharedPreferences prefs,
   ) async {
     final queue = await RecordMutationOutbox.load(prefs);
+    if (queue.isEmpty) return;
+    final shadows = <String, Map<String, dynamic>>{
+      for (final row in _cachedFlatRecords) (row['record_id'] ?? '').toString(): row,
+    };
+    final indexes = <String, int>{
+      for (var i = 0; i < rows.length; i++) (rows[i]['record_id'] ?? '').toString(): i,
+    };
     for (final item in queue) {
       final kind = (item['kind'] ?? '').toString();
       if (kind != RecordMutationOutbox.kindHighlanderStart &&
@@ -275,16 +282,8 @@ extension RecordServiceExtension on DatabaseService {
       final businessId = (fields['record_id'] ?? '').toString().trim();
       final owner = (fields['user_id'] ?? '').toString().trim();
       if (businessId.isEmpty || owner != _pidForPbFilter) continue;
-      Map<String, dynamic>? shadow;
-      for (final existing in _cachedFlatRecords) {
-        if ((existing['record_id'] ?? '').toString().trim() == businessId) {
-          shadow = existing;
-          break;
-        }
-      }
-      final index = rows.indexWhere(
-        (r) => (r['record_id'] ?? '').toString().trim() == businessId,
-      );
+      final shadow = shadows[businessId];
+      final index = indexes[businessId] ?? -1;
       if (index >= 0) {
         // A later locally accepted start may already have stopped this
         // record. Do not let an older server snapshot show two actives.
@@ -299,6 +298,7 @@ extension RecordServiceExtension on DatabaseService {
         }
         continue;
       }
+      indexes[businessId] = rows.length;
       rows.add(<String, dynamic>{
         ...fields,
         if (shadow != null) ...shadow,

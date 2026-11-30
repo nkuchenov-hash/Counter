@@ -383,6 +383,7 @@ abstract final class RecordMutationOutbox {
       if (index == null) continue;
       final kind = item['kind'];
       if (kind == kindStopPatch) {
+        if (item['ownerId'] != null && item['ownerId'] != userId) continue;
         final end = DateTime.tryParse((raw['end_time'] ?? '').toString());
         if (end != null) close(index, end);
         continue;
@@ -404,10 +405,11 @@ abstract final class RecordMutationOutbox {
     required String pocketBaseId,
     required String originalQueryId,
     String? endTimeIso,
+    String? ownerId,
     Object? error,
     String syncStatus = syncStatusPending,
   }) =>
-      _baseItem(
+      <String, dynamic>{..._baseItem(
         operationType: 'update',
         businessId: businessId,
         pocketBaseId: pocketBaseId,
@@ -419,7 +421,7 @@ abstract final class RecordMutationOutbox {
         },
         error: error,
         syncStatus: syncStatus,
-      );
+      ), if (ownerId != null && ownerId.isNotEmpty) 'ownerId': ownerId};
 
   static Map<String, dynamic> newRecordUpdateItem({
     required String businessId,

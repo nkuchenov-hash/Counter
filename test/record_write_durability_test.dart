@@ -64,6 +64,24 @@ void main() {
     expect(rows, before);
   });
 
+  test('manual stop journal retains owner and actual end across restart', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const end = '2026-11-29T09:18:00.000Z';
+    final item = RecordMutationOutbox.newStopPatchItem(
+      businessId: 'film', pocketBaseId: '', originalQueryId: 'film',
+      ownerId: 'owner', endTimeIso: end);
+    await RecordMutationOutbox.enqueue(prefs, item);
+    final pending = await RecordMutationOutbox.load(prefs);
+    expect(pending.single['ownerId'], 'owner');
+    expect((pending.single['payload'] as Map)['end_time'], end);
+    final rows = <Map<String,dynamic>>[{
+      'record_id':'film','user_id':'other','status':'running',
+      'start_time':'2026-11-29T08:00:00Z',
+    }];
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows,pending,'other');
+    expect(rows.single['status'],'running');
+  });
+
   test('rapid consecutive record creates retain every distinct entry', () async {
     final prefs = await SharedPreferences.getInstance();
     final ids = List<String>.generate(50, (i) => 'record-$i');
