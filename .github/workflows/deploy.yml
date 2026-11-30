@@ -367,4 +367,5 @@ jobs:
           branch: gh-pages
           clean-exclude: |
             /mouser/
+          /mouser-mvp/
 
