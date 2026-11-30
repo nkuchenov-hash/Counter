@@ -172,6 +172,17 @@ extension RecordServiceExtension on DatabaseService {
         final same =
             rpk == pk || (biz.isNotEmpty && (rbiz == biz || rpk == biz));
         if (same) {
+          final localHandoff = row['_localHighlanderEnd'];
+          if (localHandoff != null && m['status'] == 'running' &&
+              (m['end_time'] ?? '').toString().trim().isEmpty &&
+              CategoryServiceExtension._parseDateTimeUtc(row['start_time']) ==
+                  CategoryServiceExtension._parseDateTimeUtc(m['start_time'])) {
+            // Delayed running acknowledgements cannot resurrect a local handoff.
+            // A confirmed closed row wins normally (including a factual import).
+            m['status'] = 'stopped';
+            m['end_time'] = localHandoff;
+            m['_localHighlanderEnd'] = localHandoff;
+          }
           if (preserveExpand) {
             if (m['_expanded_category'] == null &&
                 row['_expanded_category'] != null) {
@@ -252,6 +263,13 @@ extension RecordServiceExtension on DatabaseService {
     SharedPreferences prefs,
   ) async {
     final queue = await RecordMutationOutbox.load(prefs);
+    if (queue.isEmpty) return;
+    final shadows = <String, Map<String, dynamic>>{
+      for (final row in _cachedFlatRecords) (row['record_id'] ?? '').toString(): row,
+    };
+    final indexes = <String, int>{
+      for (var i = 0; i < rows.length; i++) (rows[i]['record_id'] ?? '').toString(): i,
+    };
     for (final item in queue) {
       final kind = (item['kind'] ?? '').toString();
       if (kind != RecordMutationOutbox.kindHighlanderStart &&
@@ -264,16 +282,8 @@ extension RecordServiceExtension on DatabaseService {
       final businessId = (fields['record_id'] ?? '').toString().trim();
       final owner = (fields['user_id'] ?? '').toString().trim();
       if (businessId.isEmpty || owner != _pidForPbFilter) continue;
-      Map<String, dynamic>? shadow;
-      for (final existing in _cachedFlatRecords) {
-        if ((existing['record_id'] ?? '').toString().trim() == businessId) {
-          shadow = existing;
-          break;
-        }
-      }
-      final index = rows.indexWhere(
-        (r) => (r['record_id'] ?? '').toString().trim() == businessId,
-      );
+      final shadow = shadows[businessId];
+      final index = indexes[businessId] ?? -1;
       if (index >= 0) {
         // A later locally accepted start may already have stopped this
         // record. Do not let an older server snapshot show two actives.
@@ -288,6 +298,7 @@ extension RecordServiceExtension on DatabaseService {
         }
         continue;
       }
+      indexes[businessId] = rows.length;
       rows.add(<String, dynamic>{
         ...fields,
         if (shadow != null) ...shadow,
@@ -296,6 +307,7 @@ extension RecordServiceExtension on DatabaseService {
         '_highlanderPendingPost': true,
       });
     }
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, _pidForPbFilter);
   }
 
   /// PocketBase: **records** for the current user with category + tags expands (@POCKETBASE_MANIFEST).

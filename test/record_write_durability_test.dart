@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +19,99 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  test('durable timeline handoffs use original starts and explicit stop', () {
+    Map<String, dynamic> row(String id, String time) => {
+      'record_id': id, 'user_id': 'owner', 'status': 'running',
+      'start_time': time,
+    };
+    final a = row('a', '2026-11-29T06:18:00Z');
+    final b = row('b', '2026-11-29T07:36:00Z');
+    final c = row('c', '2026-11-29T08:14:00Z');
+    final rows = [a, b, c];
+    final queue = [
+      for (final r in [a, b, c])
+        RecordMutationOutbox.newHighlanderStartItem(
+          businessId: r['record_id'] as String, runningFields: r),
+      RecordMutationOutbox.newStopPatchItem(
+        businessId: 'c', pocketBaseId: '', originalQueryId: 'c',
+        endTimeIso: '2026-11-29T09:00:00Z'),
+    ];
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, 'owner');
+    expect(rows.map((r) => r['end_time']), [
+      '2026-11-29T07:36:00.000Z',
+      '2026-11-29T08:14:00.000Z',
+      '2026-11-29T09:00:00.000Z',
+    ]);
+    final before = rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, 'owner');
+    expect(rows, before);
+  });
+
+  test('recovery cannot invent a missing stop or close a newer timer', () {
+    final rows = <Map<String, dynamic>>[
+      {'record_id': 'old', 'user_id': 'owner', 'status': 'completed',
+        'start_time': '2026-11-29T06:00:00Z', 'end_time': '2026-11-29T07:00:00Z'},
+      {'record_id': 'new', 'user_id': 'owner', 'status': 'running',
+        'start_time': '2026-11-29T08:00:00Z'},
+    ];
+    final before = rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, [
+      RecordMutationOutbox.newHighlanderStartItem(
+        businessId: 'old', runningFields: rows.first),
+      RecordMutationOutbox.newStopPatchItem(
+        businessId: 'new', pocketBaseId: '', originalQueryId: 'new'),
+    ], 'owner');
+    expect(rows, before);
+  });
+
+  test('manual stop journal retains owner and actual end across restart', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const end = '2026-11-29T09:18:00.000Z';
+    final item = RecordMutationOutbox.newStopPatchItem(
+      businessId: 'film', pocketBaseId: '', originalQueryId: 'film',
+      ownerId: 'owner', endTimeIso: end);
+    await RecordMutationOutbox.enqueue(prefs, item);
+    final pending = await RecordMutationOutbox.load(prefs);
+    expect(pending.single['ownerId'], 'owner');
+    expect((pending.single['payload'] as Map)['end_time'], end);
+    final rows = <Map<String,dynamic>>[{
+      'record_id':'film','user_id':'other','status':'running',
+      'start_time':'2026-11-29T08:00:00Z',
+    }];
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows,pending,'other');
+    expect(rows.single['status'],'running');
+  });
+
+  test('warm 100000-record history handoff never rebuilds the index', () {
+    final db = DatabaseService.instance;
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: 'owner', categories: []);
+    final base = DateTime.utc(2020);
+    final rows = List<Map<String, dynamic>>.generate(100000, (i) {
+      final start = base.add(Duration(seconds: i*2));
+      return {'record_id':'old-$i','id':'old-$i','user_id':'owner',
+        'title':'old','status':'completed','start_time':start.toIso8601String(),
+        'end_time':start.add(const Duration(seconds:1)).toIso8601String()};
+    });
+    db.debugSeedHighlanderHistoryForTest(rows);
+    final builds = db.debugHighlanderIndexBuilds;
+    final start = DateTime.utc(2026,11,29);
+    final watch = Stopwatch()..start();
+    for(var i=0;i<100;i++) {
+      db.debugHighlanderStartForTest({'record_id':'new-$i','user_id':'owner',
+        'title':'new','status':'running','start_time':start.add(Duration(seconds:i)).toIso8601String()});
+    }
+    watch.stop();
+    expect(db.debugHighlanderIndexBuilds, builds);
+    expect(db.canonicalPrimaryRunningBusinessId,'new-99');
+    expect(watch.elapsedMilliseconds, lessThan(1000), reason: '100 warm handoffs must stay bounded in CI');
+    expect(db.debugFlatRecordRowForTestKey('new-0')?['end_time'],
+        start.add(const Duration(seconds:1)).toIso8601String());
+    // CI benchmark measures Brain handoff only, not device/UI rendering.
+    print('P0 warm Highlander 100 actions / 100000 history: ${watch.elapsedMilliseconds} ms');
+    db.debugResetRecordBrainTestHarness();
+  });
 
   test('rapid consecutive record creates retain every distinct entry', () async {
     final prefs = await SharedPreferences.getInstance();

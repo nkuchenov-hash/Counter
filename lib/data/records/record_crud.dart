@@ -36,9 +36,6 @@ extension RecordCrudExtension on DatabaseService {
     }
     if (startTime != null) {
       updates['start_time'] = startTime.toUtc().toIso8601String();
-      if (endTime == null && !updates.containsKey('status')) {
-        updates['status'] = 'running';
-      }
     }
     if (shouldPatchCategory && categoryForPatch != null) {
       // @DATA_MAP: records.category_id AND records.category_link are BOTH
@@ -227,8 +224,7 @@ extension RecordCrudExtension on DatabaseService {
     // Retrying an accepted local capture reuses its business UUID, not a new
     // record. Avoid duplicating an already-visible optimistic/server shadow.
     if (stableCreateBusinessId != null &&
-        _cachedFlatRecords.any((row) =>
-            row['record_id'] == stableCreateBusinessId)) {
+        _highlanderHasBusinessId(stableCreateBusinessId)) {
       return stableCreateBusinessId;
     }
     // Each distinct submission is independent of prior in-flight writes.
@@ -331,11 +327,11 @@ extension RecordCrudExtension on DatabaseService {
                     _snapshotRunningRowsForHighlanderRollback();
                 msSnap = tSnap.elapsedMilliseconds;
                 final tApply = Stopwatch()..start();
-                clearOptimisticTimelineUi();
                 _startAtomicTaskSequenceApplyLocalPrimary(
                   createBody: runningFields,
                   patchTargetsOut: patchTargets,
                 );
+                _optimisticPendingStartRecordMap = null;
                 final appended = _cachedFlatRecords.length > beforeLen;
                 rollbackToken = _HighlanderRollbackToken(
                   runningSnapshotsByIndex: runningSnapshots,
@@ -343,7 +339,7 @@ extension RecordCrudExtension on DatabaseService {
                 );
                 _printAtomicCheckRunningCount();
                 msApply = tApply.elapsedMilliseconds;
-              });
+              }, highlanderIndexFresh: true);
             } finally {
               if (kDebugMode) {
                 debugPrint(
@@ -386,9 +382,10 @@ extension RecordCrudExtension on DatabaseService {
               'writeRecord primary Highlander local phase: $e',
             );
             DatabaseService._log(st.toString());
-            clearOptimisticTimelineUi();
+            // A rejected new start must not erase unrelated accepted stops.
+            _showRecordNotSavedError();
             if (!netDone.isCompleted) netDone.complete();
-            rethrow;
+            return null;
           }
         }
         runningRecordBizId = stableCreateBusinessId ?? DatabaseService._newClientRecordUuid();
@@ -450,9 +447,45 @@ extension RecordCrudExtension on DatabaseService {
         } else if (parentId != null) {
           completedFields['parent_id'] = parentId.toString();
         }
-        _appendPendingRecordCreateShadow(completedFields);
+        if (!hasParent && endTime != null &&
+            _hasConflictingPrimaryInterval(start.toUtc(), endTime.toUtc(),
+                allowOpenPredecessor: true)) {
+          _showRecordNotSavedError();
+          return null;
+        }
+        final priorRows = <int, Map<String, dynamic>>{};
+        if (!hasParent && endTime != null) {
+          for (var i = 0; i < _cachedFlatRecords.length; i++) {
+            final row = _cachedFlatRecords[i];
+            if (_rowHasNonEmptyParent(row['parent_id']) ||
+                !CategoryServiceExtension._isNocoRowActiveRunning(row)) continue;
+            final priorStart = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+            if (priorStart == null || !priorStart.isBefore(start)) continue;
+            final pk = CategoryServiceExtension.recordsTablePk(row);
+            final biz = (row['record_id'] ?? '').toString();
+            if ((_optimisticEndByKey[biz] ?? _optimisticEndByKey[pk]) != null) continue;
+            priorRows[i] = row;
+          }
+        }
+        _runBatchedRecordCacheTimelineNotifySync(() {
+          for (final entry in priorRows.entries) {
+            _cachedFlatRecords[entry.key] = <String, dynamic>{
+              ...entry.value, 'status': 'stopped', 'end_time': startIso,
+              '_localHighlanderEnd': startIso,
+            };
+          }
+          _appendPendingRecordCreateShadow(completedFields);
+        });
         final staged = await _enqueueRecordCreateMutation(completedFields);
         if (!staged) {
+          for (final entry in priorRows.entries) {
+            if (entry.key >= _cachedFlatRecords.length) continue;
+            final current = _cachedFlatRecords[entry.key];
+            if (current['record_id'] == entry.value['record_id'] &&
+                current['_localHighlanderEnd'] == startIso) {
+              _cachedFlatRecords[entry.key] = entry.value;
+            }
+          }
           final businessId = completedFields['record_id'];
           _cachedFlatRecords = [
             for (final row in _cachedFlatRecords)
@@ -510,7 +543,6 @@ extension RecordCrudExtension on DatabaseService {
     final idx = _indexOfCachedRecordRow(resolved, originalInput);
     if (idx >= 0) {
       final row = _cachedFlatRecords[idx];
-      if (title != null) row['title'] = title;
       final storedStart = CategoryServiceExtension._parseDateTimeUtc(
         row['start_time'] ?? row['startTime'],
       );
@@ -525,6 +557,11 @@ extension RecordCrudExtension on DatabaseService {
           effectiveStart != null &&
           effectiveEnd != null &&
           !effectiveEnd.isAfter(effectiveStart);
+      if (hasTimePatch && effectiveStart != null &&
+          !_rowHasNonEmptyParent(row['parent_id']) &&
+          _hasConflictingPrimaryInterval(effectiveStart, effectiveEnd,
+              excludeRecordId: originalInput)) return noop;
+      if (title != null) row['title'] = title;
       if (invalidTimePatch) {
         DatabaseService._log(
           'applyOptimisticRecordRowEdit: rejected invalid interval end<=start record=$originalInput',
@@ -898,7 +935,14 @@ extension RecordCrudExtension on DatabaseService {
           DatabaseService._log(
             'updateRecord: rejected invalid interval end<=start record=$originalInput',
           );
-          return _timelineRecordFromCacheInput(originalInput);
+          return null;
+        }
+        if (effectiveStart != null && existingRow != null &&
+            !_rowHasNonEmptyParent(existingRow['parent_id']) &&
+            _hasConflictingPrimaryInterval(effectiveStart, effectiveEnd,
+                excludeRecordId: originalInput)) {
+          _showRecordNotSavedError();
+          return null;
         }
       }
       final oldCategoryId = existingRow != null
@@ -1337,234 +1381,69 @@ extension RecordCrudExtension on DatabaseService {
     await deleteRecordByDocId(recordId);
   }
 
-  /// PocketBase PATCH stop after [resolvedPbId] is known (shadow or awaited resolve).
-  Future<bool> _patchStopRecordNetworkPhase(
-    String originalInput,
-    String resolvedPbId,
-  ) async {
-    final nowIso = DatabaseService.getPlanetaryNow().toUtc().toIso8601String();
-    DatabaseService._log(
-      'PATCH_ID_TRACE: stopRecordByDocId pb id=$resolvedPbId',
-    );
-    final stopFields = _nocoFieldsForPatch(<String, dynamic>{
-      'end_time': nowIso,
-      'status': 'stopped',
-    });
-    final stopCode = await _patchRecordsRowWith404Recovery(
-      originalQueryId: originalInput,
-      restId: resolvedPbId,
-      fields: stopFields,
-      debugPbClientException: true,
-    );
-    if (stopCode == 404) {
-      _purgeGhostRecordById(resolvedPbId);
-      _clearOptimisticStopKeysForRecord(originalInput);
-      if (_lastRecordsPatchSkippedDeadLetter) {
-        _brainSnackError(t(currentLocale.value, 'error_stop_dead_letter_skip'));
-      } else {
-        _snackStopHttpFailure(404);
-      }
-      return false;
-    }
-    final ok = stopCode >= 200 && stopCode < 300;
-    if (ok) {
-      _clearOptimisticStopKeysForRecord(originalInput);
-      AppSnack.updated();
-      unawaited(offlineSync.refreshPendingCount());
-      return true;
-    }
-    if (stopCode == 401 || stopCode == 403) {
-      await _enqueueStopPatchMutation(
-        originalInput: originalInput,
-        pocketBaseId: resolvedPbId,
-        error: stopCode,
-        syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-      );
-      offlineSync.setAuthPaused(true, message: 'HTTP $stopCode');
-      _snackStopHttpFailure(stopCode);
-      return true;
-    }
-    if (_recordMutationRetriableHttpCode(stopCode)) {
-      await _enqueueStopPatchMutation(
-        originalInput: originalInput,
-        pocketBaseId: resolvedPbId,
-        error: stopCode,
-      );
-      offlineSync.setConnectivityOffline(true);
-      return true;
-    }
-    _clearOptimisticStopKeysForRecord(originalInput);
-    _notifyTimelineAfterRecordCacheMutation();
-    _snackStopHttpFailure(stopCode);
-    return false;
-  }
-
-  /// Stops a record via PocketBase `records` PATCH — the argument must resolve to PB row **`id`** (15-char).
-  /// Legacy column `record_id` (UUID) is mapped internally but must not be passed from UI as the primary key.
-  /// Returns **`true` only** for **2xx** (not 404). Optimistic UI reverts when the request fails.
+  /// P0: a manual stop is durable before dispatch, just like Start.
+  /// The UI changes immediately; the FIFO journal owns the only network write.
   Future<bool> stopRecordByDocId(String recordId) async {
-    if (!_isInitialized) {
-      debugPrint(
-        '[ABORT_REASON] Exiting early because: !_isInitialized (_isInitialized=$_isInitialized). No PATCH.',
-      );
-      _brainSnackError(t(currentLocale.value, 'error_stop_brain_not_ready'));
-      return false;
-    }
-    if (!_hasAuthenticatedUserId) {
-      debugPrint(
-        '[ABORT_REASON] Exiting early because: PocketBase auth record id is missing (_isInitialized=$_isInitialized, currentProfileId=$currentProfileId). No PATCH.',
-      );
-      _brainSnackError(t(currentLocale.value, 'error_stop_brain_not_ready'));
-      return false;
-    }
-    var rid = recordId.trim();
-    if (rid.isEmpty) {
-      debugPrint(
-        '[ABORT_REASON] Exiting early because: trimmed recordId is empty. No PATCH.',
-      );
-      _brainSnackError(t(currentLocale.value, 'error_stop_empty_doc_id'));
-      return false;
-    }
-    if (_stopRecordInFlightKeys.contains(rid)) {
-      return false;
-    }
-    _stopRecordInFlightKeys.add(rid);
-    final originalInput = rid;
-    _applyOptimisticStopUiSnapshot(originalInput);
-
-    final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
-    if (shadowRid != null &&
-        DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
-      unawaited(
-        _patchStopRecordNetworkPhase(originalInput, shadowRid)
-            .catchError((Object e, StackTrace st) async {
-              DatabaseService._log('stopRecordByDocId shadow async: $e');
-              DatabaseService._log(st.toString());
-              if (e is ClientException) {
-                final code = e.statusCode;
-                if (code == 401 || code == 403) {
-                  await _enqueueStopPatchMutation(
-                    originalInput: originalInput,
-                    pocketBaseId: shadowRid,
-                    error: code,
-                    syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-                  );
-                  offlineSync.setAuthPaused(true, message: 'HTTP $code');
-                  _snackStopHttpFailure(code);
-                  return true;
-                }
-                if (_recordMutationRetriableHttpCode(code)) {
-                  await _enqueueStopPatchMutation(
-                    originalInput: originalInput,
-                    pocketBaseId: shadowRid,
-                    error: code,
-                  );
-                  offlineSync.setConnectivityOffline(true);
-                  return true;
-                }
-              } else if (_recordMutationRetriableHttpCode(0)) {
-                await _enqueueStopPatchMutation(
-                  originalInput: originalInput,
-                  pocketBaseId: shadowRid,
-                  error: e,
-                );
-                offlineSync.setConnectivityOffline(true);
-                return true;
-              }
-              _clearOptimisticStopKeysForRecord(originalInput);
-              _notifyTimelineAfterRecordCacheMutation();
-              if (e is ClientException) {
-                _snackStopHttpFailure(e.statusCode);
-              } else {
-                _brainSnackError(
-                  t(currentLocale.value, 'error_prefix').replaceAll('%s', '$e'),
-                );
-              }
-              return false;
-            })
-            .whenComplete(() {
-              _stopRecordInFlightKeys.remove(originalInput);
-            }),
-      );
-      return true;
-    }
-
-    try {
-      rid = await _resolveRecordIdForStopOrDelete(rid);
-      if (!DatabaseService._isLikelyPocketBaseRowId(rid)) {
-        debugPrint(
-          '[ABORT_REASON] After resolve, rid="$rid" is not a PocketBase row id segment (fails _isLikelyPocketBaseRowId). Throwing LegacyIdResolutionException.',
-        );
-        throw LegacyIdResolutionException(originalInput);
-      }
-      return await _patchStopRecordNetworkPhase(originalInput, rid);
-    } on LegacyIdResolutionException catch (e, st) {
-      debugPrint('UI ERROR: $e');
-      debugPrint(
-        '[ABORT_REASON] LegacyIdResolutionException — could not map input to PB row id: $e',
-      );
-      DatabaseService._log('stopRecordByDocId: $e');
-      DatabaseService._log(st.toString());
-      _clearOptimisticStopKeysForRecord(originalInput);
-      _notifyTimelineAfterRecordCacheMutation();
+    if (!_isInitialized || !_hasAuthenticatedUserId) return false;
+    final originalInput = recordId.trim();
+    if (originalInput.isEmpty) return false;
+    final effectiveEnd = DatabaseService.getPlanetaryNow().toUtc();
+    final owner = _pidForPbFilter;
+    final cacheId = _tryResolveRecordIdFromCacheOnly(originalInput) ?? originalInput;
+    final index = _indexOfCachedRecordRow(cacheId, originalInput);
+    if (index < 0) {
       _brainSnackError(t(currentLocale.value, 'error_stop_id_unresolved'));
       return false;
-    } on ClientException catch (e, st) {
-      debugPrint('UI ERROR: $e');
-      debugPrint(
-        '[ABORT_REASON] stopRecordByDocId: PocketBase ClientException status=${e.statusCode} $e',
-      );
-      DatabaseService._log('stopRecordByDocId failed: $e');
-      DatabaseService._log(st.toString());
-      final code = e.statusCode;
-      if (code == 401 || code == 403) {
-        await _enqueueStopPatchMutation(
-          originalInput: originalInput,
-          pocketBaseId: rid,
-          error: code,
-          syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-        );
-        offlineSync.setAuthPaused(true, message: 'HTTP $code');
-        _snackStopHttpFailure(code);
+    }
+    final row = _cachedFlatRecords[index];
+    final businessId = (row['record_id'] ?? '').toString().trim();
+    final pk = CategoryServiceExtension.recordsTablePk(row);
+    final key = businessId.isEmpty ? pk : businessId;
+    if (key.isEmpty || row['user_id']?.toString() != owner ||
+        !_stopRecordInFlightKeys.add(key)) return false;
+    try {
+      final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+      if (start == null || effectiveEnd.isBefore(start)) return false;
+      if (!CategoryServiceExtension._isNocoRowActiveRunning(row) ||
+          _optimisticEndByKey[key] != null || _optimisticEndByKey[pk] != null) {
         return true;
       }
-      if (_recordMutationRetriableHttpCode(code)) {
-        await _enqueueStopPatchMutation(
-          originalInput: originalInput,
-          pocketBaseId: rid,
-          error: code,
-        );
-        offlineSync.setConnectivityOffline(true);
-        return true;
-      }
-      _clearOptimisticStopKeysForRecord(originalInput);
+      final closed = <String, dynamic>{
+        ...row,
+        'end_time': effectiveEnd.toIso8601String(),
+        'status': 'stopped',
+        '_localHighlanderEnd': effectiveEnd.toIso8601String(),
+      };
+      _cachedFlatRecords[index] = closed;
       _notifyTimelineAfterRecordCacheMutation();
-      _snackStopHttpFailure(code);
-      return false;
-    } catch (e, st) {
-      debugPrint('UI ERROR: $e');
-      debugPrint(
-        '[ABORT_REASON] stopRecordByDocId: unexpected exception before/after PATCH: $e',
-      );
-      DatabaseService._log('stopRecordByDocId failed: $e');
-      DatabaseService._log(st.toString());
-      if (_recordMutationRetriableHttpCode(0)) {
-        await _enqueueStopPatchMutation(
-          originalInput: originalInput,
-          pocketBaseId: rid,
-          error: e,
+      try {
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
+        await RecordMutationOutbox.enqueue(
+          prefs,
+          RecordMutationOutbox.newStopPatchItem(
+            businessId: key,
+            pocketBaseId: DatabaseService._isLikelyPocketBaseRowId(pk) ? pk : '',
+            originalQueryId: originalInput,
+            ownerId: owner,
+            expectedStartIso: start.toUtc().toIso8601String(),
+            endTimeIso: effectiveEnd.toIso8601String(),
+          ),
         );
-        offlineSync.setConnectivityOffline(true);
-        return true;
+      } catch (error) {
+        final current = _indexOfCachedRecordRow(cacheId, originalInput);
+        if (current >= 0 && identical(_cachedFlatRecords[current], closed)) {
+          _cachedFlatRecords[current] = row;
+          _notifyTimelineAfterRecordCacheMutation();
+        }
+        DatabaseService._log('P0 stop persistence failed: $error');
+        _showRecordNotSavedError();
+        return false;
       }
-      _clearOptimisticStopKeysForRecord(originalInput);
-      _notifyTimelineAfterRecordCacheMutation();
-      _brainSnackError(
-        t(currentLocale.value, 'error_prefix').replaceAll('%s', '$e'),
-      );
-      return false;
+      unawaited(offlineSync.refreshPendingCount());
+      unawaited(flushPendingRecordMutations());
+      return true;
     } finally {
-      _stopRecordInFlightKeys.remove(originalInput);
+      _stopRecordInFlightKeys.remove(key);
     }
   }
 

@@ -339,15 +339,81 @@ abstract final class RecordMutationOutbox {
         syncStatus: syncStatus,
       );
 
+  /// Project already authorized durable actions; never use the processing clock.
+  /// Does not write to the server or modify closed authoritative intervals.
+  static void projectPendingTimelineHandoffs(
+    List<Map<String, dynamic>> rows,
+    List<Map<String, dynamic>> queue,
+    String userId,
+  ) {
+    if (queue.isEmpty) return;
+    final byId = <String, int>{};
+    final active = <int>{};
+    bool primaryOpen(Map<String, dynamic> r) =>
+        (r['parent_id'] ?? '').toString().trim().isEmpty &&
+        r['status'] == 'running' &&
+        (r['end_time'] ?? '').toString().trim().isEmpty;
+    DateTime? startOf(Map<String, dynamic> r) =>
+        DateTime.tryParse((r['start_time'] ?? '').toString());
+    for (var i = 0; i < rows.length; i++) {
+      final r = rows[i];
+      if ((r['user_id'] ?? '').toString() != userId) continue;
+      final id = (r['record_id'] ?? '').toString();
+      if (id.isNotEmpty) byId[id] = i;
+      if (primaryOpen(r)) active.add(i);
+    }
+    void close(int index, DateTime end) {
+      final r = rows[index];
+      final start = startOf(r);
+      if (start == null || end.isBefore(start)) return;
+      if (r['status'] != 'running' ||
+          (r['end_time'] ?? '').toString().trim().isNotEmpty) return;
+      rows[index] = <String, dynamic>{
+        ...r,
+        'status': 'stopped',
+        'end_time': end.toUtc().toIso8601String(),
+        '_localHighlanderEnd': end.toUtc().toIso8601String(),
+      };
+      active.remove(index);
+    }
+    for (final item in queue) {
+      final raw = item['payload'];
+      if (raw is! Map) continue;
+      final index = byId[_bizKey(item)];
+      if (index == null) continue;
+      final kind = item['kind'];
+      if (kind == kindStopPatch) {
+        if (item['ownerId'] != null && item['ownerId'] != userId) continue;
+        final end = DateTime.tryParse((raw['end_time'] ?? '').toString());
+        if (end != null) close(index, end);
+        continue;
+      }
+      final isStart = kind == kindHighlanderStart;
+      final completedPrimary = kind == kindRecordCreate && raw['status'] == 'completed' &&
+          (raw['parent_id'] ?? '').toString().isEmpty;
+      if ((!isStart && !completedPrimary) || raw['user_id'] != userId) continue;
+      final start = DateTime.tryParse((raw['start_time'] ?? '').toString());
+      if (start == null) continue;
+      final previous = active.where((i) {
+        final prior = startOf(rows[i]);
+        return i != index && prior != null && prior.isBefore(start);
+      }).toList();
+      if (previous.length == 1) close(previous.single, start);
+      if (isStart && primaryOpen(rows[index])) active.add(index);
+    }
+  }
+
   static Map<String, dynamic> newStopPatchItem({
     required String businessId,
     required String pocketBaseId,
     required String originalQueryId,
     String? endTimeIso,
+    String? expectedStartIso,
+    String? ownerId,
     Object? error,
     String syncStatus = syncStatusPending,
   }) =>
-      _baseItem(
+      <String, dynamic>{..._baseItem(
         operationType: 'update',
         businessId: businessId,
         pocketBaseId: pocketBaseId,
@@ -356,10 +422,11 @@ abstract final class RecordMutationOutbox {
         payload: <String, dynamic>{
           'status': 'stopped',
           if (endTimeIso != null) 'end_time': endTimeIso,
+          if (expectedStartIso != null) 'expected_start': expectedStartIso,
         },
         error: error,
         syncStatus: syncStatus,
-      );
+      ), if (ownerId != null && ownerId.isNotEmpty) 'ownerId': ownerId};
 
   static Map<String, dynamic> newRecordUpdateItem({
     required String businessId,

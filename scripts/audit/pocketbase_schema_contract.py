@@ -136,5 +136,101 @@ def main() -> int:
     return 0
 
 
+def audit_timeline(database: Path, owner: str | None = None) -> dict:
+    """Read-only audit. Run against a private SQLite snapshot; no repairs."""
+    import sqlite3
+    from datetime import datetime, timezone
+
+    def instant(raw):
+        if not raw:
+            return None
+        value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value
+
+    issues = []
+    groups = {}
+    records = {}
+    with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.row_factory = sqlite3.Row
+        query = "SELECT id,user_id,parent_id,status,start_time,end_time FROM records"
+        params = ()
+        if owner is not None:
+            query += " WHERE user_id = ?"
+            params = (owner,)
+        for row in db.execute(query, params):
+            rid, uid = row["id"], row["user_id"]
+            parent = row["parent_id"] or ""
+            try:
+                start, end = instant(row["start_time"]), instant(row["end_time"])
+            except (TypeError, ValueError):
+                issues.append({"kind":"invalid_timestamp","id":rid})
+                continue
+            if start is None or (end is not None and end < start):
+                issues.append({"kind":"invalid_interval","id":rid})
+                continue
+            if (row["status"] == "running") != (end is None):
+                issues.append({"kind":"status_end_mismatch","id":rid})
+            records[rid] = (uid, parent, start, end)
+            groups.setdefault((uid, parent), []).append((rid, start, end))
+    infinity = datetime.max.replace(tzinfo=timezone.utc)
+    for (uid,parent), rows in groups.items():
+        rows.sort(key=lambda row:(row[1],row[0]))
+        maximum = None
+        for rid,start,end in rows:
+            if parent:
+                p = records.get(parent)
+                if (p is None or p[0] != uid or start < p[2]
+                    or (p[3] is not None and (end is None or end > p[3]))):
+                    issues.append({"kind":"outside_parent","id":rid,"parent_id":parent})
+            if end == start:
+                continue
+            if maximum and maximum[2] > start:
+                issues.append({
+                    "kind":"overlap","id":rid,"other_id":maximum[0],
+                    "start":start.isoformat(),
+                    "other_end":None if maximum[2] == infinity else maximum[2].isoformat(),
+                    "candidate_previous_end":start.isoformat(),
+                    "requires_review":True,
+                })
+            if maximum is None or (end or infinity) > maximum[2]:
+                maximum = (rid,start,end or infinity)
+    return {"read_only":True,"records_checked":len(records),"issue_count":len(issues),
+            "issues":issues,"repair_applied":False}
+
+
+def audit_timeline_self_test() -> None:
+    import sqlite3
+    import tempfile
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "fixture.db"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE records (id TEXT,user_id TEXT,parent_id TEXT,status TEXT,start_time TEXT,end_time TEXT)")
+            db.executemany("INSERT INTO records VALUES (?,?,?,?,?,?)", [
+                ("a","owner","","stopped","2026-11-29 06:18:00.000Z","2026-11-29 15:27:00.000Z"),
+                ("b","owner","","stopped","2026-11-29 07:36:00.000Z","2026-11-29 15:27:00.000Z"),
+                ("c","owner","","stopped","2026-11-29 08:14:00.000Z","2026-11-29 09:00:00.000Z"),
+                ("other","another","","running","2026-11-29 06:18:00.000Z",""),
+            ])
+        before = path.read_bytes()
+        result = audit_timeline(path, "owner")
+        assert result["records_checked"] == 3 and result["issue_count"] == 2, result
+        assert path.read_bytes() == before and not result["repair_applied"]
+    print("P0 read-only history audit self-test passed")
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    if len(sys.argv) > 1 and sys.argv[1] == "--audit-timeline-self-test":
+        audit_timeline_self_test()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--audit-timeline":
+        import argparse
+        import json
+        parser = argparse.ArgumentParser(description="Read-only Timeline audit on private SQLite snapshot")
+        parser.add_argument("--audit-timeline", required=True, type=Path)
+        parser.add_argument("--owner")
+        args = parser.parse_args()
+        print(json.dumps(audit_timeline(args.audit_timeline, args.owner), indent=2))
+    else:
+        raise SystemExit(main())

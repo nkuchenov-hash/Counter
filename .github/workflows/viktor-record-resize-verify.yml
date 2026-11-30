@@ -5,6 +5,13 @@ on:
     branches: [main]
     paths:
       - 'lib/data/ai/viktor*.dart'
+      - 'lib/data/records/**'
+      - 'lib/data/local_sync/record_mutation_outbox.dart'
+      - 'lib/data/record_service.dart'
+      - 'lib/data/health/**'
+      - 'pb_hooks/records.interval_sanitize*'
+      - 'pb_hooks/*sleep*'
+      - 'test/record_write_durability_test.dart'
       - 'lib/features/viktor/**'
       - 'pb_hooks/viktor*.js'
       - 'test/viktor_*'
@@ -15,6 +22,34 @@ permissions:
   contents: read
 
 jobs:
+  timeline-runtime:
+    name: P0 Timeline integrity (real PocketBase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: P0 warning and regression tests
+        run: |
+          echo '::warning::P0 TIMELINE INTEGRITY RISK — owner release approval remains mandatory'
+          node --check pb_hooks/records.interval_sanitize.pb.js
+          node --check pb_hooks/records.interval_sanitize_helpers.js
+          node --check pb_hooks/xiaomi_sleep_runtime.js
+          node --check pb_hooks/google_health_sleep_runtime.js
+          node --check pb_hooks/google_fit_sleep_runtime.js
+          node --check pb_hooks/sleep_sync.pb.js
+          node test/viktor_atomic_record_hook_test.cjs
+          python3 test/xiaomi_route_release_audit_test.py
+          python3 scripts/audit/pocketbase_schema_contract.py --audit-timeline-self-test
+      - name: Run isolated PocketBase integration scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          version=0.39.9
+          curl --fail --silent --show-error --location --retry 2 "https://github.com/pocketbase/pocketbase/releases/download/v${version}/pocketbase_${version}_linux_amd64.zip" -o "$dir/pb.zip"
+          unzip -q "$dir/pb.zip" -d "$dir"
+          "$dir/pocketbase" --version
+          LIFEOS_PB_TEST_BINARY="$dir/pocketbase" node test/viktor_atomic_record_hook_test.cjs
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -52,6 +87,10 @@ jobs:
           test/viktor_read_answer_test.dart
           test/viktor_multiday_agent_test.dart
           test/viktor_schedule_planner_test.dart
+          test/record_write_durability_test.dart
+          test/outbox_coalesce_regression_test.dart
+          test/data/health_sleep_policy_test.dart
+          test/sleep_cloud_settings_contract_test.dart
       - name: Build web
         run: flutter build web --release --base-href="/Counter/" --no-tree-shake-icons --no-wasm-dry-run
       - name: Install required Android NDK with retries

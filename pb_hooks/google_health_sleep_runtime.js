@@ -324,6 +324,8 @@ function __healthFindExisting(app, userId, session) {
 
 function __healthUpsert(app, userId, profile, category, session) {
     var existing = __healthFindExisting(app, userId, session);
+    // Do not overwrite a manually recorded or differently sourced sleep.
+    if (existing && String(existing.get("external_source") || existing.get("sleep_source") || "") !== "google_health") return 0;
     var record = existing || new Record(app.findCollectionByNameOrId("records"));
     var ru = String(profile.get("primary_language") || "").toLowerCase() === "ru";
     record.set("user_id", userId);
@@ -342,7 +344,7 @@ function __healthUpsert(app, userId, profile, category, session) {
     record.set("external_updated_at", session.modifiedAt.toISOString());
     record.set("sleep_source", "google_health");
     record.set("sleep_external_id", session.externalId);
-    app.save(record);
+    require(__hooks + "/records.interval_sanitize_helpers.js").saveAuthorizedSleepInterval(app, record);
     return existing ? 0 : 1;
 }
 

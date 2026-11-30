@@ -11,6 +11,10 @@ void main() {
       sleepEndUtc: end,
     );
     expect(allowed([]), isTrue);
+    expect(allowed([
+      {'title':'Film','start_time':start.subtract(const Duration(hours:2)).toIso8601String()},
+      {'title':'Other','start_time':start.subtract(const Duration(hours:1)).toIso8601String()},
+    ]), isFalse);
     expect(allowed([{'title': 'Work', 'start_time': start.subtract(
       const Duration(hours: 1)).toIso8601String(), 'end_time': null}]), isTrue);
     expect(allowed([{'title': 'Сон', 'start_time': start.toIso8601String(),
