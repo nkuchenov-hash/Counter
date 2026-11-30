@@ -1,5 +1,5 @@
 name: Build and publish Mouser on public Windows runner
-# Immutable version-specific releases. 0.2.4: original Design 26 and layered window shadow.
+# Mouser 0.2.5: canonical original HTML and installed visual parity gate.
 on:
   push:
     branches: [gh-pages]
@@ -122,10 +122,30 @@ jobs:
           if (!(Test-Path $app)) { throw 'Installed application missing' }
           $actual = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $target 'Mouser.dll')).Version.ToString(3)
           if ($actual -ne $env:MOUSER_VERSION) { throw 'Installed application version mismatch' }
-          if ((Get-FileHash (Join-Path $target 'ui/index.html')).Hash -ne (Get-FileHash desktop/ui.html).Hash) { throw 'Installed UI differs from source' }
+          if ((Get-FileHash (Join-Path $target 'ui/index.html')).Hash -ne (Get-FileHash design-mvp/index.html).Hash) { throw 'Installed UI differs from original online prototype' }
           if ((Get-ChildItem (Join-Path $target 'ui/renders-v16') -Filter *.webp).Count -ne 21) { throw 'Installed image assets incomplete' }
           $test = Start-Process $app -ArgumentList '--self-test' -Wait -PassThru
           if ($test.ExitCode -ne 0) { throw 'Installed executable self-test failed' }
+          if ([version]$env:MOUSER_VERSION -ge [version]'0.2.5') {
+            $qa = Start-Process $app -ArgumentList '--visual-test' -PassThru
+            if (!$qa.WaitForExit(180000)) { Stop-Process -Id $qa.Id -Force; throw 'Visual test timed out' }
+            $qa.Refresh()
+            if ($qa.ExitCode -ne 0) {
+              if (Test-Path "$env:TEMP\mouser-visual-error.txt") { Get-Content "$env:TEMP\mouser-visual-error.txt" }
+              throw 'Visual parity gate failed: installer will not be released'
+            }
+            Get-Content "$env:TEMP\mouser-visual\result.txt"
+          }
+      - name: Save actual WebView2 comparison evidence
+        if: always() && steps.existing.outputs.exists != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mouser-visual-parity-${{ steps.version.outputs.version }}
+          path: |
+            ${{ runner.temp }}/../*/Temp/mouser-visual/
+            C:/Users/runneradmin/AppData/Local/Temp/mouser-visual/
+            C:/Users/runneradmin/AppData/Local/Temp/mouser-visual-error.txt
+          if-no-files-found: warn
       - name: Publish verified full installer to public download channel
         if: steps.existing.outputs.exists != 'true'
         shell: pwsh
