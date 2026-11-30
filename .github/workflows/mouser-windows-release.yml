@@ -56,6 +56,7 @@ jobs:
             $exists = @((($published | ConvertFrom-Json).assets) | Where-Object { $_.name -eq "Mouser-Setup-$env:MOUSER_VERSION-x64.exe" -and $_.size -gt 1000000 }).Count -gt 0
           }
           "exists=$($exists.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          exit 0
       - uses: actions/setup-dotnet@v4
         if: steps.existing.outputs.exists != 'true'
         with:
