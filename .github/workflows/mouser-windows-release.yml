@@ -4,6 +4,8 @@ on:
     branches: [gh-pages]
     paths: ['.github/workflows/mouser-windows-release.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
 permissions:
   contents: write
 concurrency:
@@ -41,19 +43,35 @@ jobs:
           if ($setup -notmatch ('(?m)^AppVersion=' + [regex]::Escape($version) + '\s*$') -or $setup -notmatch ('(?m)^OutputBaseFilename=Mouser-Setup-' + [regex]::Escape($version) + '-x64\s*$')) { throw 'Installer version does not match app version' }
           "version=$version" >> $env:GITHUB_OUTPUT
           "MOUSER_VERSION=$version" >> $env:GITHUB_ENV
+          Write-Host "Building Mouser $version"
+      - name: Check whether this version already exists
+        id: existing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $published = gh release view mouser-windows --repo nkuchenov-hash/Counter --json assets 2>$null
+          $exists = $false
+          if ($LASTEXITCODE -eq 0) {
+            $exists = @((($published | ConvertFrom-Json).assets) | Where-Object { $_.name -eq "Mouser-Setup-$env:MOUSER_VERSION-x64.exe" -and $_.size -gt 1000000 }).Count -gt 0
+          }
+          "exists=$($exists.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-dotnet@v4
+        if: steps.existing.outputs.exists != 'true'
         with:
           dotnet-version: '8.0.x'
       - name: Generate Mouser icon and installer artwork
+        if: steps.existing.outputs.exists != 'true'
         shell: powershell
         working-directory: source
         run: .\desktop\make-icon.ps1
       - name: Build self-contained Windows x64 application
+        if: steps.existing.outputs.exists != 'true'
         shell: pwsh
         working-directory: source
         run: |
           dotnet publish desktop/Mouser.csproj -c Release -r win-x64 --self-contained true -o dist/publish *> "$env:RUNNER_TEMP\mouser-compile.log"
-          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP\mouser-compile.log" | Select-String -Pattern "error [A-Z]+[0-9]+" | Select-Object -First 20; throw "dotnet publish failed" }
           $exe = Get-Item dist/publish/Mouser.exe
           if ($exe.Length -lt 10000) { throw "Missing application" }
           $test = Start-Process $exe.FullName -ArgumentList '--self-test' -Wait -PassThru
@@ -61,6 +79,7 @@ jobs:
           if ((Get-ChildItem dist/publish/ui/renders-v16/*.webp).Count -ne 21) { throw "Missing render assets" }
           Write-Host "PASS native executable, shortcut parser, 21 local render assets"
       - name: Compile Inno Setup installer
+        if: steps.existing.outputs.exists != 'true'
         shell: pwsh
         working-directory: source
         run: |
@@ -72,10 +91,11 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing" }
           & $iscc desktop/setup.iss *> "$env:RUNNER_TEMP\mouser-installer.log"
-          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP\mouser-installer.log" -Tail 18; throw "Installer compilation failed" }
           $setup = Get-Item dist/Mouser-Setup-${{ steps.version.outputs.version }}-x64.exe
           Get-FileHash $setup.FullName -Algorithm SHA256 | Format-List
       - name: Verify installed payload
+        if: steps.existing.outputs.exists != 'true'
         shell: pwsh
         working-directory: source
         run: |
@@ -92,6 +112,7 @@ jobs:
           $test = Start-Process $app -ArgumentList '--self-test' -Wait -PassThru
           if ($test.ExitCode -ne 0) { throw 'Installed executable self-test failed' }
       - name: Publish verified full installer to public download channel
+        if: steps.existing.outputs.exists != 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
