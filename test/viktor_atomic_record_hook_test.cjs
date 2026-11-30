@@ -150,9 +150,9 @@ function app(rows) {
       assert.equal(collection, 'records');
       if (p.id && p.boundary) return rows.filter(r=>r.values.parent_id===p.id && (!r.values.end_time || Date.parse(r.values.end_time)>Date.parse(p.boundary))).slice(0,limit);
       assert.match(filter,/end_time > \{:begin\}/);
-      assert.match(filter,/parent_id = \{:parent\}/);
+      assert.match(filter,/parent_id = (?:''|\{:parent\})/);
       assert.ok(limit <= 32);
-      return rows.filter(r=>r.values.user_id===p.uid && r.values.parent_id === p.parent &&
+      return rows.filter(r=>r.values.user_id===p.uid && r.values.parent_id === (p.parent || '') &&
         r.id!==p.id && (!r.values.end_time || Date.parse(r.values.end_time)>Date.parse(p.begin)) &&
         (!p.finish || Date.parse(r.values.start_time)<Date.parse(p.finish)))
         .sort((a,b)=>a.values.start_time.localeCompare(b.values.start_time)).slice(offset,offset+limit);

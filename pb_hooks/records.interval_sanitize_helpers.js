@@ -41,14 +41,18 @@ function overlappingPrimaries(app, subject) {
     if (start === null) throw new BadRequestError("Missing timeline start");
     if (end === start) return []; // Empty half-open intervals are valid.
     const id = subject.id || fieldStr(subject, "id");
-    const params = { uid: owner, begin: new Date(start).toISOString() };
+    // PocketBase date fields are stored with a space, not an ISO T. Its
+    // filter binder serializes an empty string as JSON quotes, so use the
+    // literal empty relation only for the root scope.
+    const params = { uid: owner, begin: new Date(start).toISOString().replace('T', ' ') };
     const parentId = fieldStr(subject, "parent_id");
-    let filter = "user_id = {:uid} && parent_id = {:parent} && (end_time = '' || end_time > {:begin})";
-    params.parent = parentId;
+    let filter = "user_id = {:uid} && " + (parentId ? "parent_id = {:parent}" : "parent_id = ''") +
+        " && (end_time = '' || end_time > {:begin})";
+    if (parentId) params.parent = parentId;
     if (id) { filter += " && id != {:id}"; params.id = id; }
     if (end !== null) {
         filter += " && start_time < {:finish}";
-        params.finish = new Date(end).toISOString();
+        params.finish = new Date(end).toISOString().replace('T', ' ');
     }
     const out = [];
     const size = 32;
@@ -132,7 +136,7 @@ function closeOpenChildren(app, parent, boundary) {
     const owner = fieldStr(parent, "user_id");
     const id = parent.id;
     if (!id) return;
-    const params = {owner, id, boundary: new Date(boundary).toISOString()};
+    const params = {owner, id, boundary: new Date(boundary).toISOString().replace('T', ' ')};
     const filter = "user_id = {:owner} && parent_id = {:id} && (end_time = '' || end_time > {:boundary})";
     const children = app.findRecordsByFilter("records", filter, "+start_time", 101, 0, params);
     if (children.length >= 101) throw new BadRequestError("Too many child conflicts");
