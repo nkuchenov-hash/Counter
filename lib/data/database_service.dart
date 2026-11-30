@@ -432,8 +432,8 @@ class DatabaseService {
   /// [timeUpdates] so the timeline sees **one** refresh when the batch completes.
   int _recordCacheTimelineNotifyBatchDepth = 0;
 
-  void _emitTimelineRefreshRaw() {
-    _syncCanonicalRunningBusinessIdCache('timelineEmit');
+  void _emitTimelineRefreshRaw({bool highlanderIndexFresh = false}) {
+    _syncCanonicalRunningBusinessIdCache('timelineEmit', rebuildIndex: !highlanderIndexFresh);
     // The row VM is keyed by business ID. Clear it on same-count edits,
     // otherwise an existing card can keep old title/status until navigation
     // while the large (>480) day index rebuild is deferred.
@@ -458,14 +458,14 @@ class DatabaseService {
   }
 
   /// Same as [_runBatchedRecordCacheTimelineNotify] but **synchronous** — no await before UI emit.
-  void _runBatchedRecordCacheTimelineNotifySync(void Function() action) {
+  void _runBatchedRecordCacheTimelineNotifySync(void Function() action, {bool highlanderIndexFresh = false}) {
     _recordCacheTimelineNotifyBatchDepth++;
     try {
       action();
     } finally {
       _recordCacheTimelineNotifyBatchDepth--;
       if (_recordCacheTimelineNotifyBatchDepth == 0) {
-        _emitTimelineRefreshRaw();
+        _emitTimelineRefreshRaw(highlanderIndexFresh: highlanderIndexFresh);
       }
     }
   }
@@ -580,6 +580,11 @@ class DatabaseService {
 
   /// Last successful flat fetch from Noco (same shape as [getRecords]). Timeline filters in-memory only.
   List<Map<String, dynamic>> _cachedFlatRecords = [];
+  List<Map<String, dynamic>>? _highlanderIndexedRows;
+  int _highlanderIndexedCount = -1;
+  final Set<int> _highlanderActiveIndexes = <int>{};
+  DateTime? _highlanderLatestClosedEnd;
+  int _highlanderIndexBuilds = 0;
 
   /// Date-key → filtered timeline rows; rebuilt lazily when flat cache or optimistic layer changes.
   Map<String, List<Map<String, dynamic>>> _timelineRecordsDayIndex = {};

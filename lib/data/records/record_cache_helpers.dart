@@ -282,6 +282,23 @@ extension RecordBrainTestBridge on DatabaseService {
   }
 
   @visibleForTesting
+  void debugSeedHighlanderHistoryForTest(List<Map<String, dynamic>> rows) {
+    _cachedFlatRecords = List<Map<String, dynamic>>.from(rows);
+    _rebuildHighlanderIndex();
+  }
+
+  @visibleForTesting
+  int get debugHighlanderIndexBuilds => _highlanderIndexBuilds;
+
+  @visibleForTesting
+  void debugHighlanderStartForTest(Map<String, dynamic> row) {
+    _snapshotRunningRowsForHighlanderRollback();
+    _startAtomicTaskSequenceApplyLocalPrimary(createBody: row, patchTargetsOut: []);
+    _syncCanonicalRunningBusinessIdCache('perf-test', rebuildIndex: false);
+    _printAtomicCheckRunningCount();
+  }
+
+  @visibleForTesting
   void debugSeedPendingStartRecordForTest(Map<String, dynamic> timelineRow) {
     _optimisticPendingStartRecordMap = Map<String, dynamic>.from(timelineRow);
   }

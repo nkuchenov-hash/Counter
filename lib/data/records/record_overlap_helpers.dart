@@ -3,16 +3,43 @@ part of '../database_service.dart';
 final Set<String> _timelineIntegrityWarningProfiles = <String>{};
 
 extension RecordOverlapExtension on DatabaseService {
-  Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
-    final m = <int, Map<String, dynamic>>{};
+  /// Rebuilt with authoritative hydration/general edits, never by a warm
+  /// primary Start. The index stores only currently open row positions.
+  void _rebuildHighlanderIndex() {
+    _highlanderActiveIndexes.clear();
+    _highlanderLatestClosedEnd = null;
     for (var i = 0; i < _cachedFlatRecords.length; i++) {
-      final r = _cachedFlatRecords[i];
-      final st = (r['status'] ?? '').toString().trim().toLowerCase();
-      if (st == 'running') {
-        m[i] = Map<String, dynamic>.from(r);
+      final row = _cachedFlatRecords[i];
+      if (_optimisticRowDeletedRaw(row)) continue;
+      if (CategoryServiceExtension._isNocoRowActiveRunning(row)) {
+        _highlanderActiveIndexes.add(i);
+        continue;
       }
+      if (_rowHasNonEmptyParent(row['parent_id'])) continue;
+      final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+      final end = CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      final latest = _highlanderLatestClosedEnd;
+      if (latest == null || end.isAfter(latest)) _highlanderLatestClosedEnd = end;
     }
-    return m;
+    _highlanderIndexedRows = _cachedFlatRecords;
+    _highlanderIndexedCount = _cachedFlatRecords.length;
+    _highlanderIndexBuilds++;
+  }
+
+  void _ensureHighlanderIndex() {
+    if (!identical(_highlanderIndexedRows, _cachedFlatRecords) ||
+        _highlanderIndexedCount != _cachedFlatRecords.length) {
+      _rebuildHighlanderIndex();
+    }
+  }
+
+  Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
+    _ensureHighlanderIndex();
+    return {
+      for (final index in _highlanderActiveIndexes)
+        index: Map<String, dynamic>.from(_cachedFlatRecords[index]),
+    };
   }
 
   void _restoreHighlanderRollbackToken(_HighlanderRollbackToken? token) {
@@ -28,80 +55,96 @@ extension RecordOverlapExtension on DatabaseService {
     }
   }
 
-  /// P0: debug assertion, without a production hot-path scan.
+  /// P0: assertion uses the same bounded active index as the handoff.
   void _printAtomicCheckRunningCount() {
-    assert(() {
-      var running = 0;
-      for (final row in _cachedFlatRecords) {
-        if (_rowHasNonEmptyParent(row['parent_id'])) continue;
-        if (CategoryServiceExtension._isNocoRowActiveRunning(row)) running++;
-      }
-      return running <= 1;
-    }(), 'P0 TIMELINE INTEGRITY: multiple primary running records');
+    assert(_highlanderActiveIndexes.where((i) =>
+        !_rowHasNonEmptyParent(_cachedFlatRecords[i]['parent_id'])).length <= 1,
+        'P0 TIMELINE INTEGRITY: multiple primary running records');
   }
 
-  /// **Highlander** — local-only phase: every `status == running` row is forced to `stopped`
-  /// with [end_time]; then the new primary running row is appended. Single notifier happens
-  /// in the surrounding [_runBatchedRecordCacheTimelineNotify] after this returns.
-  ///
-  /// **startAtomicTaskSequence** (steps 1–3): memory stop-all-running → append pending POST row.
+  /// Validate before touching cache. Warm start changes only open rows and
+  /// appends one pending record; no full-history clone or scan.
   void _startAtomicTaskSequenceApplyLocalPrimary({
     required Map<String, dynamic> createBody,
     required List<Map<String, String>> patchTargetsOut,
   }) {
+    _ensureHighlanderIndex();
     patchTargetsOut.clear();
     final bizId = (createBody['record_id'] ?? '').toString().trim();
-    if (bizId.isEmpty) throw StateError('Missing authorized record identity');
     final handoff = CategoryServiceExtension._parseDateTimeUtc(createBody['start_time']);
-    if (handoff == null) throw StateError('Missing authorized handoff time');
-    final next = <Map<String, dynamic>>[];
+    if (bizId.isEmpty || handoff == null) throw StateError('Missing authorized handoff');
+    final latest = _highlanderLatestClosedEnd;
+    if (latest != null && latest.isAfter(handoff)) {
+      throw StateError('Start conflicts with an existing completed interval');
+    }
+    final changes = <int, Map<String, dynamic>>{};
+    final primaryKeys = <String>{};
+    final activeIdentity = <String, Map<String, dynamic>>{};
     var openPrimaryCount = 0;
-    for (final row in _cachedFlatRecords) {
-      if (!CategoryServiceExtension._isNocoRowActiveRunning(row)) {
-        if (!_rowHasNonEmptyParent(row['parent_id'])) {
-          final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
-          final end = CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
-          if (start != null && end != null && end.isAfter(start) && end.isAfter(handoff)) {
-            throw StateError('Start conflicts with an existing completed interval');
-          }
-        }
-        next.add(row); // Unaffected history is not cloned.
-        continue;
+    for (final i in _highlanderActiveIndexes) {
+      final row = _cachedFlatRecords[i];
+      final pk = CategoryServiceExtension.recordsTablePk(row);
+      final biz = (row['record_id'] ?? '').toString().trim();
+      if (pk.isNotEmpty) activeIdentity[pk] = row;
+      if (biz.isNotEmpty) activeIdentity[biz] = row;
+      if (_rowHasNonEmptyParent(row['parent_id'])) continue;
+      if ((_optimisticEndByKey[biz] ?? _optimisticEndByKey[pk]) == null &&
+          ++openPrimaryCount > 1) {
+        throw StateError('Multiple active records require conflict resolution');
       }
-      final copy = Map<String, dynamic>.from(row);
+      if (pk.isNotEmpty) primaryKeys.add(pk);
+      if (biz.isNotEmpty) primaryKeys.add(biz);
+    }
+    for (final i in _highlanderActiveIndexes) {
+      final row = _cachedFlatRecords[i];
+      // A child is closed only as part of the actual active parent handoff.
+      var parent = normalizeLinkScalar(row['parent_id'])?.toString() ?? '';
+      if (parent.isNotEmpty && parent != '0') {
+        final seen = <String>{};
+        while (!primaryKeys.contains(parent)) {
+          if (!seen.add(parent)) throw StateError('Timeline hierarchy cycle');
+          final ancestor = activeIdentity[parent];
+          if (ancestor == null) throw StateError('Orphan active child requires review');
+          parent = normalizeLinkScalar(ancestor['parent_id'])?.toString() ?? '';
+        }
+      }
       final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
-      final pk = CategoryServiceExtension.recordsTablePk(copy);
-      final biz = (copy['record_id'] ?? '').toString().trim();
+      final pk = CategoryServiceExtension.recordsTablePk(row);
+      final biz = (row['record_id'] ?? '').toString().trim();
       final priorStop = _optimisticEndByKey[biz] ?? _optimisticEndByKey[pk];
       final end = priorStop?.endUtc ?? handoff;
       if (start == null || start.isAfter(end) || end.isAfter(handoff)) {
         throw StateError('Conflicting timeline handoff');
       }
-      if (priorStop == null && !_rowHasNonEmptyParent(row['parent_id']) &&
-          ++openPrimaryCount > 1) {
-        throw StateError('Multiple active records require conflict resolution');
-      }
-      {
-        if (pk.isNotEmpty) {
-          patchTargetsOut.add(<String, String>{
-            'rid': pk,
-            'oq': biz.isNotEmpty ? biz : pk,
-          });
-        }
-        copy['status'] = 'stopped';
-        copy['end_time'] = end.toUtc().toIso8601String();
-        copy['_localHighlanderEnd'] = copy['end_time'];
-      }
-      next.add(copy);
+      if (pk.isNotEmpty) patchTargetsOut.add({'rid':pk,'oq':biz.isNotEmpty ? biz : pk});
+      changes[i] = <String, dynamic>{
+        ...row,
+        'status': 'stopped',
+        'end_time': end.toUtc().toIso8601String(),
+        '_localHighlanderEnd': end.toUtc().toIso8601String(),
+      };
     }
-    final pending = Map<String, dynamic>.from(createBody);
-    pending['id'] = bizId;
-    pending['_pb_record_id'] = '';
-    pending['status'] = 'running';
-    pending['end_time'] = null;
-    pending['_highlanderPendingPost'] = true;
-    next.add(pending);
-    _cachedFlatRecords = next;
+    final pending = <String, dynamic>{
+      ...createBody, 'id': bizId, '_pb_record_id': '',
+      'status': 'running', 'end_time': null, '_highlanderPendingPost': true,
+    };
+    for (final entry in changes.entries) {
+      final row = entry.value;
+      _cachedFlatRecords[entry.key] = row;
+      if (!_rowHasNonEmptyParent(row['parent_id'])) {
+        final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+        final end = CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
+        if (start != null && end != null && end.isAfter(start) &&
+            (_highlanderLatestClosedEnd == null || end.isAfter(_highlanderLatestClosedEnd!))) {
+          _highlanderLatestClosedEnd = end;
+        }
+      }
+    }
+    _highlanderActiveIndexes.clear();
+    _highlanderActiveIndexes.add(_cachedFlatRecords.length);
+    _cachedFlatRecords.add(pending);
+    _highlanderIndexedCount = _cachedFlatRecords.length;
+    _highlanderIndexedRows = _cachedFlatRecords;
   }
   Map<String, dynamic>? _canonicalPrimaryRunningFlatRow() {
     final pend = _optimisticPendingStartRecordMap;
@@ -112,7 +155,9 @@ extension RecordOverlapExtension on DatabaseService {
     }
     Map<String, dynamic>? winner;
     DateTime? bestStart;
-    for (final r in _cachedFlatRecords) {
+    _ensureHighlanderIndex();
+    for (final index in _highlanderActiveIndexes) {
+      final r = _cachedFlatRecords[index];
       if (_rowHasNonEmptyParent(r['parent_id'])) continue;
       if (!CategoryServiceExtension._isNocoRowActiveRunning(r)) continue;
       final merged = _mergeOptimisticIntoRecordMap(_rowToRecordMap(r));
@@ -150,12 +195,14 @@ extension RecordOverlapExtension on DatabaseService {
       resolveCanonicalPrimaryRunningBusinessId();
 
   void _resetCanonicalRunningBusinessIdCache() {
+    _highlanderIndexedRows = null;
     _canonicalRunningBusinessIdCacheDirty = true;
     _cachedCanonicalRunningBusinessId = null;
   }
 
   /// Recompute running business id once (outside per-row VM loop).
-  void _syncCanonicalRunningBusinessIdCache(String reason) {
+  void _syncCanonicalRunningBusinessIdCache(String reason, {bool rebuildIndex = true}) {
+    if (rebuildIndex) _rebuildHighlanderIndex();
     _cachedCanonicalRunningBusinessId =
         _businessIdFromCanonicalRunningRow(_canonicalPrimaryRunningFlatRow());
     _canonicalRunningBusinessIdCacheDirty = false;

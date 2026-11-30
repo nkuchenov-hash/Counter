@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,6 +81,35 @@ void main() {
     }];
     RecordMutationOutbox.projectPendingTimelineHandoffs(rows,pending,'other');
     expect(rows.single['status'],'running');
+  });
+
+  test('warm 100000-record history handoff never rebuilds the index', () {
+    final db = DatabaseService.instance;
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: 'owner', categories: []);
+    final base = DateTime.utc(2020);
+    final rows = List<Map<String, dynamic>>.generate(100000, (i) {
+      final start = base.add(Duration(seconds: i*2));
+      return {'record_id':'old-$i','id':'old-$i','user_id':'owner',
+        'title':'old','status':'completed','start_time':start.toIso8601String(),
+        'end_time':start.add(const Duration(seconds:1)).toIso8601String()};
+    });
+    db.debugSeedHighlanderHistoryForTest(rows);
+    final builds = db.debugHighlanderIndexBuilds;
+    final start = DateTime.utc(2026,11,29);
+    final watch = Stopwatch()..start();
+    for(var i=0;i<100;i++) {
+      db.debugHighlanderStartForTest({'record_id':'new-$i','user_id':'owner',
+        'title':'new','status':'running','start_time':start.add(Duration(seconds:i)).toIso8601String()});
+    }
+    watch.stop();
+    expect(db.debugHighlanderIndexBuilds, builds);
+    expect(db.canonicalPrimaryRunningBusinessId,'new-99');
+    expect(db.debugFlatRecordRowForTestKey('new-0')?['end_time'],
+        start.add(const Duration(seconds:1)).toIso8601String());
+    // CI benchmark measures Brain handoff only, not device/UI rendering.
+    print('P0 warm Highlander 100 actions / 100000 history: ${watch.elapsedMilliseconds} ms');
+    db.debugResetRecordBrainTestHarness();
   });
 
   test('rapid consecutive record creates retain every distinct entry', () async {

@@ -340,7 +340,7 @@ extension RecordCrudExtension on DatabaseService {
                 );
                 _printAtomicCheckRunningCount();
                 msApply = tApply.elapsedMilliseconds;
-              });
+              }, highlanderIndexFresh: true);
             } finally {
               if (kDebugMode) {
                 debugPrint(
