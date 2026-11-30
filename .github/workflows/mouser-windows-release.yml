@@ -1,4 +1,5 @@
 name: Build and publish Mouser on public Windows runner
+# Release 0.2.2: native window scale and shadow.
 on:
   push:
     branches: [gh-pages]
