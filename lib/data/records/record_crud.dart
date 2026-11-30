@@ -1426,6 +1426,7 @@ extension RecordCrudExtension on DatabaseService {
             pocketBaseId: DatabaseService._isLikelyPocketBaseRowId(pk) ? pk : '',
             originalQueryId: originalInput,
             ownerId: owner,
+            expectedStartIso: start.toUtc().toIso8601String(),
             endTimeIso: effectiveEnd.toIso8601String(),
           ),
         );

@@ -408,6 +408,7 @@ abstract final class RecordMutationOutbox {
     required String pocketBaseId,
     required String originalQueryId,
     String? endTimeIso,
+    String? expectedStartIso,
     String? ownerId,
     Object? error,
     String syncStatus = syncStatusPending,
@@ -421,6 +422,7 @@ abstract final class RecordMutationOutbox {
         payload: <String, dynamic>{
           'status': 'stopped',
           if (endTimeIso != null) 'end_time': endTimeIso,
+          if (expectedStartIso != null) 'expected_start': expectedStartIso,
         },
         error: error,
         syncStatus: syncStatus,

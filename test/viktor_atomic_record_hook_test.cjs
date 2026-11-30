@@ -312,10 +312,16 @@ if (process.env.LIFEOS_PB_TEST_BINARY) {
     const c=await create(record('C','08:14',null));endIs(await get(b.id),'08:14');endIs(await get(child.id),'08:14');
     const invalid=await req('PATCH',api+'/'+a.id,{end_time:iso('08:00'),status:'stopped'});
     assert.ok(invalid.code>=400,JSON.stringify(invalid));endIs(await get(a.id),'07:36');
-    const stop=await req('PATCH',api+'/'+c.id,{end_time:iso('09:00'),status:'stopped'});assert.equal(stop.code,200,JSON.stringify(stop));
+    const stopBody={id:c.id,business_id:'C',effective_end:iso('09:00'),expected_start:iso('08:14')};
+    const stop=await req('POST','/api/records/stop',stopBody);assert.equal(stop.code,200,JSON.stringify(stop));
+    assert.equal((await req('POST','/api/records/stop',stopBody)).code,200);
+    assert.equal((await req('POST','/api/records/stop',{...stopBody,effective_end:iso('09:01')})).code,409);
+    endIs(await get(c.id),'09:00');
     const film=await create(record('film','20:00',null));
     const sleep=await req('POST','/api/fixture/sleep',record('sleep','22:40','23:59',{title:'Сон',external_source:'xiaomi',external_id:'night-1',external_kind:'sleep',sleep_source:'xiaomi'}));
     assert.equal(sleep.code,200,JSON.stringify(sleep));endIs(await get(film.id),'22:40');endIs(await get(sleep.body.id),'23:59');
+    assert.equal((await req('POST','/api/records/stop',{id:film.id,business_id:'film',effective_end:iso('23:30'),expected_start:iso('20:00')})).code,409);
+    endIs(await get(film.id),'22:40');
     const invalidChild=await req('POST',api,record('outside','07:59','08:20',{parent_id:b.id}));assert.ok(invalidChild.code>=400);
     const list=await req('GET',api+'?perPage=100&sort=start_time');
     assert.equal(list.code,200);

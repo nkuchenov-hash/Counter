@@ -449,63 +449,31 @@ extension RecordOutboxSyncExtension on DatabaseService {
         return false;
       }
       final stopIso = effectiveEnd.toUtc().toIso8601String();
-      // Stop is not a historical edit. Never overwrite an already closed interval.
-      RecordModel serverRow;
+      // One authenticated transaction; no GET/PATCH race and no extra GET.
       try {
-        serverRow = await _pb.collection(PbCollections.records).getOne(pbId);
-      } on ClientException catch (error) {
-        offlineSync.setLastError('timeline_stop HTTP ${error.statusCode}');
-        return false;
-      }
-      final serverFields = _recordMapFromPb(serverRow);
-      if (serverFields['user_id'] != _pidForPbFilter) {
-        offlineSync.setLastError('timeline_stop_owner_mismatch');
-        return false;
-      }
-      final closedAt = CategoryServiceExtension._parseDateTimeUtc(serverFields['end_time']);
-      if (closedAt != null) {
-        if (closedAt == effectiveEnd) {
-          _upsertFlatRecordFromPbModel(serverRow);
-          return true;
-        }
-        offlineSync.setLastError('timeline_stop_conflict');
-        return false;
-      }
-      final stopFields = _nocoFieldsForPatch(<String, dynamic>{
-        'end_time': stopIso,
-        'status': 'stopped',
-      });
-      final stopCode = await _patchRecordsRowWith404Recovery(
-        originalQueryId: originalInput,
-        restId: pbId,
-        fields: stopFields,
-      );
-      if (stopCode == 404) {
-        _purgeGhostRecordById(pbId);
-        _clearOptimisticStopKeysForRecord(originalInput);
-        return true;
-      }
-      if (stopCode >= 200 && stopCode < 300) {
-        _clearOptimisticStopKeysForRecord(originalInput);
-        return true;
-      }
-      if (stopCode == 401 || stopCode == 403) {
-        offlineSync.setAuthPaused(true, message: 'HTTP $stopCode');
-        return false;
-      }
-      if (_recordMutationRetriableHttpCode(stopCode)) {
-        offlineSync.setLastError('HTTP $stopCode');
-        DatabaseService.logSyncFlushFailure(
-          collection: PbCollections.records,
-          operation: RecordMutationOutbox.kindStopPatch,
-          businessId: originalInput,
-          pocketBaseId: pbId,
-          httpStatus: stopCode,
+        await _pb.send<Map<String, dynamic>>(
+          '/api/records/stop',
+          method: 'POST',
+          body: <String, dynamic>{
+            'id': pbId,
+            'business_id': businessId,
+            'effective_end': stopIso,
+            if (storedPayload is Map && storedPayload['expected_start'] != null)
+              'expected_start': storedPayload['expected_start'],
+          },
         );
+        _clearOptimisticStopKeysForRecord(originalInput);
+        return true;
+      } on ClientException catch (error) {
+        final code = error.statusCode;
+        if (code == 401 || code == 403) {
+          offlineSync.setAuthPaused(true, message: 'HTTP $code');
+        } else {
+          offlineSync.setLastError('timeline_stop HTTP $code');
+        }
+        // Keep conflicts and retryable failures in the original durable journal.
         return false;
       }
-      offlineSync.setLastError('timeline_stop HTTP $stopCode');
-      return false;
     }
     if (kind == RecordMutationOutbox.kindRecordUpdate) {
       final wrapped = item['payload'];

@@ -296,3 +296,5 @@ Collections: `people`, `people_circles`, `people_source_contacts`, `people_integ
 ### P0 Timeline integrity (candidate)
 
 Authenticated new intervals may close one open predecessor at their effective start. Authorized Xiaomi/Google imports may close a unique preceding non-sleep record at factual sleep start. All other validation is read-only. Conflicts are rejected, never repaired on reconnect or by using the processing clock. Existing subordinate records must fit within their parent and not overlap siblings. Server-first release requires passing real PocketBase and provider verification; no new schema fields.
+
+- `POST /api/records/stop` — authenticated owner-only atomic close of one open record, with original effective end, business id and optional expected start. An exact repeated stop is idempotent; any already closed differing interval or stale start returns conflict, never rewrites the past. No new fields or tables. The server must ship before the client.
