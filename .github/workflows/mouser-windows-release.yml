@@ -1,5 +1,5 @@
 name: Build and publish Mouser on public Windows runner
-# Immutable version-specific releases.
+# Immutable version-specific releases. 0.2.4: original Design 26 and layered window shadow.
 on:
   push:
     branches: [gh-pages]
@@ -47,6 +47,13 @@ jobs:
           $desktop = git rev-parse HEAD:desktop
           $renders = git rev-parse HEAD:design-mvp/renders-v16
           "MOUSER_SOURCE_ID=$desktop/$renders" >> $env:GITHUB_ENV
+          if ([version]$version -ge [version]'0.2.4') {
+            $original = Get-Content design-mvp/index.html -Raw
+            $native = Get-Content desktop/ui.html -Raw
+            $style = [regex]::Match($original,'(?s)<style>(.*?)</style>').Groups[1].Value
+            if (!$native.Contains($style)) { throw 'Desktop layout diverged from approved Design 26 CSS' }
+            Write-Host 'PASS exact original Design 26 stylesheet'
+          }
           Write-Host "Building Mouser $version"
       - name: Check whether this version already exists
         id: existing
