@@ -7,11 +7,11 @@
 .platform,.product figcaption,footer,.eyebrow,.example kbd,.release p{font-size:16px;letter-spacing:0}.detail-image .pin{font-size:16px;width:40px;height:40px}.eyebrow{letter-spacing:.045em}@media(max-width:640px){.hero .eyebrow,.example kbd{font-size:16px}.product figcaption{flex-wrap:wrap}}
 </style></head><body><div class="frame"><header class="masthead"><a class="wordmark" href="#home" aria-label="Mouser">mouser<i>.</i></a><a class="nav" href="#download">Для Windows <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a></header><main id="home"><section class="hero"><div class="hero-copy"><p class="eyebrow">Управление мышью</p><h1>Больше,<span>чем клик</span></h1><p class="lead">Настройте каждую кнопку под привычные действия и приложения.</p><a class="download-link" data-download href="#download">Скачать Mouser <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></svg></a><span class="platform">Windows 10 / 11 · x64</span></div><figure class="product"><div class="atlas"><img src="assets/symmetric-terracotta-iso.webp" width="1316" height="447" alt="Мышь с терракотовым корпусом" fetchpriority="high"></div><figcaption><span>SYM / 01</span><span>ТЕРРАКОТА</span></figcaption></figure></section><section class="details rule"><div class="detail-image"><div class="atlas"><img src="assets/symmetric-iso.webp" width="1316" height="447" alt="Симметричная мышь со стандартными и боковыми кнопками" loading="lazy"></div><span class="pin current" style="--x:.666767;--y:53.5718%">X1</span><span class="pin" style="--x:.591747;--y:62.5445%">X2</span></div><div><h2>Каждой кнопке — своё действие.</h2><p class="lead">Один профиль для всей системы или отдельные назначения для каждой программы.</p><div class="example"><span>Боковая кнопка</span><kbd>Ctrl + Win + ←</kbd></div></div></section><section id="download" class="last rule"><h2>Мышь. Как вам удобно.</h2><div class="release"><div id="download-status" class="disabled" role="status">Установщик пока недоступен</div><a id="latest-installer" class="download-link" hidden>Скачать Mouser <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></svg></a><p id="release-version">Windows 10 / 11 · x64</p></div></section></main><footer class="rule"><a class="wordmark" href="#home">mouser<i>.</i></a><span>© 2026 MOUSER</span></footer></div><script>
 (async()=>{
- const endpoint="https://api.github.com/repos/nkuchenov-hash/Counter/releases/tags/mouser-windows";
+ const endpoint="https://api.github.com/repos/nkuchenov-hash/Counter/releases?per_page=100";
  const pattern=/^Mouser-Setup-(\d+)\.(\d+)\.(\d+)-x64\.exe$/;
  const releasePrefix="https://github.com/nkuchenov-hash/Counter/releases/download/mouser-windows/";
  const compare=(a,b)=>{for(let i=0;i<3;i++){let d=b.version[i]-a.version[i];if(d)return d}return 0};
- const valid=a=>a&&a.state==="uploaded"&&a.size>1000000&&pattern.test(a.name)&&a.browser_download_url===releasePrefix+a.name;
+ const valid=a=>a&&a.state==="uploaded"&&a.size>1000000&&pattern.test(a.name)&&(a.browser_download_url===releasePrefix+a.name||a.browser_download_url==="https://github.com/nkuchenov-hash/Counter/releases/download/mouser-v"+a.name.match(pattern).slice(1).join(".")+"/"+a.name);
  let current=null;
  function apply(list){
   const assets=list.filter(valid).map(a=>({...a,version:a.name.match(pattern).slice(1).map(Number)})).sort(compare);
@@ -28,7 +28,8 @@
  // Same-origin pointer survives API rate limits. Public assets are immutable.
  await Promise.allSettled([
   get("./download.json",{cache:"no-cache"}).then(a=>apply([a])),
-  get(endpoint,{cache:"no-cache",headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.draft)apply(r.assets||[])})
+  get("https://raw.githubusercontent.com/nkuchenov-hash/Counter/gh-pages/mouser/download.json",{cache:"no-cache"}).then(a=>apply([a])),
+  get(endpoint,{cache:"no-cache",headers:{Accept:"application/vnd.github+json"}}).then(rs=>apply(rs.filter(r=>!r.draft&&(r.tag_name==="mouser-windows"||/^mouser-v\d+\.\d+\.\d+$/.test(r.tag_name))).flatMap(r=>r.assets||[])))
  ]);
 })();
 </script></body></html>
