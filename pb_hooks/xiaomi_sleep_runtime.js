@@ -278,6 +278,8 @@ function __xiaomiFindExisting(app, userId, session) {
 
 function __xiaomiUpsert(app, userId, profile, category, session) {
     var existing = __xiaomiFindExisting(app, userId, session);
+    // Do not overwrite a manually recorded or differently sourced sleep.
+    if (existing && String(existing.get("external_source") || existing.get("sleep_source") || "") !== "xiaomi") return 0;
     var record = existing || new Record(app.findCollectionByNameOrId("records"));
     var ru = String(profile.get("primary_language") || "").toLowerCase() === "ru";
     record.set("user_id", userId);
@@ -296,7 +298,7 @@ function __xiaomiUpsert(app, userId, profile, category, session) {
     record.set("external_updated_at", new Date().toISOString());
     record.set("sleep_source", "xiaomi");
     record.set("sleep_external_id", session.externalId);
-    app.save(record);
+    require(__hooks + "/records.interval_sanitize_helpers.js").saveAuthorizedSleepInterval(app, record);
     return existing ? 0 : 1;
 }
 

@@ -721,49 +721,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
             .trim();
         final handoff = DateTime.tryParse(handoffIso);
         if (handoff == null) return 400;
-        final serverPrimaries =
-            await _fetchServerRunningSacredPrimariesByPbId();
-        if (serverPrimaries.length > 1 || serverPrimaries.values.any((row) {
-          final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
-          return start == null || start.isAfter(handoff);
-        })) {
-          offlineSync.setLastError('timeline_integrity_conflict');
-          return 409; // Keep original operation; do not close newer/ambiguous rows.
-        }
-        if (serverPrimaries.isEmpty) {
-          DatabaseService._log(
-            'SACRED_PREFLIGHT: no running primaries on server (POST new only)',
-          );
-        } else {
-          DatabaseService._log(
-            'SACRED_PREFLIGHT: server running primaries=${serverPrimaries.length} (PATCH to handoff start)',
-          );
-        }
-        for (final e in serverPrimaries.entries) {
-          final rid = e.key;
-          final row = e.value;
-          final oq = (row['record_id'] ?? '').toString().trim();
-          final stopIso = _highlanderStopIsoForServerRow(
-            handoffIsoUtc: handoffIso,
-            serverRow: row,
-          );
-          final stopFields = _nocoFieldsForPatch(<String, dynamic>{
-            'end_time': stopIso,
-            'status': 'stopped',
-          });
-          final code = await _patchRecordsRowWith404Recovery(
-            originalQueryId: oq.isNotEmpty ? oq : rid,
-            restId: rid,
-            fields: stopFields,
-          );
-          if (code == 404) {
-            _purgeGhostRecordById(rid);
-            continue;
-          }
-          if (code < 200 || code >= 300) {
-            return code;
-          }
-        }
+        // Server-before-client deploy contract: the authenticated POST now
+        // closes the unique predecessor and creates the record atomically.
+        // No PATCH-before-POST gap, and no separate running-history preflight.
         final createdId = await _createRecordPb(runningFields);
         if (createdId == null || createdId.trim().isEmpty) {
           if (!_pb.authStore.isValid) return 401;

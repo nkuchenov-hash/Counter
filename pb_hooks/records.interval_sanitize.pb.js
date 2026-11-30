@@ -1,70 +1,44 @@
 /// <reference path="../pb_data/types.d.ts" />
-// PocketBase: enforce non-overlapping primary `records` intervals per `user_id`.
-// PocketBase JSVM serializes each hook handler into an isolated context, so
-// reusable helpers must be required from a local module inside each handler.
 
+// P0 — The server verifies accepted changes, never repairs history by scanning
+// unrelated rows. All checks execute in the same transaction as the write.
+// This also protects app.save() / saveNoValidate() model writes from providers.
 onRecordCreateRequest((e) => {
     const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
+    if (!h.isPrimaryRecord(e.record) || !e.auth ||
+        h.fieldStr(e.record, "user_id") !== String(e.auth.id)) {
         e.next();
         return;
     }
-    h.validateStartEndOrder(rec);
-    h.clampSubjectEndAgainstLaterStarts(e.app, rec, "");
-    e.next();
+    // An authenticated creation is an explicit new interval. Close only its
+    // unique open predecessor at the supplied start; no general auto-repair.
+    h.withRecordTransaction(e, tx => h.closeAuthorizedPredecessor(tx, e.record, false));
 }, "records");
 
-onRecordUpdateRequest((e) => {
+onRecordCreateExecute((e) => {
     const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    h.validateStartEndOrder(rec);
-    h.clampSubjectEndAgainstLaterStarts(e.app, rec, h.fieldStr(rec, "id"));
-    e.next();
+    if (!h.isPrimaryRecord(e.record)) { e.next(); return; }
+    h.withRecordTransaction(e, tx => h.assertNoOverlap(tx, e.record));
 }, "records");
 
-onRecordAfterCreateSuccess((e) => {
+onRecordUpdateExecute((e) => {
     const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
+    if (!h.temporalFieldsChanged(e.record)) {
+        // Metadata saves must not overwrite a boundary modified concurrently.
+        e.record.ignoreUnchangedFields(true);
         e.next();
         return;
     }
-    try {
-        h.sanitizeAllPrimaryIntervalsForUser(e.app, h.fieldStr(rec, "user_id"));
-    } catch (err) {
-        try {
-            e.app.logger().error(
-                "records.interval_sanitize",
-                "afterCreate",
-                err,
-            );
-        } catch (_) {}
-    }
-    e.next();
-}, "records");
-
-onRecordAfterUpdateSuccess((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    try {
-        h.sanitizeAllPrimaryIntervalsForUser(e.app, h.fieldStr(rec, "user_id"));
-    } catch (err) {
-        try {
-            e.app.logger().error(
-                "records.interval_sanitize",
-                "afterUpdate",
-                err,
-            );
-        } catch (_) {}
-    }
-    e.next();
+    if (!h.isPrimaryRecord(e.record)) { e.next(); return; }
+    h.withRecordTransaction(e, tx => {
+        const current = tx.findRecordById("records", e.record.id);
+        const old = e.record.original();
+        for (const field of ["user_id", "parent_id", "status", "start_time", "end_time"]) {
+            if (h.fieldStr(current, field) !== h.fieldStr(old, field)) {
+                throw new BadRequestError("P0 stale timeline edit; refresh required");
+            }
+        }
+        e.record.ignoreUnchangedFields(true);
+        h.assertNoOverlap(tx, e.record);
+    });
 }, "records");

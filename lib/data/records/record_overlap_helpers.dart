@@ -50,6 +50,8 @@ extension RecordOverlapExtension on DatabaseService {
     required List<Map<String, String>> patchTargetsOut,
   }) {
     patchTargetsOut.clear();
+    final bizId = (createBody['record_id'] ?? '').toString().trim();
+    if (bizId.isEmpty) throw StateError('Missing authorized record identity');
     final handoff = CategoryServiceExtension._parseDateTimeUtc(createBody['start_time']);
     if (handoff == null) throw StateError('Missing authorized handoff time');
     final next = <Map<String, dynamic>>[];
@@ -86,14 +88,6 @@ extension RecordOverlapExtension on DatabaseService {
       next.add(copy);
     }
     final pending = Map<String, dynamic>.from(createBody);
-    final bizId = (pending['record_id'] ?? '').toString().trim();
-    if (bizId.isEmpty) {
-      DatabaseService._log(
-        'HIGHLANDER: createBody missing record_id — aborting local append',
-      );
-      _cachedFlatRecords = next;
-      return;
-    }
     pending['id'] = bizId;
     pending['_pb_record_id'] = '';
     pending['status'] = 'running';

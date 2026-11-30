@@ -2,7 +2,7 @@
 
 ## [2026-11-30] — P0 timeline integrity incident (candidate, not released)
 
-- Client candidate: capture effective stop/start once; stop replay fails closed on missing timestamp; duplicate-running recovery no longer invents end times; pending start/stop projection reuses durable timestamps; server preflight refuses ambiguous/newer running rows and no longer treats failed reads as empty. Existing Xiaomi and Viktor paths unchanged pending integration verification. No production history changed; release approval and verification outstanding.
+- Client candidate: capture effective stop/start once; stop replay fails closed on missing timestamp; duplicate-running recovery no longer invents end times; pending start/stop projection reuses durable timestamps; server preflight refuses ambiguous/newer running rows and no longer treats failed reads as empty. Server candidate replaces global 2000-row repair with transaction-scoped overlap validation, atomic authenticated create, and explicit Xiaomi/Google sleep predecessor correction. Viktor transactions remain in place. No production history changed; release approval, real-provider and performance verification outstanding.
 
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.

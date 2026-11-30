@@ -386,9 +386,10 @@ extension RecordCrudExtension on DatabaseService {
               'writeRecord primary Highlander local phase: $e',
             );
             DatabaseService._log(st.toString());
-            clearOptimisticTimelineUi();
+            // A rejected new start must not erase unrelated accepted stops.
+            _showRecordNotSavedError();
             if (!netDone.isCompleted) netDone.complete();
-            rethrow;
+            return null;
           }
         }
         runningRecordBizId = stableCreateBusinessId ?? DatabaseService._newClientRecordUuid();
