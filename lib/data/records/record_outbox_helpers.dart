@@ -183,6 +183,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   Future<void> _enqueueStopPatchMutation({
     required String originalInput,
+    required String endTimeIso,
     required String pocketBaseId,
     Object? error,
     String syncStatus = RecordMutationOutbox.syncStatusPending,
@@ -197,6 +198,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
           businessId: businessId,
           pocketBaseId: pocketBaseId.trim(),
           originalQueryId: originalInput.trim(),
+          endTimeIso: endTimeIso,
           error: error,
           syncStatus: syncStatus,
         ),
@@ -454,9 +456,13 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final storedEnd = storedPayload is Map
           ? (storedPayload['end_time'] ?? '').toString().trim()
           : '';
-      final stopIso = storedEnd.isNotEmpty
-          ? storedEnd
-          : DatabaseService.getPlanetaryNow().toUtc().toIso8601String();
+      final effectiveEnd = DateTime.tryParse(storedEnd);
+      if (effectiveEnd == null) {
+        // Missing historical intent is a conflict, not permission to use now().
+        offlineSync.setLastError('timeline_stop_missing_effective_time');
+        return false;
+      }
+      final stopIso = effectiveEnd.toUtc().toIso8601String();
       final stopFields = _nocoFieldsForPatch(<String, dynamic>{
         'end_time': stopIso,
         'status': 'stopped',
@@ -713,11 +719,17 @@ extension RecordOutboxSyncExtension on DatabaseService {
         final handoffIso = (runningFields['start_time'] ?? '')
             .toString()
             .trim();
-        if (handoffIso.isEmpty) {
-          return 500;
-        }
+        final handoff = DateTime.tryParse(handoffIso);
+        if (handoff == null) return 400;
         final serverPrimaries =
             await _fetchServerRunningSacredPrimariesByPbId();
+        if (serverPrimaries.length > 1 || serverPrimaries.values.any((row) {
+          final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+          return start == null || start.isAfter(handoff);
+        })) {
+          offlineSync.setLastError('timeline_integrity_conflict');
+          return 409; // Keep original operation; do not close newer/ambiguous rows.
+        }
         if (serverPrimaries.isEmpty) {
           DatabaseService._log(
             'SACRED_PREFLIGHT: no running primaries on server (POST new only)',

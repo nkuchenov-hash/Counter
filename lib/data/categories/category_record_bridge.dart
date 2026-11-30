@@ -664,7 +664,15 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   /// Fresh server map `pocketbase_row_id -> row` for **primary** rows in sacred running state.
   Future<Map<String, Map<String, dynamic>>>
   _fetchServerRunningSacredPrimariesByPbId() async {
-    final rows = await _fetchRunningRecordsFromNoco();
+    await ensurePocketBaseReady();
+    final authId = _userIdForWhere;
+    if (authId == null || authId.isEmpty) throw AuthenticatedUserIdRequiredException();
+    final uid = _escapeForPbFilter(authId);
+    // Failed reads must not masquerade as an empty timeline.
+    final result = await _pb.collection(PbCollections.records).getFullList(
+      filter: 'user_id = "$uid" && status = "running"',
+    );
+    final rows = result.map(_recordMapFromPb);
     final byId = <String, Map<String, dynamic>>{};
     for (final r in rows) {
       if (_rowHasNonEmptyParent(r['parent_id'])) continue;
@@ -682,14 +690,12 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required String handoffIsoUtc,
     required Map<String, dynamic> serverRow,
   }) {
-    final handoff =
-        CategoryServiceExtension._parseDateTimeUtc(handoffIsoUtc) ??
-        DatabaseService.getPlanetaryNow().toUtc();
+    final handoff = CategoryServiceExtension._parseDateTimeUtc(handoffIsoUtc);
     final rowStart = CategoryServiceExtension._parseDateTimeUtc(serverRow['start_time']);
-    final t = rowStart != null && handoff.isBefore(rowStart)
-        ? rowStart
-        : handoff;
-    return t.toUtc().toIso8601String();
+    if (handoff == null || rowStart == null || handoff.isBefore(rowStart)) {
+      throw StateError('Invalid or conflicting authorized handoff');
+    }
+    return handoff.toUtc().toIso8601String();
   }
   /// Defers ghost sweep to after the current synchronous work yields — keeps init off the critical UI slice.
   Future<void> _runOneShotUntitledGhostRecordCleanDeferred() async {

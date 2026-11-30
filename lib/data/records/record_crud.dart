@@ -331,11 +331,11 @@ extension RecordCrudExtension on DatabaseService {
                     _snapshotRunningRowsForHighlanderRollback();
                 msSnap = tSnap.elapsedMilliseconds;
                 final tApply = Stopwatch()..start();
-                clearOptimisticTimelineUi();
                 _startAtomicTaskSequenceApplyLocalPrimary(
                   createBody: runningFields,
                   patchTargetsOut: patchTargets,
                 );
+                _optimisticPendingStartRecordMap = null;
                 final appended = _cachedFlatRecords.length > beforeLen;
                 rollbackToken = _HighlanderRollbackToken(
                   runningSnapshotsByIndex: runningSnapshots,
@@ -1341,8 +1341,9 @@ extension RecordCrudExtension on DatabaseService {
   Future<bool> _patchStopRecordNetworkPhase(
     String originalInput,
     String resolvedPbId,
+    DateTime effectiveEnd,
   ) async {
-    final nowIso = DatabaseService.getPlanetaryNow().toUtc().toIso8601String();
+    final nowIso = effectiveEnd.toUtc().toIso8601String();
     DatabaseService._log(
       'PATCH_ID_TRACE: stopRecordByDocId pb id=$resolvedPbId',
     );
@@ -1376,6 +1377,7 @@ extension RecordCrudExtension on DatabaseService {
     if (stopCode == 401 || stopCode == 403) {
       await _enqueueStopPatchMutation(
         originalInput: originalInput,
+        endTimeIso: effectiveEnd.toUtc().toIso8601String(),
         pocketBaseId: resolvedPbId,
         error: stopCode,
         syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
@@ -1387,6 +1389,7 @@ extension RecordCrudExtension on DatabaseService {
     if (_recordMutationRetriableHttpCode(stopCode)) {
       await _enqueueStopPatchMutation(
         originalInput: originalInput,
+        endTimeIso: effectiveEnd.toUtc().toIso8601String(),
         pocketBaseId: resolvedPbId,
         error: stopCode,
       );
@@ -1430,13 +1433,14 @@ extension RecordCrudExtension on DatabaseService {
     }
     _stopRecordInFlightKeys.add(rid);
     final originalInput = rid;
-    _applyOptimisticStopUiSnapshot(originalInput);
+    final effectiveEnd = DatabaseService.getPlanetaryNow().toUtc();
+    _applyOptimisticStopUiSnapshot(originalInput, effectiveEnd);
 
     final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
     if (shadowRid != null &&
         DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
       unawaited(
-        _patchStopRecordNetworkPhase(originalInput, shadowRid)
+        _patchStopRecordNetworkPhase(originalInput, shadowRid, effectiveEnd)
             .catchError((Object e, StackTrace st) async {
               DatabaseService._log('stopRecordByDocId shadow async: $e');
               DatabaseService._log(st.toString());
@@ -1445,6 +1449,7 @@ extension RecordCrudExtension on DatabaseService {
                 if (code == 401 || code == 403) {
                   await _enqueueStopPatchMutation(
                     originalInput: originalInput,
+                    endTimeIso: effectiveEnd.toUtc().toIso8601String(),
                     pocketBaseId: shadowRid,
                     error: code,
                     syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
@@ -1456,6 +1461,7 @@ extension RecordCrudExtension on DatabaseService {
                 if (_recordMutationRetriableHttpCode(code)) {
                   await _enqueueStopPatchMutation(
                     originalInput: originalInput,
+                    endTimeIso: effectiveEnd.toUtc().toIso8601String(),
                     pocketBaseId: shadowRid,
                     error: code,
                   );
@@ -1465,6 +1471,7 @@ extension RecordCrudExtension on DatabaseService {
               } else if (_recordMutationRetriableHttpCode(0)) {
                 await _enqueueStopPatchMutation(
                   originalInput: originalInput,
+                  endTimeIso: effectiveEnd.toUtc().toIso8601String(),
                   pocketBaseId: shadowRid,
                   error: e,
                 );
@@ -1497,7 +1504,7 @@ extension RecordCrudExtension on DatabaseService {
         );
         throw LegacyIdResolutionException(originalInput);
       }
-      return await _patchStopRecordNetworkPhase(originalInput, rid);
+      return await _patchStopRecordNetworkPhase(originalInput, rid, effectiveEnd);
     } on LegacyIdResolutionException catch (e, st) {
       debugPrint('UI ERROR: $e');
       debugPrint(
@@ -1520,6 +1527,7 @@ extension RecordCrudExtension on DatabaseService {
       if (code == 401 || code == 403) {
         await _enqueueStopPatchMutation(
           originalInput: originalInput,
+          endTimeIso: effectiveEnd.toUtc().toIso8601String(),
           pocketBaseId: rid,
           error: code,
           syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
@@ -1531,6 +1539,7 @@ extension RecordCrudExtension on DatabaseService {
       if (_recordMutationRetriableHttpCode(code)) {
         await _enqueueStopPatchMutation(
           originalInput: originalInput,
+          endTimeIso: effectiveEnd.toUtc().toIso8601String(),
           pocketBaseId: rid,
           error: code,
         );
@@ -1551,6 +1560,7 @@ extension RecordCrudExtension on DatabaseService {
       if (_recordMutationRetriableHttpCode(0)) {
         await _enqueueStopPatchMutation(
           originalInput: originalInput,
+          endTimeIso: effectiveEnd.toUtc().toIso8601String(),
           pocketBaseId: rid,
           error: e,
         );

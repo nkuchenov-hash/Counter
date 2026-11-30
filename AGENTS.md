@@ -283,3 +283,9 @@ End work with a concise report covering:
 - merge commit / PR state and production deployment result;
 - whether production code, tests, hooks, build scripts, schema, generated files, or UI were touched;
 - any known limitations or follow-up risks.
+
+## P0 — Sacred Timeline integrity and authorized time
+
+**P0 — TIMELINE INTEGRITY RISK:** before editing record time/status, recovery, offline journal, realtime, Viktor record tools, sensor/sleep imports, PocketBase record hooks/migrations, or their tests, explicitly identify the risk and run focused integrity and performance checks. The existing critical release gate and separate owner release approval must remain intact.
+
+Only an intentional user action, authorized Viktor action, or explicitly authorized factual integration (including Xiaomi sleep) may change a timeline boundary. Capture the effective instant once. Retries, startup, reconnect, cache and generic reconciliation may only replay that action, never invent a timestamp or silently rewrite history. A new accepted primary start ends its predecessor at the effective start; no overlapping accepted primary intervals or multiple running primaries. Ambiguous legacy/concurrent conflicts require review, not mass closing at processing time. Existing child-record semantics and every integration must be audited before changing their scope. No network wait before visible feedback, no full-history hot-path scan or extra polling. Do not weaken this law, tests, or release guard to ship. Stop on any integrity or performance regression; report and restore a verified safe baseline without undoing legitimate user history.

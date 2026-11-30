@@ -19,6 +19,51 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
+  test('durable timeline handoffs use original starts and explicit stop', () {
+    Map<String, dynamic> row(String id, String time) => {
+      'record_id': id, 'user_id': 'owner', 'status': 'running',
+      'start_time': time,
+    };
+    final a = row('a', '2026-11-29T06:18:00Z');
+    final b = row('b', '2026-11-29T07:36:00Z');
+    final c = row('c', '2026-11-29T08:14:00Z');
+    final rows = [a, b, c];
+    final queue = [
+      for (final r in [a, b, c])
+        RecordMutationOutbox.newHighlanderStartItem(
+          businessId: r['record_id'] as String, runningFields: r),
+      RecordMutationOutbox.newStopPatchItem(
+        businessId: 'c', pocketBaseId: '', originalQueryId: 'c',
+        endTimeIso: '2026-11-29T09:00:00Z'),
+    ];
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, 'owner');
+    expect(rows.map((r) => r['end_time']), [
+      '2026-11-29T07:36:00.000Z',
+      '2026-11-29T08:14:00.000Z',
+      '2026-11-29T09:00:00.000Z',
+    ]);
+    final before = rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, 'owner');
+    expect(rows, before);
+  });
+
+  test('recovery cannot invent a missing stop or close a newer timer', () {
+    final rows = <Map<String, dynamic>>[
+      {'record_id': 'old', 'user_id': 'owner', 'status': 'completed',
+        'start_time': '2026-11-29T06:00:00Z', 'end_time': '2026-11-29T07:00:00Z'},
+      {'record_id': 'new', 'user_id': 'owner', 'status': 'running',
+        'start_time': '2026-11-29T08:00:00Z'},
+    ];
+    final before = rows.map((r) => Map<String, dynamic>.from(r)).toList();
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, [
+      RecordMutationOutbox.newHighlanderStartItem(
+        businessId: 'old', runningFields: rows.first),
+      RecordMutationOutbox.newStopPatchItem(
+        businessId: 'new', pocketBaseId: '', originalQueryId: 'new'),
+    ], 'owner');
+    expect(rows, before);
+  });
+
   test('rapid consecutive record creates retain every distinct entry', () async {
     final prefs = await SharedPreferences.getInstance();
     final ids = List<String>.generate(50, (i) => 'record-$i');

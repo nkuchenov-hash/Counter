@@ -26,12 +26,11 @@ extension RecordOptimisticExtension on DatabaseService {
     return m;
   }
 
-  void _applyOptimisticStopUiSnapshot(String recordId) {
+  void _applyOptimisticStopUiSnapshot(String recordId, DateTime effectiveEnd) {
     try {
       final keys = _collectRecordKeysFromCache(recordId);
-      final now = DatabaseService.getPlanetaryNow();
       for (final k in keys) {
-        if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(now);
+        if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(effectiveEnd);
       }
       _notifyTimelineAfterRecordCacheMutation();
     } catch (e, st) {
@@ -105,7 +104,7 @@ extension RecordOptimisticExtension on DatabaseService {
     int? categoryId,
   }) {
     try {
-      final now = DatabaseService.getPlanetaryNow();
+      final now = startUtc.toUtc();
       for (final row in _cachedFlatRecords) {
         if (_rowHasNonEmptyParent(row['parent_id'])) continue;
         if (!CategoryServiceExtension._isNocoRowSacredStopTarget(row)) continue;

@@ -1,5 +1,7 @@
 part of '../database_service.dart';
 
+final Set<String> _timelineIntegrityWarningProfiles = <String>{};
+
 extension RecordOverlapExtension on DatabaseService {
   Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
     final m = <int, Map<String, dynamic>>{};
@@ -26,8 +28,17 @@ extension RecordOverlapExtension on DatabaseService {
     }
   }
 
-  /// Verification: at most one `running` row should exist after local Highlander apply.
-  void _printAtomicCheckRunningCount() {}
+  /// P0: debug assertion, without a production hot-path scan.
+  void _printAtomicCheckRunningCount() {
+    assert(() {
+      var running = 0;
+      for (final row in _cachedFlatRecords) {
+        if (_rowHasNonEmptyParent(row['parent_id'])) continue;
+        if (CategoryServiceExtension._isNocoRowActiveRunning(row)) running++;
+      }
+      return running <= 1;
+    }(), 'P0 TIMELINE INTEGRITY: multiple primary running records');
+  }
 
   /// **Highlander** — local-only phase: every `status == running` row is forced to `stopped`
   /// with [end_time]; then the new primary running row is appended. Single notifier happens
@@ -39,14 +50,29 @@ extension RecordOverlapExtension on DatabaseService {
     required List<Map<String, String>> patchTargetsOut,
   }) {
     patchTargetsOut.clear();
-    final nowIso = DatabaseService.getPlanetaryNow().toUtc().toIso8601String();
+    final handoff = CategoryServiceExtension._parseDateTimeUtc(createBody['start_time']);
+    if (handoff == null) throw StateError('Missing authorized handoff time');
     final next = <Map<String, dynamic>>[];
+    var openPrimaryCount = 0;
     for (final row in _cachedFlatRecords) {
+      if (!CategoryServiceExtension._isNocoRowActiveRunning(row)) {
+        next.add(row); // Unaffected history is not cloned.
+        continue;
+      }
       final copy = Map<String, dynamic>.from(row);
-      final st = (copy['status'] ?? '').toString().trim().toLowerCase();
-      if (st == 'running') {
-        final pk = CategoryServiceExtension.recordsTablePk(copy);
-        final biz = (copy['record_id'] ?? '').toString().trim();
+      final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+      final pk = CategoryServiceExtension.recordsTablePk(copy);
+      final biz = (copy['record_id'] ?? '').toString().trim();
+      final priorStop = _optimisticEndByKey[biz] ?? _optimisticEndByKey[pk];
+      final end = priorStop?.endUtc ?? handoff;
+      if (start == null || start.isAfter(end) || end.isAfter(handoff)) {
+        throw StateError('Conflicting timeline handoff');
+      }
+      if (priorStop == null && !_rowHasNonEmptyParent(row['parent_id']) &&
+          ++openPrimaryCount > 1) {
+        throw StateError('Multiple active records require conflict resolution');
+      }
+      {
         if (pk.isNotEmpty) {
           patchTargetsOut.add(<String, String>{
             'rid': pk,
@@ -54,7 +80,8 @@ extension RecordOverlapExtension on DatabaseService {
           });
         }
         copy['status'] = 'stopped';
-        copy['end_time'] = nowIso;
+        copy['end_time'] = end.toUtc().toIso8601String();
+        copy['_localHighlanderEnd'] = copy['end_time'];
       }
       next.add(copy);
     }
@@ -132,41 +159,26 @@ extension RecordOverlapExtension on DatabaseService {
     _canonicalRunningBusinessIdCacheDirty = false;
   }
 
-  /// Sacred singleton: if multiple primaries are open, keep newest and stop older rows.
+  /// Read-only integrity detection. Resume/reconnect is not permission to
+  /// invent an end time. The durable journal replays authorized boundaries.
   Future<void> _reconcileDuplicatePrimaryRunningRecords() async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return;
-    final primaries = <Map<String, dynamic>>[];
+    final profileId = currentProfileId;
+    if (!_isInitialized || profileId == null || profileId.isEmpty) return;
+    var running = 0;
     for (final row in _cachedFlatRecords) {
       if (_rowHasNonEmptyParent(row['parent_id'])) continue;
       if (!CategoryServiceExtension._isNocoRowActiveRunning(row)) continue;
-      primaries.add(row);
+      if (++running > 1) break;
     }
-    if (primaries.length <= 1) return;
-
-    primaries.sort((a, b) {
-      final ast = CategoryServiceExtension._parseDateTimeUtc(a['start_time']);
-      final bst = CategoryServiceExtension._parseDateTimeUtc(b['start_time']);
-      if (ast == null && bst == null) return 0;
-      if (ast == null) return 1;
-      if (bst == null) return -1;
-      return bst.compareTo(ast);
-    });
-
-    final now = DatabaseService.getPlanetaryNow();
-    for (var i = 1; i < primaries.length; i++) {
-      final loser = primaries[i];
-      final pk = CategoryServiceExtension.recordsTablePk(loser);
-      final biz = (loser['record_id'] ?? '').toString().trim();
-      for (final k in [pk, biz]) {
-        if (k.isNotEmpty) {
-          _optimisticEndByKey[k] = _OptimisticEndPatch(now);
-        }
-      }
-      if (pk.isNotEmpty) {
-        unawaited(stopRecordByDocId(pk));
-      }
+    if (running <= 1) {
+      _timelineIntegrityWarningProfiles.remove(profileId);
+      return;
     }
-    _notifyTimelineAfterRecordCacheMutation();
+    if (_timelineIntegrityWarningProfiles.add(profileId)) {
+      DatabaseService._log('P0_TIMELINE_INTEGRITY: conflicting primary records; no timestamps changed');
+      offlineSync.setLastError('timeline_integrity_conflict');
+      _brainSnackError(t(currentLocale.value, 'error_prefix').replaceAll('%s', 'Timeline integrity conflict'));
+    }
   }
   /// Keys that identify the same record row as [excludeRecordId] (UUID, REST id, system id).
   Set<String> _excludeOverlapIdentityKeys(String excludeRecordId) {

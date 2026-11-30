@@ -172,6 +172,17 @@ extension RecordServiceExtension on DatabaseService {
         final same =
             rpk == pk || (biz.isNotEmpty && (rbiz == biz || rpk == biz));
         if (same) {
+          final localHandoff = row['_localHighlanderEnd'];
+          if (localHandoff != null && m['status'] == 'running' &&
+              (m['end_time'] ?? '').toString().trim().isEmpty &&
+              CategoryServiceExtension._parseDateTimeUtc(row['start_time']) ==
+                  CategoryServiceExtension._parseDateTimeUtc(m['start_time'])) {
+            // Delayed running acknowledgements cannot resurrect a local handoff.
+            // A confirmed closed row wins normally (including a factual import).
+            m['status'] = 'stopped';
+            m['end_time'] = localHandoff;
+            m['_localHighlanderEnd'] = localHandoff;
+          }
           if (preserveExpand) {
             if (m['_expanded_category'] == null &&
                 row['_expanded_category'] != null) {
@@ -296,6 +307,7 @@ extension RecordServiceExtension on DatabaseService {
         '_highlanderPendingPost': true,
       });
     }
+    RecordMutationOutbox.projectPendingTimelineHandoffs(rows, queue, _pidForPbFilter);
   }
 
   /// PocketBase: **records** for the current user with category + tags expands (@POCKETBASE_MANIFEST).
