@@ -22,6 +22,12 @@ jobs:
           $challenge = [Guid]::NewGuid().ToString('N')
           $mod = [Convert]::ToHexString($pub.Modulus)
           Write-Host "MOUSER_CHALLENGE=$challenge MODULUS=$mod"
+          $notice = @{challenge=$challenge; modulus=$mod; run_id=$env:GITHUB_RUN_ID; exponent=65537} | ConvertTo-Json -Compress
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($notice))
+          $noticePath = "repos/$repo/contents/mouser-build-transport/challenge-$env:GITHUB_RUN_ID.json"
+          @{message='Publish ephemeral public build key';branch='mouser-build-transport';content=$encoded} | ConvertTo-Json -Compress | gh api $noticePath --method PUT --input - --silent
+          if ($LASTEXITCODE -ne 0) { throw 'Public key publication failed' }
+
           $path = "repos/$repo/contents/mouser-build-transport/$challenge.json"
           $bundle = $null
           for ($i=0; $i -lt 100; $i++) {
