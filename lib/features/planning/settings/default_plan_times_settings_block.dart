@@ -158,7 +158,7 @@ class _DefaultPlanTimesSettingsBlockState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              t(_loc, 'plan_category_rule_explanation'),
+              t(_loc, 'plan_default_times_subtitle'),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -206,7 +206,7 @@ class _DefaultPlanTimesSettingsBlockState
                         compact: true,
                         title: t(_loc, 'plan_default_time_field_time'),
                         value: _hasOwnTime ? _hhmm(_draftTime)
-                            : t(_loc, 'plan_category_time_inherit'),
+                            : t(_loc, 'plan_default_time_none'),
                         onTap: _saving ? null : () => unawaited(_chooseTime()),
                         leading: const Icon(Icons.access_time_rounded),
                       ),
@@ -218,7 +218,7 @@ class _DefaultPlanTimesSettingsBlockState
                             setState(() => _hasOwnTime = false),
                       ),
                     const SizedBox(height: 15),
-                    Text(t(_loc, 'plan_category_timezone_rule'),
+                    Text(t(_loc, 'plan_default_time_field_timezone'),
                       style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -285,7 +285,7 @@ class _DefaultPlanTimesSettingsBlockState
                     value: _db.formatDefaultPlanTimeWithTimezoneLabel(
                       _db.sanitizeDefaultPlanTime(
                         _db.getCategoryRuleById(pair.id)?.defaultPlanTime) ??
-                          t(_loc, 'plan_category_time_inherit'),
+                          t(_loc, 'plan_default_time_none'),
                       _db.effectiveTextPlanInputTimezoneForCategory(pair.id),
                     ),
                     onTap: _saving || _selectedCategoryId != null ? null : () => _selectCategory(pair.id),

@@ -122,26 +122,15 @@ class ViktorExecutor {
     );
   }
 
-  CategoryRule _planCategory(ViktorAction action) {
-    final requestedId = action.arguments['category_id'] as String?;
-    if (requestedId != null) {
-      final selected = db.getCategoryRuleByBackendRowId(requestedId);
-      if (selected == null || selected.isArchived) {
-        throw StateError('Выбранная категория не найдена или архивирована.');
-      }
-      return selected;
-    }
-    return resolveViktorPlanCategory(
-      title: action.arguments['title'] as String,
-      identifyCategory: db.identifyCategory,
-      categoryById: db.getCategoryRuleById,
-      defaultCategoryId: db.defaultCategoryId,
-      // A locally known category can still lack its loaded PB row id.
-      // Let the canonical async category resolver repair that reference
-      // during the write; never reject the user's request prematurely.
-      rootCategories: db.rules,
-    );
-  }
+  CategoryRule _planCategory(ViktorAction action) => resolveViktorPlanCategory(
+    title: action.arguments['title'] as String,
+    identifyCategory: db.identifyCategory,
+    categoryById: db.getCategoryRuleById,
+    defaultCategoryId: db.defaultCategoryId,
+    rootCategories: db.rules,
+    requestedId: action.arguments['category_id'] as String?,
+    categoryByBackendId: db.getCategoryRuleByBackendRowId,
+  );
 
   String _planCategoryLabel(ViktorAction action) {
     try {

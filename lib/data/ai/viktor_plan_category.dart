@@ -9,7 +9,16 @@ CategoryRule resolveViktorPlanCategory({
   required int? defaultCategoryId,
   required Iterable<CategoryRule> rootCategories,
   bool Function(CategoryRule)? canSave,
+  String? requestedId,
+  CategoryRule? Function(String)? categoryByBackendId,
 }) {
+  if (requestedId != null) {
+    final selected = categoryByBackendId?.call(requestedId);
+    if (selected == null || selected.isArchived) {
+      throw StateError('Выбранная категория не найдена или архивирована.');
+    }
+    return selected;
+  }
   bool active(CategoryRule? rule) =>
       rule != null && !rule.isArchived &&
       rule.id != CategoryRule.uncategorizedSyntheticId &&

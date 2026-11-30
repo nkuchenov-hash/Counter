@@ -504,140 +504,16 @@ extension PlanServiceExtension on DatabaseService {
     } catch (_) {}
   }
 
-  /// Planning-only voice / quick-add: same parsing as Planning UI, then [addPlanningTask].
+  /// Planning-only voice / quick-add delegates to the input parsing layer.
   Future<bool> addPlanningTaskFromVoiceText({
     required String rawText,
     required DateTime wallDay,
     int? categoryIdHint,
     bool isBacklog = false,
-  }) async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return false;
-    if (!_isPlansTableConfigured) {
-      DatabaseService._log('TABLE_GUARD: blocked addPlanningTaskFromVoiceText');
-      return false;
-    }
-
-    if (isBacklog) {
-      final stripped = SmartInputParser.backlogTitleFromRaw(rawText);
-      final gt = getCleanTitleAndTags(stripped);
-      final title = gt.title.trim();
-      if (title.isEmpty) return false;
-      final match = identifyCategory(title);
-      final categoryId =
-          match?.id ??
-          categoryIdHint ??
-          defaultCategoryId ??
-          (rules.isNotEmpty ? rules.first.id : 0);
-
-      if (getCategoryRuleById(categoryId) == null) {
-        DatabaseService._log(
-          'VOICE_PLAN: blocked — unknown category $categoryId',
-        );
-        return false;
-      }
-
-      final nextOrder = await nextBacklogPlanningOrder();
-      final clientPlanId = DatabaseService.newClientUuid();
-
-      return addPlanningTask(
-        PlanningTask(
-          id: 0,
-          title: title,
-          categoryId: categoryId,
-          isDone: false,
-          dateKey: '',
-          order: nextOrder,
-          startTime: null,
-          endDateTime: null,
-          rrule: null,
-          checklist: const [],
-          parentPlanId: null,
-          tags: const [],
-          isSynced: false,
-        ),
-        clientPlanId: clientPlanId,
-      );
-    }
-
-    final ymd = DateTime(wallDay.year, wallDay.month, wallDay.day);
-    final taskDateKey = '${ymd.year}-${_two(ymd.month)}-${_two(ymd.day)}';
-
-    final input = SmartInputParser.extractExplicitClockZone(rawText);
-    if (input.timezoneIana != null &&
-        sanitizeDefaultPlanTimezone(input.timezoneIana) == null) return false;
-    final range = SmartInputParser.parseTitleForTimeRange(input.text);
-    SmartTimeParseResult? parsed;
-    if (range == null) {
-      parsed = SmartInputParser.parseTitleForScheduledTime(input.text);
-    }
-    final title = SmartInputParser.titleForScheduledInput(
-      input.text, range: range, single: parsed,
-    );
-    if (title.isEmpty) return false;
-
-    final match = identifyCategory(title);
-    final categoryId =
-        match?.id ??
-        categoryIdHint ??
-        defaultCategoryId ??
-        (rules.isNotEmpty ? rules.first.id : 0);
-
-    final existingDay = planningDayTasksSnapshot(ymd);
-    final explicitStartWall = range != null
-        ? range.startWallOn(ymd)
-        : parsed?.wallDateTimeOn(ymd);
-    final explicitEndWall = range?.endWallOn(ymd);
-    final schedule = resolveAutoPlanScheduleWithRollover(
-      wallDay: ymd,
-      categoryId: categoryId,
-      tags: const [],
-      existingDayPlans: existingDay,
-      explicitStartWall: explicitStartWall,
-      explicitEndWall: explicitEndWall,
-      hasExplicitTimeRange: range != null,
-      explicitInputTimezoneIana: input.timezoneIana ??
-          effectiveTextPlanInputTimezoneForCategory(categoryId),
-      exactExplicitInput: explicitStartWall != null,
-      timelineDayStartHour: 0,
-    );
-    if (schedule == null) return false;
-    final scheduledWall = profileDisplayWallsFromAutoSchedule(schedule).startWall;
-    final scheduledKey =
-        '${scheduledWall.year}-${_two(scheduledWall.month)}-${_two(scheduledWall.day)}';
-
-    if (getCategoryRuleById(categoryId) == null) {
-      DatabaseService._log(
-        'VOICE_PLAN: blocked — unknown category $categoryId',
-      );
-      return false;
-    }
-
-    final nextOrder = await nextPlanningOrderForDate(scheduledWall);
-    final clientPlanId = DatabaseService.newClientUuid();
-
-    return addPlanningTask(
-      planningTaskWithAutoSchedule(
-        PlanningTask(
-          id: 0,
-          title: title,
-          categoryId: categoryId,
-          isDone: false,
-          dateKey: scheduledKey,
-          initialDateKey: explicitStartWall == null ? taskDateKey : scheduledKey,
-          isPostponed: explicitStartWall == null &&
-              scheduledKey.compareTo(taskDateKey) > 0,
-          order: nextOrder,
-          checklist: const [],
-          parentPlanId: null,
-          tags: const [],
-          isSynced: false,
-        ),
-        schedule,
-      ),
-      clientPlanId: clientPlanId,
-      preserveExplicitSchedule: explicitStartWall != null,
-    );
-  }
+  }) => addPlanningTaskFromVoiceTextImpl(
+    rawText: rawText, wallDay: wallDay,
+    categoryIdHint: categoryIdHint, isBacklog: isBacklog,
+  );
 
   Future<Map<String, dynamic>> _buildPocketPlanCreateBody(
     PlanningTask task, {
