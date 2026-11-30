@@ -237,3 +237,89 @@ console.log('P0 timeline hook scenarios passed');
  assert.equal(child.get('end_time'),stamp('07:00'));
 }
 }
+
+// Optional real PocketBase integration suite, using a disposable local database.
+// This never reads the production database, account, credentials or provider.
+if (process.env.LIFEOS_PB_TEST_BINARY) {
+  const os = require('node:os');
+  const path = require('node:path');
+  const {spawn,execFileSync} = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'lifeos-pb-timeline-'));
+  const binary = path.resolve(process.env.LIFEOS_PB_TEST_BINARY);
+  const hooks = path.join(dir,'pb_hooks');
+  const migrations = path.join(dir,'pb_migrations');
+  fs.mkdirSync(hooks); fs.mkdirSync(migrations);
+  for(const name of ['records.interval_sanitize.pb.js','records.interval_sanitize_helpers.js']) {
+    fs.copyFileSync(path.join('pb_hooks',name),path.join(hooks,name));
+  }
+  fs.writeFileSync(path.join(migrations,'1700000000_fixture.js'),`migrate(function(app) {
+    var profiles = new Collection({name:"profiles",type:"auth",createRule:""});
+    app.save(profiles);
+    var records = new Collection({name:"records",type:"base",
+      listRule:"user_id = @request.auth.id",viewRule:"user_id = @request.auth.id",
+      createRule:"@request.auth.id != '' && user_id = @request.auth.id",
+      updateRule:"user_id = @request.auth.id",deleteRule:"user_id = @request.auth.id",
+      fields:[new RelationField({name:"user_id",collectionId:profiles.id,maxSelect:1,required:true}),
+        new TextField({name:"title",required:true}),new TextField({name:"record_id",required:true}),
+        new TextField({name:"status",required:true}),new DateField({name:"start_time",required:true}),
+        new DateField({name:"end_time"}),new TextField({name:"external_source"}),
+        new TextField({name:"external_id"}),new TextField({name:"external_kind"}),new TextField({name:"sleep_source"})],
+      indexes:["CREATE INDEX idx_fixture_owner_time ON records (user_id,start_time,end_time)"]});
+    app.save(records);
+    records.fields.add(new RelationField({name:"parent_id",collectionId:records.id,maxSelect:1}));
+    app.save(records);
+  },function(app){});`);
+  fs.writeFileSync(path.join(hooks,'fixture.pb.js'),`routerAdd("POST","/api/fixture/sleep",function(e){
+    if(!e.auth) return e.json(401,{});
+    var b=e.requestInfo().body;
+    var r=new Record(e.app.findCollectionByNameOrId("records"));
+    for (var k of ["title","record_id","start_time","end_time","status","external_source","external_id","external_kind","sleep_source"]) r.set(k,b[k]);
+    r.set("user_id",e.auth.id);
+    require(__hooks+"/records.interval_sanitize_helpers.js").saveAuthorizedSleepInterval(e.app,r);
+    return e.json(200,{id:r.id});
+  });`);
+  const args=['--dir='+path.join(dir,'pb_data'),'--hooksDir='+hooks,'--migrationsDir='+migrations];
+  let server;
+  const run = async () => {
+    execFileSync(binary,['migrate','up',...args],{stdio:'inherit',timeout:30000});
+    const port=18091;
+    server=spawn(binary,['serve','--http=127.0.0.1:'+port,...args],{stdio:['ignore','inherit','inherit']});
+    const base='http://127.0.0.1:'+port;
+    let token='';
+    const req=async(method,url,body) => {
+      const r=await fetch(base+url,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+      return {code:r.status,body:await r.json()};
+    };
+    for(let i=0;i<80;i++) {try {if((await req('GET','/api/health')).code===200)break;}catch(_){} await new Promise(r=>setTimeout(r,150));}
+    const api='/api/collections/records/records';
+    const pw='Fixture-only-password-123!';
+    const user=await req('POST','/api/collections/profiles/records',{email:'fixture@example.test',password:pw,passwordConfirm:pw});
+    assert.equal(user.code,200,JSON.stringify(user));
+    const login=await req('POST','/api/collections/profiles/auth-with-password',{identity:'fixture@example.test',password:pw});
+    assert.equal(login.code,200,JSON.stringify(login));token=login.body.token;
+    const iso=t=>'2026-11-29T'+t+':00.000Z';
+    const record=(id,start,end,more={})=>({user_id:user.body.id,record_id:id,title:id,start_time:iso(start),end_time:end?iso(end):'',status:end?'completed':'running',...more});
+    const create=async data=>{const r=await req('POST',api,data);assert.equal(r.code,200,JSON.stringify(r));return r.body;};
+    const get=async id=>{const r=await req('GET',api+'/'+id);assert.equal(r.code,200,JSON.stringify(r));return r.body;};
+    const endIs=(r,t)=>assert.equal(Date.parse(r.end_time),Date.parse(iso(t)));
+    const a=await create(record('A','06:18',null));
+    const bad=await req('POST',api,record('bad','07:00',null,{title:''}));
+    assert.ok(bad.code>=400,JSON.stringify(bad));assert.equal((await get(a.id)).end_time,'');
+    const b=await create(record('B','07:36',null));endIs(await get(a.id),'07:36');
+    const child=await create(record('child','07:40',null,{parent_id:b.id}));
+    const c=await create(record('C','08:14',null));endIs(await get(b.id),'08:14');endIs(await get(child.id),'08:14');
+    const invalid=await req('PATCH',api+'/'+a.id,{end_time:iso('08:00'),status:'stopped'});
+    assert.ok(invalid.code>=400,JSON.stringify(invalid));endIs(await get(a.id),'07:36');
+    const stop=await req('PATCH',api+'/'+c.id,{end_time:iso('09:00'),status:'stopped'});assert.equal(stop.code,200,JSON.stringify(stop));
+    const film=await create(record('film','20:00',null));
+    const sleep=await req('POST','/api/fixture/sleep',record('sleep','22:40','23:59',{title:'Сон',external_source:'xiaomi',external_id:'night-1',external_kind:'sleep',sleep_source:'xiaomi'}));
+    assert.equal(sleep.code,200,JSON.stringify(sleep));endIs(await get(film.id),'22:40');endIs(await get(sleep.body.id),'23:59');
+    const invalidChild=await req('POST',api,record('outside','07:59','08:20',{parent_id:b.id}));assert.ok(invalidChild.code>=400);
+    const list=await req('GET',api+'?perPage=100&sort=start_time');
+    assert.equal(list.code,200);
+    const primaries=list.body.items.filter(x=>!x.parent_id);
+    for(let i=1;i<primaries.length;i++)assert.ok(Date.parse(primaries[i-1].end_time)<=Date.parse(primaries[i].start_time));
+    console.log('REAL PocketBase: authenticated handoff, rollback, nested stop, historical conflict and Xiaomi factual boundary verified');
+  };
+  run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{if(server)server.kill();fs.rmSync(dir,{recursive:true,force:true});});
+}

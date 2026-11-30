@@ -2,6 +2,8 @@
 
 ## [2026-11-30] — P0 timeline integrity incident (candidate, not released)
 
+- Manual Stop is journaled before network dispatch; owner-scoped replay refuses a closed-record conflict; Stop-all resolves only a unique primary. Exact interval checks replace minute rounding; pending recovery indexes rows once. Provider fallback rejects ambiguous open predecessors. Existing hierarchy remains subordinate with server sibling and parent checks. Tests include a disposable PocketBase runtime; no production data is used.
+
 - Client candidate: capture effective stop/start once; stop replay fails closed on missing timestamp; duplicate-running recovery no longer invents end times; pending start/stop projection reuses durable timestamps; server preflight refuses ambiguous/newer running rows and no longer treats failed reads as empty. Server candidate replaces global 2000-row repair with transaction-scoped overlap validation, atomic authenticated create, and explicit Xiaomi/Google sleep predecessor correction. Viktor transactions remain in place. No production history changed; release approval, real-provider and performance verification outstanding.
 
 

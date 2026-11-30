@@ -10,7 +10,7 @@ description: Revisions and corrections for DATA_MAP.md.
 1. **No Integer IDs:** All primary keys (`id`) and system references are 15-char Strings. Legacy `int` parsing is strictly forbidden.
 2. **System ID over Business UUID:** Network URL paths (`/records/{id}`) accept ONLY the 15-char system `id`. Business UUIDs (`record_id`, `plan_id`) remain in the JSON body or logic only. They are passive metadata.
 3. **Auth Absolute:** User identity is strictly bound to `pb.authStore.model.id` (String).
-4. **The Singleton Timeline Law (Anti-Overlap):** No two records for the same `user_id` can ever overlap in time. The Server (PocketBase Hooks) is the **Final Authority**. If a new record is created or an old one is patched, any intersecting intervals MUST be truncated or closed automatically by the server. Client-side state is considered "untrusted" for timeline integrity.
+4. **The Singleton Timeline Law (Anti-Overlap):** No two primary records for one user may overlap. Nested records are subordinate detail, constrained by their parent, and may not overlap siblings. Only user, authorized Viktor, or authorized factual imports may change time. Brain applies locally before sync; PocketBase verifies and commits atomically. No generic correction or processing-time timestamps.
 
 ## 0. Global Constants (PocketBase Collections)
 *Use these collection names for API endpoint construction and direct referencing.*
@@ -61,14 +61,14 @@ description: Revisions and corrections for DATA_MAP.md.
    - Use `record_id` (UUID) for internal data logic and client-side syncing.
    - **Record category relations:** `records.category_id` and `records.category_link` are both **PocketBase relation fields** → `categories.id` (15-char). The Brain may accept a business category slug/id internally, but it **must normalize** to a 15-char `categories.id` before POST/PATCH. Business category slug lives only in `categories.category_id` and local matching/cache logic. **Never** send a business slug into `records.category_id` or `records.category_link`. Keep both record relation fields **consistent** when creating/patching records.
 2. **REST URL segment**: Use `/api/collections/records/records/{id}` for PATCH/DELETE.
-3. **Sacred Singleton Law**: Before starting a new record, the Brain MUST stop open intervals for **projected today**, then optionally merge **at most one** oldest **pre-today** open row. Fire concurrent standard PATCH requests.
+3. **Sacred Singleton Law**: Capture effective start once; close only the unique predecessor at that time, regardless of wall day. The durable journal replays the original action; the server commits the authorized handoff atomically.
 4. **Clean Slate**: `date_key` and `is_manual` are strictly banned.
 5. **PATCH 404 recovery**: Re-query PB by `record_id` to fetch fresh system `id` and retry.
 6. **Concurrent PATCH/DELETE (preferred)**: Use `Future.wait()`.
 7. **Timeline day bucket**: Rows grouped by **profile wall-clock**.
 8. **Optimistic timeline UI**: Merge **in-memory-only** overlays into timeline before HTTP completes. Revert on failure.
 9. **Stats day scope**: Durations use **`timezone_offset`** with `utcRangeForWallClockDate`.
-10. **Server interval hooks** (`pb_hooks/records.interval_sanitize.pb.js`): PocketBase MUST run hooks that reject `end_time < start_time` on primary rows and auto-truncate overlaps per `user_id` so multi-device Sacred Singleton cannot corrupt timelines.
+10. **Server interval hooks** (`pb_hooks/records.interval_sanitize.pb.js`): validate affected intervals and reject ambiguity; do not perform general history truncation. Authorized sleep imports close the predecessor in the same transaction.
 11. **Imported Xiaomi sleep law:** Server sleep sync is authoritative. Missing current-day Xiaomi sleep is retried every 15 minutes without a morning-time gate. Strongly overlapping Xiaomi sleep intervals (≥60% of the shorter interval) are revised versions of one night and are deduped; separate non-overlapping naps remain distinct. A preceding root non-sleep record that crosses the imported sleep start is closed exactly at `sleep.start_time`. See `docs/SERVER_SLEEP_SYNC_DEPLOY.md`.
 
 ## 2. Collection: `categories`

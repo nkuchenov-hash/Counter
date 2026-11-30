@@ -292,3 +292,7 @@ Collections: `people`, `people_circles`, `people_source_contacts`, `people_integ
 ## Viktor Russian providers + two-card swap proposals (candidate, 2026-10-20)
 
 `pb_hooks/viktor.propose.pb.js` recognizes BYOK providers `gigachat` and `yandex`, in addition to existing providers. Sber authorization keys are exchanged at a fixed OAuth endpoint with an allowlisted account scope; Yandex uses fixed AI Studio OpenAI-compatible endpoint and a user folder ID in `OpenAI-Project`. No provider-defined network URL, database write, or credential persistence. The proposal allowlist adds `swap_plan_positions {first_plan_id,second_plan_id,wall_day}`. All execution remains in the signed-in Flutter Brain; the model never edits PocketBase. See `docs/VIKTOR_RUSSIAN_AI_AND_SWAPS.md`.
+
+### P0 Timeline integrity (candidate)
+
+Authenticated new intervals may close one open predecessor at their effective start. Authorized Xiaomi/Google imports may close a unique preceding non-sleep record at factual sleep start. All other validation is read-only. Conflicts are rejected, never repaired on reconnect or by using the processing clock. Existing subordinate records must fit within their parent and not overlap siblings. Server-first release requires passing real PocketBase and provider verification; no new schema fields.
