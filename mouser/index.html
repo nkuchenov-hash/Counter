@@ -11,18 +11,24 @@
  const pattern=/^Mouser-Setup-(\d+)\.(\d+)\.(\d+)-x64\.exe$/;
  const releasePrefix="https://github.com/nkuchenov-hash/Counter/releases/download/mouser-windows/";
  const compare=(a,b)=>{for(let i=0;i<3;i++){let d=b.version[i]-a.version[i];if(d)return d}return 0};
- try{
-  const response=await fetch(endpoint,{cache:"no-cache",headers:{Accept:"application/vnd.github+json"}});
-  if(!response.ok)return;
-  const release=await response.json();
-  if(release.draft)return;
-  const assets=(release.assets||[]).filter(a=>a.state==="uploaded"&&a.size>1000000&&pattern.test(a.name)&&a.browser_download_url===releasePrefix+a.name).map(a=>({...a,version:a.name.match(pattern).slice(1).map(Number)})).sort(compare);
+ const valid=a=>a&&a.state==="uploaded"&&a.size>1000000&&pattern.test(a.name)&&a.browser_download_url===releasePrefix+a.name;
+ let current=null;
+ function apply(list){
+  const assets=list.filter(valid).map(a=>({...a,version:a.name.match(pattern).slice(1).map(Number)})).sort(compare);
   if(!assets.length)return;
-  const latest=assets[0],link=document.getElementById("latest-installer");
+  const latest=assets[0];if(current&&compare(current,latest)<=0)return;
+  current=latest;
+  const link=document.getElementById("latest-installer");
   link.href=latest.browser_download_url;link.hidden=false;
   document.getElementById("download-status").hidden=true;
   document.querySelectorAll("[data-download]").forEach(a=>a.href=latest.browser_download_url);
   document.getElementById("release-version").textContent="Windows 10 / 11 · x64 · "+latest.version.join(".")+" · "+Math.round(latest.size/1048576)+" МБ";
- }catch(e){console.warn("Mouser installer availability could not be verified",e)}
+ }
+ async function get(url,options){const response=await fetch(url,options);if(!response.ok)throw Error("HTTP "+response.status);return response.json()}
+ // Same-origin pointer survives API rate limits. Public assets are immutable.
+ await Promise.allSettled([
+  get("./download.json",{cache:"no-cache"}).then(a=>apply([a])),
+  get(endpoint,{cache:"no-cache",headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.draft)apply(r.assets||[])})
+ ]);
 })();
 </script></body></html>
