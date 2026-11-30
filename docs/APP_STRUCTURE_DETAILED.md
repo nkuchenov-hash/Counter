@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `fa94c883` on 2026-11-27.**
+**Generated from input HEAD `fa94c883` on 2026-11-27; incremental manifest update for category planning clock, input HEAD `932bc12e`, 2026-11-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1044 — each appears **exactly once** below.
+**Tracked files:** 1046 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,7 +27,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 207 |
-| `test` | 151 |
+| `test` | 152 |
 | `Brain/data` | 121 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
@@ -36,7 +36,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
 | `test fixture` | 33 |
-| `PocketBase migration` | 27 |
+| `PocketBase migration` | 28 |
 | `PocketBase backend` | 25 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 281 |
+| `PROVEN_REQUIRED` | 572 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 282 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 956 |
+| `HIGH` | 958 |
 | `MEDIUM` | 88 |
 
 ---
@@ -33973,6 +33973,30 @@ RU:
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 
+### `pb_migrations/1796049900_backfill_legacy_category_planning_clock.js`
+
+EN:
+
+- **Human purpose:** Preserve the former Price Reporter New York planning clock as a stored category setting.
+- **Contents:** One-time data migration for existing active legacy categories lacking an explicit timezone; existing configured values and plan rows remain unchanged.
+- **Repository role:** PocketBase migration
+- **Evidence of use:** Versioned PocketBase data migration applied during the server deployment flow.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Existing legacy categories may lose their intended planning timezone.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase migrations
+- **Connected to:** `lib/data/categories/category_default_time.dart`, `docs/DATA_MAP.md`, `docs/DEPLOY.md`.
+
+RU:
+
+- **Зачем файл человеку:** Сохраняет прежний часовой пояс планирования Price Reporter в данных категории.
+- **Содержимое:** Одноразовая миграция активных прежних категорий без заданного пояса; явно настроенные значения и планы не меняются.
+- **Роль в репозитории:** PocketBase migration
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Старые категории могут потерять нужный часовой пояс.
+- **Уверенность:** HIGH
+- **Владелец / слой:** миграции PocketBase
+
 ### `pubspec.lock`
 
 EN:
@@ -39755,6 +39779,30 @@ RU:
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 
+
+### `test/plan_category_text_clock_regression_test.dart`
+
+EN:
+
+- **Human purpose:** Regression tests for independent inherited planning clocks and exact typed plan times.
+- **Contents:** Category rule inheritance and explicit profile override; NY/MSK conversion, winter/summer DST, midnight, explicit zone precedence, title cleanup, and conflict rejection.
+- **Repository role:** test
+- **Evidence of use:** Flutter test file, runnable via `flutter test test/plan_category_text_clock_regression_test.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Loss of automated regression coverage for category clock behavior.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Connected to:** `lib/data/categories/category_default_time.dart`, `lib/data/plans/plan_time_cascade_helpers.dart`, `lib/data/smart_input_parser.dart`.
+
+RU:
+
+- **Зачем файл человеку:** Проверяет независимые наследуемые часовые пояса категорий и точное время планов.
+- **Содержимое:** Наследование, явный пояс профиля, NY/MSK, летнее и зимнее время, переход даты, приоритет явного пояса и конфликт времени.
+- **Роль в репозитории:** test
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Исчезнут регрессионные проверки правил времени.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
 
 ### `test/plan_create_collision_and_edit_time_guard_test.dart`
 
