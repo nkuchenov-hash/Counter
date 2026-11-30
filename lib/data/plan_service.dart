@@ -562,13 +562,16 @@ extension PlanServiceExtension on DatabaseService {
     final ymd = DateTime(wallDay.year, wallDay.month, wallDay.day);
     final taskDateKey = '${ymd.year}-${_two(ymd.month)}-${_two(ymd.day)}';
 
-    final range = SmartInputParser.parseTitleForTimeRange(rawText);
+    final input = SmartInputParser.extractExplicitClockZone(rawText);
+    if (input.timezoneIana != null &&
+        sanitizeDefaultPlanTimezone(input.timezoneIana) == null) return false;
+    final range = SmartInputParser.parseTitleForTimeRange(input.text);
     SmartTimeParseResult? parsed;
     if (range == null) {
-      parsed = SmartInputParser.parseTitleForScheduledTime(rawText);
+      parsed = SmartInputParser.parseTitleForScheduledTime(input.text);
     }
     final title = SmartInputParser.titleForScheduledInput(
-      rawText, range: range, single: parsed,
+      input.text, range: range, single: parsed,
     );
     if (title.isEmpty) return false;
 
@@ -592,9 +595,9 @@ extension PlanServiceExtension on DatabaseService {
       explicitStartWall: explicitStartWall,
       explicitEndWall: explicitEndWall,
       hasExplicitTimeRange: range != null,
-      explicitInputTimezoneIana: effectiveTextPlanInputTimezoneForCategory(
-        categoryId,
-      ),
+      explicitInputTimezoneIana: input.timezoneIana ??
+          effectiveTextPlanInputTimezoneForCategory(categoryId),
+      exactExplicitInput: explicitStartWall != null,
       timelineDayStartHour: 0,
     );
     if (schedule == null) return false;
@@ -632,6 +635,7 @@ extension PlanServiceExtension on DatabaseService {
         schedule,
       ),
       clientPlanId: clientPlanId,
+      preserveExplicitSchedule: explicitStartWall != null,
     );
   }
 
@@ -713,6 +717,7 @@ extension PlanServiceExtension on DatabaseService {
     required String clientPlanId,
     required Object categoryFieldForPlan,
     required bool categoryRelationReady,
+    required bool preserveExplicitSchedule,
   }) async {
     var createTask = task;
     final requestedStart = task.startTime;
@@ -728,11 +733,22 @@ extension PlanServiceExtension on DatabaseService {
                 existing.planRowIdForBackend != task.planRowIdForBackend,
           )
           .toList(growable: false);
-      createTask = resolvePlanningCreateCollision(
-        task: task,
-        wallDay: wallDay,
-        existingDayPlans: freshestDayPlans,
-      ).task;
+      if (preserveExplicitSchedule) {
+        final instants = _planUtcInstants(task);
+        if (instants == null || instants.endUtc == null ||
+            exactPlanIntervalConflicts(
+              instants.startUtc, instants.endUtc!, freshestDayPlans,
+              excludedBusinessId: clientPlanId,
+            )) {
+          return false;
+        }
+      } else {
+        createTask = resolvePlanningCreateCollision(
+          task: task,
+          wallDay: wallDay,
+          existingDayPlans: freshestDayPlans,
+        ).task;
+      }
     }
     final optimisticId = 'optimistic-$clientPlanId';
     applyOptimisticPlanningTask(
@@ -828,6 +844,7 @@ extension PlanServiceExtension on DatabaseService {
     PlanningTask task, {
     String? clientPlanId,
     bool allowDeferredCategoryRelation = false,
+    bool preserveExplicitSchedule = false,
   }) async {
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
       return false;
@@ -876,6 +893,7 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: cid,
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
+        preserveExplicitSchedule: preserveExplicitSchedule,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');

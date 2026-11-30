@@ -99,6 +99,38 @@ void main() {
     expect(toWallClockForLabel(schedule.startUtcInstant!, 3, 'Moscow').day, 1);
   });
 
+  test('explicit MSK overrides category and exact conflicts do not shift', () {
+    final input = SmartInputParser.extractExplicitClockZone(
+      '11:00 MSK LS Screening call',
+    );
+    expect(input.timezoneIana, 'Europe/Moscow');
+    final parsed = SmartInputParser.parseTitleForScheduledTime(input.text)!;
+    final day = DateTime(2026, 11, 30);
+    final args = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 2, tags: const [], existingDayPlans: const [],
+      explicitStartWall: parsed.wallDateTimeOn(day),
+      explicitInputTimezoneIana: input.timezoneIana, exactExplicitInput: true,
+    )!;
+    expect(args.startUtcInstant, DateTime.utc(2026, 11, 30, 8));
+    expect(SmartInputParser.titleForScheduledInput(input.text, single: parsed),
+        'LS Screening call');
+    expect(db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 2, tags: const [],
+      existingDayPlans: [
+        PlanningTask(id: 1, title: 'Occupied', categoryId: 2, dateKey: '2026-11-30',
+          startUtcInstant: DateTime.utc(2026, 11, 30, 8),
+          endUtcInstant: DateTime.utc(2026, 11, 30, 9)),
+      ],
+      explicitStartWall: parsed.wallDateTimeOn(day),
+      explicitInputTimezoneIana: input.timezoneIana, exactExplicitInput: true,
+    ), isNull);
+    final range = SmartInputParser.extractExplicitClockZone(
+      '13:00–14:00 NY Meeting',
+    );
+    expect(range.timezoneIana, 'America/New_York');
+    expect(SmartInputParser.parseTitleForTimeRange(range.text)?.endHour, 14);
+  });
+
   test('profile-clock callers and ambiguous title numbers retain existing behavior', () {
     final day = DateTime(2026, 11, 30);
     final schedule = db.resolveAutoPlanScheduleWithRollover(

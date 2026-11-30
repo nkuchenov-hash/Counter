@@ -421,7 +421,17 @@ extension PlanTimeCascadeExtension on DatabaseService {
     // Only natural-language plan creation supplies a category source clock.
     // Grid gestures and edit controls already use the profile display clock.
     String? explicitInputTimezoneIana,
+    bool exactExplicitInput = false,
   }) {
+    if (exactExplicitInput && explicitStartWall != null) {
+      return resolveExactTextPlanSchedule(
+        start: explicitStartWall, end: explicitEndWall,
+        timezoneIana: explicitInputTimezoneIana,
+        tags: tags, existingDayPlans: existingDayPlans,
+        explicitDurationMinutes: explicitDurationMinutes,
+        selectedWallDay: wallDay,
+      );
+    }
     if (explicitStartWall != null || hasExplicitTimeRange) {
       final sourceZone = sanitizeDefaultPlanTimezone(explicitInputTimezoneIana);
       if (sourceZone != null && explicitStartWall != null) {
@@ -557,6 +567,83 @@ extension PlanTimeCascadeExtension on DatabaseService {
       }
     }
     return null;
+  }
+
+  /// Exact typed times are commitments, not earliest-free-slot hints.
+  /// Compare UTC intervals and never move the user's requested clock silently.
+  bool exactPlanIntervalConflicts(
+    DateTime startUtc, DateTime endUtc, List<PlanningTask> existing, {
+    String? excludedBusinessId,
+  }) {
+    for (final plan in existing) {
+      if (excludedBusinessId != null &&
+          (plan.planRowId == excludedBusinessId ||
+              plan.planRowIdForBackend == excludedBusinessId)) continue;
+      final instants = _planUtcInstants(plan);
+      if (instants == null) continue;
+      final otherEnd = instants.endUtc ?? instants.startUtc.add(
+        Duration(minutes: resolvePlanDurationMinutesFromTags(plan.tags)),
+      );
+      if (startUtc.isBefore(otherEnd) && instants.startUtc.isBefore(endUtc)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  ({
+    DateTime startWall, DateTime endWall,
+    DateTime? startUtcInstant, DateTime? endUtcInstant,
+  })? resolveExactTextPlanSchedule({
+    required DateTime start,
+    required DateTime? end,
+    required String? timezoneIana,
+    required List<Tag> tags,
+    required List<PlanningTask> existingDayPlans,
+    required DateTime selectedWallDay,
+    int? explicitDurationMinutes,
+  }) {
+    final zone = sanitizeDefaultPlanTimezone(timezoneIana);
+    if (timezoneIana != null && zone == null) return null;
+    DateTime? convert(DateTime wall) {
+      final utc = zone == null
+          ? _profileUtcFromWall(wall).toUtc()
+          : wall_clock.wallClockToUtcForIanaId(wall, zone);
+      final projected = zone == null
+          ? _profileWallFromUtc(utc)
+          : tz.TZDateTime.from(utc, tz.getLocation(zone));
+      // Do not silently normalize a nonexistent DST wall hour.
+      if (projected.year != wall.year || projected.month != wall.month ||
+          projected.day != wall.day || projected.hour != wall.hour ||
+          projected.minute != wall.minute) return null;
+      return utc;
+    }
+    final startUtc = convert(start);
+    if (startUtc == null) return null;
+    final endUtc = end == null
+        ? startUtc.add(Duration(minutes: explicitDurationMinutes != null &&
+            explicitDurationMinutes > 0
+            ? explicitDurationMinutes.clamp(1, 24 * 60)
+            : resolvePlanDurationMinutesFromTags(tags)))
+        : convert(end);
+    if (endUtc == null || !endUtc.isAfter(startUtc)) return null;
+    final sw = _profileWallFromUtc(startUtc);
+    final ew = _profileWallFromUtc(endUtc);
+    final days = <String, DateTime>{
+      _dateKeyFromDate(sw): sw,
+      _dateKeyFromDate(ew): ew,
+    };
+    final relevant = <PlanningTask>[...existingDayPlans];
+    for (final day in days.values) {
+      if (_dateKeyFromDate(day) != _dateKeyFromDate(selectedWallDay)) {
+        relevant.addAll(planningDayTasksSnapshot(day));
+      }
+    }
+    if (exactPlanIntervalConflicts(startUtc, endUtc, relevant)) {
+      return null;
+    }
+    return (startWall: sw, endWall: ew,
+        startUtcInstant: startUtc, endUtcInstant: endUtc);
   }
 
   /// Auto start/end for a new plan on a day. Explicit parsed range always wins.

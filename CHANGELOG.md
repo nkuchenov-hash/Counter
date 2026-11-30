@@ -4,7 +4,7 @@
 
 ## [2026-11-30] — Category-zone text plan input [proposed; verification pending]
 
-- Apply inherited category source clock to explicit Planning quick-add and voice-plan times; project UTC into the profile, keep the same instant through optimistic and PocketBase create when collision-free, and separate timezone display-date changes from postponement. Category rules independently inherit fixed IANA zones or explicitly override with profile time; one-time legacy data backfill preserves the New York setting, without name-specific runtime logic. Settings support timezone-only rules and independent removal of the default hour. Remove recognized leading HH:mm/range from nonempty titles. Add targeted regression cases; no schema or existing-plan migration.
+- Apply inherited category source clock to explicit Planning quick-add and voice-plan times; project UTC into the profile, keep the same instant through optimistic and PocketBase create when collision-free, and separate timezone display-date changes from postponement. Category rules independently inherit fixed IANA zones or explicitly override with profile time; one-time legacy data backfill preserves the New York setting, without name-specific runtime logic. Settings support timezone-only rules and independent removal of the default hour. Exact text/voice times and an explicit zone override are strict, not collision-shifted. Remove recognized leading HH:mm/range from nonempty titles. Add targeted regression cases; no schema or existing-plan migration.
 
 ## [2026-11-27] - Reliability audit batch 1 (proposed)
 

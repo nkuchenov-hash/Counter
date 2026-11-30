@@ -55,13 +55,19 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     final baseDay = widget.selectedDate ?? _today;
     final wallDay = DateTime(baseDay.year, baseDay.month, baseDay.day);
 
-    final range = SmartInputParser.parseTitleForTimeRange(raw);
+    final input = SmartInputParser.extractExplicitClockZone(raw);
+    if (input.timezoneIana != null &&
+        DatabaseService.instance.sanitizeDefaultPlanTimezone(input.timezoneIana) == null) {
+      AppSnack.warning(t(currentLocale.value, 'plan_explicit_time_unavailable'));
+      return;
+    }
+    final range = SmartInputParser.parseTitleForTimeRange(input.text);
     SmartTimeParseResult? parsed;
     if (range == null) {
-      parsed = SmartInputParser.parseTitleForScheduledTime(raw);
+      parsed = SmartInputParser.parseTitleForScheduledTime(input.text);
     }
     final title = SmartInputParser.titleForScheduledInput(
-      raw, range: range, single: parsed,
+      input.text, range: range, single: parsed,
     );
     if (title.isEmpty) return;
 
@@ -92,13 +98,15 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
       explicitStartWall: explicitStartWall,
       explicitEndWall: explicitEndWall,
       hasExplicitTimeRange: range != null,
-      explicitInputTimezoneIana: DatabaseService.instance
+      explicitInputTimezoneIana: input.timezoneIana ?? DatabaseService.instance
           .effectiveTextPlanInputTimezoneForCategory(categoryId),
+      exactExplicitInput: explicitStartWall != null,
       timelineDayStartHour: timeView.timelineHourStart,
       timelineDayEndHour: timeView.timelineHourEnd,
     );
     if (schedule == null) {
-      AppSnack.warning(t(currentLocale.value, 'plan_auto_schedule_no_work_slot'));
+      AppSnack.warning(t(currentLocale.value, explicitStartWall != null
+          ? 'plan_explicit_time_unavailable' : 'plan_auto_schedule_no_work_slot'));
       return;
     }
     final plannedWalls = DatabaseService.instance
@@ -163,6 +171,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
           final ok = await DatabaseService.instance.addPlanningTask(
             localPlan,
             clientPlanId: clientPlanId,
+            preserveExplicitSchedule: explicitStartWall != null,
           );
           if (!ok) {
             _rollbackFailedQuickAdd(
