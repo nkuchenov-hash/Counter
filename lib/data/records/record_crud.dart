@@ -454,9 +454,39 @@ extension RecordCrudExtension on DatabaseService {
           _showRecordNotSavedError();
           return null;
         }
-        _appendPendingRecordCreateShadow(completedFields);
+        final priorRows = <int, Map<String, dynamic>>{};
+        if (!hasParent && endTime != null) {
+          for (var i = 0; i < _cachedFlatRecords.length; i++) {
+            final row = _cachedFlatRecords[i];
+            if (_rowHasNonEmptyParent(row['parent_id']) ||
+                !CategoryServiceExtension._isNocoRowActiveRunning(row)) continue;
+            final priorStart = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+            if (priorStart == null || !priorStart.isBefore(start)) continue;
+            final pk = CategoryServiceExtension.recordsTablePk(row);
+            final biz = (row['record_id'] ?? '').toString();
+            if ((_optimisticEndByKey[biz] ?? _optimisticEndByKey[pk]) != null) continue;
+            priorRows[i] = row;
+          }
+        }
+        _runBatchedRecordCacheTimelineNotifySync(() {
+          for (final entry in priorRows.entries) {
+            _cachedFlatRecords[entry.key] = <String, dynamic>{
+              ...entry.value, 'status': 'stopped', 'end_time': startIso,
+              '_localHighlanderEnd': startIso,
+            };
+          }
+          _appendPendingRecordCreateShadow(completedFields);
+        });
         final staged = await _enqueueRecordCreateMutation(completedFields);
         if (!staged) {
+          for (final entry in priorRows.entries) {
+            if (entry.key >= _cachedFlatRecords.length) continue;
+            final current = _cachedFlatRecords[entry.key];
+            if (current['record_id'] == entry.value['record_id'] &&
+                current['_localHighlanderEnd'] == startIso) {
+              _cachedFlatRecords[entry.key] = entry.value;
+            }
+          }
           final businessId = completedFields['record_id'];
           _cachedFlatRecords = [
             for (final row in _cachedFlatRecords)
@@ -514,7 +544,6 @@ extension RecordCrudExtension on DatabaseService {
     final idx = _indexOfCachedRecordRow(resolved, originalInput);
     if (idx >= 0) {
       final row = _cachedFlatRecords[idx];
-      if (title != null) row['title'] = title;
       final storedStart = CategoryServiceExtension._parseDateTimeUtc(
         row['start_time'] ?? row['startTime'],
       );
@@ -529,6 +558,11 @@ extension RecordCrudExtension on DatabaseService {
           effectiveStart != null &&
           effectiveEnd != null &&
           !effectiveEnd.isAfter(effectiveStart);
+      if (hasTimePatch && effectiveStart != null &&
+          !_rowHasNonEmptyParent(row['parent_id']) &&
+          _hasConflictingPrimaryInterval(effectiveStart, effectiveEnd,
+              excludeRecordId: originalInput)) return noop;
+      if (title != null) row['title'] = title;
       if (invalidTimePatch) {
         DatabaseService._log(
           'applyOptimisticRecordRowEdit: rejected invalid interval end<=start record=$originalInput',

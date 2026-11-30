@@ -58,6 +58,13 @@ extension RecordOverlapExtension on DatabaseService {
     var openPrimaryCount = 0;
     for (final row in _cachedFlatRecords) {
       if (!CategoryServiceExtension._isNocoRowActiveRunning(row)) {
+        if (!_rowHasNonEmptyParent(row['parent_id'])) {
+          final start = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+          final end = CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
+          if (start != null && end != null && end.isAfter(start) && end.isAfter(handoff)) {
+            throw StateError('Start conflicts with an existing completed interval');
+          }
+        }
         next.add(row); // Unaffected history is not cloned.
         continue;
       }
@@ -107,6 +114,7 @@ extension RecordOverlapExtension on DatabaseService {
     DateTime? bestStart;
     for (final r in _cachedFlatRecords) {
       if (_rowHasNonEmptyParent(r['parent_id'])) continue;
+      if (!CategoryServiceExtension._isNocoRowActiveRunning(r)) continue;
       final merged = _mergeOptimisticIntoRecordMap(_rowToRecordMap(r));
       if (!CategoryServiceExtension.isRecordMapActuallyRunning(merged)) {
         continue;

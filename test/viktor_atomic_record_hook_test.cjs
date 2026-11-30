@@ -255,16 +255,18 @@ if (process.env.LIFEOS_PB_TEST_BINARY) {
   fs.writeFileSync(path.join(migrations,'1700000000_fixture.js'),`migrate(function(app) {
     var profiles = new Collection({name:"profiles",type:"auth",createRule:""});
     app.save(profiles);
-    var records = new Collection({name:"records",type:"base",
-      listRule:"user_id = @request.auth.id",viewRule:"user_id = @request.auth.id",
-      createRule:"@request.auth.id != '' && user_id = @request.auth.id",
-      updateRule:"user_id = @request.auth.id",deleteRule:"user_id = @request.auth.id",
-      fields:[new RelationField({name:"user_id",collectionId:profiles.id,maxSelect:1,required:true}),
-        new TextField({name:"title",required:true}),new TextField({name:"record_id",required:true}),
-        new TextField({name:"status",required:true}),new DateField({name:"start_time",required:true}),
-        new DateField({name:"end_time"}),new TextField({name:"external_source"}),
-        new TextField({name:"external_id"}),new TextField({name:"external_kind"}),new TextField({name:"sleep_source"})],
-      indexes:["CREATE INDEX idx_fixture_owner_time ON records (user_id,start_time,end_time)"]});
+    var records = new Collection({name:"records",type:"base"});
+    records.fields.add(new RelationField({name:"user_id",collectionId:profiles.id,maxSelect:1,required:true}));
+    for(var name of ["title","record_id","status"]) records.fields.add(new TextField({name:name,required:true}));
+    records.fields.add(new DateField({name:"start_time",required:true}));
+    records.fields.add(new DateField({name:"end_time"}));
+    for(var name of ["external_source","external_id","external_kind","sleep_source"]) records.fields.add(new TextField({name:name}));
+    records.listRule="user_id = @request.auth.id";
+    records.viewRule="user_id = @request.auth.id";
+    records.createRule="@request.auth.id != '' && user_id = @request.auth.id";
+    records.updateRule="user_id = @request.auth.id";
+    records.deleteRule="user_id = @request.auth.id";
+    records.addIndex("idx_fixture_owner_time",false,"user_id,start_time,end_time","");
     app.save(records);
     records.fields.add(new RelationField({name:"parent_id",collectionId:records.id,maxSelect:1}));
     app.save(records);

@@ -388,7 +388,10 @@ abstract final class RecordMutationOutbox {
         if (end != null) close(index, end);
         continue;
       }
-      if (kind != kindHighlanderStart || raw['user_id'] != userId) continue;
+      final isStart = kind == kindHighlanderStart;
+      final completedPrimary = kind == kindRecordCreate && raw['status'] == 'completed' &&
+          (raw['parent_id'] ?? '').toString().isEmpty;
+      if ((!isStart && !completedPrimary) || raw['user_id'] != userId) continue;
       final start = DateTime.tryParse((raw['start_time'] ?? '').toString());
       if (start == null) continue;
       final previous = active.where((i) {
@@ -396,7 +399,7 @@ abstract final class RecordMutationOutbox {
         return i != index && prior != null && prior.isBefore(start);
       }).toList();
       if (previous.length == 1) close(previous.single, start);
-      if (primaryOpen(rows[index])) active.add(index);
+      if (isStart && primaryOpen(rows[index])) active.add(index);
     }
   }
 

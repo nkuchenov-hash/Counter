@@ -298,6 +298,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       // new user writes can arrive while a PocketBase request is in flight.
       final owner = _pidForPbFilter;
       final pending = await RecordMutationOutbox.load(prefs);
+      var drained = true;
       for (final item in pending) {
         if (!_hasAuthenticatedUserId || _pidForPbFilter != owner) break;
         final payload = item['payload'];
@@ -317,11 +318,18 @@ extension RecordOutboxSyncExtension on DatabaseService {
             operationId,
             error: offlineSync.lastError ?? 'sync_failed',
           );
+          drained = false;
           break;
         }
       }
-      if ((await RecordMutationOutbox.load(prefs)).isEmpty) {
+      final remaining = await RecordMutationOutbox.load(prefs);
+      if (remaining.isEmpty) {
         offlineSync.clearErrors();
+      } else if (drained && _hasAuthenticatedUserId && _pidForPbFilter == owner) {
+        final sent = pending.map((item) => item['operationId']).toSet();
+        if (remaining.any((item) => !sent.contains(item['operationId']))) {
+          unawaited(Future<void>.delayed(Duration.zero, flushPendingRecordMutations));
+        }
       }
     } finally {
       offlineSync.setSyncing(false);
@@ -479,10 +487,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
       }
       if (stopCode >= 200 && stopCode < 300) {
         _clearOptimisticStopKeysForRecord(originalInput);
-        try {
-          await _fetchRecordsIntoCache(forceNetwork: true);
-        } catch (_) {}
-        _notifyTimelineAfterRecordCacheMutation();
         return true;
       }
       if (stopCode == 401 || stopCode == 403) {
@@ -731,13 +735,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
           return 500;
         }
         await _finalizeRecordCreateHandshake(pocketCreatedRecordId: createdId);
-        try {
-          await _fetchRecordsIntoCache(forceNetwork: true);
-        } catch (_) {}
-        _notifyTimelineAfterRecordCacheMutation();
         return null;
       } finally {
         _recordCacheTimelineNotifyBatchDepth--;
+        _notifyTimelineAfterRecordCacheMutation();
       }
     } on ClientException catch (e) {
       return e.statusCode;
