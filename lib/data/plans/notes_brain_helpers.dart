@@ -78,7 +78,8 @@ extension NotesBrainExtension on DatabaseService {
       final map = _mergeOptimisticIntoRecordMap(_rowToRecordMap(row));
       final id = (map['record_id'] ?? '').toString().trim();
       final key = id.isNotEmpty ? id : (map['id'] ?? '').toString().trim();
-      if (key.isEmpty) continue;
+      if (key.isEmpty || _optimisticDeletedKeys.contains(key) ||
+          _optimisticDeletedKeys.contains((map['id'] ?? '').toString())) continue;
       final rec = TimelineRecord.fromMap(map);
       final doc = NoteDocument.tryParse(
         notesDeltaJson: rec.notesDeltaJson,
@@ -92,8 +93,9 @@ extension NotesBrainExtension on DatabaseService {
         dateKey: (map['calendarDayStr'] ?? '').toString(),
         notesDeltaJson: doc.encode(), notesPlain: doc.toPlainText(),
         checklist: doc.toChecklistProjection(),
-        createdAt: DateTime.tryParse((row['created'] ?? '').toString()),
-        updatedAt: DateTime.tryParse((row['updated'] ?? '').toString()),
+        createdAt: doc.meta.createdAt,
+        updatedAt: doc.meta.updatedAt ??
+            DateTime.tryParse((row['updated'] ?? '').toString()),
       ));
     }
     return out.where((task) =>
@@ -109,7 +111,7 @@ extension NotesBrainExtension on DatabaseService {
   ) async {
     final result = await updateRecord(
       recordId: recordId,
-      title: (title?.trim().isNotEmpty ?? false) ? title : null,
+      // A linked note inherits its parent title; saving text must not rename it.
       note: doc.toPlainText(),
       notesDeltaJson: doc.isEmpty ? '' : doc.encode(),
       checklist: doc.toChecklistProjection(),
@@ -320,20 +322,22 @@ extension NotesBrainExtension on DatabaseService {
     List<Tag>? tags,
     bool? isDone,
   }) {
-    final visibleTitle = _notesVisibleTitle(title ?? task.title).trim();
+    final visibleTitle = _notesVisibleTitle(task.isLinkedPlanNote
+        ? task.title : (title ?? task.title)).trim();
     final encoded = doc.encode();
-    final plain = task.isLinkedPlanNote ? doc.toPlainText() : doc.toPlainText(title: visibleTitle);
+    final plain = doc.toPlainText(title: visibleTitle);
+    final storedPlain = task.isLinkedPlanNote ? doc.toPlainText() : plain;
     final checklistProjection = doc.toChecklistProjection();
 
     final updated = task.copyWith(
       title: visibleTitle,
       categoryId: categoryId ?? task.categoryId,
       isDone: task.isLinkedPlanNote ? task.isDone : (isDone ?? task.isDone),
-      notesDeltaJson: doc.blocks.isEmpty && plain.isEmpty ? null : encoded,
-      notesPlain: plain.isEmpty ? null : plain,
+      notesDeltaJson: doc.isEmpty && storedPlain.isEmpty ? null : encoded,
+      notesPlain: storedPlain.isEmpty ? null : storedPlain,
       checklist: checklistProjection,
       tags: tags ?? task.tags,
-      clearNotes: doc.blocks.isEmpty && plain.isEmpty,
+      clearNotes: doc.isEmpty && storedPlain.isEmpty,
       updatedAt: DateTime.now(),
     );
     applyOptimisticPlanningTask(updated);
@@ -344,12 +348,12 @@ extension NotesBrainExtension on DatabaseService {
         updated.planRowIdForBackend,
         planBusinessId: updated.planRowId,
         title: _notesPersistenceTitle(updated.title),
-        categoryId: updated.categoryId,
+        categoryId: task.isLinkedPlanNote ? null : updated.categoryId,
         notesPlain: updated.notesPlain ?? '',
         notesDeltaJson: updated.notesDeltaJson ?? '',
         checklist: updated.checklist,
-        isDone: updated.isDone,
-        tags: updated.tags,
+        isDone: task.isLinkedPlanNote ? null : updated.isDone,
+        tags: task.isLinkedPlanNote ? null : updated.tags,
         suppressAppSnack: true,
       ),
     );

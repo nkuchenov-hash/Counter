@@ -171,8 +171,10 @@ class _ListsPageState extends State<ListsPage>
       final ap = db.isNotePinned(a);
       final bp = db.isNotePinned(b);
       if (ap != bp) return ap ? -1 : 1;
-      final au = a.updatedAt ?? a.createdAt;
-      final bu = b.updatedAt ?? b.createdAt;
+      final am = db.parseNoteDocument(a).meta;
+      final bm = db.parseNoteDocument(b).meta;
+      final au = am.updatedAt ?? a.updatedAt ?? a.createdAt;
+      final bu = bm.updatedAt ?? b.updatedAt ?? b.createdAt;
       if (au != null && bu != null) return bu.compareTo(au);
       if (au != null) return -1;
       if (bu != null) return 1;

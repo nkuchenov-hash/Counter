@@ -401,17 +401,38 @@ const Object _sentinel = Object();
 
 @immutable
 class NoteDocumentMeta {
-  const NoteDocumentMeta({this.pinned = false});
+  const NoteDocumentMeta({
+    this.pinned = false, this.noteId, this.createdAt, this.updatedAt,
+  });
 
   final bool pinned;
+  final String? noteId;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
-  NoteDocumentMeta copyWith({bool? pinned}) =>
-      NoteDocumentMeta(pinned: pinned ?? this.pinned);
+  NoteDocumentMeta copyWith({
+    bool? pinned, String? noteId, DateTime? createdAt, DateTime? updatedAt,
+  }) => NoteDocumentMeta(
+    pinned: pinned ?? this.pinned,
+    noteId: noteId ?? this.noteId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 
-  Map<String, dynamic> toJson() => {'pinned': pinned};
+  Map<String, dynamic> toJson() => {
+    'pinned': pinned,
+    if (noteId != null) 'noteId': noteId,
+    if (createdAt != null) 'createdAt': createdAt!.toUtc().toIso8601String(),
+    if (updatedAt != null) 'updatedAt': updatedAt!.toUtc().toIso8601String(),
+  };
 
   factory NoteDocumentMeta.fromJson(Map<String, dynamic> json) =>
-      NoteDocumentMeta(pinned: _jsonBool(json['pinned'], false));
+      NoteDocumentMeta(
+        pinned: _jsonBool(json['pinned'], false),
+        noteId: json['noteId']?.toString(),
+        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+        updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      );
 }
 
 @immutable
@@ -483,6 +504,19 @@ class NoteDocument {
   };
 
   String encode() => jsonEncode(toJson());
+
+  /// Preserve the note identity independently of the parent event. Never
+  /// invent a historical creation date for a pre-existing legacy document.
+  NoteDocument stampEdit(NoteDocument previous, DateTime now, String newId) {
+    if (isEmpty) return this;
+    final stamp = now.toUtc();
+    return copyWith(meta: meta.copyWith(
+      noteId: previous.meta.noteId ?? meta.noteId ?? newId,
+      createdAt: previous.meta.createdAt ?? meta.createdAt ??
+          (previous.isEmpty ? stamp : null),
+      updatedAt: stamp,
+    ));
+  }
 
   factory NoteDocument.tryParse({
     String? notesDeltaJson,

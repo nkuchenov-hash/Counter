@@ -222,7 +222,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   void _syncToBrain() {
     if (!_dirty || widget.parityPreview) return;
     final title = _titleController.text.trim();
-    final document = _editor.document;
+    final draft = _editor.document;
+    final document = draft.copyWith(meta: _sourceDocument.meta).encode() ==
+            _sourceDocument.encode()
+        ? draft.copyWith(meta: _sourceDocument.meta)
+        : draft.stampEdit(_sourceDocument, DateTime.now(), generateNoteBlockId());
     final delegated = widget.onDocumentChanged;
     if (delegated != null) {
       delegated(document);

@@ -580,7 +580,9 @@ class _StatusMeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = data.task.noteEventDate ?? noteCardCreationDate(data.task);
+    final date = data.task.noteEventDate ??
+        data.doc.meta.createdAt?.toLocal() ??
+        (data.task.isLinkedNote ? null : noteCardCreationDate(data.task));
     final dateLabel = date == null
         ? '—'
         : '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
