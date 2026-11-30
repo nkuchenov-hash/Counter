@@ -224,8 +224,7 @@ extension RecordCrudExtension on DatabaseService {
     // Retrying an accepted local capture reuses its business UUID, not a new
     // record. Avoid duplicating an already-visible optimistic/server shadow.
     if (stableCreateBusinessId != null &&
-        _cachedFlatRecords.any((row) =>
-            row['record_id'] == stableCreateBusinessId)) {
+        _highlanderHasBusinessId(stableCreateBusinessId)) {
       return stableCreateBusinessId;
     }
     // Each distinct submission is independent of prior in-flight writes.

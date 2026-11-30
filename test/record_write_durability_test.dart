@@ -105,6 +105,7 @@ void main() {
     watch.stop();
     expect(db.debugHighlanderIndexBuilds, builds);
     expect(db.canonicalPrimaryRunningBusinessId,'new-99');
+    expect(watch.elapsedMilliseconds, lessThan(1000), reason: '100 warm handoffs must stay bounded in CI');
     expect(db.debugFlatRecordRowForTestKey('new-0')?['end_time'],
         start.add(const Duration(seconds:1)).toIso8601String());
     // CI benchmark measures Brain handoff only, not device/UI rendering.

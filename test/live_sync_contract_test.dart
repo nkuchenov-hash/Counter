@@ -295,9 +295,9 @@ void main() {
 
     // Same-count edit updates and live inserts must also invalidate the
     // cached per-record display VM before notifying an already-open page.
-    final emitStart = brain.indexOf('void _emitTimelineRefreshRaw()');
-    final emitEnd = brain.indexOf('Future<T> _runBatchedRecordCacheTimelineNotify', emitStart);
+    final emitStart = brain.indexOf('void _emitTimelineRefreshRaw(');
     expect(emitStart, greaterThanOrEqualTo(0));
+    final emitEnd = brain.indexOf('Future<T> _runBatchedRecordCacheTimelineNotify', emitStart);
     expect(emitEnd, greaterThan(emitStart));
     expect(brain.substring(emitStart, emitEnd),
         contains('_markTimelineDayIndexDirty();'));

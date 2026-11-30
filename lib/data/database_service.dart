@@ -583,6 +583,7 @@ class DatabaseService {
   List<Map<String, dynamic>>? _highlanderIndexedRows;
   int _highlanderIndexedCount = -1;
   final Set<int> _highlanderActiveIndexes = <int>{};
+  final Set<String> _highlanderKnownBusinessIds = <String>{};
   DateTime? _highlanderLatestClosedEnd;
   int _highlanderIndexBuilds = 0;
 

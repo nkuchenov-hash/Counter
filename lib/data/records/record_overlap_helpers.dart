@@ -7,9 +7,12 @@ extension RecordOverlapExtension on DatabaseService {
   /// primary Start. The index stores only currently open row positions.
   void _rebuildHighlanderIndex() {
     _highlanderActiveIndexes.clear();
+    _highlanderKnownBusinessIds.clear();
     _highlanderLatestClosedEnd = null;
     for (var i = 0; i < _cachedFlatRecords.length; i++) {
       final row = _cachedFlatRecords[i];
+      final businessId = (row['record_id'] ?? '').toString().trim();
+      if (businessId.isNotEmpty) _highlanderKnownBusinessIds.add(businessId);
       if (_optimisticRowDeletedRaw(row)) continue;
       if (CategoryServiceExtension._isNocoRowActiveRunning(row)) {
         _highlanderActiveIndexes.add(i);
@@ -32,6 +35,11 @@ extension RecordOverlapExtension on DatabaseService {
         _highlanderIndexedCount != _cachedFlatRecords.length) {
       _rebuildHighlanderIndex();
     }
+  }
+
+  bool _highlanderHasBusinessId(String id) {
+    _ensureHighlanderIndex();
+    return _highlanderKnownBusinessIds.contains(id);
   }
 
   Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
@@ -143,6 +151,7 @@ extension RecordOverlapExtension on DatabaseService {
     _highlanderActiveIndexes.clear();
     _highlanderActiveIndexes.add(_cachedFlatRecords.length);
     _cachedFlatRecords.add(pending);
+    _highlanderKnownBusinessIds.add(bizId);
     _highlanderIndexedCount = _cachedFlatRecords.length;
     _highlanderIndexedRows = _cachedFlatRecords;
   }
