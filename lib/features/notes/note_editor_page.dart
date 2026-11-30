@@ -222,7 +222,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   void _syncToBrain() {
     if (!_dirty || widget.parityPreview) return;
     final title = _titleController.text.trim();
-    final document = _editor.document;
+    final draft = _editor.document;
+    final document = draft.copyWith(meta: _sourceDocument.meta).encode() ==
+            _sourceDocument.encode()
+        ? draft.copyWith(meta: _sourceDocument.meta)
+        : draft.stampEdit(_sourceDocument, DateTime.now(), generateNoteBlockId());
     final delegated = widget.onDocumentChanged;
     if (delegated != null) {
       delegated(document);
@@ -1655,6 +1659,7 @@ AppButton.destructive(
       bodyOnly: widget.inlineBodyOnly,
       showInlineToolbar: widget.inlineKeyboardActive || _blockSelectionMode || _focusNodes.values.any((node) => node.hasFocus),
       titleController: _titleController,
+      titleReadOnly: _task.isLinkedNote,
       titleHint: t(loc, 'notes_v3_editor_title_hint'),
       timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
       onTitleChanged: _scheduleSave,

@@ -65,9 +65,10 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
   void didUpdateWidget(covariant NotesLibraryBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tasks.any(
-      (task) => task.createdAt == null || task.updatedAt == null,
+      (task) => !task.isRecordNote &&
+          (task.createdAt == null || task.updatedAt == null),
     )) {
-      unawaited(_hydrateTimestamps(force: true));
+      unawaited(_hydrateTimestamps());
     }
 
     final selectedId = _selectedTask?.planRowIdForBackend;
@@ -325,7 +326,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
     return NoteCard(
       data: data,
       view: view,
-      checkboxesOn: widget.checkboxesOn,
+      checkboxesOn: widget.checkboxesOn && !data.task.isLinkedNote,
       selected: selected || bulkSelected,
       onOpen: () {
         if (widget.selectionMode) {

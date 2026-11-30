@@ -66,6 +66,9 @@ class _ListsPageState extends State<ListsPage>
   /// Manual mode: category IDs persisted under [_prefsKeyPinnedIds].
   List<int> _pinnedChipIds = [];
   StreamSubscription<void>? _planRefreshSub;
+  StreamSubscription<void>? _notesRecordRefreshSub;
+  String _noteOriginFilter = 'all';
+  bool _sortNotesByEvent = false;
   StreamSubscription<void>? _tagsCatalogSub;
   final ScrollController _chipBarScrollController = ScrollController();
   final ScrollController _tagFilterScrollController = ScrollController();
@@ -94,10 +97,10 @@ class _ListsPageState extends State<ListsPage>
   /// Brain SSOT + optional list-tag filter (Phase 1 overlay).
   List<PlanningTask> get _displayFlat {
     final db = DatabaseService.instance;
-    var out = db.getBacklogPlansSnapshot(
-      categoryId: _filterCategoryId,
-      includeCompleted: true,
-    );
+    var out = db.getNotesLibrarySnapshot(categoryId: _filterCategoryId);
+    if (_noteOriginFilter != 'all') {
+      out = out.where((task) => task.noteOrigin == _noteOriginFilter).toList();
+    }
     final tagId = _filterTagPbId?.trim() ?? '';
     if (tagId.isNotEmpty) {
       out = [
@@ -163,12 +166,28 @@ class _ListsPageState extends State<ListsPage>
     if (_notesCheckboxesOn) return;
     final db = DatabaseService.instance;
     list.sort((a, b) {
-      if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+      final ad = !a.isLinkedNote && a.isDone;
+      final bd = !b.isLinkedNote && b.isDone;
+      if (ad != bd) return ad ? 1 : -1;
       final ap = db.isNotePinned(a);
       final bp = db.isNotePinned(b);
       if (ap != bp) return ap ? -1 : 1;
-      final au = a.updatedAt ?? a.createdAt;
-      final bu = b.updatedAt ?? b.createdAt;
+      if (_sortNotesByEvent) {
+        final ae = a.noteEventDate;
+        final be = b.noteEventDate;
+        if (ae != null && be != null) {
+          final eventOrder = ae.compareTo(be);
+          if (eventOrder != 0) return eventOrder;
+        } else if (ae != null) {
+          return -1;
+        } else if (be != null) {
+          return 1;
+        }
+      }
+      final am = db.parseNoteDocument(a).meta;
+      final bm = db.parseNoteDocument(b).meta;
+      final au = am.updatedAt ?? a.updatedAt ?? a.createdAt;
+      final bu = bm.updatedAt ?? b.updatedAt ?? b.createdAt;
       if (au != null && bu != null) return bu.compareTo(au);
       if (au != null) return -1;
       if (bu != null) return 1;
@@ -256,7 +275,11 @@ class _ListsPageState extends State<ListsPage>
     final ids = <String>[];
     final db = DatabaseService.instance;
     final backups = <PlanningTask>[];
-    for (final t in tasks) {
+    for (final task in tasks.where((t) => t.isLinkedNote)) {
+      await db.deleteNote(task.planRowIdForBackend);
+    }
+    if (!mounted) return;
+    for (final t in tasks.where((t) => !t.isLinkedNote)) {
       if (t.planRowIdForBackend.startsWith('optimistic-')) {
         db.clearOptimisticPlanningForPlanRow(t.planRowIdForBackend);
         continue;
@@ -317,6 +340,9 @@ class _ListsPageState extends State<ListsPage>
       _applyBacklogFromBrainSnapshot();
       unawaited(_reloadFromNetwork());
     });
+    _notesRecordRefreshSub = db.timeUpdates.listen((_) {
+      if (mounted) _applyBacklogFromBrainSnapshot();
+    });
     _tagsCatalogSub = db.tagsCatalogUpdated.listen((_) {
       if (!mounted) return;
       unawaited(_loadListTagsForFilter());
@@ -335,10 +361,7 @@ class _ListsPageState extends State<ListsPage>
   void _applyBacklogFromBrainSnapshot() {
     final db = DatabaseService.instance;
     setState(() {
-      _allBacklogForFrequency = db.getBacklogPlansSnapshot(
-        categoryId: null,
-        includeCompleted: true,
-      );
+      _allBacklogForFrequency = db.getNotesLibrarySnapshot();
       _loading = false;
     });
   }
@@ -383,6 +406,38 @@ class _ListsPageState extends State<ListsPage>
     PlanningTask task,
     String listKey,
   ) {
+    if (task.isLinkedNote) {
+      final loc = currentLocale.value;
+      unawaited(showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(loc == 'ru' ? 'Открыть заметку' : 'Open note'),
+                onTap: () { Navigator.pop(ctx); _openNoteEditor(task); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.push_pin_outlined),
+                title: Text(loc == 'ru' ? 'Закрепить / открепить' : 'Pin / unpin'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  DatabaseService.instance.toggleNotePin(task.planRowIdForBackend);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(loc == 'ru' ? 'Удалить заметку' : 'Delete note'),
+                onTap: () { Navigator.pop(ctx); unawaited(_confirmAndDelete(task)); },
+              ),
+            ],
+          ),
+        ),
+      ));
+      return;
+    }
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
     late OverlayEntry entry;
@@ -646,6 +701,7 @@ class _ListsPageState extends State<ListsPage>
   @override
   void dispose() {
     _planRefreshSub?.cancel();
+    _notesRecordRefreshSub?.cancel();
     _tagsCatalogSub?.cancel();
     NotesLibraryPreferences.mode.removeListener(_onSharedNotesViewChanged);
     NotesLibraryPreferences.checkboxMode.removeListener(_onSharedCheckboxModeChanged);
@@ -668,14 +724,8 @@ class _ListsPageState extends State<ListsPage>
 
   Future<void> _reloadFromNetwork() async {
     final db = DatabaseService.instance;
-    final results = await Future.wait<List<PlanningTask>>([
-      db.fetchBacklogPlans(
-        categoryId: _filterCategoryId,
-        includeCompleted: true,
-      ),
-      db.fetchBacklogPlans(categoryId: null),
-    ]);
-    final allBacklog = results[1];
+    await db.refreshNotesLibrary();
+    final allBacklog = db.getNotesLibrarySnapshot();
     if (!mounted) return;
     setState(() {
       _allBacklogForFrequency = allBacklog;
@@ -830,7 +880,11 @@ class _ListsPageState extends State<ListsPage>
   void _openListsBulkEditFirst(List<PlanningTask> display) {
     final tasks = _tasksMatchingSelectedKeys(display);
     if (tasks.isEmpty) return;
-    widget.onEditTask?.call(tasks.first);
+    if (tasks.first.isLinkedNote) {
+      _openNoteEditor(tasks.first);
+    } else {
+      widget.onEditTask?.call(tasks.first);
+    }
   }
 
   void _onManualChipReorder(List<int> chipIds, int oldIndex, int newIndex) {
@@ -927,7 +981,10 @@ class _ListsPageState extends State<ListsPage>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t(loc, 'delete')),
-        content: Text(t(loc, 'lists_delete_backlog_confirm')),
+        content: Text(task.isLinkedNote
+            ? (loc == 'ru' ? 'Удалить только заметку? План или запись сохранятся.'
+                : 'Delete only the note? The plan or record will remain.')
+            : t(loc, 'lists_delete_backlog_confirm')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -947,6 +1004,10 @@ class _ListsPageState extends State<ListsPage>
   void _onDelete(PlanningTask task) {
     final id = task.planRowIdForBackend.trim();
     final db = DatabaseService.instance;
+    if (task.isLinkedNote) {
+      unawaited(db.deleteNote(id));
+      return;
+    }
     if (id.startsWith('optimistic-')) {
       db.clearOptimisticPlanningForPlanRow(id);
       db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
@@ -1000,19 +1061,23 @@ class _ListsPageState extends State<ListsPage>
                 ? List<PlanningTask>.from(flat)
                 : listBeh == 'archive'
                 ? () {
-                    final o = flat.where((t) => !t.isDone).toList();
+                    final o = flat.where((t) => t.isLinkedNote || !t.isDone).toList();
                     _notesLibrarySort(o);
                     return o;
                   }()
                 : () {
-                    final o = _listsApplyCompletionLayout(flat, listBeh);
+                    final o = [
+                      ..._listsApplyCompletionLayout(
+                        flat.where((t) => !t.isLinkedNote).toList(), listBeh),
+                      ...flat.where((t) => t.isLinkedNote),
+                    ];
                     _notesLibrarySort(o);
                     return o;
                   }();
             final archiveSlice = _notesCheckboxesOn
                 ? const <PlanningTask>[]
                 : listBeh == 'archive'
-                ? _listsArchiveDoneSlice(flat)
+                ? _listsArchiveDoneSlice(flat.where((t) => !t.isLinkedNote).toList())
                 : const <PlanningTask>[];
             final grouped = _groupByCategoryPath(forGrouping);
             final flatRows = _listsFlattenGrouped(grouped);
@@ -1025,7 +1090,10 @@ class _ListsPageState extends State<ListsPage>
                 onNewNote: _submitInline,
                 onFolderTabsChanged: (ids) => setState(() { _chipMode = 'manual'; _pinnedChipIds = _sanitizeIntCategoryIds(ids); }),
                 creatingNewNote: _creatingNote,
-                header: _NotesLibraryHeader(
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _NotesLibraryHeader(
                         locale: loc,
                         searchController: _notesSearchController,
                         searchFocus: _notesSearchFocus,
@@ -1048,6 +1116,41 @@ class _ListsPageState extends State<ListsPage>
                           unawaited(_persistNotesCheckboxMode(on));
                         },
                       ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: loc == 'ru' ? 'Сортировка' : 'Sort notes',
+                            icon: Icon(_sortNotesByEvent
+                                ? Icons.event_outlined : Icons.update),
+                            onPressed: () => setState(() {
+                              _sortNotesByEvent = !_sortNotesByEvent;
+                            }),
+                          ),
+                          for (final item in <(String, String, String)>[
+                            ('all', 'Все', 'All'),
+                            ('standalone', 'Самостоятельные', 'Standalone'),
+                            ('plan', 'К планам', 'Plans'),
+                            ('record', 'К записям', 'Records'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(loc == 'ru' ? item.$2 : item.$3),
+                                selected: _noteOriginFilter == item.$1,
+                                onSelected: (_) => setState(() {
+                                  _noteOriginFilter = item.$1;
+                                  _selectedListKeys.clear();
+                                  _listsSelectMode = false;
+                                }),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
                 categoryBar: SizedBox(
                   height: 40,
                   child: ListsCategoryChipBar(

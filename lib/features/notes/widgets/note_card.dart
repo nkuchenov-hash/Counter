@@ -105,7 +105,7 @@ class _GridCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final loc = currentLocale.value;
-    final isDone = data.task.isDone;
+    final isDone = !data.task.isLinkedNote && data.task.isDone;
     final title = data.task.title.trim().isEmpty
         ? t(loc, 'notes_v3_untitled')
         : data.task.title.trim();
@@ -243,7 +243,7 @@ class _ListRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final loc = currentLocale.value;
-    final isDone = data.task.isDone;
+    final isDone = !data.task.isLinkedNote && data.task.isDone;
     final title = data.task.title.trim().isEmpty
         ? t(loc, 'notes_v3_untitled')
         : data.task.title.trim();
@@ -580,7 +580,9 @@ class _StatusMeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = noteCardCreationDate(data.task);
+    final date = data.task.noteEventDate ??
+        data.doc.meta.createdAt?.toLocal() ??
+        (data.task.isLinkedNote ? null : noteCardCreationDate(data.task));
     final dateLabel = date == null
         ? '—'
         : '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
@@ -601,6 +603,11 @@ class _StatusMeta extends StatelessWidget {
             style: textStyle,
           ),
           const SizedBox(width: 8),
+        ],
+        if (data.task.isLinkedNote) ...[
+          Icon(data.task.isRecordNote ? Icons.history : Icons.event_outlined,
+              size: 12, color: color),
+          const SizedBox(width: 4),
         ],
         Text(dateLabel, key: const ValueKey('note-card-created-date'),
             style: textStyle, maxLines: 1,

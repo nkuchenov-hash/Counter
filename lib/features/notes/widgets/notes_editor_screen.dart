@@ -118,6 +118,7 @@ class NotesEditorScreen extends StatelessWidget {
     this.timestampLabel,
     this.bodyOnly = false,
     this.showInlineToolbar = true,
+    this.titleReadOnly = false,
   });
 
   final TextEditingController titleController;
@@ -137,6 +138,7 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final bool titleReadOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +195,7 @@ class NotesEditorScreen extends StatelessWidget {
               onExitBulkSelection: onExitBulkSelection,
               titleController: titleController,
               onTitleChanged: onTitleChanged,
+              titleReadOnly: titleReadOnly,
               categoryLabel: categoryLabel,
               categoryColor: categoryColor,
               tags: tags,
@@ -236,6 +239,7 @@ class _NotesEditorRail extends StatelessWidget {
     required this.onExitBulkSelection,
     required this.titleController,
     required this.onTitleChanged,
+    required this.titleReadOnly,
     required this.categoryLabel,
     required this.categoryColor,
     required this.tags,
@@ -255,6 +259,7 @@ class _NotesEditorRail extends StatelessWidget {
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
   final ValueChanged<String> onTitleChanged;
+  final bool titleReadOnly;
   final String? categoryLabel;
   final Color? categoryColor;
   final List<NotesEditorMetadataTag> tags;
@@ -303,6 +308,7 @@ class _NotesEditorRail extends StatelessWidget {
                 _NotesTitleBlock(
                   controller: titleController,
                   onChanged: onTitleChanged,
+                  readOnly: titleReadOnly,
                   categoryLabel: categoryLabel,
                   categoryColor: categoryColor,
                   tags: tags,
@@ -766,6 +772,7 @@ class _NotesTitleBlock extends StatefulWidget {
     required this.categoryColor,
     required this.tags,
     required this.collapseForKeyboard,
+    required this.readOnly,
     this.hintText,
     this.timestampLabel,
   });
@@ -776,6 +783,7 @@ class _NotesTitleBlock extends StatefulWidget {
   final Color? categoryColor;
   final List<NotesEditorMetadataTag> tags;
   final bool collapseForKeyboard;
+  final bool readOnly;
   final String? hintText, timestampLabel;
 
   @override
@@ -828,6 +836,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
             key: const ValueKey('notes-editor-title'),
             controller: widget.controller,
             focusNode: _titleFocusNode,
+            readOnly: widget.readOnly,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
             minLines: 1,
