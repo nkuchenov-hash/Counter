@@ -345,7 +345,12 @@ const Map<String, String> kEnL10n = {
   'smart_plan_added': '%s task(s) added.',
   'smart_plan_failed_detail': '%s',
   'plan_settings_tooltip': 'Planning display',
-  'plan_default_times_title': 'Default plan times',
+  'plan_category_rule_explanation': 'Untimed plans use the default start or the next free slot. Exact text times use the category clock unless a timezone is explicitly stated.',
+  'plan_category_timezone_rule': 'Planning timezone',
+  'plan_category_timezone_inherit': 'Inherit from parent',
+  'plan_category_time_inherit': 'Inherited / automatic',
+  'plan_explicit_time_unavailable': 'The requested time is invalid or occupied. The plan was not moved or created.',
+  'plan_default_times_title': 'Category planning rules',
   'plan_default_times_subtitle':
       'Times are interpreted in the selected timezone when a plan is created.',
   'plan_default_times_profile_tz_notice':

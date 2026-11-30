@@ -25,7 +25,8 @@ class _DefaultPlanTimesSettingsBlockState
     extends State<DefaultPlanTimesSettingsBlock> {
   int? _selectedCategoryId;
   TimeOfDay _draftTime = const TimeOfDay(hour: 9, minute: 0);
-  bool _useProfileTimezone = true;
+  bool _hasOwnTime = false;
+  String _timezoneMode = 'inherit';
   String _fixedTimezone = timezone_settings.kCategoryDefaultTimezoneOptions.first.ianaId;
   bool _saving = false;
 
@@ -41,17 +42,19 @@ class _DefaultPlanTimesSettingsBlockState
     final effective = _db.effectiveDefaultPlanScheduleForCategory(id);
     final current = _db.sanitizeDefaultPlanTime(rule?.defaultPlanTime) ??
         effective?.hhmm ?? '09:00';
-    final ownTimezone = _db.sanitizeDefaultPlanTimezone(rule?.defaultPlanTimezone) ??
-        (effective?.sourceCategoryId == id ? effective?.timezoneIana : null);
+    final ownRule = _db.sanitizeCategoryPlanTimezoneRule(rule?.defaultPlanTimezone);
+    final effectiveZone = _db.effectiveTextPlanInputTimezoneForCategory(id);
     setState(() {
       _selectedCategoryId = id;
       _draftTime = TimeOfDay(
         hour: int.parse(current.substring(0, 2)),
         minute: int.parse(current.substring(3, 5)),
       );
-      _useProfileTimezone = ownTimezone == null;
-      _fixedTimezone = ownTimezone ??
-          timezone_settings.kCategoryDefaultTimezoneOptions.first.ianaId;
+      _hasOwnTime = _db.sanitizeDefaultPlanTime(rule?.defaultPlanTime) != null;
+      _timezoneMode = ownRule == null ? 'inherit'
+          : ownRule == 'profile' ? 'profile' : 'fixed';
+      _fixedTimezone = _db.sanitizeDefaultPlanTimezone(ownRule) ??
+          effectiveZone ?? timezone_settings.kCategoryDefaultTimezoneOptions.first.ianaId;
     });
   }
 
@@ -73,7 +76,12 @@ class _DefaultPlanTimesSettingsBlockState
       context: context,
       initialTime: _draftTime,
     );
-    if (picked != null && mounted) setState(() => _draftTime = picked);
+    if (picked != null && mounted) {
+      setState(() {
+        _draftTime = picked;
+        _hasOwnTime = true;
+      });
+    }
   }
 
   Future<void> _chooseTimezone() async {
@@ -101,7 +109,9 @@ class _DefaultPlanTimesSettingsBlockState
     setState(() => _saving = true);
     try {
       final result = await _db.updateCategoryDefaultPlanSchedule(
-        id, _hhmm(_draftTime), _useProfileTimezone ? null : _fixedTimezone,
+        id, _hasOwnTime ? _hhmm(_draftTime) : null,
+        _timezoneMode == 'inherit' ? null :
+            _timezoneMode == 'profile' ? 'profile' : _fixedTimezone,
       );
       if (!mounted) return;
       if (!result.ok) {
@@ -117,35 +127,19 @@ class _DefaultPlanTimesSettingsBlockState
     }
   }
 
-  Future<void> _clear() async {
-    final id = _selectedCategoryId;
-    if (id == null || _saving) return;
-    setState(() => _saving = true);
-    try {
-      final result = await _db.updateCategoryDefaultPlanSchedule(id, null, null);
-      if (!mounted) return;
-      if (!result.ok) {
-        _error(result.timezoneFieldMissing);
-      } else {
-        setState(() => _selectedCategoryId = null);
-        AppSnack.updated();
-      }
-    } catch (_) {
-      if (mounted) _error(false);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
+  // Clearing the default hour is a draft action. Save commits both
+  // independent rule values together; the timezone remains selected.
 
   @override
   Widget build(BuildContext context) {
     final pairs = _db.allCategoryIdPathPairs
         .where((p) => p.id != CategoryRule.uncategorizedSyntheticId)
         .toList();
-    final configured = pairs.where((p) =>
-        _db.sanitizeDefaultPlanTime(
-          _db.getCategoryRuleById(p.id)?.defaultPlanTime,
-        ) != null).toList();
+    final configured = pairs.where((p) {
+      final rule = _db.getCategoryRuleById(p.id);
+      return _db.sanitizeDefaultPlanTime(rule?.defaultPlanTime) != null ||
+          _db.sanitizeCategoryPlanTimezoneRule(rule?.defaultPlanTimezone) != null;
+    }).toList();
     final selected = pairs.where((p) => p.id == _selectedCategoryId);
     final selectedPath = selected.isEmpty ? null : selected.first.path;
     final selectedRule = _selectedCategoryId == null
@@ -164,9 +158,7 @@ class _DefaultPlanTimesSettingsBlockState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _ru
-                  ? 'Новые планы начинаются в заданное время или в ближайший свободный промежуток после него.'
-                  : 'New plans start at the specified time or the next available slot.',
+              t(_loc, 'plan_category_rule_explanation'),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -213,31 +205,44 @@ class _DefaultPlanTimesSettingsBlockState
                       AppSettingsNavigationRow(
                         compact: true,
                         title: t(_loc, 'plan_default_time_field_time'),
-                        value: _hhmm(_draftTime),
+                        value: _hasOwnTime ? _hhmm(_draftTime)
+                            : t(_loc, 'plan_category_time_inherit'),
                         onTap: _saving ? null : () => unawaited(_chooseTime()),
                         leading: const Icon(Icons.access_time_rounded),
                       ),
                     ]),
+                    if (_hasOwnTime)
+                      AppButton.ghost(
+                        label: t(_loc, 'plan_default_time_clear'),
+                        onPressed: _saving ? null : () =>
+                            setState(() => _hasOwnTime = false),
+                      ),
                     const SizedBox(height: 15),
-                    Text(t(_loc, 'plan_default_time_field_timezone'),
+                    Text(t(_loc, 'plan_category_timezone_rule'),
                       style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       ChoiceChip(
+                        label: Text(t(_loc, 'plan_category_timezone_inherit')),
+                        selected: _timezoneMode == 'inherit',
+                        onSelected: _saving ? null : (_) =>
+                            setState(() => _timezoneMode = 'inherit'),
+                      ),
+                      ChoiceChip(
                         label: Text(t(_loc, 'plan_default_time_tz_profile')
                             .replaceFirst('%s', _db.profileTimezoneShortLabel())),
-                        selected: _useProfileTimezone,
-                        onSelected: _saving ? null :
-                            (_) => setState(() => _useProfileTimezone = true),
+                        selected: _timezoneMode == 'profile',
+                        onSelected: _saving ? null : (_) =>
+                            setState(() => _timezoneMode = 'profile'),
                       ),
                       ChoiceChip(
                         label: Text(t(_loc, 'plan_default_time_tz_fixed')),
-                        selected: !_useProfileTimezone,
-                        onSelected: _saving ? null :
-                            (_) => setState(() => _useProfileTimezone = false),
+                        selected: _timezoneMode == 'fixed',
+                        onSelected: _saving ? null : (_) =>
+                            setState(() => _timezoneMode = 'fixed'),
                       ),
                     ]),
-                    if (!_useProfileTimezone) ...[
+                    if (_timezoneMode == 'fixed') ...[
                       const SizedBox(height: 12),
                       AppSettingsNavigationGroup(children: [
                         AppSettingsNavigationRow(
@@ -261,11 +266,6 @@ class _DefaultPlanTimesSettingsBlockState
                         label: t(_loc, 'cancel'),
                         onPressed: _saving ? null : () => setState(() => _selectedCategoryId = null),
                       ),
-                      AppButton.secondary(
-                        label: t(_loc, 'plan_default_time_clear'),
-                        onPressed: _saving || selectedOwn == null
-                            ? null : () => unawaited(_clear()),
-                      ),
                     ]),
                   ],
                 ),
@@ -284,8 +284,9 @@ class _DefaultPlanTimesSettingsBlockState
                     title: pair.path,
                     value: _db.formatDefaultPlanTimeWithTimezoneLabel(
                       _db.sanitizeDefaultPlanTime(
-                        _db.getCategoryRuleById(pair.id)?.defaultPlanTime)!,
-                      _db.effectiveDefaultPlanScheduleForCategory(pair.id)?.timezoneIana,
+                        _db.getCategoryRuleById(pair.id)?.defaultPlanTime) ??
+                          t(_loc, 'plan_category_time_inherit'),
+                      _db.effectiveTextPlanInputTimezoneForCategory(pair.id),
                     ),
                     onTap: _saving || _selectedCategoryId != null ? null : () => _selectCategory(pair.id),
                     leading: const Icon(Icons.schedule_rounded),

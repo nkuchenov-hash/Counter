@@ -19,7 +19,11 @@ void main() {
     expect(db.textPlanInputTimezoneForPath([child, parent]), 'America/New_York');
     expect(db.textPlanInputTimezoneForPath([
       child, CategoryRule(id: 1, name: 'Price Reporter'),
-    ]), 'America/New_York');
+    ]), isNull, reason: 'Names cannot configure a timezone');
+    expect(db.textPlanInputTimezoneForPath([
+      CategoryRule(id: 3, name: 'Override', defaultPlanTimezone: 'profile'),
+      parent,
+    ]), isNull);
     expect(db.textPlanInputTimezoneForPath([child]), isNull);
     expect(db.textPlanInputTimezoneForPath([
       CategoryRule(id: 3, name: 'Other', defaultPlanTimezone: 'Europe/London'),

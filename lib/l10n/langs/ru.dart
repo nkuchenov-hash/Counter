@@ -349,7 +349,12 @@ const Map<String, String> kRuL10n = {
   'smart_plan_added': 'Добавлено задач: %s.',
   'smart_plan_failed_detail': '%s',
   'plan_settings_tooltip': 'Отображение плана',
-  'plan_default_times_title': 'Время планов по умолчанию',
+  'plan_category_rule_explanation': 'Планы без времени используют время по умолчанию или ближайший свободный интервал. Точное время из текста относится к поясу категории, если другой пояс не указан явно.',
+  'plan_category_timezone_rule': 'Часовой пояс планирования',
+  'plan_category_timezone_inherit': 'Наследовать от родителя',
+  'plan_category_time_inherit': 'Наследуемое / автоматическое',
+  'plan_explicit_time_unavailable': 'Указанное время недоступно или некорректно. План не перенесён и не создан.',
+  'plan_default_times_title': 'Правила планирования категорий',
   'plan_default_times_subtitle':
       'Время применяется в выбранном часовом поясе при создании плана.',
   'plan_default_times_profile_tz_notice':
