@@ -39,6 +39,7 @@ jobs:
           node --check pb_hooks/sleep_sync.pb.js
           node test/viktor_atomic_record_hook_test.cjs
           python3 test/xiaomi_route_release_audit_test.py
+          python3 scripts/audit/pocketbase_schema_contract.py --audit-timeline-self-test
       - name: Run isolated PocketBase integration scenarios
         shell: bash
         run: |

@@ -181,6 +181,17 @@ jobs:
           node test/viktor_atomic_schedule_hook_test.cjs
           node test/viktor_atomic_create_hook_test.cjs
 
+      - name: P0 Timeline runtime gate (isolated fixture; no production data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit/pocketbase_schema_contract.py --audit-timeline-self-test
+          dir=$(mktemp -d)
+          version=0.39.9
+          curl --fail --silent --show-error --location --retry 2 "https://github.com/pocketbase/pocketbase/releases/download/v${version}/pocketbase_${version}_linux_amd64.zip" -o "$dir/pb.zip"
+          unzip -q "$dir/pb.zip" -d "$dir"
+          LIFEOS_PB_TEST_BINARY="$dir/pocketbase" node test/viktor_atomic_record_hook_test.cjs
+
       - name: Detect PocketBase bundle changes
         id: changes
         shell: bash
