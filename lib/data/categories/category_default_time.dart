@@ -80,6 +80,31 @@ extension CategoryDefaultTimeExtension on DatabaseService {
     return effectiveDefaultPlanScheduleForCategory(categoryId)?.timezoneIana;
   }
 
+  /// Text/voice planning input has its own source clock. A fixed zone is
+  /// inherited independently of the default hour; the profile only displays it.
+  String? effectiveTextPlanInputTimezoneForCategory(int categoryId) {
+    final path = categoryPathFromRootToLocalId(categoryId);
+    final ids = path.isEmpty ? <int>[categoryId] : path.reversed.toList();
+    return textPlanInputTimezoneForPath(
+      ids.map(getCategoryRuleById).whereType<CategoryRule>().toList(),
+    );
+  }
+
+  /// Nearest configured zone wins. Legacy Price Reporter trees without a
+  /// stored zone use their already established New York business clock.
+  String? textPlanInputTimezoneForPath(List<CategoryRule> leafToRoot) {
+    for (final rule in leafToRoot) {
+      final iana = sanitizeDefaultPlanTimezone(rule.defaultPlanTimezone);
+      if (iana != null) return iana;
+    }
+    final legacyPriceReporter = leafToRoot.any((rule) {
+      final name = rule.name.trim().toLowerCase();
+      return name == 'price reporter' || name == 'price reporter inc.' ||
+          name == 'price reporter inc';
+    });
+    return legacyPriceReporter ? 'America/New_York' : null;
+  }
+
   /// A category's configured time is in its OWN timezone. Convert that anchor
   /// to the profile-wall day before collision/search/window arithmetic.
   /// This also handles a late category hour that is on the previous calendar

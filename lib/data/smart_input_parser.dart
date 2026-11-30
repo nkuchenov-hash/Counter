@@ -555,7 +555,26 @@ abstract final class SmartInputParser {
   static String _collapseSpace(String s) =>
       s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
-  /// Title kept for storage/UI: basic trim + whitespace collapse only (time tokens stay).
+  /// Remove an unambiguous leading clock/range once it has been parsed.
+  /// Preserve other text and ambiguous numerical task names.
+  static bool hasExplicitClockPrefix(String raw) => RegExp(
+    r'^\s*([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s|[-–—]|$)',
+  ).hasMatch(normalizeClockSeparators(raw));
+
+  static String titleForScheduledInput(
+    String raw, {
+    SmartTimeRangeParseResult? range,
+    SmartTimeParseResult? single,
+  }) {
+    final cleaned = range?.cleanedTitle ?? single?.cleanedTitle;
+    if (hasExplicitClockPrefix(raw) && cleaned != null &&
+        cleaned.trim().isNotEmpty) {
+      return cleaned.trim();
+    }
+    return preservedTitleFromRaw(raw);
+  }
+
+  /// Title kept for non-scheduling use: basic trim + whitespace collapse.
   static String preservedTitleFromRaw(String raw) =>
       _collapseSpace(raw.replaceAll('\u00A0', ' '));
 }

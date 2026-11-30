@@ -57,12 +57,13 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
 
     final range = SmartInputParser.parseTitleForTimeRange(raw);
     SmartTimeParseResult? parsed;
-    final title = SmartInputParser.preservedTitleFromRaw(raw);
-    if (title.isEmpty) return;
-
     if (range == null) {
       parsed = SmartInputParser.parseTitleForScheduledTime(raw);
     }
+    final title = SmartInputParser.titleForScheduledInput(
+      raw, range: range, single: parsed,
+    );
+    if (title.isEmpty) return;
 
     final match = DatabaseService.instance.identifyCategory(title);
     final categoryId =
@@ -91,6 +92,8 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
       explicitStartWall: explicitStartWall,
       explicitEndWall: explicitEndWall,
       hasExplicitTimeRange: range != null,
+      explicitInputTimezoneIana: DatabaseService.instance
+          .effectiveTextPlanInputTimezoneForCategory(categoryId),
       timelineDayStartHour: timeView.timelineHourStart,
       timelineDayEndHour: timeView.timelineHourEnd,
     );
@@ -101,7 +104,9 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     final plannedWalls = DatabaseService.instance
         .profileDisplayWallsFromAutoSchedule(schedule);
     final scheduledDateKey = _planWallDateKey(plannedWalls.startWall);
-    final rolledOver = scheduledDateKey.compareTo(taskDateKey) > 0;
+    final changedDisplayDay = scheduledDateKey != taskDateKey;
+    final rolledOver = explicitStartWall == null &&
+        scheduledDateKey.compareTo(taskDateKey) > 0;
     final nextOrder = _nextPlanOrderForQuickAdd();
     final clientPlanId = DatabaseService.newClientUuid();
     if (_planQuickAddInFlight) return;
@@ -116,7 +121,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         categoryId: categoryId,
         isDone: false,
         dateKey: scheduledDateKey,
-        initialDateKey: taskDateKey,
+        initialDateKey: explicitStartWall == null ? taskDateKey : scheduledDateKey,
         isPostponed: rolledOver,
         order: nextOrder,
         checklist: const [],
@@ -143,7 +148,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     _planQuickAddInFlight = false;
     // A rolled-over task is outside the selected day. Explain that
     // immediately, rather than leaving a seemingly failed creation.
-    if (rolledOver) {
+    if (changedDisplayDay) {
       AppSnack.warning(
         t(currentLocale.value, 'plan_auto_schedule_moved_to')
             .replaceFirst('%s', _planRolloverLabel(plannedWalls.startWall)),
@@ -170,7 +175,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             return;
           }
           if (!mounted) return;
-          if (rolledOver) {
+          if (changedDisplayDay) {
             // Only navigate when the saved/queued plan is accepted and
             // no newer quick-add draft has replaced this one.
             if (_planQuickAddCreateGeneration == createGeneration &&

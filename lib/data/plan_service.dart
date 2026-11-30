@@ -564,16 +564,13 @@ extension PlanServiceExtension on DatabaseService {
 
     final range = SmartInputParser.parseTitleForTimeRange(rawText);
     SmartTimeParseResult? parsed;
-    String title;
-
-    title = SmartInputParser.preservedTitleFromRaw(rawText);
-    if (title.isEmpty) return false;
-
-    if (range != null) {
-      parsed = null;
-    } else {
+    if (range == null) {
       parsed = SmartInputParser.parseTitleForScheduledTime(rawText);
     }
+    final title = SmartInputParser.titleForScheduledInput(
+      rawText, range: range, single: parsed,
+    );
+    if (title.isEmpty) return false;
 
     final match = identifyCategory(title);
     final categoryId =
@@ -595,6 +592,9 @@ extension PlanServiceExtension on DatabaseService {
       explicitStartWall: explicitStartWall,
       explicitEndWall: explicitEndWall,
       hasExplicitTimeRange: range != null,
+      explicitInputTimezoneIana: effectiveTextPlanInputTimezoneForCategory(
+        categoryId,
+      ),
       timelineDayStartHour: 0,
     );
     if (schedule == null) return false;
@@ -620,8 +620,9 @@ extension PlanServiceExtension on DatabaseService {
           categoryId: categoryId,
           isDone: false,
           dateKey: scheduledKey,
-          initialDateKey: taskDateKey,
-          isPostponed: scheduledKey.compareTo(taskDateKey) > 0,
+          initialDateKey: explicitStartWall == null ? taskDateKey : scheduledKey,
+          isPostponed: explicitStartWall == null &&
+              scheduledKey.compareTo(taskDateKey) > 0,
           order: nextOrder,
           checklist: const [],
           parentPlanId: null,
@@ -652,12 +653,9 @@ extension PlanServiceExtension on DatabaseService {
       'order': task.order,
     };
     // Untimed plans keep their wall day in initial_date_key, not midnight.
-    if (task.startTime != null) {
-      final instants = _planUtcInstantsFromWall(task)!;
+    final instants = _planUtcInstants(task);
+    if (instants != null) {
       body['start_time'] = instants.startUtc.toIso8601String();
-    }
-    if (task.endDateTime != null) {
-      final instants = _planUtcInstantsFromWall(task)!;
       if (instants.endUtc != null) {
         body['end_time'] = instants.endUtc!.toIso8601String();
       }
