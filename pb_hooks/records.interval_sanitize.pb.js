@@ -5,7 +5,7 @@
 // This also protects app.save() / saveNoValidate() model writes from providers.
 onRecordCreateRequest((e) => {
     const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    if (!h.isPrimaryRecord(e.record) || !e.auth ||
+    if (!e.auth ||
         h.fieldStr(e.record, "user_id") !== String(e.auth.id)) {
         e.next();
         return;
@@ -17,7 +17,6 @@ onRecordCreateRequest((e) => {
 
 onRecordCreateExecute((e) => {
     const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    if (!h.isPrimaryRecord(e.record)) { e.next(); return; }
     h.withRecordTransaction(e, tx => h.assertNoOverlap(tx, e.record));
 }, "records");
 
@@ -29,7 +28,6 @@ onRecordUpdateExecute((e) => {
         e.next();
         return;
     }
-    if (!h.isPrimaryRecord(e.record)) { e.next(); return; }
     h.withRecordTransaction(e, tx => {
         const current = tx.findRecordById("records", e.record.id);
         const old = e.record.original();
@@ -39,6 +37,11 @@ onRecordUpdateExecute((e) => {
             }
         }
         e.record.ignoreUnchangedFields(true);
+        const beforeEnd = h.parseTimeMs(old, "end_time");
+        const afterEnd = h.parseTimeMs(e.record, "end_time");
+        if (afterEnd !== null && beforeEnd !== afterEnd) {
+            h.closeOpenChildren(tx, e.record, afterEnd);
+        }
         h.assertNoOverlap(tx, e.record);
     });
 }, "records");

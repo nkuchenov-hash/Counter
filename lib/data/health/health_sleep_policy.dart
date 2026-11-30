@@ -112,6 +112,7 @@ bool canRecoverMissingSleep({
     sleepStartUtc: sleepStartUtc,
     sleepEndUtc: sleepEndUtc,
   ) != null) return false;
+  var openPredecessors = 0;
   for (final row in records) {
     if ((row['parent_id'] ?? '').toString().trim().isNotEmpty) continue;
     final start = recordUtc(row['start_time'] ?? row['startTime']);
@@ -121,7 +122,7 @@ bool canRecoverMissingSleep({
     // Preserve all completed overlapping activities and any activity that
     // started during the proposed sleep. Only a prior open timer is safe.
     if (end == null && start.isBefore(sleepStartUtc) &&
-        !isSleepTitle(row['title'])) continue;
+        !isSleepTitle(row['title']) && ++openPredecessors == 1) continue;
     return false;
   }
   return true;
