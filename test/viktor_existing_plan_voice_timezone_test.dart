@@ -16,6 +16,13 @@ PlanningTask task(String id, String title, DateTime at) => PlanningTask(
 );
 
 void main() {
+  test('Viktor creation zone uses category only when no explicit zone', () {
+    expect(viktorCreationTimezone(null, 'America/New_York'), 'America/New_York');
+    expect(viktorCreationTimezone('Europe/Moscow', 'America/New_York'), 'Europe/Moscow');
+    expect(viktorCreationTimezone('profile', 'America/New_York'), 'profile');
+    expect(viktorCreationTimezone(null, null), isNull);
+  });
+
   setUpAll(() {
     tz_data.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('UTC'));

@@ -504,135 +504,16 @@ extension PlanServiceExtension on DatabaseService {
     } catch (_) {}
   }
 
-  /// Planning-only voice / quick-add: same parsing as Planning UI, then [addPlanningTask].
+  /// Planning-only voice / quick-add delegates to the input parsing layer.
   Future<bool> addPlanningTaskFromVoiceText({
     required String rawText,
     required DateTime wallDay,
     int? categoryIdHint,
     bool isBacklog = false,
-  }) async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return false;
-    if (!_isPlansTableConfigured) {
-      DatabaseService._log('TABLE_GUARD: blocked addPlanningTaskFromVoiceText');
-      return false;
-    }
-
-    if (isBacklog) {
-      final stripped = SmartInputParser.backlogTitleFromRaw(rawText);
-      final gt = getCleanTitleAndTags(stripped);
-      final title = gt.title.trim();
-      if (title.isEmpty) return false;
-      final match = identifyCategory(title);
-      final categoryId =
-          match?.id ??
-          categoryIdHint ??
-          defaultCategoryId ??
-          (rules.isNotEmpty ? rules.first.id : 0);
-
-      if (getCategoryRuleById(categoryId) == null) {
-        DatabaseService._log(
-          'VOICE_PLAN: blocked — unknown category $categoryId',
-        );
-        return false;
-      }
-
-      final nextOrder = await nextBacklogPlanningOrder();
-      final clientPlanId = DatabaseService.newClientUuid();
-
-      return addPlanningTask(
-        PlanningTask(
-          id: 0,
-          title: title,
-          categoryId: categoryId,
-          isDone: false,
-          dateKey: '',
-          order: nextOrder,
-          startTime: null,
-          endDateTime: null,
-          rrule: null,
-          checklist: const [],
-          parentPlanId: null,
-          tags: const [],
-          isSynced: false,
-        ),
-        clientPlanId: clientPlanId,
-      );
-    }
-
-    final ymd = DateTime(wallDay.year, wallDay.month, wallDay.day);
-    final taskDateKey = '${ymd.year}-${_two(ymd.month)}-${_two(ymd.day)}';
-
-    final range = SmartInputParser.parseTitleForTimeRange(rawText);
-    SmartTimeParseResult? parsed;
-    String title;
-
-    title = SmartInputParser.preservedTitleFromRaw(rawText);
-    if (title.isEmpty) return false;
-
-    if (range != null) {
-      parsed = null;
-    } else {
-      parsed = SmartInputParser.parseTitleForScheduledTime(rawText);
-    }
-
-    final match = identifyCategory(title);
-    final categoryId =
-        match?.id ??
-        categoryIdHint ??
-        defaultCategoryId ??
-        (rules.isNotEmpty ? rules.first.id : 0);
-
-    final existingDay = planningDayTasksSnapshot(ymd);
-    final explicitStartWall = range != null
-        ? range.startWallOn(ymd)
-        : parsed?.wallDateTimeOn(ymd);
-    final explicitEndWall = range?.endWallOn(ymd);
-    final schedule = resolveAutoPlanScheduleWithRollover(
-      wallDay: ymd,
-      categoryId: categoryId,
-      tags: const [],
-      existingDayPlans: existingDay,
-      explicitStartWall: explicitStartWall,
-      explicitEndWall: explicitEndWall,
-      hasExplicitTimeRange: range != null,
-      timelineDayStartHour: 0,
-    );
-    if (schedule == null) return false;
-    final scheduledWall = profileDisplayWallsFromAutoSchedule(schedule).startWall;
-    final scheduledKey =
-        '${scheduledWall.year}-${_two(scheduledWall.month)}-${_two(scheduledWall.day)}';
-
-    if (getCategoryRuleById(categoryId) == null) {
-      DatabaseService._log(
-        'VOICE_PLAN: blocked — unknown category $categoryId',
-      );
-      return false;
-    }
-
-    final nextOrder = await nextPlanningOrderForDate(scheduledWall);
-    final clientPlanId = DatabaseService.newClientUuid();
-
-    return addPlanningTask(
-      planningTaskWithAutoSchedule(
-        PlanningTask(
-          id: 0,
-          title: title,
-          categoryId: categoryId,
-          isDone: false,
-          dateKey: scheduledKey,
-          initialDateKey: taskDateKey,
-          isPostponed: scheduledKey.compareTo(taskDateKey) > 0,
-          order: nextOrder,
-          checklist: const [],
-          parentPlanId: null,
-          tags: const [],
-          isSynced: false,
-        ),
-        schedule,
-      ),
-      clientPlanId: clientPlanId,
-    );
-  }
+  }) => addPlanningTaskFromVoiceTextImpl(
+    rawText: rawText, wallDay: wallDay,
+    categoryIdHint: categoryIdHint, isBacklog: isBacklog,
+  );
 
   Future<Map<String, dynamic>> _buildPocketPlanCreateBody(
     PlanningTask task, {
@@ -652,12 +533,9 @@ extension PlanServiceExtension on DatabaseService {
       'order': task.order,
     };
     // Untimed plans keep their wall day in initial_date_key, not midnight.
-    if (task.startTime != null) {
-      final instants = _planUtcInstantsFromWall(task)!;
+    final instants = _planUtcInstants(task);
+    if (instants != null) {
       body['start_time'] = instants.startUtc.toIso8601String();
-    }
-    if (task.endDateTime != null) {
-      final instants = _planUtcInstantsFromWall(task)!;
       if (instants.endUtc != null) {
         body['end_time'] = instants.endUtc!.toIso8601String();
       }
@@ -715,6 +593,7 @@ extension PlanServiceExtension on DatabaseService {
     required String clientPlanId,
     required Object categoryFieldForPlan,
     required bool categoryRelationReady,
+    required bool preserveExplicitSchedule,
   }) async {
     var createTask = task;
     final requestedStart = task.startTime;
@@ -730,11 +609,22 @@ extension PlanServiceExtension on DatabaseService {
                 existing.planRowIdForBackend != task.planRowIdForBackend,
           )
           .toList(growable: false);
-      createTask = resolvePlanningCreateCollision(
-        task: task,
-        wallDay: wallDay,
-        existingDayPlans: freshestDayPlans,
-      ).task;
+      if (preserveExplicitSchedule) {
+        final instants = _planUtcInstants(task);
+        if (instants == null || instants.endUtc == null ||
+            exactPlanIntervalConflicts(
+              instants.startUtc, instants.endUtc!, freshestDayPlans,
+              excludedBusinessId: clientPlanId,
+            )) {
+          return false;
+        }
+      } else {
+        createTask = resolvePlanningCreateCollision(
+          task: task,
+          wallDay: wallDay,
+          existingDayPlans: freshestDayPlans,
+        ).task;
+      }
     }
     final optimisticId = 'optimistic-$clientPlanId';
     applyOptimisticPlanningTask(
@@ -830,6 +720,7 @@ extension PlanServiceExtension on DatabaseService {
     PlanningTask task, {
     String? clientPlanId,
     bool allowDeferredCategoryRelation = false,
+    bool preserveExplicitSchedule = false,
   }) async {
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
       return false;
@@ -878,6 +769,7 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: cid,
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
+        preserveExplicitSchedule: preserveExplicitSchedule,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');

@@ -437,7 +437,7 @@ abstract final class SmartInputParser {
   );
 
   static final RegExp _rangeDash = RegExp(
-    r'\b([01]?\d|2[0-3])(?:(?::|\.)(\d{2}))?\s*-\s*([01]?\d|2[0-3])(?:(?::|\.)(\d{2}))?\b',
+    r'\b([01]?\d|2[0-3])(?:(?::|\.)(\d{2}))?\s*[-–—]\s*([01]?\d|2[0-3])(?:(?::|\.)(\d{2}))?\b',
   );
 
   static final RegExp _rangeGluedTo = RegExp(
@@ -555,7 +555,57 @@ abstract final class SmartInputParser {
   static String _collapseSpace(String s) =>
       s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
-  /// Title kept for storage/UI: basic trim + whitespace collapse only (time tokens stay).
+  /// An explicit zone must immediately follow an unambiguous leading clock
+  /// (or range). Never interpret a random city name later in the title.
+  static ({String text, String? timezoneIana}) extractExplicitClockZone(
+    String raw,
+  ) {
+    final normalized = normalizeClockSeparators(raw);
+    final match = RegExp(
+      r'^(\s*(?:[01]?\d|2[0-3])[:.][0-5]\d'
+      r'(?:\s*[-–—]\s*(?:[01]?\d|2[0-3])(?:[:.][0-5]\d)?)?)'
+      r'\s+(?:(?:по|in)\s+)?'
+      r'(America/New_York|Europe/Moscow|[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_+\-]+)+'
+      r'|New York|Moscow|NYC|NY|MSK|UTC|GMT|МСК|Москве|Нью-Йорку)'
+      r'(?=\s|$)',
+      caseSensitive: false,
+    ).firstMatch(normalized);
+    if (match == null) return (text: raw, timezoneIana: null);
+    final token = match.group(2)!;
+    final zone = switch (token.toLowerCase()) {
+      'ny' || 'nyc' || 'new york' || 'america/new_york' ||
+          'нью-йорку' => 'America/New_York',
+      'msk' || 'мск' || 'moscow' || 'москве' ||
+          'europe/moscow' => 'Europe/Moscow',
+      'utc' || 'gmt' => 'UTC',
+      _ => token,
+    };
+    return (
+      text: match.group(1)! + normalized.substring(match.end),
+      timezoneIana: zone,
+    );
+  }
+
+  /// Remove an unambiguous leading clock/range once it has been parsed.
+  /// Preserve other text and ambiguous numerical task names.
+  static bool hasExplicitClockPrefix(String raw) => RegExp(
+    r'^\s*([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s|[-–—]|$)',
+  ).hasMatch(normalizeClockSeparators(raw));
+
+  static String titleForScheduledInput(
+    String raw, {
+    SmartTimeRangeParseResult? range,
+    SmartTimeParseResult? single,
+  }) {
+    final cleaned = range?.cleanedTitle ?? single?.cleanedTitle;
+    if (hasExplicitClockPrefix(raw) && cleaned != null &&
+        cleaned.trim().isNotEmpty) {
+      return cleaned.trim();
+    }
+    return preservedTitleFromRaw(raw);
+  }
+
+  /// Title kept for non-scheduling use: basic trim + whitespace collapse.
   static String preservedTitleFromRaw(String raw) =>
       _collapseSpace(raw.replaceAll('\u00A0', ' '));
 }

@@ -187,7 +187,19 @@ void main() {
       expect(start, greaterThanOrEqualTo(0));
       expect(end, greaterThan(start));
       final create = source.substring(start, end);
-      expect(create, contains('if (task.startTime != null)'));
+      expect(create, contains('final instants = _planUtcInstants(task);'));
+      expect(create, contains('if (instants != null)'));
+      expect(create, contains("body['start_time'] = instants.startUtc.toIso8601String()"));
+      final projection = File('lib/data/plans/plan_projection_types.dart')
+          .readAsStringSync();
+      final projectStart = projection.indexOf('_planUtcInstants(PlanningTask t) {');
+      final projectEnd = projection.indexOf('String _planLogWallIso', projectStart);
+      expect(projectStart, greaterThanOrEqualTo(0));
+      expect(projectEnd, greaterThan(projectStart));
+      final project = projection.substring(projectStart, projectEnd);
+      expect(project, contains('if (t.startUtcInstant != null)'));
+      expect(project, contains('final st = t.startTime;'));
+      expect(project, contains('if (st == null) return null;'));
       expect(create, contains("body['initial_date_key']"));
       expect(create, isNot(contains('_planStartUtcIsoFromDateKey')));
       expect(source, contains("final dateOnlyKey ="));

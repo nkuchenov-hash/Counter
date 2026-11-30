@@ -28,6 +28,13 @@ extension CategoryDefaultTimeExtension on DatabaseService {
     }
   }
 
+  /// Empty = inherit; 'profile' = explicit profile override; IANA = fixed.
+  String? sanitizeCategoryPlanTimezoneRule(dynamic raw) {
+    final s = raw?.toString().trim() ?? '';
+    if (s.toLowerCase() == 'profile') return 'profile';
+    return sanitizeDefaultPlanTimezone(s);
+  }
+
   bool usesProfileDefaultPlanTimezone(String? stored) =>
       sanitizeDefaultPlanTimezone(stored) == null;
 
@@ -50,21 +57,14 @@ extension CategoryDefaultTimeExtension on DatabaseService {
   effectiveDefaultPlanScheduleForCategory(int categoryId) {
     final path = categoryPathFromRootToLocalId(categoryId);
     final ids = path.isEmpty ? <int>[categoryId] : path.reversed.toList();
-    // Legacy Price Reporter defaults predate default_plan_timezone. They
-    // mean New York business time, never the currently selected profile zone.
-    final priceReporter = ids.any((id) {
-      final name = getCategoryRuleById(id)?.name.trim().toLowerCase() ?? '';
-      return name == 'price reporter' || name == 'price reporter inc.' ||
-          name == 'price reporter inc';
-    });
+    final effectiveZone = effectiveTextPlanInputTimezoneForCategory(categoryId);
     for (final id in ids) {
       final rule = getCategoryRuleById(id);
       final own = sanitizeDefaultPlanTime(rule?.defaultPlanTime);
       if (own != null) {
         return (
           hhmm: own,
-          timezoneIana: sanitizeDefaultPlanTimezone(rule?.defaultPlanTimezone) ??
-              (priceReporter ? 'America/New_York' : null),
+          timezoneIana: effectiveZone,
           sourceCategoryId: id,
         );
       }
@@ -77,7 +77,27 @@ extension CategoryDefaultTimeExtension on DatabaseService {
   }
 
   String? effectiveDefaultPlanTimezoneForCategory(int categoryId) {
-    return effectiveDefaultPlanScheduleForCategory(categoryId)?.timezoneIana;
+    return effectiveTextPlanInputTimezoneForCategory(categoryId);
+  }
+
+  /// Text/voice planning input has its own source clock. A fixed zone is
+  /// inherited independently of the default hour; the profile only displays it.
+  String? effectiveTextPlanInputTimezoneForCategory(int categoryId) {
+    final path = categoryPathFromRootToLocalId(categoryId);
+    final ids = path.isEmpty ? <int>[categoryId] : path.reversed.toList();
+    return textPlanInputTimezoneForPath(
+      ids.map(getCategoryRuleById).whereType<CategoryRule>().toList(),
+    );
+  }
+
+  /// Independent rule inheritance. An explicit profile override stops lookup.
+  String? textPlanInputTimezoneForPath(List<CategoryRule> leafToRoot) {
+    for (final rule in leafToRoot) {
+      final stored = sanitizeCategoryPlanTimezoneRule(rule.defaultPlanTimezone);
+      if (stored == 'profile') return null;
+      if (stored != null) return stored;
+    }
+    return null;
   }
 
   /// A category's configured time is in its OWN timezone. Convert that anchor
@@ -192,7 +212,7 @@ extension CategoryDefaultTimeExtension on DatabaseService {
         );
       }
       if (fields.containsKey('default_plan_timezone')) {
-        existing.defaultPlanTimezone = sanitizeDefaultPlanTimezone(
+        existing.defaultPlanTimezone = sanitizeCategoryPlanTimezoneRule(
           fields['default_plan_timezone'],
         );
       }
@@ -216,34 +236,17 @@ extension CategoryDefaultTimeExtension on DatabaseService {
     String? timezoneIana,
   ) async {
     final sanitized = sanitizeDefaultPlanTime(hhmm);
-    if (sanitized == null) {
-      final existing = getCategoryRuleById(categoryId);
-      final clearFields = <String, dynamic>{'default_plan_time': null};
-      if (sanitizeDefaultPlanTimezone(existing?.defaultPlanTimezone) != null) {
-        clearFields['default_plan_timezone'] = null;
-      }
-      final clear = await _patchCategoryDefaultPlanScheduleFields(
-        categoryId,
-        clearFields,
-      );
-      return (
-        ok: clear.ok,
-        errorDetail: clear.errorDetail,
-        timezoneFieldMissing: isDefaultPlanTimezoneFieldMissingError(
-          clear.errorDetail,
-        ),
-      );
+    final tzStored = sanitizeCategoryPlanTimezoneRule(timezoneIana);
+    if ((hhmm != null && hhmm.trim().isNotEmpty && sanitized == null) ||
+        (timezoneIana != null && timezoneIana.trim().isNotEmpty &&
+            tzStored == null)) {
+      return (ok: false, errorDetail: 'invalid_schedule_rule',
+          timezoneFieldMissing: false);
     }
-    final tzStored = sanitizeDefaultPlanTimezone(timezoneIana);
-    final fields = <String, dynamic>{'default_plan_time': sanitized};
-    if (tzStored != null) {
-      fields['default_plan_timezone'] = tzStored;
-    } else {
-      final existing = getCategoryRuleById(categoryId)?.defaultPlanTimezone;
-      if (sanitizeDefaultPlanTimezone(existing) != null) {
-        fields['default_plan_timezone'] = null;
-      }
-    }
+    final fields = <String, dynamic>{
+      'default_plan_time': sanitized,
+      'default_plan_timezone': tzStored,
+    };
     final result = await _patchCategoryDefaultPlanScheduleFields(
       categoryId,
       fields,
@@ -261,12 +264,13 @@ extension CategoryDefaultTimeExtension on DatabaseService {
     int categoryId,
     String? hhmm,
   ) {
-    return updateCategoryDefaultPlanSchedule(
-      categoryId,
-      hhmm,
-      null,
-    ).then(
-      (r) => (ok: r.ok, errorDetail: r.errorDetail),
+    // A time-only edit never clears or changes the independent zone rule.
+    final sanitized = sanitizeDefaultPlanTime(hhmm);
+    if (hhmm != null && hhmm.trim().isNotEmpty && sanitized == null) {
+      return Future.value((ok: false, errorDetail: 'invalid_schedule_rule'));
+    }
+    return _patchCategoryDefaultPlanScheduleFields(
+      categoryId, {'default_plan_time': sanitized},
     );
   }
 }

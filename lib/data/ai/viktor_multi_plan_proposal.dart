@@ -32,29 +32,66 @@ class ViktorMultiPlanProposal {
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
     for (final input in inputs) {
       final title = input['title'] as String;
-      final day = input['wall_day'] as String;
+      final sourceDay = input['wall_day'] as String;
+      final explicit = input.containsKey('start_time');
+      CategoryRule category;
+      CategoryRule resolve() {
+        final requestedId = input['category_id'] as String?;
+        if (requestedId != null) {
+          final selected = db.getCategoryRuleByBackendRowId(requestedId);
+          if (selected == null || selected.isArchived) {
+            throw StateError('«$title»: выбранная категория не найдена.');
+          }
+          return selected;
+        }
+        return resolveViktorPlanCategory(
+        title: title,
+        identifyCategory: db.identifyCategory,
+        categoryById: db.getCategoryRuleById,
+        defaultCategoryId: db.defaultCategoryId,
+        rootCategories: db.rules,
+      );
+      }
+      try {
+        category = resolve();
+      } on StateError {
+        await db.refreshCategoryRulesFromServer();
+        category = resolve();
+      }
+      final categoryId = (category.backendRowId ?? '').trim();
+      if (!RegExp(r'^[a-zA-Z0-9]{15}$').hasMatch(categoryId)) {
+        throw StateError('«$title»: категория не синхронизирована. '
+            'Групповое создание не выполнено.');
+      }
+      final sourceZone = viktorCreationTimezone(
+        input['timezone'] as String?,
+        db.effectiveTextPlanInputTimezoneForCategory(category.id),
+      );
+      final explicitStart = explicit ? viktorPlanStartInProfileWall(
+        wallDay: sourceDay,
+        startTime: input['start_time'] as String,
+        timezone: sourceZone,
+        profileTimezone: db.settings.preferredTimeZone,
+        toProfileWall: db.applyUserOffset,
+      ) : null;
+      final day = explicitStart == null
+          ? sourceDay : ViktorDateScope.key(explicitStart);
       final date = ViktorDateScope.parseDay(day);
       if (!existing.containsKey(day)) {
         existing[day] = await db.getPlanningTasksForWallDate(date);
       }
       final saved = existing[day]!;
-      final explicit = input.containsKey('start_time');
       final fills = input['fill_remaining'] == true;
       late DateTime start;
       if (explicit) {
-        start = viktorPlanStartInProfileWall(
-          wallDay: day,
-          startTime: input['start_time'] as String,
-          timezone: input['timezone'] as String?,
-          profileTimezone: db.settings.preferredTimeZone,
-          toProfileWall: db.applyUserOffset,
-        );
+        start = explicitStart!;
       } else {
         if (date.isBefore(DateTime(now.year, now.month, now.day))) {
           throw StateError('«$title»: нельзя автоматически назначить '
               'время в прошедший день.');
         }
-        start = DateTime(date.year, date.month, date.day, 9);
+        start = db.categoryDefaultStartProfileWallForDay(category.id, date) ??
+            DateTime(date.year, date.month, date.day, 9);
         if (day == nowDay) {
           final firstMinute = now.hour * 60 + now.minute + 11;
           final rounded = ((firstMinute + 4) ~/ 5) * 5;
@@ -128,35 +165,6 @@ class ViktorMultiPlanProposal {
           throw StateError('«$title» пересекается с новым планом '
               '«${earlier.title}».');
         }
-      }
-      CategoryRule category;
-      CategoryRule resolve() {
-        final requestedId = input['category_id'] as String?;
-        if (requestedId != null) {
-          final selected = db.getCategoryRuleByBackendRowId(requestedId);
-          if (selected == null || selected.isArchived) {
-            throw StateError('«$title»: выбранная категория не найдена.');
-          }
-          return selected;
-        }
-        return resolveViktorPlanCategory(
-        title: title,
-        identifyCategory: db.identifyCategory,
-        categoryById: db.getCategoryRuleById,
-        defaultCategoryId: db.defaultCategoryId,
-        rootCategories: db.rules,
-      );
-      }
-      try {
-        category = resolve();
-      } on StateError {
-        await db.refreshCategoryRulesFromServer();
-        category = resolve();
-      }
-      final categoryId = (category.backendRowId ?? '').trim();
-      if (!RegExp(r'^[a-zA-Z0-9]{15}$').hasMatch(categoryId)) {
-        throw StateError('«$title»: категория не синхронизирована. '
-            'Групповое создание не выполнено.');
       }
       proposed.add((start: start, end: end, title: title));
       rows.add({

@@ -211,7 +211,7 @@ extension CategoryTreeExtension on DatabaseService {
             ? null
             : _rowInt(row['icon_code_point']),
         defaultPlanTime: sanitizeDefaultPlanTime(row['default_plan_time']),
-        defaultPlanTimezone: sanitizeDefaultPlanTimezone(
+        defaultPlanTimezone: sanitizeCategoryPlanTimezoneRule(
           row['default_plan_timezone'],
         ),
         keywords: keywords,

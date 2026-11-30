@@ -418,8 +418,70 @@ extension PlanTimeCascadeExtension on DatabaseService {
     int timelineDayStartHour = 0,
     int timelineDayEndHour = PlanTimeVisibleWindow.defaultEndExtended,
     int? explicitDurationMinutes,
+    // Only natural-language plan creation supplies a category source clock.
+    // Grid gestures and edit controls already use the profile display clock.
+    String? explicitInputTimezoneIana,
+    bool exactExplicitInput = false,
   }) {
+    if (exactExplicitInput && explicitStartWall != null) {
+      return resolveExactTextPlanSchedule(
+        start: explicitStartWall, end: explicitEndWall,
+        timezoneIana: explicitInputTimezoneIana,
+        tags: tags, existingDayPlans: existingDayPlans,
+        explicitDurationMinutes: explicitDurationMinutes,
+        selectedWallDay: wallDay,
+      );
+    }
     if (explicitStartWall != null || hasExplicitTimeRange) {
+      final sourceZone = sanitizeDefaultPlanTimezone(explicitInputTimezoneIana);
+      if (sourceZone != null && explicitStartWall != null) {
+        final sourceStartUtc = wall_clock.wallClockToUtcForIanaId(
+          explicitStartWall, sourceZone,
+        );
+        final sourceEndUtc = explicitEndWall == null
+            ? null
+            : wall_clock.wallClockToUtcForIanaId(explicitEndWall, sourceZone);
+        final projectedStart = _profileWallFromUtc(sourceStartUtc);
+        final projectedEnd = sourceEndUtc == null
+            ? null : _profileWallFromUtc(sourceEndUtc);
+        final targetDay = DateTime(
+          projectedStart.year, projectedStart.month, projectedStart.day,
+        );
+        // A category-local date may be a different profile date. Check that
+        // actual destination day, using only existing in-memory snapshots.
+        final targetPlans = <String, PlanningTask>{
+          if (_dateKeyFromDate(targetDay) != _dateKeyFromDate(wallDay))
+            for (final t in planningDayTasksSnapshot(targetDay))
+              t.planRowIdForBackend: t,
+          for (final t in existingDayPlans) t.planRowIdForBackend: t,
+        };
+        final schedule = resolveAutoPlanSchedule(
+          wallDay: targetDay,
+          categoryId: categoryId,
+          tags: tags,
+          existingDayPlans: targetPlans.values.toList(growable: false),
+          explicitStartWall: projectedStart,
+          explicitEndWall: projectedEnd,
+          hasExplicitTimeRange: hasExplicitTimeRange,
+          timelineDayStartHour: timelineDayStartHour,
+          explicitDurationMinutes: explicitDurationMinutes,
+        );
+        final unchanged = schedule.startWall == projectedStart;
+        final startUtc = unchanged
+            ? sourceStartUtc : _profileUtcFromWall(schedule.startWall).toUtc();
+        final endUtc = unchanged && schedule.endWall == projectedEnd &&
+                sourceEndUtc != null
+            ? sourceEndUtc
+            : unchanged && sourceEndUtc == null
+                ? startUtc.add(schedule.endWall.difference(schedule.startWall))
+                : _profileUtcFromWall(schedule.endWall).toUtc();
+        return (
+          startWall: _profileWallFromUtc(startUtc),
+          endWall: _profileWallFromUtc(endUtc),
+          startUtcInstant: startUtc,
+          endUtcInstant: endUtc,
+        );
+      }
       return resolveAutoPlanSchedule(
         wallDay: wallDay,
         categoryId: categoryId,
@@ -505,6 +567,83 @@ extension PlanTimeCascadeExtension on DatabaseService {
       }
     }
     return null;
+  }
+
+  /// Exact typed times are commitments, not earliest-free-slot hints.
+  /// Compare UTC intervals and never move the user's requested clock silently.
+  bool exactPlanIntervalConflicts(
+    DateTime startUtc, DateTime endUtc, List<PlanningTask> existing, {
+    String? excludedBusinessId,
+  }) {
+    for (final plan in existing) {
+      if (excludedBusinessId != null &&
+          (plan.planRowId == excludedBusinessId ||
+              plan.planRowIdForBackend == excludedBusinessId)) continue;
+      final instants = _planUtcInstants(plan);
+      if (instants == null) continue;
+      final otherEnd = instants.endUtc ?? instants.startUtc.add(
+        Duration(minutes: resolvePlanDurationMinutesFromTags(plan.tags)),
+      );
+      if (startUtc.isBefore(otherEnd) && instants.startUtc.isBefore(endUtc)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  ({
+    DateTime startWall, DateTime endWall,
+    DateTime? startUtcInstant, DateTime? endUtcInstant,
+  })? resolveExactTextPlanSchedule({
+    required DateTime start,
+    required DateTime? end,
+    required String? timezoneIana,
+    required List<Tag> tags,
+    required List<PlanningTask> existingDayPlans,
+    required DateTime selectedWallDay,
+    int? explicitDurationMinutes,
+  }) {
+    final zone = sanitizeDefaultPlanTimezone(timezoneIana);
+    if (timezoneIana != null && zone == null) return null;
+    DateTime? convert(DateTime wall) {
+      final utc = zone == null
+          ? _profileUtcFromWall(wall).toUtc()
+          : wall_clock.wallClockToUtcForIanaId(wall, zone);
+      final projected = zone == null
+          ? _profileWallFromUtc(utc)
+          : tz.TZDateTime.from(utc, tz.getLocation(zone));
+      // Do not silently normalize a nonexistent DST wall hour.
+      if (projected.year != wall.year || projected.month != wall.month ||
+          projected.day != wall.day || projected.hour != wall.hour ||
+          projected.minute != wall.minute) return null;
+      return utc;
+    }
+    final startUtc = convert(start);
+    if (startUtc == null) return null;
+    final endUtc = end == null
+        ? startUtc.add(Duration(minutes: explicitDurationMinutes != null &&
+            explicitDurationMinutes > 0
+            ? explicitDurationMinutes.clamp(1, 24 * 60)
+            : resolvePlanDurationMinutesFromTags(tags)))
+        : convert(end);
+    if (endUtc == null || !endUtc.isAfter(startUtc)) return null;
+    final sw = _profileWallFromUtc(startUtc);
+    final ew = _profileWallFromUtc(endUtc);
+    final days = <String, DateTime>{
+      _dateKeyFromDate(sw): sw,
+      _dateKeyFromDate(ew): ew,
+    };
+    final relevant = <PlanningTask>[...existingDayPlans];
+    for (final day in days.values) {
+      if (_dateKeyFromDate(day) != _dateKeyFromDate(selectedWallDay)) {
+        relevant.addAll(planningDayTasksSnapshot(day));
+      }
+    }
+    if (exactPlanIntervalConflicts(startUtc, endUtc, relevant)) {
+      return null;
+    }
+    return (startWall: sw, endWall: ew,
+        startUtcInstant: startUtc, endUtcInstant: endUtc);
   }
 
   /// Auto start/end for a new plan on a day. Explicit parsed range always wins.
@@ -714,8 +853,8 @@ extension PlanTimeCascadeExtension on DatabaseService {
       return task.copyWith(
         startUtcInstant: schedule.startUtcInstant,
         endUtcInstant: schedule.endUtcInstant,
-        startTime: null,
-        endDateTime: null,
+        startTime: schedule.startWall,
+        endDateTime: schedule.endWall,
       );
     }
     return task.copyWith(
@@ -753,21 +892,26 @@ extension PlanTimeCascadeExtension on DatabaseService {
       explicitDurationMinutes: explicitDurationMinutes,
     );
     final walls = profileDisplayWallsFromAutoSchedule(schedule);
-    final dayKey =
-        '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}';
+    final dayKey = _dateKeyFromDate(walls.startWall);
+    final adjusted = walls.startWall != requestedStart;
+    final scheduleChanged = adjusted || walls.endWall != requestedEnd;
 
     return (
       task: task.copyWith(
         dateKey: dayKey,
-        date: DateTime.utc(wallDay.year, wallDay.month, wallDay.day),
+        date: DateTime.utc(
+          walls.startWall.year, walls.startWall.month, walls.startWall.day,
+        ),
         startTime: walls.startWall,
         endDateTime: walls.endWall,
-        endDateKey: dayKey,
+        endDateKey: _dateKeyFromDate(walls.endWall),
         clearEnd: false,
-        clearStartUtc: true,
-        clearEndUtc: true,
+        // A genuine collision changes the instant. Otherwise keep the
+        // source-zone UTC instant, including a DST-fold occurrence.
+        clearStartUtc: scheduleChanged,
+        clearEndUtc: scheduleChanged,
       ),
-      adjusted: walls.startWall != requestedStart,
+      adjusted: adjusted,
     );
   }
 

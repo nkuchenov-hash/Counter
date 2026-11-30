@@ -530,7 +530,10 @@ void main() {
         .readAsStringSync();
     final dialogue = File('lib/data/ai/viktor_executor.dart')
         .readAsStringSync();
-    expect(outbox, contains('_confirmAgentPlanOnRequestedDay(task, clientPlanId)'));
+    expect(outbox, contains('_confirmAgentPlanOnRequestedDay(task, clientPlanId,'));
+    expect(outbox, contains('verifyExactTime: preserveExplicitSchedule'));
+    expect(outbox, contains('expected.startUtc != actual.startUtc'));
+    expect(outbox, contains('expected.endUtc != actual.endUtc'));
     expect(outbox, contains('getFirstListItem(\'plan_id = "\$id" && user_id = "\$uid"\')'));
     expect(outbox, contains('planningDayTasksSnapshot(day)'));
     expect(outbox, contains("'initial_date_key': targetDay"));

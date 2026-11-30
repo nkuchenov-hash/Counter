@@ -74,10 +74,16 @@ class ViktorExecutor {
   bool _isPriorityInsertion(ViktorAction a) =>
       a.name == 'create_plan' && a.arguments['conflict_policy'] == 'shift';
 
+  String? _creationZone(ViktorAction action) => viktorCreationTimezone(
+    action.arguments['timezone'] as String?,
+    db.effectiveTextPlanInputTimezoneForCategory(_planCategory(action).id),
+  );
+
   DateTime _planStart(ViktorAction action) => viktorPlanStartInProfileWall(
     wallDay: action.arguments['wall_day'] as String,
     startTime: action.arguments['start_time'] as String,
-    timezone: action.arguments['timezone'] as String?,
+    timezone: action.name == 'create_plan'
+        ? _creationZone(action) : action.arguments['timezone'] as String?,
     profileTimezone: db.settings.preferredTimeZone,
     toProfileWall: db.applyUserOffset,
   );
@@ -116,26 +122,15 @@ class ViktorExecutor {
     );
   }
 
-  CategoryRule _planCategory(ViktorAction action) {
-    final requestedId = action.arguments['category_id'] as String?;
-    if (requestedId != null) {
-      final selected = db.getCategoryRuleByBackendRowId(requestedId);
-      if (selected == null || selected.isArchived) {
-        throw StateError('Выбранная категория не найдена или архивирована.');
-      }
-      return selected;
-    }
-    return resolveViktorPlanCategory(
-      title: action.arguments['title'] as String,
-      identifyCategory: db.identifyCategory,
-      categoryById: db.getCategoryRuleById,
-      defaultCategoryId: db.defaultCategoryId,
-      // A locally known category can still lack its loaded PB row id.
-      // Let the canonical async category resolver repair that reference
-      // during the write; never reject the user's request prematurely.
-      rootCategories: db.rules,
-    );
-  }
+  CategoryRule _planCategory(ViktorAction action) => resolveViktorPlanCategory(
+    title: action.arguments['title'] as String,
+    identifyCategory: db.identifyCategory,
+    categoryById: db.getCategoryRuleById,
+    defaultCategoryId: db.defaultCategoryId,
+    rootCategories: db.rules,
+    requestedId: action.arguments['category_id'] as String?,
+    categoryByBackendId: db.getCategoryRuleByBackendRowId,
+  );
 
   String _planCategoryLabel(ViktorAction action) {
     try {
@@ -172,7 +167,7 @@ class ViktorExecutor {
       startTime: start,
       endDateTime: start == null ? null : start.add(Duration(
           minutes: action.arguments['duration_minutes'] as int)),
-    ));
+    ), preserveExplicitSchedule: start != null);
   }
 
   String _creationReceipt(
@@ -487,7 +482,7 @@ class ViktorExecutor {
                   'Другой план не изменён.');
             }
           }
-          final zone = (a['timezone'] as String?)?.trim();
+          final zone = _creationZone(action);
           lines.add('Добавить «${a['title']}» на ${a['wall_day']} '
               'в ${a['start_time']}'
               '${zone == null || zone.isEmpty ? '' : ' ($zone)'} '

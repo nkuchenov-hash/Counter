@@ -55,14 +55,21 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     final baseDay = widget.selectedDate ?? _today;
     final wallDay = DateTime(baseDay.year, baseDay.month, baseDay.day);
 
-    final range = SmartInputParser.parseTitleForTimeRange(raw);
-    SmartTimeParseResult? parsed;
-    final title = SmartInputParser.preservedTitleFromRaw(raw);
-    if (title.isEmpty) return;
-
-    if (range == null) {
-      parsed = SmartInputParser.parseTitleForScheduledTime(raw);
+    final input = SmartInputParser.extractExplicitClockZone(raw);
+    if (input.timezoneIana != null &&
+        DatabaseService.instance.sanitizeDefaultPlanTimezone(input.timezoneIana) == null) {
+      AppSnack.warning(t(currentLocale.value, 'plan_explicit_time_unavailable'));
+      return;
     }
+    final range = SmartInputParser.parseTitleForTimeRange(input.text);
+    SmartTimeParseResult? parsed;
+    if (range == null) {
+      parsed = SmartInputParser.parseTitleForScheduledTime(input.text);
+    }
+    final title = SmartInputParser.titleForScheduledInput(
+      input.text, range: range, single: parsed,
+    );
+    if (title.isEmpty) return;
 
     final match = DatabaseService.instance.identifyCategory(title);
     final categoryId =
@@ -91,17 +98,23 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
       explicitStartWall: explicitStartWall,
       explicitEndWall: explicitEndWall,
       hasExplicitTimeRange: range != null,
+      explicitInputTimezoneIana: input.timezoneIana ?? DatabaseService.instance
+          .effectiveTextPlanInputTimezoneForCategory(categoryId),
+      exactExplicitInput: explicitStartWall != null,
       timelineDayStartHour: timeView.timelineHourStart,
       timelineDayEndHour: timeView.timelineHourEnd,
     );
     if (schedule == null) {
-      AppSnack.warning(t(currentLocale.value, 'plan_auto_schedule_no_work_slot'));
+      AppSnack.warning(t(currentLocale.value, explicitStartWall != null
+          ? 'plan_explicit_time_unavailable' : 'plan_auto_schedule_no_work_slot'));
       return;
     }
     final plannedWalls = DatabaseService.instance
         .profileDisplayWallsFromAutoSchedule(schedule);
     final scheduledDateKey = _planWallDateKey(plannedWalls.startWall);
-    final rolledOver = scheduledDateKey.compareTo(taskDateKey) > 0;
+    final changedDisplayDay = scheduledDateKey != taskDateKey;
+    final rolledOver = explicitStartWall == null &&
+        scheduledDateKey.compareTo(taskDateKey) > 0;
     final nextOrder = _nextPlanOrderForQuickAdd();
     final clientPlanId = DatabaseService.newClientUuid();
     if (_planQuickAddInFlight) return;
@@ -116,7 +129,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         categoryId: categoryId,
         isDone: false,
         dateKey: scheduledDateKey,
-        initialDateKey: taskDateKey,
+        initialDateKey: explicitStartWall == null ? taskDateKey : scheduledDateKey,
         isPostponed: rolledOver,
         order: nextOrder,
         checklist: const [],
@@ -143,7 +156,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     _planQuickAddInFlight = false;
     // A rolled-over task is outside the selected day. Explain that
     // immediately, rather than leaving a seemingly failed creation.
-    if (rolledOver) {
+    if (changedDisplayDay) {
       AppSnack.warning(
         t(currentLocale.value, 'plan_auto_schedule_moved_to')
             .replaceFirst('%s', _planRolloverLabel(plannedWalls.startWall)),
@@ -158,6 +171,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
           final ok = await DatabaseService.instance.addPlanningTask(
             localPlan,
             clientPlanId: clientPlanId,
+            preserveExplicitSchedule: explicitStartWall != null,
           );
           if (!ok) {
             _rollbackFailedQuickAdd(
@@ -170,7 +184,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             return;
           }
           if (!mounted) return;
-          if (rolledOver) {
+          if (changedDisplayDay) {
             // Only navigate when the saved/queued plan is accepted and
             // no newer quick-add draft has replaced this one.
             if (_planQuickAddCreateGeneration == createGeneration &&

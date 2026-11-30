@@ -905,17 +905,21 @@ extension PlanOutboxSyncExtension on DatabaseService {
   /// and a successfully queued offline write; callers must not treat those
   /// two states as equivalent.
   Future<({bool accepted, bool pendingSync, String clientPlanId})>
-      addPlanningTaskWithReceipt(PlanningTask task) async {
+      addPlanningTaskWithReceipt(PlanningTask task, {
+        bool preserveExplicitSchedule = false,
+      }) async {
     final clientPlanId = DatabaseService._newClientRecordUuid();
     final accepted = await this.addPlanningTask(
       task, clientPlanId: clientPlanId,
-      allowDeferredCategoryRelation: true);
+      allowDeferredCategoryRelation: true,
+      preserveExplicitSchedule: preserveExplicitSchedule);
     final queued = _hasPendingPlanMutationForBusinessId(clientPlanId);
     // A POST/ACK alone is not proof that the intended day is visible.
     // Read back the owned server row, repair a missing wall-day anchor and
     // reconcile the cache BEFORE telling Viktor the plan was added.
     final confirmed = accepted && !queued
-        ? await _confirmAgentPlanOnRequestedDay(task, clientPlanId)
+        ? await _confirmAgentPlanOnRequestedDay(task, clientPlanId,
+            verifyExactTime: preserveExplicitSchedule)
         : false;
     return (
       accepted: accepted,
@@ -925,7 +929,9 @@ extension PlanOutboxSyncExtension on DatabaseService {
   }
 
   Future<bool> _confirmAgentPlanOnRequestedDay(
-      PlanningTask requested, String clientPlanId) async {
+      PlanningTask requested, String clientPlanId, {
+        bool verifyExactTime = false,
+      }) async {
     final key = requested.dateKey.trim();
     if (key.length < 10) return false;
     final targetDay = key.substring(0, 10);
@@ -949,6 +955,16 @@ extension PlanOutboxSyncExtension on DatabaseService {
           (confirmed.planRowId ?? '').trim() != clientPlanId) {
         offlineSync.setLastError('План сохранён, но дата в Планировщике не подтверждена.');
         return false;
+      }
+      if (verifyExactTime) {
+        final expected = _planUtcInstants(requested);
+        final actual = _planUtcInstants(confirmed);
+        if (expected == null || actual == null ||
+            expected.startUtc != actual.startUtc ||
+            expected.endUtc != actual.endUtc) {
+          offlineSync.setLastError('Точное время сохранённого плана не подтверждено.');
+          return false;
+        }
       }
       _upsertPlanInUserCache(confirmed);
       _rememberVerifiedPlanUntilListed(confirmed);
