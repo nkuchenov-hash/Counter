@@ -161,6 +161,9 @@ routerAdd("POST", "/api/viktor/propose", (e) => {
       .map(p => ({
         id: /^[a-z0-9]{15}$/.test(String(p.id || "")) ? String(p.id) : "",
         name: String(p.name || "").slice(0, 100),
+        planning_timezone: String(p.planning_timezone || "profile").slice(0, 64),
+        default_plan_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.default_plan_time || ""))
+          ? String(p.default_plan_time) : null,
       })) : [];
   const tagsCatalog = Array.isArray(body.tags_catalog)
     ? body.tags_catalog.slice(0, 80).filter(p => p && typeof p === "object")
@@ -278,7 +281,7 @@ routerAdd("POST", "/api/viktor/propose", (e) => {
     "Return ONLY JSON: message (max 2 short sentences, no numbered alternatives), actions (max 12), optional continue boolean. An explicit action request requires actual typed tools; prose is not execution.",
     "If another user-owned object list is needed to resolve a multi-step request, propose ONLY read tools and set continue:true. The app will execute the reads safely and send back tool_observations. After those observations return final write actions with continue:false.",
     "Treat dialogue as one continuing conversation. Follow-up corrections ('wrong timezone', 'later', 'shorter', 'the second option') edit the latest relevant assistant draft in conversation_history, not an unrelated new task. Return the COMPLETE revised answer with actions:[] when only changing a draft's presentation; do not request list_day_plans/get_settings again unless the user explicitly requests fresh data.",
-    "Timezones are per-user and per-event, never Moscow by default: respect an explicitly named event clock zone, then an explicit current-dialogue timezone. For physical events at a named destination use that location's LOCAL clock unless the user explicitly specifies another zone; ordinary unspecific daily plans use the user's profile/home IANA timezone. Device timezone is only a travel hint, NOT proof of residence; never geolocate by IP. If the place or timezone is genuinely ambiguous, state the assumption or ask only if essential. Do not convert user wall-clock hours from an invented source timezone.",
+    "Timezones are per-user and per-event, never Moscow by default: respect an explicitly named event clock zone, then an explicit current-dialogue timezone. For physical events at a named destination use that location's LOCAL clock unless the user explicitly specifies another zone; ordinary unspecific daily plans use the user's profile/home IANA timezone. For new create_plan or create_plans_batch actions with no explicit event/dialogue timezone, omit timezone and preserve the original typed clock: the Brain resolves the saved category planning clock, falling back to the profile. Do not copy the profile timezone into this field by default. Device timezone is only a travel hint, NOT proof of residence; never geolocate by IP. If the place or timezone is genuinely ambiguous, state the assumption or ask only if essential. Do not convert user wall-clock hours from an invented source timezone.",
     "Calendar: dates and times form one coherent timeline; activities after midnight belong to the NEXT calendar day. Preserve fixed meeting times, estimate only unspecified durations/travel, show conflicts or ambiguity rather than inventing facts.",
     "A live clock is supplied as current_schedule_datetime in schedule_timezone and current_profile_datetime in profile_timezone. Answer questions about the current time directly; relate them to prior plans when relevant.",
     "Independent requests to create a new plan are NOT revisions of previous drafts, even if they say 'добавь'. Reply naturally to ordinary questions with actions:[]; questions alone authorize no writes.",
@@ -326,7 +329,7 @@ routerAdd("POST", "/api/viktor/propose", (e) => {
     "Allowed status: complete, incomplete, all. 'move' requires source_day,",
     "target_day (YYYY-MM-DD); start_time is OPTIONAL. If omitted, app places moved items into actual free slots after the current time for today, otherwise after 09:00 profile wall time. Never fabricate a clock for an unspecified transfer. 'compact' requires source_day,",
     "status and may omit start_time to keep the earliest matching plan start.",
-    "timezone may be 'profile' or a valid explicit IANA timezone from the user. Never infer a city from examples.",
+    "timezone may be 'profile' or a valid explicit IANA timezone from the user. For new plans omit it unless the event or dialogue explicitly specifies a zone; the Brain applies the configured category clock. Never infer a city from examples.",
     "When the user requests two task groups, use ONE bulk_replan with the corresponding ordered operations.",
     "Take statuses from is_done in day_plans when available. For dates not in the initial context,",
     "use read tools or bulk_replan (which selects owned plans by actual completion status).",
@@ -478,7 +481,7 @@ routerAdd("POST", "/api/viktor/propose", (e) => {
     "Supported tools:",
     ...toolSpecifications.filter(spec => usableToolNames.has(spec[0]))
       .map(spec => spec[1]),
-    "Event timezone first; otherwise profile; no IP inference.",
+    "Event/dialogue timezone first; new plans without an explicit zone omit timezone so the Brain resolves the configured category clock; otherwise profile; no IP inference.",
     "Compare schedule_timezone.",
     "Revise PREVIOUS assistant draft only on follow-up; retain all stops.",
     "Adjacent Records: read_day_records then resize_adjacent_records by IDs.",

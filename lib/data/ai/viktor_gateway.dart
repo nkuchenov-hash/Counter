@@ -422,7 +422,9 @@ class ViktorGateway {
         categoryRows.add({
           'id': rule.backendRowId,
           'name': rule.name,
-          'default_plan_time': rule.defaultPlanTime,
+          'default_plan_time': service.effectiveDefaultPlanTimeForCategory(rule.id),
+          'planning_timezone': service.effectiveTextPlanInputTimezoneForCategory(rule.id)
+              ?? 'profile',
         });
       }
       for (final child in rule.children ?? <CategoryRule>[]) {

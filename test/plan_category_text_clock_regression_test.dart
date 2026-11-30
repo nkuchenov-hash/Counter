@@ -41,6 +41,7 @@ void main() {
       explicitEndWall: range.endWallOn(day),
       hasExplicitTimeRange: true,
       explicitInputTimezoneIana: db.textPlanInputTimezoneForPath([parent]),
+      exactExplicitInput: true,
     )!;
     expect(schedule.startUtcInstant, DateTime.utc(2026, 11, 30, 18));
     expect(schedule.endUtcInstant, DateTime.utc(2026, 11, 30, 19));
@@ -76,6 +77,7 @@ void main() {
         wallDay: day, categoryId: 2, tags: const [], existingDayPlans: const [],
         explicitStartWall: parsed.wallDateTimeOn(day),
         explicitInputTimezoneIana: db.textPlanInputTimezoneForPath([child, parent]),
+        exactExplicitInput: true,
       )!;
       expect(schedule.startUtcInstant,
           DateTime.utc(day.year, day.month, day.day, sample.$2));
@@ -94,6 +96,7 @@ void main() {
       wallDay: day, categoryId: 1, tags: const [], existingDayPlans: const [],
       explicitStartWall: DateTime(2026, 11, 30, 20),
       explicitInputTimezoneIana: 'America/New_York',
+      exactExplicitInput: true,
     )!;
     expect(schedule.startUtcInstant, DateTime.utc(2026, 12, 1, 1));
     expect(toWallClockForLabel(schedule.startUtcInstant!, 3, 'Moscow').day, 1);
