@@ -65,9 +65,10 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
   void didUpdateWidget(covariant NotesLibraryBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tasks.any(
-      (task) => task.createdAt == null || task.updatedAt == null,
+      (task) => !task.isRecordNote &&
+          (task.createdAt == null || task.updatedAt == null),
     )) {
-      unawaited(_hydrateTimestamps(force: true));
+      unawaited(_hydrateTimestamps());
     }
 
     final selectedId = _selectedTask?.planRowIdForBackend;

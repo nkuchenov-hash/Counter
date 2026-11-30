@@ -1659,6 +1659,7 @@ AppButton.destructive(
       bodyOnly: widget.inlineBodyOnly,
       showInlineToolbar: widget.inlineKeyboardActive || _blockSelectionMode || _focusNodes.values.any((node) => node.hasFocus),
       titleController: _titleController,
+      titleReadOnly: _task.isLinkedNote,
       titleHint: t(loc, 'notes_v3_editor_title_hint'),
       timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
       onTitleChanged: _scheduleSave,

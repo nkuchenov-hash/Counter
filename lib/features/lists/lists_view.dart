@@ -68,6 +68,7 @@ class _ListsPageState extends State<ListsPage>
   StreamSubscription<void>? _planRefreshSub;
   StreamSubscription<void>? _notesRecordRefreshSub;
   String _noteOriginFilter = 'all';
+  bool _sortNotesByEvent = false;
   StreamSubscription<void>? _tagsCatalogSub;
   final ScrollController _chipBarScrollController = ScrollController();
   final ScrollController _tagFilterScrollController = ScrollController();
@@ -171,6 +172,18 @@ class _ListsPageState extends State<ListsPage>
       final ap = db.isNotePinned(a);
       final bp = db.isNotePinned(b);
       if (ap != bp) return ap ? -1 : 1;
+      if (_sortNotesByEvent) {
+        final ae = a.noteEventDate;
+        final be = b.noteEventDate;
+        if (ae != null && be != null) {
+          final eventOrder = ae.compareTo(be);
+          if (eventOrder != 0) return eventOrder;
+        } else if (ae != null) {
+          return -1;
+        } else if (be != null) {
+          return 1;
+        }
+      }
       final am = db.parseNoteDocument(a).meta;
       final bm = db.parseNoteDocument(b).meta;
       final au = am.updatedAt ?? a.updatedAt ?? a.createdAt;
@@ -1107,6 +1120,14 @@ class _ListsPageState extends State<ListsPage>
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
+                          IconButton(
+                            tooltip: loc == 'ru' ? 'Сортировка' : 'Sort notes',
+                            icon: Icon(_sortNotesByEvent
+                                ? Icons.event_outlined : Icons.update),
+                            onPressed: () => setState(() {
+                              _sortNotesByEvent = !_sortNotesByEvent;
+                            }),
+                          ),
                           for (final item in <(String, String, String)>[
                             ('all', 'Все', 'All'),
                             ('standalone', 'Самостоятельные', 'Standalone'),

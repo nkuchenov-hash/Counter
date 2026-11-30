@@ -52,6 +52,12 @@ function writePayload(row, kind, payload) {
   row.set("checklist", payload.checklist);
 }
 
+function isClosingLinkedRecord(before, after) {
+  const link = after.getString("source_plan_id");
+  return !!(after.getString("end_time") && link &&
+    (!before.getString("end_time") || before.getString("source_plan_id") !== link));
+}
+
 function isScheduledPlan(plan) {
   return !!(plan.getString("start_time") || plan.getString("initial_date_key")
     || plan.getString("rrule"));
@@ -88,11 +94,11 @@ function transferToRecord(app, recordId) {
 // The request hook must fail closed if this save fails.
 function archiveBeforeDelete(app, kind, source) {
   if (kind === "plans" && !isScheduledPlan(source)) return;
+  const payload = withIdentity(readPayload(source, kind), kind, source.id);
+  if (!hasContent(payload)) return;
   const owner = source.getString("user_id");
   const category = source.getString("category_id");
   if (!owner || !category) throw new Error("notes_archive_missing_owner_or_category");
-  const payload = withIdentity(readPayload(source, kind), kind, source.id);
-  if (!hasContent(payload)) return;
   const key = "note-archive:" + kind + ":" + source.id;
   app.runInTransaction(tx => {
     const existing = tx.findRecordsByFilter("plans",
@@ -119,4 +125,4 @@ function archiveBeforeDelete(app, kind, source) {
   });
 }
 
-module.exports = {readPayload, hasContent, withIdentity, transferToRecord, archiveBeforeDelete};
+module.exports = {readPayload, hasContent, withIdentity, isClosingLinkedRecord, transferToRecord, archiveBeforeDelete};

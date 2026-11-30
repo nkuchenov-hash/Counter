@@ -78,3 +78,11 @@ test("source deletion archives its complete document; standalone deletion is fin
   h.archiveBeforeDelete(app,"plans",notes[0]);
   assert.equal(notes.length,1);
 });
+
+test("only closing or newly linking a closed record triggers a handoff", () => {
+  const before = new Row({end_time:"",source_plan_id:"plan"});
+  const after = new Row({end_time:"2026-12-07",source_plan_id:"plan"});
+  assert.equal(h.isClosingLinkedRecord(before,after),true);
+  assert.equal(h.isClosingLinkedRecord(after,after),false);
+  assert.equal(h.isClosingLinkedRecord(new Row({end_time:"2026-12-07"}),after),true);
+});
