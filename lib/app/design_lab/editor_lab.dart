@@ -15,7 +15,7 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-enum LabEditor { all, note, plan }
+enum LabEditor { all, note, record, plan }
 enum LabMode { creating, existing }
 
 /// v45 B1 review surface. The two editor panes reuse production components.
@@ -62,7 +62,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
       final viewportHeight = size.height;
       final frameHeight = math.min(850.0, math.max(580.0, viewportHeight - 135));
       final desiredWidth = _wide ? 760.0 : 390.0;
-      final types = _editor == LabEditor.all ? [LabEditor.note, LabEditor.plan] : [_editor];
+      final types = _editor == LabEditor.all ? [LabEditor.note, LabEditor.record, LabEditor.plan] : [_editor];
       final pad = size.width < 600 ? 10.0 : 28.0;
       return Scaffold(backgroundColor: _dark ? const Color(0xff20242c) : const Color(0xffeef2f7),
         body: SafeArea(child: Column(children: [
@@ -73,12 +73,12 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.2',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.3',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     _group([for (final (kind, label) in [
-                      (LabEditor.all, 'Все редакторы'), (LabEditor.note, 'Заметка'), (LabEditor.plan, 'План')])
+                      (LabEditor.all, 'Все редакторы'), (LabEditor.note, 'Заметка'), (LabEditor.record, 'Запись'), (LabEditor.plan, 'План')])
                       _choice(label, _editor == kind, () => setState(() => _editor = kind), ValueKey('lab-editor-${kind.name}'))]),
                     _group([for (final (mode, label) in [(LabMode.creating, 'Создание'), (LabMode.existing, 'Редактирование')])
                       _choice(label, _mode == mode, () => setState(() => _mode = mode), ValueKey('lab-mode-${mode.name}'))]),
@@ -94,7 +94,8 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                   ]),
                 ])))),
           Expanded(child: LayoutBuilder(builder: (context, constraints) {
-            final width = math.min(desiredWidth, math.max(1.0, constraints.maxWidth - 2*pad));
+            final available = math.max(1.0, constraints.maxWidth - 2*pad);
+            final width = math.min(desiredWidth, types.length == 3 && !_wide && available >= 1124 ? (available - 44)/3 : available);
             return SingleChildScrollView(padding: EdgeInsets.fromLTRB(pad, 0, pad, 18),
               child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1700),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 22, children: [
@@ -102,8 +103,8 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                     SizedBox(width: width, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Padding(padding: const EdgeInsets.fromLTRB(3, 0, 3, 9), child: Row(children: [
                         Expanded(child: Text(_mode == LabMode.creating
-                          ? (kind == LabEditor.note ? 'Новая заметка' : 'Новый план')
-                          : (kind == LabEditor.note ? 'Самостоятельная заметка' : 'Редактор плана'),
+                          ? (kind == LabEditor.note ? 'Новая заметка' : kind == LabEditor.record ? 'Новая запись' : 'Новый план')
+                          : (kind == LabEditor.note ? 'Самостоятельная заметка' : kind == LabEditor.record ? 'Редактор записи' : 'Редактор плана'),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
                         Text(_mode == LabMode.creating ? 'Создание' : 'B1 · Редактирование',
                           style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
@@ -237,6 +238,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   final _noteTags = <Tag>[];
   static final _fallback = DateTime(2026, 11, 27);
   bool get _note => widget.editor == LabEditor.note;
+  bool get _record => widget.editor == LabEditor.record;
+  String _linked = 'Без связи';
   String get _category => _categoryId == null ? (_note ? 'Без категории' : 'Выбрать категорию') : CategoryTreeSource.pathLabel(_categoryId!);
   bool get _writing => _bodyFocused;
   @override
@@ -247,12 +250,13 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     _categoryId = _creating ? null : _note ? 6 : 21;
     if (!_creating && _note) _noteTags.addAll(const [Tag(tagId:101,name:'#поездка'),Tag(tagId:102,name:'#выходные')]);
     if (!_creating) {
-      _start = DateTime(2026, 11, 27, 18, 30);
-      _end = DateTime(2026, 11, 27, 19, 45);
+      _start = DateTime(2026, 11, 27, 18, _record ? 34 : 30);
+      _end = DateTime(2026, 11, 27, 19, _record ? 42 : 45);
+      if (_record) _linked = 'Тренировка в зале';
     }
     _document = NoteDocument(blocks: _creating
       ? [const NoteBlock(id: 'empty', type: NoteBlockType.paragraph)]
-      : _fixture(_note));
+      : _record ? _recordFixture() : _fixture(_note));
   }
   @override
   void dispose() { _title.dispose(); _reading.dispose(); _keyboard.dispose(); super.dispose(); }
@@ -263,12 +267,12 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   Future<void> _confirmClose({bool delete = false}) async {
     if (!_creating && !delete) { _close(); return; }
     final yes = await showDialog<bool>(context: context, useRootNavigator: false, builder: (ctx) => AlertDialog(
-      title: Text(delete ? 'Удалить план?' : 'Отменить создание?'),
+      title: Text(delete ? (_record ? 'Удалить запись?' : 'Удалить план?') : 'Отменить создание?'),
       content: Text(delete ? 'Это действие нельзя отменить.' : 'Введённые данные черновика будут сброшены.'),
       actions: [AppButton.ghost(label: delete ? 'Отмена' : 'Продолжить', onPressed: () => Navigator.pop(ctx,false)),
         AppButton.destructive(label: delete ? 'Удалить' : 'Отменить создание', onPressed: () => Navigator.pop(ctx,true))]));
     if (yes != true || !mounted) return;
-    _title.clear(); _start = null; _end = null; _categoryId = null; _selected.clear();
+    _title.clear(); _start = null; _end = null; _categoryId = null; _selected.clear(); _linked = 'Без связи';
     _document = const NoteDocument(blocks: [NoteBlock(id:'empty', type: NoteBlockType.paragraph)]);
     _creating = true; _close();
   }
@@ -335,7 +339,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     setState(() { if (start) { _start = next; } else { _end = next; } });
   }
   Widget _tabs() => Row(children: [
-    for (final (i, label) in ['Заметки','Повтор','Параллельные планы'].indexed)
+    for (final (i, label) in (_record ? ['Заметки','Параллельные активности'] : ['Заметки','Повтор','Параллельные планы']).indexed)
       Padding(padding: EdgeInsets.only(right: i == 2 ? 0 : 15), child: InkWell(
         onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
         child: DecoratedBox(decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
@@ -352,7 +356,13 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       SizedBox(height: 18 - 6*p),
       EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
-      SizedBox(height: 44, child: TagQuickPickStrip(tags: _tags, selected: _selected,
+      if (_record) EditorV45MetadataRow(icon:Icons.link_rounded,label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
+        final chosen=await showDialog<String>(context:context,useRootNavigator:false,builder:(ctx)=>SimpleDialog(title:const Text('Связь с планом'),children:[
+          for(final v in ['Без связи','Тренировка в зале']) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,v),child:Text(v)),
+        ]));
+        if(mounted && chosen!=null) setState(()=>_linked=chosen);
+      }),
+      if (!_record) SizedBox(height: 44, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
         onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } }))),
       SizedBox(height: 16 - 4*p),
@@ -362,8 +372,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     final keyboardVisible = _writing && MediaQuery.widthOf(context) < 600 && kIsWeb && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(children: [
       EditorV45Title(controller: _title, onChanged: (_) => setState(() {}),
-        onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:'Название плана',
-        contextLabel: 'Заметка плана', contextTime: editorV45Range(_start,_end)),
+        onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
+        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)),
       EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
           TweenAnimationBuilder<double>(
@@ -377,9 +387,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
           Offstage(offstage: _tab != 0 && !_writing, child: Focus(onFocusChange: _focusChanged,
             child: NotificationListener<ScrollNotification>(onNotification: _onScroll,
               child: _realEditor(inline: true)))),
-          if (_tab != 0 && !_writing) Center(child: Text(_tab == 1 ? 'Повтор · демонстрационный раздел' : 'Параллельные планы · демонстрационный раздел')),
+          if (_tab != 0 && !_writing) Center(child: Text(_record ? 'Параллельные активности · демонстрационный раздел' : _tab == 1 ? 'Повтор · демонстрационный раздел' : 'Параллельные планы · демонстрационный раздел')),
         ]),
-        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? 'Создать план' : 'Закрыть',
+        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : 'Закрыть',
           onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _close,
           onCancel: _creating ? () => _confirmClose() : null,
           onDelete: _creating ? null : () => _confirmClose(delete: true)))),
@@ -456,6 +466,17 @@ class _LabKeyboardState extends State<_LabKeyboard> {
       ])));
   }
 }
+
+List<NoteBlock> _recordFixture() => [
+  const NoteBlock(id:'h1',type:NoteBlockType.heading,level:1,text:'Итоги тренировки'),
+  const NoteBlock(id:'p1',type:NoteBlockType.paragraph,text:'Силовая тренировка на верх тела. Нагрузка умеренная.'),
+  const NoteBlock(id:'h2',type:NoteBlockType.heading,level:2,text:'Разминка'),
+  const NoteBlock(id:'l1',type:NoteBlockType.bulletedList,text:'Дорожка — 7 минут'),
+  const NoteBlock(id:'l2',type:NoteBlockType.bulletedList,text:'Разминка плеч и локтей'),
+  const NoteBlock(id:'h3',type:NoteBlockType.heading,level:2,text:'Основная часть'),
+  const NoteBlock(id:'table',type:NoteBlockType.table,table:NoteTableData(hasHeader:true,cells:[['Упражнение','Подходы','Вес'],['Жим лёжа','3 × 10','50 кг'],['Тяга блока','3 × 12','45 кг'],['Жим гантелей','3 × 10','12 кг'],['Планка','3 × 45 с','—']])),
+  const NoteBlock(id:'p2',type:NoteBlockType.paragraph,text:'Самочувствие после тренировки хорошее.'),
+];
 
 List<NoteBlock> _fixture(bool note) => note ? [
   const NoteBlock(id:'h1',type:NoteBlockType.heading,level:1,text:'Подготовка'),

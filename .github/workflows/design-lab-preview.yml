@@ -63,14 +63,14 @@ jobs:
             await page.waitForTimeout(3000);
             await page.screenshot({path:'design-lab-preview.png'});
             // CanvasKit does not expose a stable DOM button; use the measured control in the fixed 1280px viewport.
-            await page.mouse.click(575, 98);
+            await page.mouse.click(650, 98);
             await page.waitForTimeout(800);
             await page.screenshot({path:'design-lab-existing.png'});
             const reference = await browser.newPage({viewport:{width:1280,height:1100}});
             await reference.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:8765/') || route.request().url().startsWith('data:') ? route.continue() : route.abort());
             await reference.goto('http://127.0.0.1:8765/Counter/design-ideas/flutter-editor-lab/reference/notes-editors.html');
             await reference.evaluate(() => document.fonts.ready);
-            for (const kind of ['note','plan']) {
+            for (const kind of ['note','record','plan']) {
               await reference.locator('#view [data-view="'+kind+'"]').click();
               for (const mode of ['create','existing']) {
                 await reference.locator('#mode [data-mode="'+mode+'"]').click();

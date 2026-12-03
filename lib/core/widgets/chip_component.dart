@@ -280,12 +280,18 @@ class CategoryChip extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 6),
       alignment: Alignment.center,
       decoration: decoration,
-      child: Text(
-        displayLabel,
-        textAlign: TextAlign.center,
-        strutStyle: _pillLabelStrut,
-        textHeightBehavior: _pillLabelHeightBehavior,
-        style: _pillLabelTextStyle(context, color: textColor),
+      child: Transform.translate(
+        // Optical correction for Onest: the ink in the v45 editor pill
+        // was approximately 2–3 logical pixels below its geometric centre.
+        offset: Offset(0, editorInteraction ? -2.5 : 0),
+        transformHitTests: false,
+        child: Text(
+          displayLabel,
+          textAlign: TextAlign.center,
+          strutStyle: _pillLabelStrut,
+          textHeightBehavior: _pillLabelHeightBehavior,
+          style: _pillLabelTextStyle(context, color: textColor),
+        ),
       ),
     );
   }

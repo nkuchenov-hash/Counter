@@ -22,10 +22,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const EditorDesignLabApp());
     await tester.pumpAndSettle();
-    expect(find.byType(NoteEditorPage), findsNWidgets(2));
-    expect(find.text('—:—'), findsNWidgets(2));
+    expect(find.byType(NoteEditorPage), findsNWidgets(3));
+    expect(find.text('—:—'), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('lab-editor-record')),findsOneWidget);
+    expect(find.text('Связь с планом'),findsOneWidget);
     expect(find.byType(TagQuickPickStrip), findsOneWidget);
-    expect(find.text('Выбрать категорию'), findsOneWidget);
+    expect(find.text('Выбрать категорию'), findsNWidgets(2));
     await tester.tap(find.byKey(const ValueKey('lab-editor-note')));
     await tester.pumpAndSettle();
     final close = find.widgetWithIcon(AppIconButton, Icons.close_rounded);
@@ -47,12 +49,22 @@ void main() {
       expect(editable.focusNode.hasFocus,isTrue);
       expect(tester.takeException(),isNull);
     }
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
+    expect(find.text('18:34'),findsOneWidget);
+    expect(find.text('19:42'),findsOneWidget);
+    expect(find.text('Параллельные активности'),findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
     await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
     await tester.pumpAndSettle();
     expect(find.text('18:30'),findsOneWidget);
     expect(find.byType(EditorV45TimeCard),findsOneWidget);
     expect(find.byType(TagQuickPickStrip),findsOneWidget);
+    final label=find.text('Силовая');
+    expect(label,findsOneWidget);
+    final offset=find.ancestor(of:label,matching:find.byWidgetPredicate((w)=>w is Transform && w.transform.getTranslation().y == -2.5));
+    expect(offset,findsOneWidget);
     final card=find.byType(EditorV45TimeCard);
     final originalSize=tester.getSize(card);
     final mouse=await tester.createGesture(kind:PointerDeviceKind.mouse);
