@@ -1,3 +1,31 @@
+## [2026-12-03] — provider-independent Android background sync candidate
+
+- RuStore Push 7.5.0 primary, optional FCM build adapter disabled by default; separate provider registrations and dispatcher loops share one PocketBase journal and one durable inbox. RuStore project registration/moderation, matching APK signature, service credentials and real delivery tests remain required. No production changes.
+
+## [2026-12-03] — background sender readiness
+
+- Add read-only journal/owner preflight and FCM validate-only mode. Distinguish invalid project/configuration 404 from an explicitly unregistered FCM token, with regression checks. No credentials or live deployment were performed.
+
+## [2026-12-03] — Android offline-first boot follow-up
+
+- Adopt the validated background profile/data snapshot before profile network fetch and legacy cache hydration; keep the existing valid-JWT requirement and post-paint authorization verification. Restore profile hydration state on failed adoption and use projected profile day for planning.
+
+## [2026-12-03] — Android background wake and atomic inbox candidate (verification pending)
+
+- Add FCM registration/sender and native WorkManager journal replay. Persist a complete local snapshot atomically with its cursor before opening the app; Brain restores it through canonical mappers, rejecting stale/other-owner snapshots or imports that would override pending local edits. Healthy foreground watchdog is 60s, SSE stays live. FCM server credentials, native compile, staging delivery and offline-before-open proof remain required.
+
+## [2026-12-03] — foreground sync interval and complete plan-cache follow-up
+
+- Reduce healthy watchdog from 5s to 60s; keep native SSE connected when hidden where the OS permits. Restore a complete scoped plan catalog at boot using the canonical codec, preserve recurring identities, and persist updated catalogs off the immediate SSE path. This is not yet a substitute for OS-level background push delivery.
+
+## [2026-12-03] — P0 realtime sync journal candidate (verification pending)
+
+- Preserve native SSE direct updates, decouple incoming recovery from local outbox and stop Lists/Planning broad GET fan-out on ordinary cache events. Add transactional owner-scoped metadata journal, bounded delta replay and foreground watchdog; changed row recovery uses authenticated REST and preserves known data on failures. No production migration/deployment without owner review, live two-client tests and critical fingerprint approval.
+
+## [2026-12-03] — Planning and tag read availability [branch verification pending]
+
+- Preserve owner-scoped last-known tag catalogs, distinguish read failure from confirmed empty, guard day/warm plan snapshot persistence, and re-use the existing backoff retry path. Prevent late account-crossing responses and false-empty Planning/tag prompts. Reuse the existing complete day-cache codec for warm snapshots so restored plans retain stable IDs, schedule, tags and metadata; reject lossy legacy warm entries rather than expose uneditable ghost plans. Add regression contracts; no schema, release, or production data changes.
+
 ## [2026-11-25] — Viktor forwarded appointment reliability [pending verification]
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.

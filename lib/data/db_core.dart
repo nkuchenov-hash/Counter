@@ -54,21 +54,19 @@ extension DbCoreExtension on DatabaseService {
   }
 
   bool _isRealtimeEndpointUnavailableError(Object e) {
-    if (e is ClientException && e.statusCode == 404) return true;
     final s = e.toString().toLowerCase();
-    return s.contains('/api/realtime') && s.contains('404') ||
-        s.contains('failed to establish sse');
+    // Only an actual realtime endpoint 404 warrants global suspension.
+    return s.contains('/api/realtime') &&
+        ((e is ClientException && e.statusCode == 404) || s.contains('404'));
   }
 
   void _markRealtimeEndpointUnavailable(
     Object e, {
     String source = 'realtime',
   }) {
-    if (!_isRealtimeEndpointUnavailableError(e) &&
-        !(e is ClientException && e.statusCode == 404)) {
-      return;
-    }
-    const retryDelay = Duration(seconds: 30);
+    if (!_isRealtimeEndpointUnavailableError(e)) return;
+    const retryDelay = Duration(seconds: 3);
+    _requestSyncJournalCheck();
     _realtimeEndpointUnavailableUntil = DateTime.now().add(retryDelay);
     planStreamLifecycleLog(
       'realtimeSubscribe status=error code=404 source=$source '
@@ -94,8 +92,7 @@ extension DbCoreExtension on DatabaseService {
   }
 
   void _handleRealtimeSubscribeFailure(Object e, {required String source}) {
-    if (_isRealtimeEndpointUnavailableError(e) ||
-        (e is ClientException && e.statusCode == 404)) {
+    if (_isRealtimeEndpointUnavailableError(e)) {
       _markRealtimeEndpointUnavailable(e, source: source);
       return;
     }
@@ -292,11 +289,27 @@ extension DbCoreExtension on DatabaseService {
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
     DatabaseService._appLifecycleObserver.onResumed = () {
-      if (_pbHttpBackoffActive) {
-        _scheduleAppOpenSyncRetry();
-      } else {
-        unawaited(refreshForegroundData());
-      }
+      _syncJournalForeground = true;
+      // Read the already persisted Android inbox before starting any
+      // network catch-up. Existing live SSE remains attached.
+      unawaited(() async {
+        if (_nativeBackgroundSyncEnabled) {
+          await _restoreNativeBackgroundSnapshot(cold: false);
+        }
+        _requestSyncJournalCheck();
+        if (_pbHttpBackoffActive) {
+          _scheduleAppOpenSyncRetry();
+        } else {
+          unawaited(refreshForegroundData());
+        }
+      }());
+    };
+    DatabaseService._appLifecycleObserver.onPaused = () {
+      // Live SSE subscriptions stay attached while the OS lets the process run.
+      // No frequent HTTP watchdog while the screen is hidden.
+      persistCompletePlansCatalogToDisk();
+      _recordNativeSyncPause();
+      _pauseSyncJournal();
     };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
@@ -309,6 +322,7 @@ extension DbCoreExtension on DatabaseService {
     );
     DatabaseService._appLifecycleObserverRegistered = false;
     DatabaseService._appLifecycleObserver.onResumed = null;
+    DatabaseService._appLifecycleObserver.onPaused = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -317,6 +331,8 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _unregisterAppLifecycleObserver();
+    _stopNativeBackgroundSync();
+    _resetSyncJournal();
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
     _foregroundDataRefreshFuture = null;
@@ -331,6 +347,7 @@ extension DbCoreExtension on DatabaseService {
     _catalogRealtimeReconnectTimer = null;
     _allPlansUserCache = [];
     _allPlansUserCacheFetchedAt = null;
+    _resetPlanningCatalogAvailability();
     _recordsRealtimeReconnectTimer?.cancel();
     _recordsRealtimeReconnectTimer = null;
     _recordsRealtimeFailureStreak = 0;
@@ -361,7 +378,7 @@ extension DbCoreExtension on DatabaseService {
       _profileHydratedFromPb = false;
       _profileHydrationError = null;
       _profilePbRecordId = null;
-      _userTagsCatalogCache = [];
+      _resetTagCatalogAvailability();
       _lastAggregatedKey = null;
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
@@ -423,24 +440,28 @@ extension DbCoreExtension on DatabaseService {
     currentProfileId = trimmed;
     try {
       _prefs = await SharedPreferences.getInstance();
-      // Server health is checked by refreshForegroundData after the shell
-      // paints; do not pay up to 3s here on every reload.
-      await StartupLog.stageAsync(
-        'profileFetch',
-        () => _loadSettingsFromNoco().timeout(
-          const Duration(seconds: 15),
-          onTimeout: () {
-            throw _ProfileFetchFailedException(
-              0,
-              'Could not load your profile settings.',
-            );
-          },
-        ),
-        blocksFirstFrame: true,
-      );
+      // A valid local session and its complete authenticated native inbox
+      // can supply the profile AND domain data before any server request.
+      // Avoid racing a profile GET against adoption of an already saved file.
+      final restoredBackground = await _restoreNativeBackgroundSnapshot(cold: true);
+      if (!restoredBackground) {
+        await StartupLog.stageAsync(
+          'profileFetch',
+          () => _loadSettingsFromNoco().timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              throw _ProfileFetchFailedException(
+                0,
+                'Could not load your profile settings.',
+              );
+            },
+          ),
+          blocksFirstFrame: true,
+        );
+      }
       await StartupLog.stageAsync(
         'localCacheRestore',
-        () => _loadInnerAfterProfile().timeout(
+        () => _loadInnerAfterProfile(restoredBackground: restoredBackground).timeout(
           const Duration(seconds: 25),
           onTimeout: () {
             _loadErrorMessage ??=
@@ -557,21 +578,27 @@ extension DbCoreExtension on DatabaseService {
     );
   }
 
-  Future<void> _loadInnerAfterProfile() async {
-    // Restore the complete known category tree before showing the shell, but
-    // never keep the user waiting for a category network request.
-    await restoreCategoryRulesFromLocalCacheAtBoot();
+  Future<void> _loadInnerAfterProfile({required bool restoredBackground}) async {
+    // Never let older per-domain preferences overwrite a complete, validated
+    // background inbox. Legacy startup remains unchanged when no inbox exists.
+    if (!restoredBackground) {
+      await restoreCategoryRulesFromLocalCacheAtBoot();
+      await restoreCompletePlansCatalogFromDiskAtBoot();
+    }
     if (_pbHttpBackoffActive) {
-      await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
-      await restorePlansWarmSnapshotsFromDiskAtBoot();
-      await DatabaseService.instance.scrubPersistedPlanningDayCachesOnRestore();
-      await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+      if (!restoredBackground) {
+        await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+        await restorePlansWarmSnapshotsFromDiskAtBoot();
+        await DatabaseService.instance.scrubPersistedPlanningDayCachesOnRestore();
+        await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+      }
       _loadErrorMessage ??= 'PocketBase unreachable; retry scheduled.';
       _settingsController.add(_settings);
       _categoryController.add(List.from(_rules));
       _tasksController.add(List.from(_tasksCache));
       _isInitialized = true;
       _registerAppLifecycleObserverOnce();
+      _startNativeBackgroundSync();
       _scheduleAppOpenSyncRetry();
       StartupLog.scheduleAfterFirstFrame(
         'deferredBootWork',
@@ -579,17 +606,22 @@ extension DbCoreExtension on DatabaseService {
       );
       return;
     }
-    await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
-    await restorePlansWarmSnapshotsFromDiskAtBoot();
-    await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+    if (!restoredBackground) {
+      await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+      await restorePlansWarmSnapshotsFromDiskAtBoot();
+      await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+    }
     _settingsController.add(_settings);
     _categoryController.add(List.from(_rules));
     _tasksController.add(List.from(_tasksCache));
     _isInitialized = true;
     _registerAppLifecycleObserverOnce();
+    _startNativeBackgroundSync();
     // Category reconciliation cannot gate first paint. Empty server lists
     // cannot erase the cached tree (enforced by _loadRulesFromNoco).
-    unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+    if (!restoredBackground) {
+      unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+    }
     // App-open freshness is asynchronous; auth, realtime and a single catch-up
     // pull will run without blocking the restored local shell.
     unawaited(refreshForegroundData());
@@ -720,6 +752,8 @@ extension DbCoreExtension on DatabaseService {
         _categoriesRealtimeUnsubscribe != null &&
         _tagsRealtimeUnsubscribe != null &&
         _profileRealtimeUnsubscribe != null;
+    // The journal can recover while an SSE handshake is delayed.
+    _requestSyncJournalCheck();
     if (!realtimeBridgesRegistered) {
       try {
         await Future.wait<void>([
@@ -730,13 +764,17 @@ extension DbCoreExtension on DatabaseService {
       } catch (_) {}
     }
 
-    // Local pending work must not prevent incoming remote data from appearing.
-    try {
-      await offlineSync.bootstrapFromOutboxes(
-        pbBackoffActive: _pbHttpBackoffActive,
-      );
-      await flushPendingLocalMutations();
-    } catch (_) {}
+    // Incoming recovery must never wait behind a stalled outgoing outbox.
+    unawaited(() async {
+      try {
+        await offlineSync.bootstrapFromOutboxes(
+          pbBackoffActive: _pbHttpBackoffActive,
+        );
+        await flushPendingLocalMutations();
+      } catch (_) {}
+    }());
+    if (await _runSyncJournalCheck()) return;
+    if (_syncJournalSupported) return; // Retry the same cursor; no full-list fallback storm.
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
       return;
@@ -749,12 +787,14 @@ extension DbCoreExtension on DatabaseService {
       await _reconcileDuplicatePrimaryRunningRecords();
       await _ensureAllPlansUserCacheFresh(force: true);
       await _loadPlanningTasksForToday();
+      if (_pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
       unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
       notifyPlanningRefresh(
         scheduleNetworkRefresh: false,
         pumpNetworkNow: true,
       );
       persistPlansWarmSnapshotsToDisk();
+      persistCompletePlansCatalogToDisk();
       persistTimelineWarmSnapshotsToDisk();
     } catch (_) {
       if (_pbHttpBackoffActive) {

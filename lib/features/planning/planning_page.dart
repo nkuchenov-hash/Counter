@@ -21,6 +21,7 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/core/widgets/app_state_views.dart';
+import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/plan_card.dart';
 import 'package:counter/features/planning/time_view/time_view_settings_sheet.dart';
 import 'package:counter/features/planning/time_view/time_view_hour_grid.dart';
@@ -325,6 +326,7 @@ class _PlanningPageState extends State<PlanningPage>
       if (!mounted || !widget.isActivePlanningDay || !widget.shellTabActive) {
         return;
       }
+      unawaited(_quickAddTags.reload(cachedOnly: true));
       setState(() {});
     });
     var lastTzOffset = DatabaseService.instance.settings.timezoneOffsetHours;
@@ -1177,6 +1179,14 @@ class _PlanningPageState extends State<PlanningPage>
       );
     }
     if (tasks.isEmpty) {
+      final db = DatabaseService.instance;
+      if (!db.planningCatalogConfirmed) {
+        if (!db.planningCatalogLoadFailed) return const AppLoading();
+        return AppErrorState(
+          message: t(currentLocale.value, 'data_load_unavailable'),
+          onRetry: () => unawaited(db.refreshForegroundData()),
+        );
+      }
       return PlanningDayEmptyState(
         onFocusQuickAdd: () =>
             FocusScope.of(context).requestFocus(_quickAddFocus),
@@ -1351,6 +1361,9 @@ class _PlanningPageState extends State<PlanningPage>
     final tagStrip = PlanningQuickAddTagStrip(
       scheme: scheme,
       tagsLoading: _quickAddTags.tagsLoading,
+      tagsConfirmed: DatabaseService.instance.tagCatalogConfirmed,
+      tagsLoadFailed: DatabaseService.instance.tagCatalogLoadFailed,
+      onRetry: () => unawaited(_quickAddTags.reload()),
       availableTags: _quickAddTags.availableTags,
       selectedTags: _quickAddTags.creationSelectedTags,
       onToggleTag: _quickAddTags.toggleCreationTag,

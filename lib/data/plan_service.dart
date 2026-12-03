@@ -91,7 +91,8 @@ extension PlanServiceExtension on DatabaseService {
   Future<void> _ensureAllPlansUserCacheFresh({bool force = false}) async {
     if (!_isPlansTableConfigured) return;
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return;
-    if (!force && hasFreshCompletePlanningCatalog(
+    if (!force && _syncJournalSupported && planningCatalogHasSnapshot) return;
+    if (!force && !_plansCatalogLoadFailed && hasFreshCompletePlanningCatalog(
       currentUser: currentProfileId,
       fetchedOwner: _plansLastCompleteCatalogOwnerId,
       completedAt: _plansLastCompleteCatalogFetchAt,
@@ -160,7 +161,7 @@ extension PlanServiceExtension on DatabaseService {
       _tasksCache = await _fetchPlanningTasksForDate(today);
       _tasksController.add(List.from(_tasksCache));
     } catch (_) {
-      _tasksCache = [];
+      // Preserve the last visible day on an unsuccessful read.
     }
   }
 
@@ -240,19 +241,30 @@ extension PlanServiceExtension on DatabaseService {
           final targetDayStr =
               '${selectedDate.year}-${_two(selectedDate.month)}-${_two(selectedDate.day)}';
           try {
+            final owner = currentProfileId;
             await _ensureAllPlansUserCacheFresh();
+            if (owner != currentProfileId) return <PlanningTask>[];
             var plans = _filterPlansForWallDay(
               _allPlansUserCache,
               selectedDate,
             );
-            if (plans.isEmpty && allowDayScopedFallback) {
+            if (plans.isEmpty && allowDayScopedFallback && !_pbHttpBackoffActive) {
               // Explicit/day-aware calls retain the legacy untimed fallback.
               await _fetchOwnedUntimedPlansForDay(targetDayStr);
               plans = _filterPlansForWallDay(
                 _allPlansUserCache, selectedDate);
             }
+            if (!planningCatalogHasSnapshot && plans.isEmpty) {
+              final restored = planningDayTasksSnapshot(selectedDate);
+              final cached = restored.isNotEmpty ? restored
+                  : await _loadPlanningTasksDayCache(targetDayStr);
+              if (owner != currentProfileId) return <PlanningTask>[];
+              plans = cached;
+            }
             final merged = _mergePlanningOptimistic(targetDayStr, plans);
-            await _persistPlanningTasksDayCache(targetDayStr, merged);
+            if (planningCatalogConfirmed && owner == currentProfileId) {
+              await _persistPlanningTasksDayCache(targetDayStr, merged);
+            }
             return merged;
           } catch (_) {
             final cached = await _loadPlanningTasksDayCache(targetDayStr);

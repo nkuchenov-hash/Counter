@@ -327,11 +327,11 @@ extension RecordServiceExtension on DatabaseService {
       if (_pbHttpBackoffActive) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
+      final owner = _userIdForWhere;
       final filterClause = _pocketBaseOwnerFilterClauseForRecords();
-      if (filterClause == null || filterClause.isEmpty) {
-        _cachedFlatRecords = [];
-        _resetCanonicalRunningBusinessIdCache();
-        return [];
+      if (owner == null || filterClause == null || filterClause.isEmpty ||
+          !_pb.authStore.isValid) {
+        return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
       final expandRel = '$kPbRecordCategoryExpand,$kPbRecordTagsExpand';
       List<RecordModel> list;
@@ -349,6 +349,17 @@ extension RecordServiceExtension on DatabaseService {
             '[PB] fetchRecords: retry without $kPbRecordTagsExpand (schema?)',
           );
         }
+      }
+      if (list.isEmpty) {
+        // A protected PocketBase list may yield [] on auth visibility loss.
+        // Confirm credentials before a successful empty can clear a cache.
+        await _pb.collection(PbCollections.profiles).getOne(owner)
+            .timeout(const Duration(seconds: 3));
+        if (owner != _userIdForWhere || pid != currentProfileId) {
+          return List<Map<String, dynamic>>.from(_cachedFlatRecords);
+        }
+        list = await _pb.collection(PbCollections.records)
+            .getFullList(filter: filterClause, expand: kPbRecordCategoryExpand);
       }
       pbSw.stop();
       if (kRebuildMetricsEnabled) {
@@ -388,7 +399,7 @@ extension RecordServiceExtension on DatabaseService {
       final outboxPrefs = _prefs ?? await SharedPreferences.getInstance();
       await _mergePendingRecordCreatesIntoRows(kept, outboxPrefs);
       // Reject older REST responses and responses from a previous account.
-      if (currentProfileId != pid ||
+      if (currentProfileId != pid || owner != _userIdForWhere ||
           requestSequence < _recordsLastAppliedFetchSequence) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }

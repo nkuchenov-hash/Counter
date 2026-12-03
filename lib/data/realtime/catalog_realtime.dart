@@ -18,6 +18,7 @@ extension CatalogRealtimeExtension on DatabaseService {
   }
 
   void _onCategoryRealtimeEvent(RecordSubscriptionEvent _) {
+    _nativeSnapshotChangeSerial++;
     _categoryRealtimeRefreshDebounce?.cancel();
     _categoryRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),
@@ -26,6 +27,7 @@ extension CatalogRealtimeExtension on DatabaseService {
   }
 
   void _onTagRealtimeEvent(RecordSubscriptionEvent _) {
+    _nativeSnapshotChangeSerial++;
     _tagRealtimeRefreshDebounce?.cancel();
     _tagRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),
@@ -40,6 +42,7 @@ extension CatalogRealtimeExtension on DatabaseService {
     final authId = _userIdForWhere?.trim() ?? '';
     final rowId = e.record?.id.trim() ?? '';
     if (authId.isEmpty || (rowId.isNotEmpty && rowId != authId)) return;
+    _nativeSnapshotChangeSerial++;
     _profileRealtimeRefreshDebounce?.cancel();
     _profileRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),

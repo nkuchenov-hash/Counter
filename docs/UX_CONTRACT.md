@@ -832,3 +832,19 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 - Nested default-plan-time settings render one route-owned back/title row, without duplicating the root tabs or title inside the editor. The rules list uses the canonical compact navigation row, a single add-rule action, and a bounded readable width. Successful saves return to the list; cancellation discards only the draft.
 
 - Main Settings has one root title and one selected tab; no duplicated section heading or selected checkmark over a tab icon. Calendar, contacts and sleep-provider connections share Integrations; people management belongs to Organization; device voice settings belong to General alongside theme, language and time zone. Legacy initial tab IDs resolve to their owning section. Desktop content aligns to one readable 720dp column, with compact navigation rows and bounded language/time-zone inputs; mobile retains its grouped index and back navigation.
+
+## Data availability (P0)
+
+Keep previously loaded user data visible during refresh or transient failure. If no trustworthy local data exists, distinguish loading and recoverable errors from a server-confirmed empty state. A prompt to create tags or plans is not a substitute for an unavailable-data state. Retry without clearing existing data; do not expose another account's cache. Use existing canonical loading and error surfaces and preserve optimistic interactions.
+
+## Cross-device live updates
+
+Keep active screen and input focus stable. Incoming create/update/delete uses the existing Brain entity path; do not reload the whole screen or open a blocking spinner. A missed-event replay is background work; last known data stays visible. Preserve unsaved local edits and avoid false synchronized or empty states. Hidden/suspended clients catch up on resume without a full history polling loop.
+
+The first screen is populated from the complete last-known owner-scoped plan cache, not limited to recently viewed days. Background Android delivery must update durable local data before the next open when the OS permits. Resume reconciliation remains mandatory for missed signals, force-stop, no connectivity or OS-suspended execution; never label a stale snapshot as freshly synchronized.
+
+### Background first-paint acceptance
+
+With a previously signed-in Android phone and Internet available during a multi-hour hidden interval, create/edit/delete data in Web, disable phone network before opening LIFE OS, then verify the local screen already contains those changes without manual refresh, swipe, or navigation. Repeat with process eviction. Record unavoidable Doze/force-stop/offline exceptions separately; do not hide them behind a spinner or call an untested feature ready. Never wake Flutter to redraw a hidden screen solely for background transport; WorkManager stores data and Brain consumes it when allowed.
+
+Provider choice is not a user-visible synchronization system: all wake hints feed the same durable journal replay. No data-only push creates a visible notification. The default Android build does not use FCM. Do not claim real-time background freshness until the offline-before-open test passes with RuStore alone; distinguish unavailable push/distributor/background permission from verified freshness.

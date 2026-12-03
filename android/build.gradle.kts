@@ -17,6 +17,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("https://nexus-external.rustore.ru/repository/maven-rustore-exposed/")
+            content { includeGroupByRegex("ru\\.rustore\\..*") }
+        }
     }
 }
 

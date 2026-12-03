@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:counter/features/planning/widgets/planning_quick_add_strip.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -31,6 +35,56 @@ void main() {
     expect(fresh(fetched: null), isFalse);
     expect(fresh(owner: 'userB', fetched: now), isFalse);
     expect(fresh(active: null, fetched: now), isFalse);
+  });
+
+  test('last complete catalog is owner-scoped and does not expire as data', () {
+    final completed = DateTime(2026, 12, 1);
+    expect(hasCompletePlanningCatalog(currentUser: 'a', fetchedOwner: 'a',
+        completedAt: completed), isTrue);
+    expect(hasCompletePlanningCatalog(currentUser: 'b', fetchedOwner: 'a',
+        completedAt: completed), isFalse);
+    expect(hasCompletePlanningCatalog(currentUser: 'a', fetchedOwner: 'a',
+        completedAt: null), isFalse);
+  });
+
+  testWidgets('tag strip does not advertise an empty catalog on failed read',
+      (tester) async {
+    final loc = currentLocale.value;
+    var retried = false;
+    Widget strip({required bool confirmed, required bool failed}) => MaterialApp(
+      home: Scaffold(body: PlanningQuickAddTagStrip(
+        scheme: const ColorScheme.light(),
+        tagsLoading: false,
+        tagsConfirmed: confirmed,
+        tagsLoadFailed: failed,
+        availableTags: const [],
+        selectedTags: const [],
+        onToggleTag: (_) {},
+        onOpenTagManager: () {},
+        onRetry: () { retried = true; },
+        onReorder: null,
+      )),
+    );
+    await tester.pumpWidget(strip(confirmed: false, failed: true));
+    expect(find.text(t(loc, 'plan_quick_add_no_tags')), findsNothing);
+    final retry = find.text(t(loc, 'data_load_unavailable'));
+    expect(retry, findsOneWidget);
+    await tester.tap(retry);
+    expect(retried, isTrue);
+    await tester.pumpWidget(strip(confirmed: true, failed: false));
+    expect(find.text(t(loc, 'plan_quick_add_no_tags')), findsOneWidget);
+  });
+
+  test('failed reads cannot write authoritative empty caches', () {
+    final plan = File('lib/data/plan_service.dart').readAsStringSync();
+    final tags = File('lib/data/profile/tag_catalog.dart').readAsStringSync();
+    final warm = File('lib/data/plans/plan_snapshot_helpers.dart').readAsStringSync();
+    expect(plan, contains('if (planningCatalogConfirmed && owner == currentProfileId)'));
+    expect(tags, contains('fetchTags(requireSuccess: true)'));
+    expect(tags, contains('cache_tags_catalog_v1_\$owner'));
+    expect(warm, contains('if (!planningCatalogConfirmed) return;'));
+    expect(warm, contains('snap.tasks.map(_planningTaskToDayCacheMap)'));
+    expect(warm, isNot(contains('snap.tasks.map((t) => t.toJson())')));
   });
 
   test('concurrent swipe refreshes share a single complete-catalog GET', () async {
@@ -83,7 +137,7 @@ void main() {
   });
 
   group('Planning snapshot / body cache pipeline', () {
-    test('plansBodyEntryForDate emergency build is bodyReady with source', () {
+    test('emergency day body is ready but an unverified empty day is unknown', () {
       final day = DateTime(2026, 7, 20);
       final entry = DatabaseService.instance.plansBodyEntryForDate(
         day,
@@ -93,7 +147,7 @@ void main() {
       expect(entry.source, 'emergencySyncBuild');
       expect(entry.dateKey, '2026-07-20');
       expect(entry.tasks, isEmpty);
-      expect(entry.knownEmpty, isTrue);
+      expect(entry.knownEmpty, isFalse);
     });
 
     test('plansBodyEntryForDate pending path stays not ready', () {
@@ -105,7 +159,7 @@ void main() {
       expect(entry.bodyReady, isFalse);
       expect(entry.source, 'pending');
       expect(entry.tasks, isEmpty);
-      expect(entry.knownEmpty, isTrue);
+      expect(entry.knownEmpty, isFalse);
     });
 
     test('Viktor readback survives later empty user-list snapshots', () {
@@ -241,6 +295,72 @@ void main() {
             .map((t) => t.title),
         contains(other.title),
       );
+    });
+
+    test('restored day survives an unknown catalog and is isolated by owner',
+        () async {
+      final db = DatabaseService.instance;
+      final previousOwner = db.currentProfileId;
+      const owner = 'availability-fixture-owner';
+      const key = '2026-12-03';
+      final day = DateTime(2026, 12, 3);
+      final saved = PlanningTask(
+        id: 21,
+        planRowId: 'availability-saved-plan',
+        pocketRecordId: '1234567890abcde',
+        title: 'Previously saved plan',
+        categoryId: 0,
+        dateKey: key,
+        startTime: DateTime(2026, 12, 3, 10),
+      );
+      SharedPreferences.setMockInitialValues({
+        'warm_plans_snapshots_v1_$owner': jsonEncode({
+          key: {
+            'knownEmpty': false,
+            'cacheSignature': 1,
+            'tasks': [{
+              ...saved.toJson(),
+              'plan_row_id': saved.planRowId,
+              'pocketRecordId': saved.pocketRecordId,
+              'dateKey': key,
+              'start_wall': [2026, 12, 3, 10, 0],
+              'tags': [{
+                'tag_id': 3,
+                'pocket_id': 'abcdefghijklmno',
+                'name': 'Work',
+                'color': '#336699',
+                'icon': 'work',
+                'sort_order': 2,
+                'domain': 'plan',
+                'default_plan_duration_minutes': 45,
+              }],
+            }],
+          },
+          '2026-12-04': {
+            'knownEmpty': false,
+            'cacheSignature': 1,
+            // Legacy warm format omits stable IDs.
+            'tasks': [saved.toJson()],
+          },
+        }),
+      });
+      try {
+        db.currentProfileId = owner;
+        await db.restorePlansWarmSnapshotsFromDiskAtBoot();
+        expect(db.planningCatalogConfirmed, isFalse);
+        final restored = db.planningDayTasksSnapshot(day).single;
+        expect(restored.title, saved.title);
+        expect(restored.planRowId, saved.planRowId);
+        expect(restored.pocketRecordId, saved.pocketRecordId);
+        expect(restored.tags.single.name, 'Work');
+        expect(restored.tags.single.color, '#336699');
+        expect(restored.tags.single.defaultPlanDurationMinutes, 45);
+        expect(db.planningDayTasksSnapshot(DateTime(2026, 12, 4)), isEmpty);
+        db.currentProfileId = 'different-availability-owner';
+        expect(db.planningDayTasksSnapshot(day), isEmpty);
+      } finally {
+        db.currentProfileId = previousOwner;
+      }
     });
 
     test('planningDayTasksSnapshot returns empty list with no cache', () {

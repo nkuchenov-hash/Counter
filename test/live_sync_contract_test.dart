@@ -1,4 +1,6 @@
+import 'package:counter/data/database_service.dart';
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/pb_config.dart';
@@ -6,6 +8,125 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('native snapshot validates a complete owner-bound data and cursor envelope', () {
+    const owner = 'aaaaaaaaaaaaaaa';
+    const row = 'bbbbbbbbbbbbbbb';
+    final data = <String, dynamic>{
+      'version': 1, 'owner': owner, 'base': 'https://example.test',
+      'generation': 'session', 'epoch': 'epoch', 'head': 17,
+      'capturedAt': 1000,
+      'domains': {
+        'profiles': {owner: {'id': owner}},
+        'categories': {}, 'tags': {}, 'records': {},
+        'plans': {row: {'id': row, 'user_id': owner, 'title': 'Already received'}},
+      },
+    };
+    final snapshot = NativeSyncSnapshot.decode(jsonEncode(data));
+    expect(snapshot.rows['plans']!.single['title'], 'Already received');
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      epochFloor: 'epoch', revisionFloor: 17, captureFloor: 1000), isTrue);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      revisionFloor: 18), isFalse);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      epochFloor: 'different'), isFalse);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      captureFloor: 1001), isFalse);
+    expect(snapshot.covers(expectedOwner: 'ccccccccccccccc',
+      expectedBase: 'https://example.test'), isFalse);
+    (data['domains'] as Map)['plans'][row]['user_id'] = 'ccccccccccccccc';
+    expect(() => NativeSyncSnapshot.decode(jsonEncode(data)), throwsFormatException);
+    (data['domains'] as Map).remove('tags');
+    expect(() => NativeSyncSnapshot.decode(jsonEncode(data)), throwsFormatException);
+  });
+
+  test('Android background path is durable and consumed before first shell paint', () {
+    final native = File('android/app/src/main/kotlin/com/example/counter/LifeOsBackgroundSync.kt').readAsStringSync();
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final inbox = File('lib/data/realtime/native_background_sync.dart').readAsStringSync();
+    expect(native, contains('RuStoreMessagingService'));
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final disabledFcm = File('android/app/src/noFcm/kotlin/com/example/counter/LifeOsFcmProvider.kt').readAsStringSync();
+    expect(gradle, contains('if (lifeOsFcmEnabled) implementation("com.google.firebase:firebase-messaging:26.0.2")'));
+    expect(gradle, contains('ru.rustore.sdk:pushclient:7.5.0'));
+    expect(disabledFcm, contains('const val enabled = false'));
+    expect(disabledFcm, isNot(contains('import com.google.firebase')));
+    expect(native, contains('LifeOsBackgroundSync.registerIfNeeded(context, session, api)'));
+    expect(native, contains('AtomicFile'));
+    expect(native, contains('f.finishWrite(stream)'));
+    expect(native, contains('if (!caughtUp) {'));
+    expect(native, contains('staging = true'));
+    expect(native, contains('markVerified(context, session, current)'));
+    expect(native, contains('boundOwner != expectedOwner'));
+    expect(native, contains('ExistingWorkPolicy.APPEND_OR_REPLACE'));
+    expect(inbox, contains('pending.any((items) => items.isNotEmpty)'));
+    expect(inbox, contains('_syncJournalCursor = snapshot.head'));
+    expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: true)'));
+    expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: false)'));
+    final startup = core.substring(core.indexOf('Future<bool> loadInitialData(String uid)'));
+    expect(startup.indexOf('await _restoreNativeBackgroundSnapshot(cold: true)'),
+        lessThan(startup.indexOf("'profileFetch'")));
+    expect(startup, contains('_loadInnerAfterProfile(restoredBackground: restoredBackground)'));
+    expect(inbox, contains('!_pb.authStore.isValid'));
+    expect(inbox, contains('_profileHydratedFromPb = previousHydrated'));
+    expect(inbox, contains('planningDayTasksSnapshot(getProjectedToday())'));
+  });
+
+  test('content-free push dispatcher isolates installations and coalesces revisions', () async {
+    final result = await Process.run(
+      Platform.isWindows ? 'python' : 'python3',
+      ['test/sync_push_dispatch_test.py'],
+    );
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
+  test('transactional journal migration and route pass SQLite replay tests', () async {
+    final result = await Process.run(
+      Platform.isWindows ? 'python' : 'python3',
+      ['test/sync_journal_sql_test.py'],
+    );
+    expect(result.exitCode, 0,
+        reason: '${result.stdout}\n${result.stderr}');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('journal rejects missed revisions and coalesces superseded updates', () {
+    Map<String, dynamic> event(int rev, int latest, String action) => {
+      'revision': rev, 'latest': latest, 'domain': 'plans',
+      'recordId': 'abcdefghijklmno', 'action': action,
+    };
+    Map<String, dynamic> page(List<Map<String, dynamic>> events) => {
+      'epoch': 'test-epoch', 'head': 3, 'reset': false, 'events': events,
+    };
+    final decoded = SyncJournalPage.decode(page([
+      event(1, 3, 'upsert'), event(2, 3, 'upsert'), event(3, 3, 'delete'),
+    ]), previousEpoch: 'test-epoch', after: 0);
+    expect(decoded.through, 3);
+    expect(decoded.effectiveEvents.single.action, 'delete');
+    expect(() => SyncJournalPage.decode(page([event(2, 3, 'upsert')]),
+        previousEpoch: 'test-epoch', after: 0), throwsFormatException);
+    expect(() => SyncJournalPage.decode(page([event(1, 3, 'upsert')]),
+        previousEpoch: 'different-epoch', after: 0), throwsFormatException);
+    final reset = SyncJournalPage.decode({
+      'epoch': 'new-epoch', 'head': 4, 'reset': true, 'events': [],
+    }, previousEpoch: 'test-epoch', after: 100);
+    expect(reset.reset, isTrue);
+    expect(reset.through, 4);
+  });
+
+  test('outgoing queue and local rendering cannot gate incoming journal', () {
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final journal = File('lib/data/realtime/sync_journal.dart').readAsStringSync();
+    final planning = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
+    expect(core, contains('if (await _runSyncJournalCheck()) return;'));
+    expect(journal, contains('event.revision != through + 1'));
+    expect(journal, contains('_pb.realtime.clientId.isEmpty ? 2 : 60'));
+    expect(journal, isNot(contains('_pb.realtime.clientId.isEmpty ? 2 : 5)')));
+    expect(core, contains('await restoreCompletePlansCatalogFromDiskAtBoot();'));
+    expect(journal, contains('row == null && event.action !='));
+    expect(journal, contains('perPage: batch.length'));
+    expect(journal, isNot(contains('Timer.periodic')));
+    expect(planning, contains('_pump(db, network: wantsNetwork)'));
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('stale acknowledgement cannot delete a newer plan edit', () async {
