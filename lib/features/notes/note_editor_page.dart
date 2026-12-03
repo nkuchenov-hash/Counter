@@ -483,7 +483,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
 
   void _scheduleImeBlockSplit(String blockId) {
     _imeSplitTimers.remove(blockId)?.cancel();
-    _imeSplitTimers[blockId] = Timer(const Duration(milliseconds: 320), () {
+    _imeSplitTimers[blockId] = Timer(const Duration(milliseconds: 220), () {
       _imeSplitTimers.remove(blockId);
       if (!mounted) return;
       final live = _editor.blockById(blockId);
