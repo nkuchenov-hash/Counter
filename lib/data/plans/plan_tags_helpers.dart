@@ -3,9 +3,7 @@ part of '../database_service.dart';
 extension PlanTagsExtension on DatabaseService {
   Future<List<Tag>> _fetchPlanAndListTagCatalog() async {
     await fetchTagsForCurrentUser(scope: TagCatalogScope.plan);
-    final all = cachedUserTagsCatalog;
-    if (all.isNotEmpty) return all;
-    return fetchTagsForCurrentUser(scope: TagCatalogScope.list);
+    return cachedUserTagsCatalog;
   }
   Future<void> _syncPlanTagsPocket(String planRecordId, List<Tag> tags) async {
     final rid = planRecordId.trim();

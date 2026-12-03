@@ -42,11 +42,26 @@ class TagManagerPage extends StatefulWidget {
 class _TagManagerPageState extends State<TagManagerPage> {
   List<Tag> _tags = [];
   bool _loading = true;
+  StreamSubscription<void>? _catalogSub;
 
   @override
   void initState() {
     super.initState();
+    final db = DatabaseService.instance;
+    _catalogSub = db.tagsCatalogUpdated.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _tags = db.cachedUserTagsCatalog.where(_tagScope.matchesTag).toList();
+        _loading = false;
+      });
+    });
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _catalogSub?.cancel();
+    super.dispose();
   }
 
   TagCatalogScope get _tagScope =>
@@ -332,8 +347,13 @@ class _TagManagerPageState extends State<TagManagerPage> {
               icon: const Icon(Icons.add_rounded),
               label: Text(t(loc, 'tag_create')),
             ),
-      body: _loading
+      body: _loading && _tags.isEmpty
           ? const AppLoading()
+          : _tags.isEmpty && !DatabaseService.instance.tagCatalogConfirmed
+          ? AppErrorState(
+              message: t(loc, 'data_load_unavailable'),
+              onRetry: () => unawaited(_reload()),
+            )
           : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

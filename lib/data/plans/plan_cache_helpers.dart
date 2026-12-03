@@ -9,6 +9,12 @@ int _plansLastAppliedFetchSequence = 0;
 // Distinguish an authoritative full-user list from partial local/SSE upserts.
 DateTime? _plansLastCompleteCatalogFetchAt;
 String? _plansLastCompleteCatalogOwnerId;
+bool _plansCatalogLoadFailed = false;
+
+bool hasCompletePlanningCatalog({required String? currentUser,
+  required String? fetchedOwner, required DateTime? completedAt}) =>
+    currentUser != null && currentUser.isNotEmpty &&
+    currentUser == fetchedOwner && completedAt != null;
 
 // One full-list REST request shared by all day streams during rapid swipes.
 // Do not share a pending request across different signed-in profiles.
@@ -131,6 +137,21 @@ double titlePlanLinkScore(String a, String b) {
   }
 
 extension PlanCacheProjectionExtension on DatabaseService {
+  bool get planningCatalogHasSnapshot => hasCompletePlanningCatalog(
+    currentUser: currentProfileId,
+    fetchedOwner: _plansLastCompleteCatalogOwnerId,
+    completedAt: _plansLastCompleteCatalogFetchAt,
+  );
+  bool get planningCatalogLoadFailed => _plansCatalogLoadFailed;
+  bool get planningCatalogConfirmed =>
+      planningCatalogHasSnapshot && !_plansCatalogLoadFailed;
+
+  void _resetPlanningCatalogAvailability() {
+    _plansLastCompleteCatalogOwnerId = null;
+    _plansLastCompleteCatalogFetchAt = null;
+    _plansRestoredSnapshotOwner = null;
+    _plansCatalogLoadFailed = false;
+  }
   void _rememberVerifiedPlanUntilListed(PlanningTask task) {
     final owner = _userIdForWhere;
     if (owner == null || owner.isEmpty) return;
@@ -178,7 +199,12 @@ extension PlanCacheProjectionExtension on DatabaseService {
     if (!_isPlansTableConfigured) return [];
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return [];
     final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
-    if (ownerFilter == null || ownerFilter.isEmpty) return [];
+    if (ownerFilter == null || ownerFilter.isEmpty || !_pb.authStore.isValid ||
+        _pbHttpBackoffActive) {
+      _plansCatalogLoadFailed = true;
+      if (_pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
+      return _allPlansUserCache;
+    }
     final fetchProfileId = currentProfileId;
     final ownerId = _userIdForWhere;
     if (_plansVerifiedOwnerId != ownerId) {
@@ -211,6 +237,26 @@ extension PlanCacheProjectionExtension on DatabaseService {
           batch: 200,
         );
       }
+      if (list.isEmpty) {
+        if (ownerId == null || ownerId.isEmpty || ownerId != _userIdForWhere) {
+          throw StateError('Plan owner unavailable');
+        }
+        // Verify current credentials without mutating the SDK auth store.
+        await _pb.collection(PbCollections.profiles).getOne(ownerId)
+            .timeout(const Duration(seconds: 3));
+        if (currentProfileId != fetchProfileId || ownerId != _userIdForWhere) {
+          return _allPlansUserCache;
+        }
+        try {
+          list = await _pb.collection(PbCollections.plans).getFullList(
+            filter: ownerFilter, batch: 200, expand: kPbPlanTagsExpand,
+          );
+        } on ClientException {
+          list = await _pb.collection(PbCollections.plans).getFullList(
+            filter: ownerFilter, batch: 200,
+          );
+        }
+      }
       sw.stop();
       RebuildMetrics.instance.pbDuringSwipe(
         collection: 'plans',
@@ -222,7 +268,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
         for (final r in list)
           _planningTaskFromPocketRecord(r, pocketTagCatalog: tagCatalog),
       ];
-      if (currentProfileId != fetchProfileId ||
+      if (currentProfileId != fetchProfileId || ownerId != _userIdForWhere ||
           requestSequence < _plansLastAppliedFetchSequence) {
         return _allPlansUserCache;
       }
@@ -254,8 +300,14 @@ extension PlanCacheProjectionExtension on DatabaseService {
       _allPlansUserCacheFetchedAt = DateTime.now();
       _plansLastCompleteCatalogFetchAt = _allPlansUserCacheFetchedAt;
       _plansLastCompleteCatalogOwnerId = fetchProfileId;
+      _plansCatalogLoadFailed = false;
       return _allPlansUserCache;
     } catch (e) {
+      if (currentProfileId != fetchProfileId || ownerId != _userIdForWhere ||
+          requestSequence < _plansLastAppliedFetchSequence) return _allPlansUserCache;
+      _plansCatalogLoadFailed = true;
+      _maybeOpenPbCircuitFromListFailure(e, 'fetchPlanningCatalog');
+      if (_pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
       DatabaseService._log('PLANS_FULL_LIST_FETCH: $e');
       offlineSync.setLastError('Не удалось обновить список планов с сервера.');
       return _allPlansUserCache;
@@ -668,6 +720,9 @@ extension PlanCacheProjectionExtension on DatabaseService {
             'pocket_id': g.pbRecordId,
             'sort_order': g.sortOrder,
             'domain': g.domain,
+            'color': g.color,
+            'icon': g.icon,
+            'default_plan_duration_minutes': g.defaultPlanDurationMinutes,
           },
       ],
     };
@@ -692,15 +747,10 @@ extension PlanCacheProjectionExtension on DatabaseService {
       tags = [
         for (final e in tr)
           if (e is Map)
-            Tag(
-              tagId: int.tryParse((e['tag_id'] ?? '').toString()) ?? 0,
-              name: (e['name'] ?? '').toString(),
-              pbRecordId: e['pocket_id']?.toString(),
-              sortOrder: int.tryParse((e['sort_order'] ?? '0').toString()) ?? 0,
-              domain: e['domain']?.toString().trim().toLowerCase() == 'list'
-                  ? 'list'
-                  : 'plan',
-            ),
+            Tag.fromPocketJson({
+              ...Map<String, dynamic>.from(e),
+              'id': e['pocket_id'],
+            }),
       ];
     }
     final deltaRaw = m['notes_delta'];
@@ -786,14 +836,18 @@ extension PlanCacheProjectionExtension on DatabaseService {
     String targetDayStr,
     List<PlanningTask> plans,
   ) async {
+    final owner = currentProfileId;
+    if (owner == null || !planningCatalogConfirmed) return;
+    final cacheKey = '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr';
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
+      if (owner != currentProfileId || !planningCatalogConfirmed) return;
       final scrubbed = scrubPlanningTasksForLocalCache(plans);
       final payload = scrubbed
           .map(_planningTaskToDayCacheMap)
           .toList(growable: false);
       await prefs.setString(
-        '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr',
+        cacheKey,
         jsonEncode(payload),
       );
     } catch (_) {}
@@ -802,11 +856,13 @@ extension PlanCacheProjectionExtension on DatabaseService {
   Future<List<PlanningTask>> _loadPlanningTasksDayCache(
     String targetDayStr,
   ) async {
+    final owner = currentProfileId;
+    if (owner == null || owner.isEmpty) return [];
+    final key = '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr';
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final raw = prefs.getString(
-        '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr',
-      );
+      if (owner != currentProfileId) return [];
+      final raw = prefs.getString(key);
       if (raw == null || raw.trim().isEmpty) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];

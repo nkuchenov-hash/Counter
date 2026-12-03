@@ -1,3 +1,7 @@
+## [2026-12-03] — Planning and tag read availability [branch verification pending]
+
+- Preserve owner-scoped last-known tag catalogs, distinguish read failure from confirmed empty, guard day/warm plan snapshot persistence, and re-use the existing backoff retry path. Prevent late account-crossing responses and false-empty Planning/tag prompts. Reuse the existing complete day-cache codec for warm snapshots so restored plans retain stable IDs, schedule, tags and metadata; reject lossy legacy warm entries rather than expose uneditable ghost plans. Add regression contracts; no schema, release, or production data changes.
+
 ## [2026-11-25] — Viktor forwarded appointment reliability [pending verification]
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.

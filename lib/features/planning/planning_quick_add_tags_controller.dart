@@ -114,9 +114,14 @@ class PlanningQuickAddTagsController {
     } catch (_) {}
   }
 
-  Future<void> reload() async {
+  int _reloadSequence = 0;
+
+  Future<void> reload({bool cachedOnly = false}) async {
     if (!isMounted()) return;
-    notifySetState(() => tagsLoading = true);
+    final request = ++_reloadSequence;
+    final db = DatabaseService.instance;
+    final owner = db.currentProfileId;
+    if (!cachedOnly) notifySetState(() => tagsLoading = true);
     final prefs = await SharedPreferences.getInstance();
     final visible = prefs.getBool(prefsKeyNoTagsVisible) ?? true;
     final cr = prefs.getString(prefsKeyNoTagsColor)?.trim();
@@ -128,9 +133,9 @@ class PlanningQuickAddTagsController {
         ? cr
         : defaultNoTagsColorHex;
 
-    final list = await DatabaseService.instance.fetchTagsForCurrentUser(
-      scope: TagCatalogScope.plan,
-    );
+    final list = cachedOnly
+        ? db.cachedUserTagsCatalog.where(TagCatalogScope.plan.matchesTag).toList()
+        : await db.fetchTagsForCurrentUser(scope: TagCatalogScope.plan);
     List<int>? order;
     try {
       final raw = prefs.getString(prefsKeyQuickBarTagOrder);
@@ -144,7 +149,7 @@ class PlanningQuickAddTagsController {
         }
       }
     } catch (_) {}
-    if (!isMounted()) return;
+    if (!isMounted() || request != _reloadSequence || owner != db.currentProfileId) return;
     noTagsChipVisible = visible;
     noTagsColorHex = colorHex;
     var merged = mergeQuickBarTagsFromServer(list, order);
