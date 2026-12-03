@@ -57,7 +57,8 @@ void main() {
     expect(tester.takeException(),isNull);
     await tester.tap(find.widgetWithText(FilledButton,'Сохранить'));
     await tester.pumpAndSettle();
-    expect(find.text('18:30'),findsOneWidget);
+    expect(find.descendant(of:find.byType(EditorV45TimeCard),matching:find.text('18:30')),findsOneWidget);
+    expect(find.byType(CalendarDatePicker),findsNothing);
     await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('—:—').last);
