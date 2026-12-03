@@ -363,6 +363,8 @@ jobs:
         # Published builds never enable this flag and must use the v2 key.
         env:
           LIFE_OS_ALLOW_DEBUG_RELEASE_FOR_CI: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
+          LIFEOS_RUSTORE_PROJECT: ${{ vars.LIFEOS_RUSTORE_PROJECT }}
+          LIFEOS_FCM_ENABLED: ${{ vars.LIFEOS_FCM_ENABLED || 'false' }}
         shell: bash
         run: |
           set -euo pipefail

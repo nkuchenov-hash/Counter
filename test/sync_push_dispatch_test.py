@@ -113,4 +113,49 @@ with tempfile.TemporaryDirectory() as tmp:
         raise AssertionError("missing trigger accepted")
     except RuntimeError as error:
         assert str(error) == "journal_trigger_coverage"
+# Check the actual authenticated hook and the transaction's owner-switch
+# behavior, with SQLite and the same JS callback used in PocketBase.
+hook = ROOT/"pb_hooks/lifeos.sync_push.pb.js"
+hook_harness = r"""
+const fs=require('fs'),vm=require('vm');
+let routes={}, queries=[], reply=null;
+global.$apis={requireAuth:(collection)=>({collection}),skipSuccessActivityLog:()=>null};
+global.routerAdd=(method,path,fn,auth)=>{routes[path]={fn,auth};};
+vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8'));
+const input=JSON.parse(process.argv[2]);
+const app={db:()=>({newQuery:sql=>({bind:params=>({execute:()=>queries.push({sql,params})})})})};
+app.runInTransaction=fn=>fn(app);
+const route=routes[input.path];
+if(route.auth.collection!=='profiles')throw Error('wrong auth collection');
+route.fn({auth:{id:input.owner},requestInfo:()=>({body:input.body}),app,
+json:(code,body)=>{reply={code,body};return reply;}});
+console.log(JSON.stringify({reply,queries}));
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    path=Path(tmp)/"routes.sqlite"
+    with sqlite3.connect(path) as db:
+        for statement in sql:
+            db.execute(statement)
+        installation="12345678-1234-1234-1234-123456789abc"
+        def route(owner, provider, action="register"):
+            request={"path":"/api/lifeos/sync/push/"+action,"owner":owner,
+                     "body":{"installation":installation,"provider":provider,
+                             "token":provider+"-test-token-0123456789"}}
+            result=json.loads(subprocess.check_output(
+                ["node","-e",hook_harness,str(hook),json.dumps(request)],text=True))
+            if result["reply"]["code"]==200:
+                for q in result["queries"]:
+                    import re
+                    db.execute(re.sub(r"\{:(\w+)\}",r":\1",q["sql"]),q["params"])
+            return result["reply"]["code"]
+        assert route("a","rustore")==200
+        assert route("a","fcm")==200
+        assert db.execute("SELECT COUNT(*) FROM lifeos_sync_push_devices").fetchone()[0]==2
+        assert route("a","unknown")==400
+        assert route("b","rustore")==200
+        assert db.execute("SELECT owner,provider FROM lifeos_sync_push_devices").fetchall()==[("b","rustore")]
+        assert route("a","rustore","unregister")==200
+        assert db.execute("SELECT COUNT(*) FROM lifeos_sync_push_devices").fetchone()[0]==1
+        assert route("b","rustore","unregister")==200
+        assert db.execute("SELECT COUNT(*) FROM lifeos_sync_push_devices").fetchone()[0]==0
 print("sync_push_dispatch: PASS")

@@ -8,7 +8,7 @@ routerAdd("POST", "/api/lifeos/sync/push/register", (e) => {
   const provider = String(b.provider || "");
   if (!/^[a-f0-9-]{36}$/.test(installation) ||
       !["rustore","fcm"].includes(provider) ||
-      !/^[A-Za-z0-9_:.=+/-]{20,4096}$/.test(token)) {
+      !/^[A-Za-z0-9_:.=+\/-]{20,4096}$/.test(token)) {
     return e.json(400, {error:"invalid_installation"});
   }
   try {
