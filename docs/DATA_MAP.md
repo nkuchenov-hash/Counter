@@ -271,3 +271,5 @@ PocketBase migration `pb_migrations/1792533600_viktor_connections.js` creates `v
 ## Transactional sync journal (candidate)
 
 Private SQLite metadata only: `lifeos_sync_meta` (epoch), `lifeos_sync_clock` (owner auth record ID, revision), `lifeos_sync_events` (owner, revision, domain, record_id, action). Atomic triggers cover `records`, `plans`, `tags`, `categories`, `profiles`; owner changes emit removal for old owner and upsert for new owner. No user text, auth credentials or record payload are copied. Source records remain authoritative; ordinary authenticated PocketBase APIs supply changed rows. Legacy noncanonical owner IDs require preflight verification before deployment.
+
+Private derived table `lifeos_sync_push_devices`: installation UUID, owner auth record ID, unique FCM registration token, last_seen unix seconds. No collection API, no user payload; server-only delivery metadata. Native Android local inbox: version, session generation, owner, backend origin, journal epoch/head, capturedAt and complete raw owner-scoped records/plans/tags/categories/profile. Atomic replacement, no backup, clear on account change/sign-out. Not a second source of truth.

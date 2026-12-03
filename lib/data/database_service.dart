@@ -40,6 +40,7 @@ import 'package:counter/shared/time/category_timezone_options.dart' as tz_cat;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'profile/profile_timezone.dart';
@@ -69,6 +70,7 @@ part 'plans/plan_alarm_helpers.dart';
 part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
 part 'realtime/sync_journal.dart';
+part 'realtime/native_background_sync.dart';
 part 'plan_service.dart';
 part 'records/record_crud.dart';
 part 'records/record_optimistic.dart';

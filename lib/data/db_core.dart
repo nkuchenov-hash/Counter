@@ -290,17 +290,25 @@ extension DbCoreExtension on DatabaseService {
     if (DatabaseService._appLifecycleObserverRegistered) return;
     DatabaseService._appLifecycleObserver.onResumed = () {
       _syncJournalForeground = true;
-      _requestSyncJournalCheck();
-      if (_pbHttpBackoffActive) {
-        _scheduleAppOpenSyncRetry();
-      } else {
-        unawaited(refreshForegroundData());
-      }
+      // Read the already persisted Android inbox before starting any
+      // network catch-up. Existing live SSE remains attached.
+      unawaited(() async {
+        if (_nativeBackgroundSyncEnabled) {
+          await _restoreNativeBackgroundSnapshot(cold: false);
+        }
+        _requestSyncJournalCheck();
+        if (_pbHttpBackoffActive) {
+          _scheduleAppOpenSyncRetry();
+        } else {
+          unawaited(refreshForegroundData());
+        }
+      }());
     };
     DatabaseService._appLifecycleObserver.onPaused = () {
       // Live SSE subscriptions stay attached while the OS lets the process run.
       // No frequent HTTP watchdog while the screen is hidden.
       persistCompletePlansCatalogToDisk();
+      _recordNativeSyncPause();
       _pauseSyncJournal();
     };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
@@ -323,6 +331,7 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _unregisterAppLifecycleObserver();
+    _stopNativeBackgroundSync();
     _resetSyncJournal();
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
@@ -569,18 +578,22 @@ extension DbCoreExtension on DatabaseService {
     // Restore the complete known category tree before showing the shell, but
     // never keep the user waiting for a category network request.
     await restoreCategoryRulesFromLocalCacheAtBoot();
-    await restoreCompletePlansCatalogFromDiskAtBoot();
+    final restoredBackground = await _restoreNativeBackgroundSnapshot(cold: true);
+    if (!restoredBackground) await restoreCompletePlansCatalogFromDiskAtBoot();
     if (_pbHttpBackoffActive) {
-      await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
-      await restorePlansWarmSnapshotsFromDiskAtBoot();
-      await DatabaseService.instance.scrubPersistedPlanningDayCachesOnRestore();
-      await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+      if (!restoredBackground) {
+        await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+        await restorePlansWarmSnapshotsFromDiskAtBoot();
+        await DatabaseService.instance.scrubPersistedPlanningDayCachesOnRestore();
+        await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+      }
       _loadErrorMessage ??= 'PocketBase unreachable; retry scheduled.';
       _settingsController.add(_settings);
       _categoryController.add(List.from(_rules));
       _tasksController.add(List.from(_tasksCache));
       _isInitialized = true;
       _registerAppLifecycleObserverOnce();
+      _startNativeBackgroundSync();
       _scheduleAppOpenSyncRetry();
       StartupLog.scheduleAfterFirstFrame(
         'deferredBootWork',
@@ -588,17 +601,22 @@ extension DbCoreExtension on DatabaseService {
       );
       return;
     }
-    await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
-    await restorePlansWarmSnapshotsFromDiskAtBoot();
-    await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+    if (!restoredBackground) {
+      await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+      await restorePlansWarmSnapshotsFromDiskAtBoot();
+      await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+    }
     _settingsController.add(_settings);
     _categoryController.add(List.from(_rules));
     _tasksController.add(List.from(_tasksCache));
     _isInitialized = true;
     _registerAppLifecycleObserverOnce();
+    _startNativeBackgroundSync();
     // Category reconciliation cannot gate first paint. Empty server lists
     // cannot erase the cached tree (enforced by _loadRulesFromNoco).
-    unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+    if (!restoredBackground) {
+      unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+    }
     // App-open freshness is asynchronous; auth, realtime and a single catch-up
     // pull will run without blocking the restored local shell.
     unawaited(refreshForegroundData());

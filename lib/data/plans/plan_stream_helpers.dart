@@ -72,7 +72,9 @@ final class _PlanningDayStreamHub {
       now: DateTime.now(),
       ttl: _allPlansUserCacheFreshTtl,
     );
-    unawaited(_pump(db, network: !cacheFresh));
+    // A verified native snapshot + journal owns freshness. Do not turn
+    // opening a day into a broad network fetch just because it is old.
+    unawaited(_pump(db, network: !cacheFresh && !_syncJournalSupported));
     if (!listenGlobal) return;
     _pokeSub = _planningRefreshController.stream.listen((_) {
       final wantsNetwork = _planningRefreshWantsNetworkPump;
@@ -327,6 +329,7 @@ extension PlanStreamRefreshExtension on DatabaseService {
           _requestPlanAlarmReschedule();
           _refreshPlansWarmSnapshotsAfterCacheMutation();
           persistPlansWarmSnapshotsToDisk();
+          persistCompletePlansCatalogToDisk();
         },
       );
     }

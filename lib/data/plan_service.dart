@@ -91,6 +91,7 @@ extension PlanServiceExtension on DatabaseService {
   Future<void> _ensureAllPlansUserCacheFresh({bool force = false}) async {
     if (!_isPlansTableConfigured) return;
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return;
+    if (!force && _syncJournalSupported && planningCatalogHasSnapshot) return;
     if (!force && !_plansCatalogLoadFailed && hasFreshCompletePlanningCatalog(
       currentUser: currentProfileId,
       fetchedOwner: _plansLastCompleteCatalogOwnerId,

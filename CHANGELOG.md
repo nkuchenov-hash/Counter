@@ -1,3 +1,7 @@
+## [2026-12-03] — Android background wake and atomic inbox candidate (verification pending)
+
+- Add FCM registration/sender and native WorkManager journal replay. Persist a complete local snapshot atomically with its cursor before opening the app; Brain restores it through canonical mappers, rejecting stale/other-owner snapshots or imports that would override pending local edits. Healthy foreground watchdog is 60s, SSE stays live. FCM server credentials, native compile, staging delivery and offline-before-open proof remain required.
+
 ## [2026-12-03] — foreground sync interval and complete plan-cache follow-up
 
 - Reduce healthy watchdog from 5s to 60s; keep native SSE connected when hidden where the OS permits. Restore a complete scoped plan catalog at boot using the canonical codec, preserve recurring identities, and persist updated catalogs off the immediate SSE path. This is not yet a substitute for OS-level background push delivery.

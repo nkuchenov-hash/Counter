@@ -1,5 +1,6 @@
 import 'package:counter/data/database_service.dart';
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/pb_config.dart';
@@ -7,6 +8,52 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('native snapshot validates a complete owner-bound data and cursor envelope', () {
+    const owner = 'aaaaaaaaaaaaaaa';
+    const row = 'bbbbbbbbbbbbbbb';
+    final data = <String, dynamic>{
+      'version': 1, 'owner': owner, 'base': 'https://example.test',
+      'generation': 'session', 'epoch': 'epoch', 'head': 17,
+      'capturedAt': 1000,
+      'domains': {
+        'profiles': {owner: {'id': owner}},
+        'categories': {}, 'tags': {}, 'records': {},
+        'plans': {row: {'id': row, 'user_id': owner, 'title': 'Already received'}},
+      },
+    };
+    final snapshot = NativeSyncSnapshot.decode(jsonEncode(data));
+    expect(snapshot.rows['plans']!.single['title'], 'Already received');
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      epochFloor: 'epoch', revisionFloor: 17, captureFloor: 1000), isTrue);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      revisionFloor: 18), isFalse);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      epochFloor: 'different'), isFalse);
+    expect(snapshot.covers(expectedOwner: owner, expectedBase: 'https://example.test',
+      captureFloor: 1001), isFalse);
+    expect(snapshot.covers(expectedOwner: 'ccccccccccccccc',
+      expectedBase: 'https://example.test'), isFalse);
+    (data['domains'] as Map)['plans'][row]['user_id'] = 'ccccccccccccccc';
+    expect(() => NativeSyncSnapshot.decode(jsonEncode(data)), throwsFormatException);
+    (data['domains'] as Map).remove('tags');
+    expect(() => NativeSyncSnapshot.decode(jsonEncode(data)), throwsFormatException);
+  });
+
+  test('Android background path is durable and consumed before first shell paint', () {
+    final native = File('android/app/src/main/kotlin/com/example/counter/LifeOsBackgroundSync.kt').readAsStringSync();
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final inbox = File('lib/data/realtime/native_background_sync.dart').readAsStringSync();
+    expect(native, contains('FirebaseMessagingService'));
+    expect(native, contains('AtomicFile'));
+    expect(native, contains('f.finishWrite(stream)'));
+    expect(native, contains('if (!caughtUp) return Result.retry()'));
+    expect(native, contains('ExistingWorkPolicy.APPEND_OR_REPLACE'));
+    expect(inbox, contains('pending.any((items) => items.isNotEmpty)'));
+    expect(inbox, contains('_syncJournalCursor = snapshot.head'));
+    expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: true)'));
+    expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: false)'));
+  });
+
   test('content-free push dispatcher isolates installations and coalesces revisions', () async {
     final result = await Process.run(
       Platform.isWindows ? 'python' : 'python3',

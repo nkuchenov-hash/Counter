@@ -842,3 +842,7 @@ Keep previously loaded user data visible during refresh or transient failure. If
 Keep active screen and input focus stable. Incoming create/update/delete uses the existing Brain entity path; do not reload the whole screen or open a blocking spinner. A missed-event replay is background work; last known data stays visible. Preserve unsaved local edits and avoid false synchronized or empty states. Hidden/suspended clients catch up on resume without a full history polling loop.
 
 The first screen is populated from the complete last-known owner-scoped plan cache, not limited to recently viewed days. Background Android delivery must update durable local data before the next open when the OS permits. Resume reconciliation remains mandatory for missed signals, force-stop, no connectivity or OS-suspended execution; never label a stale snapshot as freshly synchronized.
+
+### Background first-paint acceptance
+
+With a previously signed-in Android phone and Internet available during a multi-hour hidden interval, create/edit/delete data in Web, disable phone network before opening LIFE OS, then verify the local screen already contains those changes without manual refresh, swipe, or navigation. Repeat with process eviction. Record unavoidable Doze/force-stop/offline exceptions separately; do not hide them behind a spinner or call an untested feature ready. Never wake Flutter to redraw a hidden screen solely for background transport; WorkManager stores data and Brain consumes it when allowed.

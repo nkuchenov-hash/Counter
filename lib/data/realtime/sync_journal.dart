@@ -102,6 +102,7 @@ bool _syncJournalDataEqual(dynamic a, dynamic b) {
 
 int _syncJournalGeneration = 0;
 int _syncJournalReceiptSerial = 0;
+int _syncJournalVerifiedReceiptSerial = 0;
 int _syncJournalApplyFailures = 0;
 String? _syncJournalOwner;
 String? _syncJournalEpoch;
@@ -143,6 +144,7 @@ extension SyncJournalExtension on DatabaseService {
     _syncJournalCatchUpRequested = false;
     _syncJournalFailureStreak = 0;
     _syncJournalReceipts.clear();
+    _syncJournalVerifiedReceiptSerial = _syncJournalReceiptSerial;
     _syncJournalForeground = true;
   }
 
@@ -242,6 +244,8 @@ extension SyncJournalExtension on DatabaseService {
         _syncJournalEpoch = page.epoch;
         _syncJournalCursor = page.through;
         _syncJournalFailureStreak = 0;
+        _syncJournalVerifiedReceiptSerial = _syncJournalReceiptSerial;
+        _persistNativeSnapshotFloor(owner, page.epoch, page.through);
         if (page.through == page.head) return true;
         await Future<void>.delayed(Duration.zero);
       }

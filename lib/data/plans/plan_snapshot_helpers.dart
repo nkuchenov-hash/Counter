@@ -10,6 +10,7 @@ String _encodeCompletePlanCatalog(Map<String, dynamic> payload) =>
     jsonEncode(payload);
 
 int _completePlanCatalogWriteSequence = 0;
+Timer? _completePlanCatalogWriteTimer;
 
 String? _plansRestoredSnapshotOwner;
 
@@ -398,6 +399,10 @@ extension PlanSnapshotCacheExtension on DatabaseService {
     final owner = currentProfileId;
     if (owner == null || !planningCatalogConfirmed) return;
     final sequence = ++_completePlanCatalogWriteSequence;
+    // A burst of SSE/autosave events should produce one durable catalog
+    // write, not a full serialization for each keystroke.
+    _completePlanCatalogWriteTimer?.cancel();
+    _completePlanCatalogWriteTimer = Timer(const Duration(seconds: 2), () {
     unawaited(() async {
       try {
         // Defer serialization off the SSE handler and preserve the canonical
@@ -416,6 +421,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
         await prefs.setString('cache_plans_complete_v1_$owner', encoded);
       } catch (_) {}
     }());
+    });
   }
 
   void persistPlansWarmSnapshotsToDisk() {
