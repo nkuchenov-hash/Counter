@@ -68,6 +68,7 @@ part 'plans/notes_brain_helpers.dart';
 part 'plans/plan_alarm_helpers.dart';
 part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
+part 'realtime/sync_journal.dart';
 part 'plan_service.dart';
 part 'records/record_crud.dart';
 part 'records/record_optimistic.dart';
@@ -159,10 +160,15 @@ String? _normPlanInitialDateKey(dynamic raw) {
 /// Re-subscribes PocketBase `records` realtime and refreshes cache after OS resume (mobile WebSocket drop).
 class _DatabaseServiceLifecycleObserver with WidgetsBindingObserver {
   void Function()? onResumed;
+  void Function()? onPaused;
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       onResumed?.call();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      onPaused?.call();
     }
   }
 }
@@ -624,8 +630,8 @@ class DatabaseService {
   /// PocketBase realtime: unsubscribe function from [RecordService.subscribe] ('*').
   Future<void> Function()? _recordsRealtimeUnsubscribe;
 
-  /// Exponential backoff for `/api/realtime` reconnects: 5s → 10s → 20s (caps spam + main-thread churn).
-  static const List<int> _kRealtimeBackoffSeconds = [5, 10, 20];
+  /// Exponential backoff for `/api/realtime` reconnects: fast initial retry, capped at 20s.
+  static const List<int> _kRealtimeBackoffSeconds = [1, 2, 5, 10, 20];
   int _recordsRealtimeFailureStreak = 0;
   Timer? _recordsRealtimeReconnectTimer;  /// Prevents overlapping subscribe attempts (avoids recursive reconnect / stacked futures).
   Future<void>? _recordsRealtimeSubscribeFuture;

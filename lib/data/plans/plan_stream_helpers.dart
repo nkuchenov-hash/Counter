@@ -79,13 +79,10 @@ final class _PlanningDayStreamHub {
       if (wantsNetwork) {
         _planningRefreshWantsNetworkPump = false;
       }
-      final stale =
-          wantsNetwork ||
-          _allPlansUserCache.isEmpty ||
-          _allPlansUserCacheFetchedAt == null ||
-          DateTime.now().difference(_allPlansUserCacheFetchedAt!) >
-              _allPlansUserCacheFreshTtl;
-      unawaited(_pump(db, network: stale));
+      // A server event or optimistic update is a local cache notification,
+      // not a request for another broad GET. Startup, explicit invalidation
+      // and the journal recovery path own network reads.
+      unawaited(_pump(db, network: wantsNetwork));
     });
   }
 
@@ -198,6 +195,7 @@ extension PlanStreamRefreshExtension on DatabaseService {
         }
         _removePlanFromUserCache(id);
         clearOptimisticPlanningForPlanRow(id);
+        _rememberSyncReceipt(PbCollections.plans, e.record!, deleted: true);
         notifyPlanningRefresh(
           scheduleNetworkRefresh: false,
           immediateLocal: true,
@@ -232,6 +230,7 @@ extension PlanStreamRefreshExtension on DatabaseService {
           }
           clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
         }
+        _rememberSyncReceipt(PbCollections.plans, rec);
         notifyPlanningRefresh(
           scheduleNetworkRefresh: false,
           immediateLocal: true,

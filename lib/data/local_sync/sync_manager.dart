@@ -48,7 +48,9 @@ class SyncManager {
     if (results.isEmpty) return;
     final onlyOffline =
         results.length == 1 && results.first == ConnectivityResult.none;
-    final sync = DatabaseService.instance.offlineSync;
+    final db = DatabaseService.instance;
+    final sync = db.offlineSync;
+    final wasOffline = sync.isOffline;
     sync.setConnectivityOffline(onlyOffline);
     if (onlyOffline) {
       _pendingDrainTimer?.cancel();
@@ -60,6 +62,7 @@ class SyncManager {
     _offlineRecoveryTimer = null;
     _offlineRecoveryAttempts = 0;
     _schedulePendingDrain();
+    if (wasOffline) db.requestIncomingSyncRecovery();
   }
 
   void _onSyncStateChanged() {

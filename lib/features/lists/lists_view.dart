@@ -314,8 +314,9 @@ class _ListsPageState extends State<ListsPage>
     final db = DatabaseService.instance;
     _planRefreshSub = db.planningRefreshNotifications.listen((_) {
       if (!mounted) return;
+      // Brain has already applied the server event. Rebuild only this
+      // library from its local snapshot; explicit reload owns REST.
       _applyBacklogFromBrainSnapshot();
-      unawaited(_reloadFromNetwork());
     });
     _tagsCatalogSub = db.tagsCatalogUpdated.listen((_) {
       if (!mounted) return;

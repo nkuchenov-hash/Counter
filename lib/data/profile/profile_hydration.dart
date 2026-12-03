@@ -273,8 +273,12 @@ extension ProfileHydrationExtension on DatabaseService {
     required bool afterCacheBoot,
   }) async {
     final sw = Stopwatch()..start();
+    final owner = _userIdForWhere;
     try {
       final data = await getCurrentUserProfileMap();
+      if (owner == null || owner != _userIdForWhere) {
+        throw StateError('Profile owner changed during refresh');
+      }
       _applyProfileFromPbMap(data);
       await _mirrorProfileSettingsToDeviceCache();
       sw.stop();

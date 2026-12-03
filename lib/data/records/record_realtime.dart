@@ -18,9 +18,10 @@ extension RecordRealtimeExtension on DatabaseService {
   /// A malformed realtime push must not be lost silently. Recover only on
   /// exceptions/invalid events; successful pushes keep the zero-extra-GET path.
   void _recoverDroppedRealtimeEvent(String source) {
-    if (!_isInitialized || !_hasAuthenticatedUserId || isPbRealtimeUnavailable) {
-      return;
-    }
+    _syncJournalApplyFailures++;
+    if (!_isInitialized || !_hasAuthenticatedUserId) return;
+    _requestSyncJournalCheck();
+    if (isPbRealtimeUnavailable) return;
     _realtimeTransportGapDetected = true;
     planStreamLifecycleLog(
       'realtime event not applied source=$source; authoritative catch-up armed',
@@ -41,6 +42,7 @@ extension RecordRealtimeExtension on DatabaseService {
         _recordsRealtimeDuringFullFetch[id] = null;
       }
       _removeCachedFlatRecordByPk(id);
+      _rememberSyncReceipt(PbCollections.records, e.record!, deleted: true);
       return;
     }
     if (action != 'create' && action != 'update') {
@@ -64,6 +66,8 @@ extension RecordRealtimeExtension on DatabaseService {
       );
       if (!applied) {
         _recoverDroppedRealtimeEvent('records_invalid_payload');
+      } else {
+        _rememberSyncReceipt(PbCollections.records, rec);
       }
     } catch (_) {
       _recoverDroppedRealtimeEvent('records_apply_failed');
@@ -98,6 +102,7 @@ extension RecordRealtimeExtension on DatabaseService {
       );
       if (!hasLiveDataTopic) return;
       _realtimeTransportGapDetected = true;
+      _requestSyncJournalCheck();
       planStreamLifecycleLog(
         'realtime transport disconnected; sdk autoreconnect active; '
         'authoritative catch-up armed subscriptions=${subscriptions.length}',
@@ -117,6 +122,7 @@ extension RecordRealtimeExtension on DatabaseService {
     // again. Do not let an older HTTP circuit cooldown suppress the immediate
     // authoritative pull that closes the missed-event gap.
     _clearPocketBaseConnectivityBackoff();
+    _requestSyncJournalCheck();
     _scheduleRealtimeGapCatchUp();
   }
 
@@ -148,6 +154,7 @@ extension RecordRealtimeExtension on DatabaseService {
         await earlierRefresh;
       } catch (_) {}
     }
+    if (await _runSyncJournalCheck()) return;
     await refreshForegroundData();
     if (_pbHttpBackoffActive) {
       throw StateError('realtime_gap_catchup_offline');

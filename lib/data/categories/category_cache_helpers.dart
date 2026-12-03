@@ -417,14 +417,21 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
 
-  Future<void> _loadRulesFromNoco() async {
+  Future<void> _loadRulesFromNoco({void Function(bool)? journalResult}) async {
+    final owner = _userIdForWhere;
+    var verified = false;
     List<Map<String, dynamic>>? allRows;
     try {
       final fetched = await _fetchAllCategoryMapsForUser();
+      if (owner != _userIdForWhere) {
+        journalResult?.call(false);
+        return;
+      }
       if (fetched == null) {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
         allRows = fetched;
+        verified = true;
         await _writeCategoryCacheMaps(fetched);
       } else {
         // CRITICAL INVARIANT: a passive protected-list read returning [] is not
@@ -438,9 +445,11 @@ extension CategoryCacheExtension on DatabaseService {
         } else if (_rules.isNotEmpty) {
           _categoryController.add(List.from(_rules));
           _scheduleAppOpenSyncRetry();
+          journalResult?.call(false);
           return;
         } else {
           allRows = fetched;
+          verified = true;
         }
       }
     } catch (e) {
@@ -448,7 +457,12 @@ extension CategoryCacheExtension on DatabaseService {
       allRows = await _readCachedCategoryMaps();
     }
 
+    if (owner != _userIdForWhere) {
+      journalResult?.call(false);
+      return;
+    }
     if (allRows == null) {
+      journalResult?.call(false);
       // Unknown network state is not evidence that categories were deleted.
       // Preserve the last in-memory catalog and keep pickers usable.
       _categoryController.add(List.from(_rules));
@@ -461,9 +475,11 @@ extension CategoryCacheExtension on DatabaseService {
       if (_rules.isNotEmpty) {
         _categoryController.add(List.from(_rules));
         _scheduleAppOpenSyncRetry();
+        journalResult?.call(false);
         return;
       }
       _categoryController.add(List.from(_rules));
+      journalResult?.call(verified);
       return;
     }
     try {
@@ -483,6 +499,7 @@ extension CategoryCacheExtension on DatabaseService {
         // temporarily invisible rows may not erase the last valid tree.
         _categoryController.add(List.from(_rules));
         _scheduleAppOpenSyncRetry();
+        journalResult?.call(false);
         return;
       }
       final built = flat.isEmpty
@@ -500,7 +517,9 @@ extension CategoryCacheExtension on DatabaseService {
         );
       }
       DatabaseService._log('Successfully loaded ${_rules.length} categories');
+      journalResult?.call(verified && owner == _userIdForWhere);
     } catch (e, s) {
+      journalResult?.call(false);
       DatabaseService._log('CATEGORY_CRASH: $e');
       DatabaseService._log(s);
       // Parsing failure is not evidence of a legitimately empty catalog.

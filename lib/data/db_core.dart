@@ -54,21 +54,19 @@ extension DbCoreExtension on DatabaseService {
   }
 
   bool _isRealtimeEndpointUnavailableError(Object e) {
-    if (e is ClientException && e.statusCode == 404) return true;
     final s = e.toString().toLowerCase();
-    return s.contains('/api/realtime') && s.contains('404') ||
-        s.contains('failed to establish sse');
+    // Only an actual realtime endpoint 404 warrants global suspension.
+    return s.contains('/api/realtime') &&
+        ((e is ClientException && e.statusCode == 404) || s.contains('404'));
   }
 
   void _markRealtimeEndpointUnavailable(
     Object e, {
     String source = 'realtime',
   }) {
-    if (!_isRealtimeEndpointUnavailableError(e) &&
-        !(e is ClientException && e.statusCode == 404)) {
-      return;
-    }
-    const retryDelay = Duration(seconds: 30);
+    if (!_isRealtimeEndpointUnavailableError(e)) return;
+    const retryDelay = Duration(seconds: 3);
+    _requestSyncJournalCheck();
     _realtimeEndpointUnavailableUntil = DateTime.now().add(retryDelay);
     planStreamLifecycleLog(
       'realtimeSubscribe status=error code=404 source=$source '
@@ -94,8 +92,7 @@ extension DbCoreExtension on DatabaseService {
   }
 
   void _handleRealtimeSubscribeFailure(Object e, {required String source}) {
-    if (_isRealtimeEndpointUnavailableError(e) ||
-        (e is ClientException && e.statusCode == 404)) {
+    if (_isRealtimeEndpointUnavailableError(e)) {
       _markRealtimeEndpointUnavailable(e, source: source);
       return;
     }
@@ -292,12 +289,15 @@ extension DbCoreExtension on DatabaseService {
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
     DatabaseService._appLifecycleObserver.onResumed = () {
+      _syncJournalForeground = true;
+      _requestSyncJournalCheck();
       if (_pbHttpBackoffActive) {
         _scheduleAppOpenSyncRetry();
       } else {
         unawaited(refreshForegroundData());
       }
     };
+    DatabaseService._appLifecycleObserver.onPaused = _pauseSyncJournal;
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
   }
@@ -309,6 +309,7 @@ extension DbCoreExtension on DatabaseService {
     );
     DatabaseService._appLifecycleObserverRegistered = false;
     DatabaseService._appLifecycleObserver.onResumed = null;
+    DatabaseService._appLifecycleObserver.onPaused = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -317,6 +318,7 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _unregisterAppLifecycleObserver();
+    _resetSyncJournal();
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
     _foregroundDataRefreshFuture = null;
@@ -731,13 +733,17 @@ extension DbCoreExtension on DatabaseService {
       } catch (_) {}
     }
 
-    // Local pending work must not prevent incoming remote data from appearing.
-    try {
-      await offlineSync.bootstrapFromOutboxes(
-        pbBackoffActive: _pbHttpBackoffActive,
-      );
-      await flushPendingLocalMutations();
-    } catch (_) {}
+    // Incoming recovery must never wait behind a stalled outgoing outbox.
+    unawaited(() async {
+      try {
+        await offlineSync.bootstrapFromOutboxes(
+          pbBackoffActive: _pbHttpBackoffActive,
+        );
+        await flushPendingLocalMutations();
+      } catch (_) {}
+    }());
+    _requestSyncJournalCheck();
+    if (await _runSyncJournalCheck()) return;
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
       return;
