@@ -17,8 +17,24 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingPeopleContactsResult: MethodChannel.Result? = null
     private var peopleContactsReadInProgress = false
 
+    override fun onStart() {
+        super.onStart()
+        LifeOsBackgroundSync.setForeground(this, true)
+    }
+
+    override fun onStop() {
+        LifeOsBackgroundSync.setForeground(this, false)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        LifeOsBackgroundSync.detachChannel(this)
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        LifeOsBackgroundSync.attachChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "counter/wear",
