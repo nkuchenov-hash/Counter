@@ -25,7 +25,16 @@ extension CatalogRealtimeExtension on DatabaseService {
     );
   }
 
-  void _onTagRealtimeEvent(RecordSubscriptionEvent _) {
+  void _onTagRealtimeEvent(RecordSubscriptionEvent event) {
+    // An explicit deletion event is stronger than an ambiguous empty list.
+    final id = event.record?.id;
+    if (event.action == 'delete' && id != null && tagCatalogKnown &&
+        cachedUserTagsCatalog.any((tag) => tag.pbRecordId == id)) {
+      _userTagsCatalogCache = List.unmodifiable(
+        _userTagsCatalogCache.where((tag) => tag.pbRecordId != id),
+      );
+      notifyTagsCatalogChanged();
+    }
     _tagRealtimeRefreshDebounce?.cancel();
     _tagRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),

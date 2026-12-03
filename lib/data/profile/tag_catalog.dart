@@ -67,12 +67,8 @@ extension TagCatalogExtension on DatabaseService {
     }
   }
 
-  Future<void> _persistTagCatalog() async {
-    final owner = _activeTagCatalogOwner;
-    if (owner == null || !tagCatalogKnown) return;
-    final revision = _tagCatalogRevision;
-    final snapshot = jsonEncode([
-      for (final tag in _userTagsCatalogCache)
+  String _tagSnapshotJson(List<Tag> tags) => jsonEncode([
+      for (final tag in tags)
         {
           'id': tag.pbRecordId, 'tag_id': tag.tagId, 'name': tag.name,
           'color': tag.color, 'icon': tag.icon, 'sort_order': tag.sortOrder,
@@ -80,6 +76,12 @@ extension TagCatalogExtension on DatabaseService {
           'default_plan_duration_minutes': tag.defaultPlanDurationMinutes,
         },
     ]);
+
+  Future<void> _persistTagCatalog() async {
+    final owner = _activeTagCatalogOwner;
+    if (owner == null || !tagCatalogKnown) return;
+    final revision = _tagCatalogRevision;
+    final snapshot = _tagSnapshotJson(_userTagsCatalogCache);
     try {
       final prefs = await SharedPreferences.getInstance();
       if (_tagCatalogRevision != revision ||
@@ -148,14 +150,18 @@ extension TagCatalogExtension on DatabaseService {
         });
         if (_activeTagCatalogOwner != owner ||
             _tagCatalogRevision != revision) return;
+        // A passive empty read is not deletion evidence: PocketBase can
+        // return HTTP 200 with no rows when ownership rules have changed.
+        if (tags.isEmpty && _userTagsCatalogCache.isNotEmpty) return;
+        final changed = !_tagCatalogKnown ||
+            _tagSnapshotJson(_userTagsCatalogCache) != _tagSnapshotJson(tags);
         _userTagsCatalogCache = List.unmodifiable(tags);
         _tagCatalogKnown = true;
-        notifyTagsCatalogChanged();
+        if (changed) notifyTagsCatalogChanged();
       } catch (e) {
         if (_activeTagCatalogOwner != owner) return;
         _maybeOpenPbCircuitFromListFailure(e, 'fetchTags');
         DatabaseService._log('TAGS_FETCH: $e');
-        _emitTagCatalogChanged();
       }
     })().whenComplete(() {
       if (identical(_tagCatalogRefreshInFlight, run)) {
@@ -169,7 +175,7 @@ extension TagCatalogExtension on DatabaseService {
   Future<List<Tag>> fetchTagsForCurrentUser({
     TagCatalogScope scope = TagCatalogScope.plan,
   }) async {
-    await refreshTagCatalog();
+    if (!tagCatalogKnown) await refreshTagCatalog();
     return cachedTagsForScope(scope);
   }
 
@@ -227,10 +233,12 @@ extension TagCatalogExtension on DatabaseService {
     if (trimmed.isEmpty) return null;
     final dom = domain.trim().toLowerCase() == 'list' ? 'list' : 'plan';
     try {
-      final existing = await fetchTagsForCurrentUser(
-        scope: dom == 'list' ? TagCatalogScope.list : TagCatalogScope.plan,
-      );
-      if (!tagCatalogKnown) return null;
+      // Allocate the next business ID only from a fresh server read.
+      final owner = _activeTagCatalogOwner;
+      final rows = await _fetchTagRowsStrict();
+      if (owner == null || _activeTagCatalogOwner != owner) return null;
+      final scope = dom == 'list' ? TagCatalogScope.list : TagCatalogScope.plan;
+      final existing = rows.map(Tag.fromPocketJson).where(scope.matchesTag);
       var nextBiz = 1;
       var nextOrder = 0;
       for (final t in existing) {

@@ -838,3 +838,4 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 - Restore the last successfully synchronized tag catalog from account- and backend-scoped local storage. All tag pickers and managers read the shared Brain catalog and react to its updates.
 - Opening an editor with a known catalog must not depend on network. Failed, deferred or unauthorized fetches preserve the last known catalog and assigned chips. Only a confirmed empty snapshot permits the first-tag empty state.
 - Never write partial tag relations when a tag ID cannot be resolved; retain the pending mutation for recovery.
+- A passive empty response cannot erase a nonempty local catalog. Explicit tag deletion events or successful user deletion may remove known tags.

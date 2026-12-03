@@ -2,6 +2,10 @@
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.
 
+## [2026-12-03] - Tag catalog local-first reliability [pending verification]
+
+* Restore account-scoped catalog snapshots, keep tags on failed or ambiguous reads, and show task editor tags immediately. Reuse catalog realtime, preserve both tag domains on reorder, and refuse partial relation writes. Verification pending.
+
 ## [2026-11-30] — Category-zone text plan input [proposed; verification pending]
 
 - Apply inherited category source clock to explicit Planning quick-add and voice-plan times; project UTC into the profile, keep the same instant through optimistic and PocketBase create when collision-free, and separate timezone display-date changes from postponement. Category rules independently inherit fixed IANA zones or explicitly override with profile time; one-time legacy data backfill preserves the New York setting, without name-specific runtime logic. Settings support timezone-only rules and independent removal of the default hour. Exact text/voice times and an explicit zone override are strict, not collision-shifted. Viktor single/batch creation resolves the category clock when unspecified; batch checks the projected destination day and uses category default time for untimed placement. Single exact creation verifies the persisted interval. Remove recognized leading HH:mm/range from nonempty titles. Add targeted regression cases; no schema or existing-plan migration.

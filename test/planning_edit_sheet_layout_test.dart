@@ -1,4 +1,5 @@
 import 'package:counter/data/database_service.dart';
+import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/shared/planning_task_edit_sheet.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
@@ -41,6 +42,7 @@ void main() {
           isDone: false,
           dateKey: '2026-10-15',
           order: 0,
+          tags: const [Tag(tagId: 99, name: 'Existing assigned tag', pbRecordId: 'tagrow000000001')],
           startTime: DateTime(2026, 10, 15, 21, 50),
           endDateTime: DateTime(2026, 10, 15, 22, 5),
         );
@@ -57,6 +59,10 @@ void main() {
           ),
         );
         await tester.pump();
+
+        final strip = tester.widget<TagQuickPickStrip>(find.byType(TagQuickPickStrip));
+        expect(strip.tags.any((tag) => tag.tagId == 99), isTrue);
+        expect(strip.selected.any((tag) => tag.tagId == 99), isTrue);
 
         final times = find.byKey(const ValueKey('planning-edit-time-row'));
         final tags = find.byKey(const ValueKey('planning-edit-tag-strip'));
