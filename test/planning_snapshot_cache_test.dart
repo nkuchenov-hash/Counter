@@ -134,7 +134,7 @@ void main() {
   });
 
   group('Planning snapshot / body cache pipeline', () {
-    test('plansBodyEntryForDate emergency build is bodyReady with source', () {
+    test('emergency day body is ready but an unverified empty day is unknown', () {
       final day = DateTime(2026, 7, 20);
       final entry = DatabaseService.instance.plansBodyEntryForDate(
         day,
@@ -144,7 +144,7 @@ void main() {
       expect(entry.source, 'emergencySyncBuild');
       expect(entry.dateKey, '2026-07-20');
       expect(entry.tasks, isEmpty);
-      expect(entry.knownEmpty, isTrue);
+      expect(entry.knownEmpty, isFalse);
     });
 
     test('plansBodyEntryForDate pending path stays not ready', () {
@@ -156,7 +156,7 @@ void main() {
       expect(entry.bodyReady, isFalse);
       expect(entry.source, 'pending');
       expect(entry.tasks, isEmpty);
-      expect(entry.knownEmpty, isTrue);
+      expect(entry.knownEmpty, isFalse);
     });
 
     test('Viktor readback survives later empty user-list snapshots', () {

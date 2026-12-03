@@ -108,6 +108,16 @@ class CalendarSelectedDayTaskPanel extends StatelessWidget {
                 );
               }
               if (scheduled.isEmpty) {
+                final db = DatabaseService.instance;
+                if (!db.planningCatalogConfirmed) {
+                  if (!db.planningCatalogLoadFailed) {
+                    return const Center(child: AppLoading(size: AppLoadingSize.small));
+                  }
+                  return AppErrorState(
+                    message: t(loc, 'data_load_unavailable'),
+                    onRetry: () => unawaited(db.refreshForegroundData()),
+                  );
+                }
                 return AppEmptyState(message: t(loc, 'no_planned_tasks_date'));
               }
               return ListView.separated(

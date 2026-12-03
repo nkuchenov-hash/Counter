@@ -149,6 +149,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
   void _resetPlanningCatalogAvailability() {
     _plansLastCompleteCatalogOwnerId = null;
     _plansLastCompleteCatalogFetchAt = null;
+    _plansRestoredSnapshotOwner = null;
     _plansCatalogLoadFailed = false;
   }
   void _rememberVerifiedPlanUntilListed(PlanningTask task) {
@@ -237,7 +238,11 @@ extension PlanCacheProjectionExtension on DatabaseService {
         );
       }
       if (list.isEmpty) {
-        await _pb.collection(PbCollections.profiles).authRefresh()
+        if (ownerId == null || ownerId.isEmpty || ownerId != _userIdForWhere) {
+          throw StateError('Plan owner unavailable');
+        }
+        // Verify current credentials without mutating the SDK auth store.
+        await _pb.collection(PbCollections.profiles).getOne(ownerId)
             .timeout(const Duration(seconds: 3));
         if (currentProfileId != fetchProfileId || ownerId != _userIdForWhere) {
           return _allPlansUserCache;
@@ -853,11 +858,13 @@ extension PlanCacheProjectionExtension on DatabaseService {
   Future<List<PlanningTask>> _loadPlanningTasksDayCache(
     String targetDayStr,
   ) async {
+    final owner = currentProfileId;
+    if (owner == null || owner.isEmpty) return [];
+    final key = '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr';
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final raw = prefs.getString(
-        '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr',
-      );
+      if (owner != currentProfileId) return [];
+      final raw = prefs.getString(key);
       if (raw == null || raw.trim().isEmpty) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];

@@ -5,6 +5,8 @@ bool _tagCatalogConfirmed = false;
 bool _tagCatalogFailed = false;
 int _tagCatalogRevision = 0;
 int _tagCatalogRequest = 0;
+Future<void>? _tagCatalogFlight;
+String? _tagCatalogFlightOwner;
 
 extension TagCatalogExtension on DatabaseService {
   bool get tagCatalogConfirmed =>
@@ -20,6 +22,8 @@ extension TagCatalogExtension on DatabaseService {
     _tagCatalogFailed = false;
     _tagCatalogRevision++;
     _tagCatalogRequest++;
+    _tagCatalogFlight = null;
+    _tagCatalogFlightOwner = null;
     _userTagsCatalogCache = [];
   }
 
@@ -98,7 +102,10 @@ extension TagCatalogExtension on DatabaseService {
           .getFullList(filter: ownerFilter);
       // PocketBase can return HTTP 200 / [] when a token is rejected by a list rule.
       if (requireSuccess && list.isEmpty) {
-        await _pb.collection(PbCollections.profiles).authRefresh()
+        if (owner == null || owner.isEmpty || owner != _userIdForWhere) {
+          throw StateError('Tag owner unavailable');
+        }
+        await _pb.collection(PbCollections.profiles).getOne(owner)
             .timeout(const Duration(seconds: 3));
         if (owner != _userIdForWhere) throw StateError('Tag owner changed');
         list = await _pb.collection(PbCollections.tags)
@@ -136,6 +143,26 @@ extension TagCatalogExtension on DatabaseService {
       _resetTagCatalogAvailability();
       _tagCatalogOwner = owner;
     }
+    final pending = _tagCatalogFlight;
+    if (pending != null && _tagCatalogFlightOwner == owner) {
+      await pending;
+      return _userIdForWhere == owner ? _scopedCachedTags(scope) : [];
+    }
+    final next = _refreshTagCatalogForOwner(owner);
+    _tagCatalogFlight = next;
+    _tagCatalogFlightOwner = owner;
+    try {
+      await next;
+      return _userIdForWhere == owner ? _scopedCachedTags(scope) : [];
+    } finally {
+      if (identical(_tagCatalogFlight, next)) {
+        _tagCatalogFlight = null;
+        _tagCatalogFlightOwner = null;
+      }
+    }
+  }
+
+  Future<void> _refreshTagCatalogForOwner(String owner) async {
     final request = ++_tagCatalogRequest;
     final revision = _tagCatalogRevision;
     bool stillCurrent() => _userIdForWhere == owner &&
@@ -152,16 +179,15 @@ extension TagCatalogExtension on DatabaseService {
               for (final row in decoded)
                 Tag.fromPocketJson(Map<String, dynamic>.from(row as Map)),
             ]);
+            if (_userTagsCatalogCache.isNotEmpty) _emitTagCatalogAvailability();
           }
         }
       } catch (_) {}
     }
-    if (!stillCurrent()) return _userIdForWhere == owner
-        ? _scopedCachedTags(scope) : [];
+    if (!stillCurrent()) return;
     try {
       final flat = await fetchTags(requireSuccess: true);
-      if (!stillCurrent()) return _userIdForWhere == owner
-          ? _scopedCachedTags(scope) : [];
+      if (!stillCurrent()) return;
       final out = <Tag>[];
       for (final row in flat) {
         final tag = Tag.fromPocketJson(row);
@@ -183,16 +209,13 @@ extension TagCatalogExtension on DatabaseService {
         _emitTagCatalogAvailability();
         unawaited(_persistConfirmedTagCatalog(owner));
       }
-      return _scopedCachedTags(scope);
     } catch (e) {
-      if (!stillCurrent()) return _userIdForWhere == owner
-          ? _scopedCachedTags(scope) : [];
+      if (!stillCurrent()) return;
       final wasFailed = _tagCatalogFailed;
       _tagCatalogFailed = true;
       _tagCatalogConfirmed = false;
       if (!wasFailed) _emitTagCatalogAvailability();
       if (_pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
-      return _scopedCachedTags(scope);
     }
   }
 

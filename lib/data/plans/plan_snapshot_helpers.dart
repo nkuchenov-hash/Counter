@@ -1,11 +1,21 @@
 part of '../database_service.dart';
 
+String? _plansRestoredSnapshotOwner;
+
 /// Planning warm snapshots, rendered day bodies, and P0t render-snapshot pipeline.
 extension PlanSnapshotCacheExtension on DatabaseService {
   /// Cache + optimistic overlay for one wall day (no network).
   List<PlanningTask> planningDayTasksSnapshot(DateTime wallDay) {
     final key = '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}';
-    final base = _filterPlansForWallDay(_allPlansUserCache, wallDay);
+    var base = _filterPlansForWallDay(_allPlansUserCache, wallDay);
+    if (base.isEmpty && !planningCatalogHasSnapshot &&
+        currentProfileId != null &&
+        _plansRestoredSnapshotOwner == currentProfileId) {
+      final restored = _plansWarmWindow?.peek(key);
+      if (restored != null && restored.tasks.isNotEmpty) {
+        base = restored.tasks;
+      }
+    }
     return _mergePlanningOptimistic(key, base);
   }
 
@@ -257,7 +267,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
       return PlansDayBodyEntry(
         dateKey: key,
         tasks: const [],
-        knownEmpty: true,
+        knownEmpty: false,
         bodyReady: false,
         source: 'pending',
       );
@@ -271,6 +281,8 @@ extension PlanSnapshotCacheExtension on DatabaseService {
   }
 
   Future<void> restorePlansWarmSnapshotsFromDiskAtBoot() async {
+    final owner = currentProfileId;
+    if (owner == null || owner.isEmpty) return;
     final sw = Stopwatch()..start();
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
@@ -279,7 +291,9 @@ extension PlanSnapshotCacheExtension on DatabaseService {
       );
       if (raw == null || raw.trim().isEmpty) return;
       final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
+      if (decoded is! Map || currentProfileId != owner ||
+          planningCatalogHasSnapshot) return;
+      _plansRestoredSnapshotOwner = owner;
       var count = 0;
       for (final entry in decoded.entries) {
         final key = entry.key.toString();

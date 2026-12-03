@@ -1,4 +1,5 @@
 import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
@@ -40,9 +41,9 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
       if (!tagsLoadFailed) return const SizedBox.shrink();
       return Align(
         alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
+        child: AppButton.secondary(
           onPressed: onRetry,
-          child: Text(t(loc, 'data_load_unavailable')),
+          label: t(loc, 'data_load_unavailable'),
         ),
       );
     }

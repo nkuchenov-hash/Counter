@@ -247,14 +247,16 @@ extension PlanServiceExtension on DatabaseService {
               _allPlansUserCache,
               selectedDate,
             );
-            if (plans.isEmpty && allowDayScopedFallback && planningCatalogConfirmed) {
+            if (plans.isEmpty && allowDayScopedFallback && !_pbHttpBackoffActive) {
               // Explicit/day-aware calls retain the legacy untimed fallback.
               await _fetchOwnedUntimedPlansForDay(targetDayStr);
               plans = _filterPlansForWallDay(
                 _allPlansUserCache, selectedDate);
             }
             if (!planningCatalogHasSnapshot && plans.isEmpty) {
-              final cached = await _loadPlanningTasksDayCache(targetDayStr);
+              final restored = planningDayTasksSnapshot(selectedDate);
+              final cached = restored.isNotEmpty ? restored
+                  : await _loadPlanningTasksDayCache(targetDayStr);
               if (owner != currentProfileId) return <PlanningTask>[];
               plans = cached;
             }

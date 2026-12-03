@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_state_views.dart';
+import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/shell_adaptive.dart';
@@ -541,7 +543,15 @@ class _CalendarViewState extends State<CalendarView>
             showToday: !_isSameDay(_selectedDay, today),
           ),
           if (!_dayFocusActive)
-            Expanded(child: _withHorizontalPaging(calendarArea))
+            Expanded(child: _tasksByDayKey.isEmpty &&
+                    !DatabaseService.instance.planningCatalogConfirmed
+                ? (DatabaseService.instance.planningCatalogLoadFailed
+                    ? AppErrorState(
+                        message: t(loc, 'data_load_unavailable'),
+                        onRetry: () => unawaited(_warmAndReloadIndicators()),
+                      )
+                    : const AppLoading())
+                : _withHorizontalPaging(calendarArea))
           else if (desktopCalendar) ...[
             SizedBox(height: 58, child: _withHorizontalPaging(calendarArea)),
             const Divider(height: 1),

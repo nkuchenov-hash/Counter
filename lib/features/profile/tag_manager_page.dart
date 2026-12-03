@@ -42,11 +42,26 @@ class TagManagerPage extends StatefulWidget {
 class _TagManagerPageState extends State<TagManagerPage> {
   List<Tag> _tags = [];
   bool _loading = true;
+  StreamSubscription<void>? _catalogSub;
 
   @override
   void initState() {
     super.initState();
+    final db = DatabaseService.instance;
+    _catalogSub = db.tagsCatalogUpdated.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _tags = db.cachedUserTagsCatalog.where(_tagScope.matchesTag).toList();
+        _loading = false;
+      });
+    });
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _catalogSub?.cancel();
+    super.dispose();
   }
 
   TagCatalogScope get _tagScope =>

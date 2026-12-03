@@ -319,7 +319,8 @@ class _ListsPageState extends State<ListsPage>
     });
     _tagsCatalogSub = db.tagsCatalogUpdated.listen((_) {
       if (!mounted) return;
-      unawaited(_loadListTagsForFilter());
+      setState(() => _listTagsForFilter = db.cachedUserTagsCatalog
+          .where(TagCatalogScope.list.matchesTag).toList());
     });
     unawaited(_bootstrap());
   }
@@ -1080,7 +1081,15 @@ class _ListsPageState extends State<ListsPage>
                         onSubmit: _submitInline,
                       )
                     : null,
-                content: _loading
+                content: listBodyEmpty &&
+                        !DatabaseService.instance.planningCatalogConfirmed
+                    ? (DatabaseService.instance.planningCatalogLoadFailed
+                        ? AppErrorState(
+                            message: t(loc, 'data_load_unavailable'),
+                            onRetry: () => unawaited(_reload()),
+                          )
+                        : const ListsLoadingPanel())
+                    : _loading && listBodyEmpty
                     ? const ListsLoadingPanel()
                     : listBodyEmpty
                     ? (_notesSearchQuery.trim().isNotEmpty
