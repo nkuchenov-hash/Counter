@@ -55,13 +55,14 @@ class NotesToolbarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
+    final phone = MediaQuery.widthOf(context) < 600;
     final buttonSize = native
         ? NotesFigmaTokens.nativeToolbarButtonSize
         : NotesFigmaTokens.toolbarButtonSize;
     final foreground = selected
         ? NotesFigmaTokens.selectedIcon(context)
         : enabled
-        ? NotesFigmaTokens.iconSecondary(context)
+        ? NotesFigmaTokens.textPrimary(context)
         : NotesFigmaTokens.iconSecondary(context).withValues(alpha: 0.35);
     final background = selected
         ? NotesFigmaTokens.selectedSurface(context)
@@ -85,9 +86,8 @@ class NotesToolbarButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(
               NotesFigmaTokens.toolbarButtonRadius,
             ),
-            child: SizedBox.square(
-              dimension: buttonSize,
-              child: Icon(
+            child: SizedBox(width: buttonSize, height: phone && !native ? 44 : buttonSize,
+              child: tool == NotesToolbarTool.text ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:foreground))) : Icon(
                 icon,
                 size: native
                     ? NotesFigmaTokens.nativeToolbarIconSize
@@ -364,8 +364,9 @@ class NotesEditorToolbar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final native = NotesFigmaTokens.nativeNotesLayout(context);
+    final phone = viewportWidth < 600;
     final radius = BorderRadius.circular(
-      native
+      phone
           ? NotesFigmaTokens.nativeToolbarRadius
           : NotesFigmaTokens.toolbarRadius,
     );
@@ -373,7 +374,7 @@ class NotesEditorToolbar extends StatelessWidget {
     return SizedBox(
       key: const ValueKey('notes-floating-glass-toolbar'),
       width: width,
-      height: native
+      height: phone
           ? NotesFigmaTokens.nativeToolbarHeight
           : NotesFigmaTokens.toolbarHeight,
       child: DecoratedBox(

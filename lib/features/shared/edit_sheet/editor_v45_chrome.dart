@@ -14,12 +14,12 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 class EditorV45Title extends StatefulWidget {
   const EditorV45Title({super.key, required this.controller, required this.onChanged,
     required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime});
+    this.contextLabel, this.contextTime, this.titleHint});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
   final bool creating, writing;
-  final String? contextLabel, contextTime;
+  final String? contextLabel, contextTime, titleHint;
   @override
   State<EditorV45Title> createState() => _EditorV45TitleState();
 }
@@ -33,7 +33,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
     final scheme = Theme.of(context).colorScheme;
     final editing = widget.creating || _editing;
     final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28, height: 1.22,
-      fontWeight: FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
+      fontWeight: widget.creating && widget.controller.text.isEmpty ? FontWeight.w500 : FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
     // The title and pencil are one group, not two opposite-edge actions.
     return Padding(
       padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),
@@ -43,7 +43,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
           Flexible(fit: FlexFit.loose, child: editing || widget.writing
             ? AppTextField(
             surface: AppTextFieldSurface.inlineTitle,
-            hintText: t(currentLocale.value, 'title_label'),
+            hintText: widget.titleHint ?? t(currentLocale.value, 'title_label'),
             textInputAction: TextInputAction.done,
             controller: widget.controller, focusNode: _focus,
             readOnly: !editing || widget.writing,
@@ -169,7 +169,7 @@ class _EditorTimePoint extends StatelessWidget {
     final date = value ?? fallbackDate;
     final timeKey = GlobalKey();
     final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key: timeKey,
-      maxLines: 1, style: TextStyle(fontSize: running ? 16 : 32 - 3*(readingProgress ?? (compact ? 1.0 : 0.0)), height: 1.13, fontWeight: FontWeight.w700, color: s.onSurface));
+      maxLines: 1, style: TextStyle(fontSize: running ? 16 : 32 - 3*(readingProgress ?? (compact ? 1.0 : 0.0)), height: 1.13, fontWeight: value == null && !running ? FontWeight.w500 : FontWeight.w700, color: value == null && !running ? s.onSurfaceVariant : s.onSurface));
     final chevron = Icon(Icons.expand_more_rounded, size: 17, color: s.onSurfaceVariant);
     return InkWell(onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
@@ -225,9 +225,10 @@ class EditorV45CategoryRow extends StatelessWidget {
 }
 
 class EditorV45Actions extends StatelessWidget {
-  const EditorV45Actions({super.key, required this.primaryLabel, required this.onPrimary, this.onCancel, this.onDelete, this.onStop});
+  const EditorV45Actions({super.key, required this.primaryLabel, required this.onPrimary, this.onCancel, this.onDelete, this.onStop, this.bottomInsetOverride});
   final String primaryLabel;
   final VoidCallback? onPrimary, onCancel, onDelete, onStop;
+  final double? bottomInsetOverride;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -249,7 +250,7 @@ class EditorV45Actions extends StatelessWidget {
           if (onDelete != null || onCancel != null) const SizedBox(width: 8),
           Expanded(flex: 155, child: AppButton.primary(onPressed: onPrimary, label: primaryLabel)),
         ])));
-    return SafeArea(top: false, minimum: EdgeInsets.fromLTRB(24, 4, 24, _v45ActionBottomInset(context)),
+    return SafeArea(top: false, minimum: EdgeInsets.fromLTRB(24, 4, 24, bottomInsetOverride ?? _v45ActionBottomInset(context)),
       child: Align(alignment: Alignment.bottomCenter, child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: nativePhone ? pill : ClipRRect(borderRadius: BorderRadius.circular(29),

@@ -47,6 +47,7 @@ class NotesEditorBlockItem extends StatelessWidget {
     required this.index,
     required this.numberedOrdinal,
     this.previousBlockType,
+    this.paragraphHint,
     required this.active,
     required this.editing,
     this.directEditOnTap = false,
@@ -69,6 +70,7 @@ class NotesEditorBlockItem extends StatelessWidget {
   final int index;
   final int numberedOrdinal;
   final NoteBlockType? previousBlockType;
+  final String? paragraphHint;
   final bool active;
   final bool editing;
   /// Android embedded Notes must not replace read-only RichText with a
@@ -157,7 +159,7 @@ class NotesEditorBlockItem extends StatelessWidget {
       NoteBlockType.bulletedList || NoteBlockType.numberedList => ru ? 'Пункт списка' : 'List item',
       NoteBlockType.checklist => ru ? 'Пункт списка дел' : 'Checklist item',
       NoteBlockType.quote => ru ? 'Цитата' : 'Quote',
-      _ => ru ? 'Начните писать' : 'Write something',
+      _ => paragraphHint ?? (ru ? 'Начните писать' : 'Write something'),
     };
 
     Widget selectableText({TextStyle? overrideStyle}) {
@@ -381,7 +383,7 @@ class NotesEditorBlockItem extends StatelessWidget {
           state: state,
           hintText: block.type == NoteBlockType.heading && block.level == 1
               ? (ru ? 'Заголовок' : 'Heading')
-              : (ru ? 'Начните писать' : 'Write something'),
+              : (paragraphHint ?? (ru ? 'Начните писать' : 'Write something')),
           onChanged: onTextChanged,
           onTap: onTap,
           textFieldKey: ValueKey('notes-block-field-${block.id}'),

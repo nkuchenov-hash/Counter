@@ -78,6 +78,11 @@ class NoteEditorPage extends StatefulWidget {
     this.previewStartWriting = false,
     this.previewInput,
     this.previewMediaEnabled = false,
+    this.previewTitleHint,
+    this.previewBodyHint,
+    this.previewCreating = false,
+    this.previewCategoryTap,
+    this.previewAddTag,
   });
 
   final PlanningTask task;
@@ -104,6 +109,9 @@ class NoteEditorPage extends StatefulWidget {
   final bool previewStartWriting;
   final ValueNotifier<String?>? previewInput;
   final bool previewMediaEnabled;
+  final String? previewTitleHint, previewBodyHint;
+  final bool previewCreating;
+  final VoidCallback? previewCategoryTap, previewAddTag;
   bool get localMediaAllowed => !parityPreview || previewMediaEnabled;
 
   @override
@@ -1487,6 +1495,7 @@ _editor.insertAfter(
     final active = !_blockSelectionMode && _editor.activeBlockId == block.id;
     Widget item = NotesEditorBlockItem(
       block: block,
+      paragraphHint: widget.parityPreview ? widget.previewBodyHint : null,
       index: index,
       numberedOrdinal: _notesOrdinalFor(this, index),
       previousBlockType: index > 0 ? blocks[index - 1].type : null,
@@ -1725,7 +1734,10 @@ AppButton.destructive(
       bodyOnly: widget.inlineBodyOnly,
       showInlineToolbar: widget.inlineKeyboardActive || _blockSelectionMode || _focusNodes.values.any((node) => node.hasFocus),
       titleController: _titleController,
-      titleHint: t(loc, 'notes_v3_editor_title_hint'),
+      titleHint: widget.previewTitleHint ?? t(loc, 'notes_v3_editor_title_hint'),
+      creating: widget.previewCreating,
+      onCategoryTap: widget.previewCategoryTap,
+      onAddTag: widget.previewAddTag,
       timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
       onTitleChanged: _scheduleSave,
       onDone: _close,
@@ -1742,7 +1754,7 @@ AppButton.destructive(
       categoryLabel: widget.parityPreview ? widget.previewCategoryLabel : category?.name,
       categoryColor: category?.colorOrDefault,
       tags: [
-        for (final tag in _task.tags) NotesEditorMetadataTag(label: tag.name),
+        for (final tag in widget.parityPreview ? widget.task.tags : _task.tags) NotesEditorMetadataTag(label: tag.name),
       ],
       toolbar: NotesEditorToolbarHost(
         activeBlock: _editor.activeBlock,

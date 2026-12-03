@@ -120,6 +120,9 @@ class NotesEditorScreen extends StatelessWidget {
     this.showInlineToolbar = true,
     this.readingScrollController,
     this.onFinishEditing,
+    this.creating = false,
+    this.onCategoryTap,
+    this.onAddTag,
   });
 
   final TextEditingController titleController;
@@ -139,6 +142,8 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final bool creating;
+  final VoidCallback? onCategoryTap, onAddTag;
   final ScrollController? readingScrollController;
   final VoidCallback? onFinishEditing;
 
@@ -204,6 +209,7 @@ class NotesEditorScreen extends StatelessWidget {
               timestampLabel: timestampLabel,
               content: content,
               toolbar: toolbar,
+              creating: creating, onCategoryTap: onCategoryTap, onAddTag: onAddTag,
               readingScrollController: readingScrollController,
               onFinishEditing: onFinishEditing,
             ),
@@ -235,6 +241,9 @@ class _NotesEditorRail extends StatelessWidget {
     required this.embedded,
     this.readingScrollController,
     this.onFinishEditing,
+    this.creating = false,
+    this.onCategoryTap,
+    this.onAddTag,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -254,6 +263,8 @@ class _NotesEditorRail extends StatelessWidget {
   });
 
   final bool embedded;
+  final bool creating;
+  final VoidCallback? onCategoryTap, onAddTag;
   final ScrollController? readingScrollController;
   final VoidCallback? onFinishEditing;
   final VoidCallback onDone;
@@ -328,6 +339,7 @@ class _NotesEditorRail extends StatelessWidget {
                   hintText: titleHint,
                   timestampLabel: timestampLabel,
                   collapseForKeyboard: collapseTitleForKeyboard,
+                  creating: creating, onCategoryTap: onCategoryTap, onAddTag: onAddTag,
                 )),
                 Expanded(
                   child: NotesEditorBody(
@@ -794,6 +806,9 @@ class _NotesTitleBlock extends StatefulWidget {
     required this.categoryColor,
     required this.tags,
     required this.collapseForKeyboard,
+    this.creating = false,
+    this.onCategoryTap,
+    this.onAddTag,
     this.hintText,
     this.timestampLabel,
   });
@@ -804,6 +819,8 @@ class _NotesTitleBlock extends StatefulWidget {
   final Color? categoryColor;
   final List<NotesEditorMetadataTag> tags;
   final bool collapseForKeyboard;
+  final bool creating;
+  final VoidCallback? onCategoryTap, onAddTag;
   final String? hintText, timestampLabel;
 
   @override
@@ -847,7 +864,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
         24,
         10,
         24,
-        widget.timestampLabel == null ? 8 : 16,
+        widget.creating ? 24 : widget.timestampLabel == null ? 8 : 16,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -894,10 +911,10 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
                     (native
                         ? NotesFigmaTokens.nativeTitleSize
                         : NotesFigmaTokens.titleSize),
-                fontWeight: FontWeight.w700,
+                fontWeight: widget.creating ? FontWeight.w500 : FontWeight.w700,
                 color: NotesFigmaTokens.textSecondary(
                   context,
-                ).withValues(alpha: 0.55),
+                ).withValues(alpha: widget.creating ? .73 : .55),
               ),
               filled: false,
               fillColor: Colors.transparent,
@@ -912,11 +929,12 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
               contentPadding: EdgeInsets.zero,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: widget.creating ? 13 : 8),
           _NotesMetadataRow(
             categoryLabel: widget.categoryLabel,
             categoryColor: widget.categoryColor,
             tags: widget.tags,
+            creating: widget.creating, onCategoryTap: widget.onCategoryTap, onAddTag: widget.onAddTag,
           ),
           if (widget.timestampLabel != null) ...[
             const SizedBox(height: 8),
@@ -930,72 +948,40 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
 }
 
 class _NotesMetadataRow extends StatelessWidget {
-  const _NotesMetadataRow({
-    required this.categoryLabel,
-    required this.categoryColor,
-    required this.tags,
-  });
-
+  const _NotesMetadataRow({required this.categoryLabel, required this.categoryColor, required this.tags,
+    this.creating = false, this.onCategoryTap, this.onAddTag});
   final String? categoryLabel;
   final Color? categoryColor;
   final List<NotesEditorMetadataTag> tags;
-
+  final bool creating;
+  final VoidCallback? onCategoryTap,onAddTag;
   @override
   Widget build(BuildContext context) {
     final label = categoryLabel?.trim() ?? '';
-    return SizedBox(
-      height: 21,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: (label.isNotEmpty ? 1 : 0) + tags.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          if (label.isNotEmpty && index == 0) {
-            return _NotesMetadataBadge(
-              label: label,
-              color: categoryColor ?? Theme.of(context).colorScheme.primary,
-            );
-          }
-          final tagIndex = label.isNotEmpty ? index - 1 : index;
-          final tag = tags[tagIndex];
-          return _NotesMetadataBadge(
-            label: tag.label,
-            color: tag.color ?? Theme.of(context).colorScheme.primary,
-          );
-        },
-      ),
-    );
+    final dim = NotesFigmaTokens.textSecondary(context);
+    return SizedBox(height: creating ? 30 : 28,
+      child: ListView(scrollDirection:Axis.horizontal,children:[
+        if(label.isNotEmpty) _NotesMetadataBadge(label:label,color:categoryColor ?? dim,
+          outlined:creating,onTap:onCategoryTap),
+        for(final tag in tags) ...[const SizedBox(width:8),
+          _NotesMetadataBadge(label:tag.label,color:tag.color ?? dim,outlined:creating)],
+        if(creating && onAddTag!=null) ...[const SizedBox(width:8),
+          _NotesMetadataBadge(label:'+ Теги',color:dim,outlined:true,onTap:onAddTag)],
+      ]));
   }
 }
-
 class _NotesMetadataBadge extends StatelessWidget {
-  const _NotesMetadataBadge({required this.label, required this.color});
-
+  const _NotesMetadataBadge({required this.label,required this.color,this.outlined=false,this.onTap});
   final String label;
   final Color color;
-
+  final bool outlined;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: NotesFigmaTokens.badgeSize,
-            height:
-                NotesFigmaTokens.badgeLineHeight / NotesFigmaTokens.badgeSize,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Material(
+    color: outlined ? Colors.transparent : color.withValues(alpha:.08),
+    shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(9),
+      side:outlined ? BorderSide(color:NotesFigmaTokens.borderSubtle(context)) : BorderSide.none),
+    clipBehavior:Clip.antiAlias,
+    child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+      child:Center(child:Text(label,maxLines:1,style:TextStyle(fontSize:13,height:18/13,color:color))))));
 }
