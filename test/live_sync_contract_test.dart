@@ -7,6 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('content-free push dispatcher isolates installations and coalesces revisions', () async {
+    final result = await Process.run(
+      Platform.isWindows ? 'python' : 'python3',
+      ['test/sync_push_dispatch_test.py'],
+    );
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
   test('transactional journal migration and route pass SQLite replay tests', () async {
     final result = await Process.run(
       Platform.isWindows ? 'python' : 'python3',
