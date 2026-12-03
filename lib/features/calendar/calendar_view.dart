@@ -5,8 +5,6 @@
 import 'dart:async';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
-import 'package:counter/core/widgets/app_state_views.dart';
-import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/shell_adaptive.dart';
@@ -318,7 +316,10 @@ class _CalendarViewState extends State<CalendarView>
                     child: filtered.isEmpty
                         ? Center(
                             child: Text(
-                              t(currentLocale.value, 'calendar_no_events'),
+                              t(currentLocale.value,
+                                  DatabaseService.instance.planningCatalogConfirmed
+                                      ? 'calendar_no_events'
+                                      : 'data_load_unavailable'),
                             ),
                           )
                         : ListView.separated(
@@ -542,16 +543,24 @@ class _CalendarViewState extends State<CalendarView>
             onCollapse: _collapseDayFocus,
             showToday: !_isSameDay(_selectedDay, today),
           ),
+          if (!_dayFocusActive &&
+              _tasksByDayKey.isEmpty &&
+              !DatabaseService.instance.planningCatalogConfirmed)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: DatabaseService.instance.planningCatalogLoadFailed
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppButton.secondary(
+                        label: t(loc, 'data_load_unavailable'),
+                        onPressed: () => unawaited(_warmAndReloadIndicators()),
+                      ),
+                    )
+                  : Text(t(loc, 'record_link_plan_loading'),
+                      style: Theme.of(context).textTheme.bodySmall),
+            ),
           if (!_dayFocusActive)
-            Expanded(child: _tasksByDayKey.isEmpty &&
-                    !DatabaseService.instance.planningCatalogConfirmed
-                ? (DatabaseService.instance.planningCatalogLoadFailed
-                    ? AppErrorState(
-                        message: t(loc, 'data_load_unavailable'),
-                        onRetry: () => unawaited(_warmAndReloadIndicators()),
-                      )
-                    : const AppLoading())
-                : _withHorizontalPaging(calendarArea))
+            Expanded(child: _withHorizontalPaging(calendarArea))
           else if (desktopCalendar) ...[
             SizedBox(height: 58, child: _withHorizontalPaging(calendarArea)),
             const Divider(height: 1),
@@ -915,7 +924,11 @@ class _CalendarAgendaDay extends StatelessWidget {
                 ? Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      t(loc, 'calendar_no_events'),
+                      t(loc, DatabaseService.instance.planningCatalogConfirmed
+                          ? 'calendar_no_events'
+                          : DatabaseService.instance.planningCatalogLoadFailed
+                              ? 'data_load_unavailable'
+                              : 'record_link_plan_loading'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

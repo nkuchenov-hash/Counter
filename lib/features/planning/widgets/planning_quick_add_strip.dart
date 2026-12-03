@@ -37,15 +37,23 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
     if (tagsLoading && availableTags.isEmpty) {
       return const SizedBox.shrink();
     }
-    if (!tagsConfirmed && !availableTags.any((tag) => tag.pbRecordId?.isNotEmpty == true)) {
-      if (!tagsLoadFailed) return const SizedBox.shrink();
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: AppButton.secondary(
+    if (!tagsConfirmed &&
+        !availableTags.any((tag) => tag.pbRecordId?.isNotEmpty == true)) {
+      if (tagsLoadFailed) {
+        final retry = AppButton.secondary(
           onPressed: onRetry,
           label: t(loc, 'data_load_unavailable'),
-        ),
-      );
+        );
+        if (availableTags.isEmpty) {
+          return Align(alignment: AlignmentDirectional.centerStart, child: retry);
+        }
+        // Keep the existing synthetic No Tags choice available during recovery.
+        return Row(children: [
+          Expanded(child: _tagStrip()),
+          retry,
+        ]);
+      }
+      if (availableTags.isEmpty) return const SizedBox.shrink();
     }
     if (availableTags.isEmpty) {
       return Align(
@@ -56,7 +64,10 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
         ),
       );
     }
-    return TagQuickPickStrip(
+    return _tagStrip();
+  }
+
+  Widget _tagStrip() => TagQuickPickStrip(
       tags: availableTags,
       selected: selectedTags,
       onToggle: onToggleTag,
@@ -65,5 +76,4 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
       externalSelectionRing: true,
       onReorder: onReorder,
     );
-  }
 }

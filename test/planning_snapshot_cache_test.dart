@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
@@ -292,6 +293,44 @@ void main() {
             .map((t) => t.title),
         contains(other.title),
       );
+    });
+
+    test('restored day survives an unknown catalog and is isolated by owner',
+        () async {
+      final db = DatabaseService.instance;
+      final previousOwner = db.currentProfileId;
+      const owner = 'availability-fixture-owner';
+      const key = '2026-12-03';
+      final day = DateTime(2026, 12, 3);
+      final saved = PlanningTask(
+        id: 21,
+        planRowId: 'availability-saved-plan',
+        pocketRecordId: '1234567890abcde',
+        title: 'Previously saved plan',
+        categoryId: 0,
+        dateKey: key,
+        startTime: DateTime(2026, 12, 3, 10),
+      );
+      SharedPreferences.setMockInitialValues({
+        'warm_plans_snapshots_v1_$owner': jsonEncode({
+          key: {
+            'knownEmpty': false,
+            'cacheSignature': 1,
+            'tasks': [saved.toJson()],
+          },
+        }),
+      });
+      try {
+        db.currentProfileId = owner;
+        await db.restorePlansWarmSnapshotsFromDiskAtBoot();
+        expect(db.planningCatalogConfirmed, isFalse);
+        expect(db.planningDayTasksSnapshot(day).map((t) => t.title),
+            contains(saved.title));
+        db.currentProfileId = 'different-availability-owner';
+        expect(db.planningDayTasksSnapshot(day), isEmpty);
+      } finally {
+        db.currentProfileId = previousOwner;
+      }
     });
 
     test('planningDayTasksSnapshot returns empty list with no cache', () {
