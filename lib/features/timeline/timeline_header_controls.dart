@@ -4,7 +4,7 @@ import 'package:counter/features/timeline/timeline_helpers.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 
-/// Timeline list/stats segmented control + record input row.
+/// Timeline text-mode tabs + record input row.
 class TimelineHeaderControls extends StatelessWidget {
   const TimelineHeaderControls({
     super.key,
@@ -52,29 +52,24 @@ class TimelineHeaderControls extends StatelessWidget {
       }
     }
 
-    final selector = SizedBox(
-      height: kAppCompactControlHeight,
-      child: SegmentedButton<bool>(
-        showSelectedIcon: false,
-        style: appCompactSegmentedButtonStyle(context, segmentWidth: 112),
-        segments: [
-          ButtonSegment(
-            value: false,
-            icon: const Icon(Icons.list_rounded),
-            label: AppCompactSegmentLabel(text: t(loc, 'list')),
-          ),
-          ButtonSegment(
-            value: true,
-            icon: const Icon(Icons.bar_chart_rounded),
-            label: AppCompactSegmentLabel(text: t(loc, 'stats')),
-          ),
-        ],
-        selected: {showStatsView},
-        onSelectionChanged: (Set<bool> sel) {
-          if (sel.isEmpty) return;
-          onShowStatsViewChanged(sel.first);
-        },
-      ),
+    final selector = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTextModeTab(
+          label: t(loc, 'list'),
+          selected: !showStatsView,
+          onTap: () {
+            if (showStatsView) onShowStatsViewChanged(false);
+          },
+        ),
+        AppTextModeTab(
+          label: t(loc, 'stats'),
+          selected: showStatsView,
+          onTap: () {
+            if (!showStatsView) onShowStatsViewChanged(true);
+          },
+        ),
+      ],
     );
     final actionIcon = visibleIsFuture
         ? Icons.event_rounded
