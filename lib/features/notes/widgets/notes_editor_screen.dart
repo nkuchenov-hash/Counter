@@ -118,6 +118,8 @@ class NotesEditorScreen extends StatelessWidget {
     this.timestampLabel,
     this.bodyOnly = false,
     this.showInlineToolbar = true,
+    this.readingScrollController,
+    this.onFinishEditing,
   });
 
   final TextEditingController titleController;
@@ -137,6 +139,8 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final ScrollController? readingScrollController;
+  final VoidCallback? onFinishEditing;
 
   @override
   Widget build(BuildContext context) {
@@ -200,6 +204,8 @@ class NotesEditorScreen extends StatelessWidget {
               timestampLabel: timestampLabel,
               content: content,
               toolbar: toolbar,
+              readingScrollController: readingScrollController,
+              onFinishEditing: onFinishEditing,
             ),
           ),
         );
@@ -227,6 +233,8 @@ class NotesEditorScreen extends StatelessWidget {
 class _NotesEditorRail extends StatelessWidget {
   const _NotesEditorRail({
     required this.embedded,
+    this.readingScrollController,
+    this.onFinishEditing,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -246,6 +254,8 @@ class _NotesEditorRail extends StatelessWidget {
   });
 
   final bool embedded;
+  final ScrollController? readingScrollController;
+  final VoidCallback? onFinishEditing;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
@@ -278,7 +288,10 @@ class _NotesEditorRail extends StatelessWidget {
         // viewports (e.g. after the keyboard opens). This recovers enough
         // writing space without changing block geometry between keystrokes.
         // Embedded record notes have no title header and do not use this path.
-        final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
+        final collapseTitleForKeyboard = !embedded && (constraints.maxHeight < 570 || onFinishEditing != null);
+        final scroll = readingScrollController;
+        double progress() => collapseTitleForKeyboard || scroll == null || !scroll.hasClients
+            ? 0 : (scroll.offset / 112).clamp(0.0, 1.0).toDouble();
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -288,7 +301,8 @@ class _NotesEditorRail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _NotesNavigationHeader(
+                AnimatedBuilder(animation: scroll ?? const AlwaysStoppedAnimation<double>(0),
+                  builder: (context, _) => _NotesNavigationHeader(
                   embedded: embedded,
                   onDone: onDone,
                   pinned: pinned,
@@ -299,8 +313,13 @@ class _NotesEditorRail extends StatelessWidget {
                   onExitBulkSelection: onExitBulkSelection,
                   titleController: titleController,
                   showCompactTitle: collapseTitleForKeyboard,
-                ),
-                _NotesTitleBlock(
+                  readingProgress: progress(),
+                  onFinishEditing: onFinishEditing,
+                )),
+                AnimatedBuilder(animation: scroll ?? const AlwaysStoppedAnimation<double>(0),
+                  builder: (context, child) => ClipRect(child: Align(alignment: Alignment.topCenter,
+                    heightFactor: 1 - progress(), child: child)),
+                  child: _NotesTitleBlock(
                   controller: titleController,
                   onChanged: onTitleChanged,
                   categoryLabel: categoryLabel,
@@ -309,7 +328,7 @@ class _NotesEditorRail extends StatelessWidget {
                   hintText: titleHint,
                   timestampLabel: timestampLabel,
                   collapseForKeyboard: collapseTitleForKeyboard,
-                ),
+                )),
                 Expanded(
                   child: NotesEditorBody(
                     content: content,
@@ -393,6 +412,8 @@ class _NotesNavigationHeader extends StatelessWidget {
     required this.onExitBulkSelection,
     required this.titleController,
     required this.showCompactTitle,
+    this.readingProgress = 0,
+    this.onFinishEditing,
   });
 
   final bool embedded;
@@ -405,24 +426,31 @@ class _NotesNavigationHeader extends StatelessWidget {
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
   final bool showCompactTitle;
+  final double readingProgress;
+  final VoidCallback? onFinishEditing;
 
   @override
   Widget build(BuildContext context) {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
     final scheme = Theme.of(context).colorScheme;
-    if (!embedded && !showCompactTitle && !bulkSelectionMode) {
+    if (!embedded && !bulkSelectionMode && (!showCompactTitle || onFinishEditing != null)) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: SizedBox(height: 46, child: Row(children: [
+        child: SizedBox(height: 56, child: Row(children: [
           Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
             _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
               onDelete: onDelete, onUndo: onUndo, compact: true),
           ]),
-          const Spacer(),
-          AppIconButton(icon: Icons.close_rounded, tooltip: 'Done', onPressed: onDone,
-            size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled),
+          Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Opacity(opacity: showCompactTitle ? 1 : readingProgress,
+              child: ValueListenableBuilder<TextEditingValue>(valueListenable: titleController,
+                builder: (context, value, _) => Text(value.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium))))),
+          AppIconButton(icon: onFinishEditing == null ? Icons.close_rounded : Icons.check_rounded,
+            tooltip: onFinishEditing == null ? 'Закрыть' : 'Готово', onPressed: onFinishEditing ?? onDone,
+            size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted),
         ])),
       );
     }

@@ -72,6 +72,10 @@ class NoteEditorPage extends StatefulWidget {
     this.inlineKeyboardActive = false,
     this.initialDocument,
     this.onDocumentChanged,
+    this.previewClose,
+    this.previewTitleChanged,
+    this.previewCategoryLabel,
+    this.previewStartWriting = false,
   });
 
   final PlanningTask task;
@@ -92,6 +96,10 @@ class NoteEditorPage extends StatefulWidget {
   /// Delegates persistence to the host. When null, normal plan-backed Notes
   /// persistence remains unchanged.
   final ValueChanged<NoteDocument>? onDocumentChanged;
+  final VoidCallback? previewClose;
+  final ValueChanged<String>? previewTitleChanged;
+  final String? previewCategoryLabel;
+  final bool previewStartWriting;
 
   @override
   State<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -112,7 +120,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   List<int> _ordinalCache = const <int>[];
   final Set<String> _pendingImeBlockSplits = <String>{};
   final Map<String, Timer> _imeSplitTimers = <String, Timer>{};
-  late final NotesAudioPlaybackController _audioPlayback;
+  NotesAudioPlaybackController? _audioPlayback;
+  bool _previewPinned = false;
   final Set<String> _transcribingAudioIds = <String>{};
   String? _editingBlockId;
   bool _blockSelectionMode = false;
@@ -134,8 +143,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _editor = NotesEditorDocumentController(_sourceDocument);
     _titleController = TextEditingController(text: _task.title);
     _gate = EditSheetAutosaveGate(debounce: const Duration(seconds: 15));
-    _audioPlayback = NotesAudioPlaybackController()
-      ..addListener(_onAudioPlaybackChanged);
+    if (!widget.parityPreview) {
+      _audioPlayback = NotesAudioPlaybackController()..addListener(_onAudioPlaybackChanged);
+    }
     if (!widget.parityPreview) {
       DatabaseService.instance.beginNotesEditorSession();
       _notesEditorSessionRegistered = true;
@@ -143,12 +153,13 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _syncEditorsWithDocument();
     // Existing documents open in the v45 reading state, without stealing
     // keyboard focus. A genuinely empty standalone draft can start writing.
-    if (!widget.inlineBodyOnly && _sourceDocument.isEmpty) {
+    if ((!widget.inlineBodyOnly && _sourceDocument.isEmpty) || (widget.parityPreview && widget.previewStartWriting)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         NoteBlock? firstEditable;
         for (final block in _editor.visibleBlocks) {
-          if (NotesEditorDocumentController.isEditableText(block.type)) {
+          if (NotesEditorDocumentController.isEditableText(block.type) &&
+              (!widget.previewStartWriting || block.type == NoteBlockType.paragraph)) {
             firstEditable = block;
             break;
           }
@@ -185,9 +196,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     }
     _gate.dispose();
     _blockScrollController.dispose();
-    _audioPlayback
-      ..removeListener(_onAudioPlaybackChanged)
-      ..dispose();
+    _audioPlayback?.removeListener(_onAudioPlaybackChanged);
+    _audioPlayback?.dispose();
     _titleController.dispose();
     for (final controller in _textControllers.values) {
       controller.dispose();
@@ -211,6 +221,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   }
 
   void _scheduleSave([String? _]) {
+    if (widget.parityPreview) {
+      widget.onDocumentChanged?.call(_editor.document);
+      widget.previewTitleChanged?.call(_titleController.text);
+      return;
+    }
     _dirty = true;
     if (widget.onDocumentChanged != null) {
       _syncToBrain(); // Record host only caches this draft.
@@ -248,6 +263,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   }
 
   void _close() {
+    if (widget.parityPreview && widget.previewClose != null) { widget.previewClose!(); return; }
     if (_dirty && !widget.parityPreview) {
       _gate.flush(_syncToBrain, force: true);
     }
@@ -292,7 +308,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       node.addListener(() {
         if (!mounted) return;
         if (!node.hasFocus) {
-          if (widget.inlineBodyOnly) setState(() {});
+          if (widget.inlineBodyOnly || widget.parityPreview) setState(() {});
           return;
         }
         if (_blockSelectionMode) {
@@ -458,6 +474,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         }
         final composing = field.value.composing;
         if (composing.isValid && !composing.isCollapsed) return;
+        // Never let an old Enter timer move focus back to a block the user left.
+        if (_focusNodes[block.id]?.hasFocus != true || _editor.activeBlockId != block.id) {
+          _pendingImeBlockSplits.remove(block.id);
+          return;
+        }
         _pendingImeBlockSplits.remove(block.id);
         final caret = field.selection.isValid ? field.selection
             : TextSelection.collapsed(offset: live.effectiveText.length);
@@ -1264,7 +1285,7 @@ _editor.insertAfter(
     final audio = _editor.blockById(blockId)?.audio;
     if (audio == null) return;
     try {
-      await _audioPlayback.toggle(blockId, audio);
+      await _audioPlayback?.toggle(blockId, audio);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1279,7 +1300,7 @@ _editor.insertAfter(
     if (_transcribingAudioIds.contains(blockId)) {
       return NotesAudioState.transcribing;
     }
-    if (_audioPlayback.isPlaying(blockId)) return NotesAudioState.playing;
+    if (_audioPlayback?.isPlaying(blockId) == true) return NotesAudioState.playing;
     final audio = _editor.blockById(blockId)?.audio;
     if (audio?.transcriptStatus == NoteAudioTranscriptStatus.error) {
       return NotesAudioState.transcriptError;
@@ -1288,6 +1309,7 @@ _editor.insertAfter(
   }
 
   Future<void> _transcribeAudio(String blockId) async {
+    if (widget.parityPreview) return;
     final audio = _editor.blockById(blockId)?.audio;
     if (audio == null || _transcribingAudioIds.contains(blockId)) return;
     setState(() => _transcribingAudioIds.add(blockId));
@@ -1576,6 +1598,7 @@ Positioned(
     _applyMutation(mutation);
   }
   void _togglePinned() {
+    if (widget.parityPreview) { setState(() => _previewPinned = !_previewPinned); return; }
     final brain = DatabaseService.instance;
     brain.toggleNotePin(_task.planRowIdForBackend);
     final cached = brain.getCachedPlanningTaskForEdit(
@@ -1607,6 +1630,7 @@ AppButton.destructive(
     if (confirmed != true || !mounted) return;
     _gate.flush(() {});
     _dirty = false;
+    if (widget.parityPreview) { widget.previewClose?.call(); return; }
     await DatabaseService.instance.deleteNote(_task.planRowIdForBackend);
     if (!mounted) return;
     final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
@@ -1665,7 +1689,7 @@ AppButton.destructive(
   Widget build(BuildContext context) {
     final loc = currentLocale.value;
     final activeType = _editor.activeBlock?.type;
-    final category = DatabaseService.instance.getCategoryRuleById(
+    final category = widget.parityPreview ? null : DatabaseService.instance.getCategoryRuleById(
       _task.categoryId,
     );
 
@@ -1677,13 +1701,17 @@ AppButton.destructive(
       timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
       onTitleChanged: _scheduleSave,
       onDone: _close,
-      pinned: DatabaseService.instance.isNotePinned(_task),
+      pinned: widget.parityPreview ? _previewPinned : DatabaseService.instance.isNotePinned(_task),
+      readingScrollController: _blockScrollController,
+      onFinishEditing: !widget.inlineBodyOnly && _focusNodes.values.any((node) => node.hasFocus)
+        ? () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _editingBlockId = null); }
+        : null,
       onTogglePinned: _togglePinned,
       onDelete: _deleteCurrentNote,
       onUndo: _undoLastEdit,
       bulkSelectionMode: _blockSelectionMode,
       onExitBulkSelection: _exitBlockSelectionMode,
-      categoryLabel: category?.name,
+      categoryLabel: widget.parityPreview ? widget.previewCategoryLabel : category?.name,
       categoryColor: category?.colorOrDefault,
       tags: [
         for (final tag in _task.tags) NotesEditorMetadataTag(label: tag.name),

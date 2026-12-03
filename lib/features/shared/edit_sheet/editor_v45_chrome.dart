@@ -69,9 +69,11 @@ class _EditorV45TitleState extends State<EditorV45Title> {
               }, icon: _editing ? Icons.check_rounded : Icons.edit_outlined),
           ])),
           if (widget.writing)
-            AppButton.ghost(onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
-              label: currentLocale.value == 'ru' ? 'Готово' : 'Done')
-          else AppIconButton(size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
+            AppIconButton(size: AppIconButtonSize.l, shape: AppIconButtonShape.circular,
+              variant: AppIconButtonVariant.frosted, icon: Icons.check_rounded,
+              onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
+              tooltip: currentLocale.value == 'ru' ? 'Готово' : 'Done')
+          else AppIconButton(size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
         ])),
         if (widget.writing) Padding(
           padding: const EdgeInsets.only(top: 5, bottom: 4),

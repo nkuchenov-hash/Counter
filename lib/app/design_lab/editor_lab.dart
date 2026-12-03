@@ -5,14 +5,11 @@ import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
-import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
-import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
-import 'package:counter/features/notes/widgets/notes_editor_screen.dart';
-import 'package:counter/features/notes/widgets/notes_editor_tools.dart';
+import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 import 'package:flutter/material.dart';
 
-enum LabEditor { note, record, plan }
+enum LabEditor { note, plan }
 enum LabMode { existing, creating, writing }
 enum LabDevice { phone, wide, desktop }
 
@@ -25,15 +22,15 @@ class EditorDesignLab extends StatefulWidget {
 }
 
 class _EditorDesignLabState extends State<EditorDesignLab> {
-  LabEditor _editor = LabEditor.record;
+  LabEditor _editor = LabEditor.note;
   LabMode _mode = LabMode.existing;
   LabDevice _device = LabDevice.phone;
   bool _dark = false;
-  bool _android = false;
+  bool _android = true;
   int _revision = 0;
 
   String _name(LabEditor editor) => switch (editor) {
-    LabEditor.note => 'Заметка', LabEditor.record => 'Запись', LabEditor.plan => 'План',
+    LabEditor.note => 'Заметка', LabEditor.plan => 'План',
   };
   String _modeName(LabMode mode) => switch (mode) {
     LabMode.existing => 'Существующий', LabMode.creating => 'Создание', LabMode.writing => 'Письмо',
@@ -67,7 +64,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
               Row(children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('LIFE OS / Design Lab', style: Theme.of(context).textTheme.titleLarge),
-                  Text('01 · Редакторы · Flutter · Только демоданные',
+                  Text('02 · Заметки и планы · Flutter · Только демоданные',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: s.onSurfaceVariant)),
                 ])),
                 AppButton.ghost(key: const ValueKey('lab-reset'), label: 'Сбросить',
@@ -140,118 +137,71 @@ class _LabEditorSurface extends StatefulWidget {
 
 class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   late final TextEditingController _title;
-  late final List<NoteBlock> _blocks;
-  final _controllers = <String, NotesTextEditingController>{};
-  final _focus = <String, FocusNode>{};
-  String? _active;
-  String _category = 'Спорт / Тренировки';
-  String _linked = 'Тренировка в зале';
-  bool _pinned = false;
+  late NoteDocument _document;
+  final _reading = ValueNotifier<double>(0);
   bool _closed = false;
+  bool _bodyFocused = false;
+  bool _startWriting = false;
   int _tab = 0;
-  int _sequence = 0;
+  String _category = 'Спорт / Тренировки';
   DateTime _start = DateTime(2026, 11, 27, 18, 30);
   DateTime _end = DateTime(2026, 11, 27, 19, 45);
 
   bool get _note => widget.editor == LabEditor.note;
-  bool get _record => widget.editor == LabEditor.record;
   bool get _creating => widget.mode == LabMode.creating;
-  bool get _writing => widget.mode == LabMode.writing;
-
+  bool get _writing => _bodyFocused || _startWriting;
   @override
   void initState() {
     super.initState();
     _title = TextEditingController(text: _creating ? '' : _note ? 'Поездка в Петербург' : 'Тренировка в зале');
     if (_note) _category = 'Личное / Поездки';
-    if (_record) {
-      _start = DateTime(2026, 11, 27, 18, 34);
-      _end = DateTime(2026, 11, 27, 19, 42);
-    }
-    _blocks = _creating ? [const NoteBlock(id: 'empty', type: NoteBlockType.paragraph)] : _fixture(_note, _record);
-    for (final block in _blocks) _prepare(block);
-    if (_writing) {
-      _active = _blocks.first.id;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focus[_active]?.requestFocus();
-      });
-    }
+    _startWriting = widget.mode == LabMode.writing;
+    _document = NoteDocument(blocks: _creating
+      ? [const NoteBlock(id: 'empty', type: NoteBlockType.paragraph)]
+      : [..._fixture(_note, false),
+        for (var i = 0; i < 10; i++) NoteBlock(id: 'long-$i', type: NoteBlockType.paragraph,
+          text: 'Дополнительная строка ${i+1}. Проверяем плавную прокрутку длинной заметки и устойчивость многострочного ввода.')]);
   }
 
-  void _prepare(NoteBlock block) {
-    _controllers[block.id] = NotesTextEditingController(text: block.effectiveText, runs: block.effectiveRuns);
-    _focus[block.id] = FocusNode();
-  }
   @override
   void dispose() {
     _title.dispose();
-    for (final controller in _controllers.values) { controller.dispose(); }
-    for (final focus in _focus.values) { focus.dispose(); }
+    _reading.dispose();
     super.dispose();
   }
 
-  void _update(int i, NoteBlock block) => setState(() => _blocks[i] = block);
-  void _convert(NoteBlockType type, {int level = 2}) {
-    final index = _blocks.indexWhere((b) => b.id == _active);
-    if (index < 0) return;
-    _update(index, _blocks[index].copyWith(type: type, level: level));
+  void _close() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() { _closed = true; _startWriting = false; _bodyFocused = false; });
   }
 
-  void _insertTable() {
-    final index = _blocks.indexWhere((b) => b.id == _active);
-    final block = NoteBlock(id: 'table-${_sequence++}', type: NoteBlockType.table,
-      table: const NoteTableData(cells: [['Упражнение', 'Подходы'], ['', '']], hasHeader: true));
-    _prepare(block);
-    setState(() { _blocks.insert(index < 0 ? _blocks.length : index + 1, block); });
+  void _focusChanged(bool focused) {
+    if (!mounted || (_bodyFocused == focused && !_startWriting)) return;
+    setState(() { _bodyFocused = focused; _startWriting = false; });
   }
 
-  void _toggleBold() {
-    final index = _blocks.indexWhere((b) => b.id == _active);
-    if (index < 0) return;
-    final old = _blocks[index];
-    final runs = old.effectiveRuns;
-    final enabled = !runs.every((r) => r.marks.bold);
-    final next = runs.map((r) => NoteTextRun(text: r.text, marks: r.marks.copyWith(bold: enabled))).toList();
-    _controllers[old.id]?.setRuns(next);
-    _update(index, old.copyWith(runs: next));
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical || _writing) return false;
+    final value = (n.metrics.pixels / 128).clamp(0.0, 1.0).toDouble();
+    if (value != _reading.value) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_writing) _reading.value = value;
+    });
+    return false;
   }
 
-  Widget _toolbar() => NotesEditorToolbarHost(
-    activeBlock: _blocks.where((b) => b.id == _active).firstOrNull,
-    onHeading: () => _convert(NoteBlockType.heading, level: 2),
-    onBody: () => _convert(NoteBlockType.paragraph),
-    onFormatting: _toggleBold,
-    onQuote: () => _convert(NoteBlockType.quote),
-    onList: () => _convert(NoteBlockType.bulletedList),
-    onBulletedList: () => _convert(NoteBlockType.bulletedList),
-    onNumberedList: () => _convert(NoteBlockType.numberedList),
-    onChecklist: () => _convert(NoteBlockType.checklist),
-    onTable: _insertTable,
-  );
-
-  Widget _document() => ReorderableListView.builder(
-    buildDefaultDragHandles: false,
-    onReorder: (oldIndex, newIndex) => setState(() {
-      if (newIndex > oldIndex) newIndex--;
-      _blocks.insert(newIndex, _blocks.removeAt(oldIndex));
-    }),
-    padding: const EdgeInsets.only(top: 18, bottom: 112),
-    itemCount: _blocks.length,
-    itemBuilder: (context, i) {
-      final b = _blocks[i];
-      var ordinal = 1;
-      for (var j = i - 1; j >= 0 && _blocks[j].type == NoteBlockType.numberedList; j--) { ordinal++; }
-      return NotesEditorBlockItem(
-        key: ValueKey(b.id), block: b, index: i, numberedOrdinal: ordinal,
-        previousBlockType: i == 0 ? null : _blocks[i - 1].type,
-        active: _active == b.id, editing: _active == b.id, directEditOnTap: true,
-        textController: _controllers[b.id], focusNode: _focus[b.id],
-        onTap: () => setState(() => _active = b.id),
-        onKeyEvent: (_) => KeyEventResult.ignored,
-        onTextChanged: (value) => _update(i, b.copyWith(text: value)),
-        onCheckedChanged: (value) => _update(i, b.copyWith(checked: value)),
-        onTableChanged: (value) => _update(i, b.copyWith(table: value)),
-      );
-    },
+  Widget _realEditor({required bool inline}) => NoteEditorPage(
+    key: ValueKey(inline ? 'lab-plan-document' : 'lab-note-document'),
+    task: PlanningTask(id: 0, title: _title.text, categoryId: 0, dateKey: '2026-11-27',
+      updatedAt: _creating ? null : DateTime(2026, 11, 27, 10, 24)),
+    parityPreview: true,
+    previewClose: _close,
+    previewTitleChanged: inline ? null : (value) => _title.text = value,
+    previewCategoryLabel: _category,
+    previewStartWriting: _startWriting,
+    inlineBodyOnly: inline,
+    inlineKeyboardActive: inline && _writing,
+    initialDocument: _document,
+    onDocumentChanged: (value) => _document = value,
   );
 
   Future<void> _time(bool start) async {
@@ -265,77 +215,55 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     });
   }
 
-  Future<void> _pick(String title, List<String> options, ValueChanged<String> onPick) async {
-    final value = await showDialog<String>(context: context, builder: (context) => SimpleDialog(
-      title: Text(title),
-      children: [for (final option in options) SimpleDialogOption(
-        onPressed: () => Navigator.pop(context, option), child: Text(option),
-      )],
-    ));
-    if (mounted && value != null) setState(() => onPick(value));
-  }
-
-  void _close() => setState(() => _closed = true);
+  Widget _plan() => Column(children: [
+    EditorV45Title(controller: _title, onChanged: (_) {}, onClose: _close,
+      creating: _creating, writing: _writing,
+      contextLabel: _category, contextTime: editorV45Range(_start, _end)),
+    ValueListenableBuilder<double>(valueListenable: _reading,
+      builder: (context, progress, child) => ClipRect(child: Align(alignment: Alignment.topCenter,
+        heightFactor: _writing ? 0 : 1-progress, child: child)),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Column(children: [
+        EditorV45TimeCard(start: _start, end: _end, onStart: (_) => _time(true), onEnd: (_) => _time(false)),
+        const SizedBox(height: 8),
+        EditorV45MetadataRow(icon: Icons.folder_outlined, label: 'Категория', value: _category),
+        const Padding(padding: EdgeInsets.fromLTRB(0, 4, 0, 12),
+          child: Align(alignment: Alignment.centerLeft, child: Text('#спорт    #вечер'))),
+      ]))),
+    if (!_writing) Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Row(children: [
+      for (final (i, label) in ['Заметки', 'Повтор', 'Параллельные планы'].indexed)
+        Flexible(child: InkWell(onTap: () => setState(() => _tab = i),
+          child: DecoratedBox(decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
+            color: _tab == i ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant))),
+            child: AppCompactTextTab(text: label, fontSize: 15)))),
+    ])),
+    Expanded(child: Stack(children: [
+      Offstage(offstage: _tab != 0 && !_writing, child: Focus(onFocusChange: _focusChanged,
+        child: NotificationListener<ScrollNotification>(onNotification: _onScroll,
+          child: _realEditor(inline: true)))),
+      if (_tab != 0 && !_writing) const Center(child: Text('Только оформление вкладки')),
+      if (!_writing) Positioned(left: 0, right: 0, bottom: 0, child: EditorV45Actions(
+        primaryLabel: _creating ? 'Создать план' : 'Закрыть',
+        onPrimary: _close, onCancel: _creating ? _close : null, onDelete: _creating ? null : _close)),
+    ])),
+  ]);
 
   @override
-  Widget build(BuildContext context) {
-    if (_closed) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.check_circle_outline_rounded, size: 36),
-      const SizedBox(height: 12),
-      const Text('Демонстрационный редактор закрыт'),
-      const SizedBox(height: 12),
-      AppButton.primary(label: 'Открыть снова', onPressed: () => setState(() => _closed = false)),
-    ]));
-    if (_note) return NotesEditorScreen(
-      titleController: _title, onTitleChanged: (_) {},
-      onDone: _close, pinned: _pinned, onTogglePinned: () => setState(() => _pinned = !_pinned),
-      onDelete: _close, categoryLabel: _category,
-      tags: _creating ? [] : const [NotesEditorMetadataTag(label: '#поездка'), NotesEditorMetadataTag(label: '#выходные')],
-      titleHint: 'Название заметки', timestampLabel: _creating ? null : '27 ноября, 10:24',
-      content: _document(), toolbar: _toolbar(),
-    );
-    final tabs = ['Заметки', if (_record) 'Параллельные записи' else ...['Повтор', 'Параллельные планы']];
-    final paper = NotesFigmaTokens.surfaceCard(context);
-    return Material(color: paper, child: Column(children: [
-      EditorV45Title(controller: _title, onChanged: (_) {}, onClose: _close,
-        creating: _creating, writing: _writing,
-        contextLabel: _category, contextTime: editorV45Range(_start, _end)),
-      if (!_writing) ...[
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: EditorV45TimeCard(
-          start: _start, end: _end, onStart: (_) => _time(true), onEnd: (_) => _time(false),
-        )),
-        const SizedBox(height: 8),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: EditorV45MetadataRow(
-          icon: Icons.folder_outlined, label: 'Категория', value: _category,
-          onTap: () => _pick('Категория', ['Спорт / Тренировки', 'Работа', 'Личное / Поездки'], (v) => _category = v),
-        )),
-        if (_record) Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: EditorV45MetadataRow(
-          icon: Icons.link_rounded, label: 'Связь с планом', value: _linked,
-          onTap: () => _pick('Связь с планом', ['Тренировка в зале', 'Без связи'], (v) => _linked = v),
-        )),
-        if (!_record) const Padding(padding: EdgeInsets.fromLTRB(24, 4, 24, 12),
-          child: Align(alignment: Alignment.centerLeft, child: Text('#спорт    #вечер'))),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Row(children: [
-          for (var i = 0; i < tabs.length; i++) Flexible(child: InkWell(
-            onTap: () => setState(() => _tab = i),
-            child: DecoratedBox(
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(
-                width: 2, color: _tab == i ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
-              ))),
-              child: AppCompactTextTab(text: tabs[i], fontSize: 15),
-            ),
-          )),
-        ])),
-      ],
-      Expanded(child: _tab != 0 && !_writing
-        ? const Center(child: Text('Демонстрационный сценарий — только оформление вкладки'))
-        : _writing ? NotesEditorBody(content: _document(), toolbar: _toolbar(), embedded: true)
-        : EditorV45ActionOverlay(content: _document(), visible: true, actions: EditorV45Actions(
-          primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : 'Закрыть',
-          onPrimary: _close, onCancel: _creating ? _close : null, onDelete: _creating ? null : _close,
-        ))),
-    ]));
-  }
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 320),
+    reverseDuration: const Duration(milliseconds: 240),
+    switchInCurve: Curves.easeOutCubic,
+    switchOutCurve: Curves.easeInCubic,
+    transitionBuilder: (child, animation) => FadeTransition(opacity: animation,
+      child: SlideTransition(position: Tween(begin: const Offset(0, .045), end: Offset.zero).animate(animation), child: child)),
+    child: _closed
+      ? Center(key: const ValueKey('lab-closed'), child: AppButton.primary(label: 'Открыть снова',
+          onPressed: () => setState(() { _closed = false; _reading.value = 0; })))
+      : TweenAnimationBuilder<double>(key: const ValueKey('lab-open'),
+          tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 24*(1-t)), child: child)),
+          child: _note ? _realEditor(inline: false) : _plan()),
+  );
 }
 
 List<NoteBlock> _fixture(bool note, bool record) => [
