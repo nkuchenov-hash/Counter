@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `fa94c883` on 2026-11-27; incremental manifest update for category planning clock, input HEAD `932bc12e`, 2026-11-30.**
+**Generated from input HEAD `dbbee052` on 2026-12-03; incremental manifest update for realtime and Android background sync.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1056 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -43866,3 +43866,126 @@ RU:
 - **Когда открывать:** Ошибка native compile ссылается на `win32_window.h`.
 - **Можно удалить?** Нет — без него не соберётся Windows `.exe`/runner.
 - **Связано с:** `windows/runner/`, `windows/flutter/`.
+
+## Cross-device synchronization additions
+
+### `android/app/src/main/kotlin/com/example/counter/LifeOsBackgroundSync.kt`
+
+EN:
+
+- **Human purpose:** Android FCM receiver and serialized WorkManager journal replay. Atomic ready and staging inboxes are owner/session/origin scoped; unchanged snapshots receive a cursor-bound verification timestamp. No Flutter engine or outgoing mutation queue in worker.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Приём фонового FCM-сигнала, восстановление через WorkManager и атомарные снимки. Данные не отображаются независимым механизмом: их принимает Brain.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `lib/data/realtime/native_background_sync.dart`
+
+EN:
+
+- **Human purpose:** Brain adapter for native background inbox: validates the complete snapshot with its revision and origin, rejects stale/foreign snapshots and pending local edits, maps through canonical PocketBase models before shell paint or on hidden/resume.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Brain проверяет владельца, версию, полноту снимка и локальные операции; использует существующие модели и кэши до показа оболочки или при возвращении.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `lib/data/realtime/sync_journal.dart`
+
+EN:
+
+- **Human purpose:** Brain coordinator: bounded contiguous journal replay, authenticated baseline, SSE receipt deduplication, owner guards, single-flight recovery and healthy 60-second watchdog.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Координатор журнала: последовательные ревизии, восстановление только изменённых данных, защита владельца и резервная сверка.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `pb_hooks/lifeos.sync_journal.pb.js`
+
+EN:
+
+- **Human purpose:** Owner-authenticated metadata-only journal delta route; bounded pages, reset on epoch/retention gap, trigger coverage check.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Защищённый API дельт журнала без содержимого записей; контроль пропусков и ограничение страницы.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `pb_hooks/lifeos.sync_push.pb.js`
+
+EN:
+
+- **Human purpose:** Owner-authenticated FCM installation registration and revocation; signals contain no user data.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Регистрация и отзыв фоновых FCM-сигналов для авторизованного владельца.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `pb_migrations/1796050000_lifeos_sync_journal.js`
+
+EN:
+
+- **Human purpose:** Additive private SQLite journal tables and transactional source-table triggers; rollback removes derived metadata only.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Добавляет приватный журнал SQLite и транзакционные триггеры; откат не удаляет исходные данные.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `pb_migrations/1796050001_lifeos_sync_push_devices.js`
+
+EN:
+
+- **Human purpose:** Private derived installation/token binding table for FCM delivery, no collection API.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Приватная таблица привязок устройств и токенов FCM, без публичного CRUD API.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `scripts/sync/fcm_dispatcher.py`
+
+EN:
+
+- **Human purpose:** Read-only VPS sender: observes SQLite journal revisions and sends content-free normal-priority FCM hints. Requires separately provisioned Google credentials; never logs tokens or user payload.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Серверный отправитель сигналов FCM: отслеживает ревизии, не передаёт пользовательские данные; требует отдельной настройки учётных данных.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `test/sync_journal_sql_test.py`
+
+EN:
+
+- **Human purpose:** Runs actual journal migration SQL and route handler with SQLite fixtures, verifies owner isolation, transaction rollback, replay, retention and trigger protection.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Тест транзакционности, восстановления, изоляции и границ журнала на отдельной SQLite-базе.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
+### `test/sync_push_dispatch_test.py`
+
+EN:
+
+- **Human purpose:** Tests actual private installation migration and dispatcher with fake FCM send, owner binding, coalescing, and expiration without credentials.
+- **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
+
+RU:
+
+- **Назначение:** Проверка отправителя фоновых сигналов, изоляции устройств и объединения ревизий без реального FCM.
+- **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
+
