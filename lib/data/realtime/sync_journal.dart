@@ -213,6 +213,12 @@ extension SyncJournalExtension on DatabaseService {
   Future<bool> _pullSyncJournal(String owner, int generation) async {
     try {
       if (_pbHttpBackoffActive) return false;
+      if (!_pb.authStore.isValid) {
+        if (_foregroundDataRefreshFuture == null) {
+          unawaited(refreshForegroundData());
+        }
+        throw StateError('Journal session needs refresh');
+      }
       // At most eight bounded pages per pass; yield between pages.
       for (var index = 0; index < 8; index++) {
         if (!_journalEligible || !_journalOwnerStillCurrent(owner, generation)) return false;
@@ -245,8 +251,12 @@ extension SyncJournalExtension on DatabaseService {
       if (_journalOwnerStillCurrent(owner, generation)) {
         // Only a missing journal route means an older server. A row REST
         // failure must not disable the entire journal or advance its cursor.
-        if (error.statusCode == 404 && error.toString().contains('/api/lifeos/sync/delta')) {
+        final journalRequest = error.toString().contains('/api/lifeos/sync/delta');
+        if (error.statusCode == 404 && journalRequest) {
           _syncJournalSupported = false;
+        } else if (error.statusCode == 401 && journalRequest &&
+            _foregroundDataRefreshFuture == null) {
+          unawaited(refreshForegroundData());
         }
         _syncJournalFailureStreak++;
       }
@@ -322,15 +332,26 @@ extension SyncJournalExtension on DatabaseService {
         event.id: _syncJournalReceipts[domain + '/' + event.id]?.serial,
     };
     final serialBefore = _syncJournalReceiptSerial;
-    final ids = changes.map((e) => 'id = "' + _escapeForPbFilter(e.id) + '"').join(' || ');
-    final filter = 'user_id = "' + _escapeForPbFilter(owner) + '" && (' + ids + ')';
     final expand = domain == PbCollections.plans ? kPbPlanTagsExpand :
         '$kPbRecordCategoryExpand,$kPbRecordTagsExpand';
-    final rows = await _pb.collection(domain).getList(
-      page: 1, perPage: changes.length, filter: filter, expand: expand,
-    ).timeout(const Duration(seconds: 5));
-    if (!_journalOwnerStillCurrent(owner, generation)) throw StateError('Owner changed');
-    final byId = {for (final record in rows.items) record.id: record};
+    // Limit URL length and use a single read per small batch; not one
+    // request per event. Splitting also avoids proxy filter-length limits.
+    final byId = <String, RecordModel>{};
+    for (var start = 0; start < changes.length; start += 32) {
+      final batch = changes.skip(start).take(32).toList();
+      final batchIds = batch.map((e) => 'id = "' + _escapeForPbFilter(e.id) + '"').join(' || ');
+      final batchFilter = 'user_id = "' + _escapeForPbFilter(owner) + '" && (' + batchIds + ')';
+      final rows = await _pb.collection(domain).getList(
+        page: 1, perPage: batch.length, filter: batchFilter, expand: expand,
+      ).timeout(const Duration(seconds: 5));
+      if (!_journalOwnerStillCurrent(owner, generation)) throw StateError('Owner changed');
+      for (final record in rows.items) {
+        if (record.data['user_id']?.toString() != owner) {
+          throw StateError('Journal row owner mismatch');
+        }
+        byId[record.id] = record;
+      }
+    }
     final failures = _syncJournalApplyFailures;
     for (final event in changes) {
       final key = domain + '/' + event.id;

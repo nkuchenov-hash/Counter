@@ -723,6 +723,8 @@ extension DbCoreExtension on DatabaseService {
         _categoriesRealtimeUnsubscribe != null &&
         _tagsRealtimeUnsubscribe != null &&
         _profileRealtimeUnsubscribe != null;
+    // The journal can recover while an SSE handshake is delayed.
+    _requestSyncJournalCheck();
     if (!realtimeBridgesRegistered) {
       try {
         await Future.wait<void>([
@@ -742,7 +744,6 @@ extension DbCoreExtension on DatabaseService {
         await flushPendingLocalMutations();
       } catch (_) {}
     }());
-    _requestSyncJournalCheck();
     if (await _runSyncJournalCheck()) return;
     if (_syncJournalSupported) return; // Retry the same cursor; no full-list fallback storm.
     if (_pbHttpBackoffActive) {

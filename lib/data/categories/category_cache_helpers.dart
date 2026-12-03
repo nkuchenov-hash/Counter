@@ -449,10 +449,15 @@ extension CategoryCacheExtension on DatabaseService {
           return;
         } else {
           allRows = fetched;
+          if (journalResult != null && owner != null) {
+            await _pb.collection(PbCollections.profiles).getOne(owner)
+                .timeout(const Duration(seconds: 3));
+          }
           verified = true;
         }
       }
     } catch (e) {
+      verified = false;
       DatabaseService._log('CATEGORY_FETCH: $e');
       allRows = await _readCachedCategoryMaps();
     }

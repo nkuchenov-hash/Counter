@@ -7,6 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('transactional journal migration and route pass SQLite replay tests', () async {
+    final result = await Process.run(
+      Platform.isWindows ? 'python' : 'python3',
+      ['test/sync_journal_sql_test.py'],
+    );
+    expect(result.exitCode, 0,
+        reason: '${result.stdout}\n${result.stderr}');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('journal rejects missed revisions and coalesces superseded updates', () {
     Map<String, dynamic> event(int rev, int latest, String action) => {
       'revision': rev, 'latest': latest, 'domain': 'plans',
@@ -38,7 +47,7 @@ void main() {
     expect(core, contains('if (await _runSyncJournalCheck()) return;'));
     expect(journal, contains('event.revision != through + 1'));
     expect(journal, contains('row == null && event.action !='));
-    expect(journal, contains('perPage: changes.length'));
+    expect(journal, contains('perPage: batch.length'));
     expect(journal, isNot(contains('Timer.periodic')));
     expect(planning, contains('_pump(db, network: wantsNetwork)'));
   });
