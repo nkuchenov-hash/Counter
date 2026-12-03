@@ -75,12 +75,18 @@ class _EditorV45TitleState extends State<EditorV45Title> {
               tooltip: currentLocale.value == 'ru' ? 'Готово' : 'Done')
           else AppIconButton(size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
         ])),
-        if (widget.writing) Padding(
-          padding: const EdgeInsets.only(top: 5, bottom: 4),
-          child: Row(children: [
-            Expanded(child: Text(widget.contextLabel ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant))),
-            Text(widget.contextTime ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
-          ]),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: widget.writing ? 1.0 : 0.0),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 240),
+          curve: const Cubic(.22,.75,.22,1),
+          builder: (_, amount, child) => ClipRect(child: Align(alignment: Alignment.topCenter,
+            heightFactor: amount, child: ExcludeSemantics(excluding: !widget.writing,
+              child: Opacity(opacity: amount,child: child)))),
+          child: Padding(padding: const EdgeInsets.only(top:5,bottom:4),
+            child: Row(children:[
+              Expanded(child: Text(widget.contextLabel ?? '',style:TextStyle(fontSize:14,color:scheme.onSurfaceVariant))),
+              Text(widget.contextTime ?? '',style:TextStyle(fontSize:14,color:scheme.onSurfaceVariant)),
+            ])),
         ),
       ]),
     );
@@ -317,14 +323,19 @@ class EditorV45Collapsible extends StatelessWidget {
   final bool collapsed;
   final Widget child;
   @override
-  Widget build(BuildContext context) => AnimatedSize(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: collapsed ? 0.0 : 1.0),
     duration: MediaQuery.disableAnimationsOf(context) ||
       MediaQuery.viewInsetsOf(context).bottom > 0
       ? Duration.zero : const Duration(milliseconds: 240),
     curve: const Cubic(.22,.75,.22,1),
-    alignment: Alignment.topCenter,
-    clipBehavior: Clip.hardEdge,
-    child: collapsed ? const SizedBox(width: double.infinity) : child,
+    // Keep actual details visible and mounted during the closing transition.
+    // The clipping height changes, not the underlying content's geometry.
+    builder: (context, amount, child) => ClipRect(
+      child: Align(alignment: Alignment.topCenter, heightFactor: amount,
+        child: ExcludeSemantics(excluding: collapsed,
+          child: IgnorePointer(ignoring: collapsed, child: child)))),
+    child: child,
   );
 }
 
