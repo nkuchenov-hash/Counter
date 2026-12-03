@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'timeline_header_text_tabs_test.dart' as timelineTextTabs;
 
 double _contrastRatio(Color foreground, Color background) {
   final a = foreground.computeLuminance();
@@ -31,6 +32,7 @@ double _contrastRatio(Color foreground, Color background) {
 }
 
 void main() {
+  timelineTextTabs.main();
   // Widget tests otherwise may substitute a fallback/Ahem font, making
   // rasterized glyph baselines disagree with the real bundled Onest font.
   // Load the exact production typeface before measuring hint and typed ink.
@@ -901,9 +903,7 @@ void main() {
             onSortModeChanged: (_) {},
             desktopTitle: 'План',
             onSettings: () {},
-            onSmart: () {},
             settingsTooltip: 'Plan settings',
-            smartTooltip: 'Viktor action',
           ),
           PlanningQuickAddChrome(
             desktop: true,
@@ -920,7 +920,8 @@ void main() {
     ));
 
     final quickEntry = find.byType(AppQuickEntryRow);
-    final trailingAction = find.byTooltip('Viktor action');
+    final trailingAction = find.byTooltip('Plan settings');
+    expect(find.byTooltip('Viktor action'), findsNothing);
     expect(quickEntry, findsOneWidget);
     expect(trailingAction, findsOneWidget);
     expect(tester.getTopLeft(find.text('План')).dx,
@@ -940,9 +941,7 @@ void main() {
           onSortModeChanged: (_) {},
           desktopTitle: 'План',
           onSettings: () {},
-          onSmart: () {},
           settingsTooltip: 'Plan settings',
-          smartTooltip: 'Viktor action',
         ),
       ),
     ));
