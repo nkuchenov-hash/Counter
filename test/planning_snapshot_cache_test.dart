@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:counter/features/planning/widgets/planning_quick_add_strip.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -41,6 +44,34 @@ void main() {
         completedAt: completed), isFalse);
     expect(hasCompletePlanningCatalog(currentUser: 'a', fetchedOwner: 'a',
         completedAt: null), isFalse);
+  });
+
+  testWidgets('tag strip does not advertise an empty catalog on failed read',
+      (tester) async {
+    final loc = currentLocale.value;
+    var retried = false;
+    Widget strip({required bool confirmed, required bool failed}) => MaterialApp(
+      home: Scaffold(body: PlanningQuickAddTagStrip(
+        scheme: const ColorScheme.light(),
+        tagsLoading: false,
+        tagsConfirmed: confirmed,
+        tagsLoadFailed: failed,
+        availableTags: const [],
+        selectedTags: const [],
+        onToggleTag: (_) {},
+        onOpenTagManager: () {},
+        onRetry: () { retried = true; },
+        onReorder: null,
+      )),
+    );
+    await tester.pumpWidget(strip(confirmed: false, failed: true));
+    expect(find.text(t(loc, 'plan_quick_add_no_tags')), findsNothing);
+    final retry = find.text(t(loc, 'data_load_unavailable'));
+    expect(retry, findsOneWidget);
+    await tester.tap(retry);
+    expect(retried, isTrue);
+    await tester.pumpWidget(strip(confirmed: true, failed: false));
+    expect(find.text(t(loc, 'plan_quick_add_no_tags')), findsOneWidget);
   });
 
   test('failed reads cannot write authoritative empty caches', () {

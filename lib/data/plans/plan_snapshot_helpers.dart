@@ -18,7 +18,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
     final tasks = planningDayTasksSnapshot(wallDay);
     return PlansDaySnapshot(
       dateKey: '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}',
-      knownEmpty: tasks.isEmpty && planningCatalogConfirmed;
+      knownEmpty: tasks.isEmpty && planningCatalogConfirmed,
       tasks: List<PlanningTask>.from(tasks),
       cacheSignature: plansProjectionCacheSignature(),
     );

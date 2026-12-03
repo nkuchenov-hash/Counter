@@ -242,9 +242,15 @@ extension PlanCacheProjectionExtension on DatabaseService {
         if (currentProfileId != fetchProfileId || ownerId != _userIdForWhere) {
           return _allPlansUserCache;
         }
-        list = await _pb.collection(PbCollections.plans).getFullList(
-          filter: ownerFilter, batch: 200, expand: kPbPlanTagsExpand,
-        );
+        try {
+          list = await _pb.collection(PbCollections.plans).getFullList(
+            filter: ownerFilter, batch: 200, expand: kPbPlanTagsExpand,
+          );
+        } on ClientException {
+          list = await _pb.collection(PbCollections.plans).getFullList(
+            filter: ownerFilter, batch: 200,
+          );
+        }
       }
       sw.stop();
       RebuildMetrics.instance.pbDuringSwipe(
@@ -827,14 +833,18 @@ extension PlanCacheProjectionExtension on DatabaseService {
     String targetDayStr,
     List<PlanningTask> plans,
   ) async {
+    final owner = currentProfileId;
+    if (owner == null || !planningCatalogConfirmed) return;
+    final cacheKey = '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr';
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
+      if (owner != currentProfileId || !planningCatalogConfirmed) return;
       final scrubbed = scrubPlanningTasksForLocalCache(plans);
       final payload = scrubbed
           .map(_planningTaskToDayCacheMap)
           .toList(growable: false);
       await prefs.setString(
-        '${_scopedDataCacheKey('cache_plans_day_v1')}_$targetDayStr',
+        cacheKey,
         jsonEncode(payload),
       );
     } catch (_) {}

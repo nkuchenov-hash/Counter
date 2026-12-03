@@ -36,7 +36,7 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
     if (tagsLoading && availableTags.isEmpty) {
       return const SizedBox.shrink();
     }
-    if (availableTags.isEmpty && !tagsConfirmed) {
+    if (!tagsConfirmed && !availableTags.any((tag) => tag.pbRecordId?.isNotEmpty == true)) {
       if (!tagsLoadFailed) return const SizedBox.shrink();
       return Align(
         alignment: AlignmentDirectional.centerStart,
