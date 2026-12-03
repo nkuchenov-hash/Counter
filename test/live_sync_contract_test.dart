@@ -55,6 +55,13 @@ void main() {
     expect(inbox, contains('_syncJournalCursor = snapshot.head'));
     expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: true)'));
     expect(core, contains('await _restoreNativeBackgroundSnapshot(cold: false)'));
+    final startup = core.substring(core.indexOf('Future<bool> loadInitialData(String uid)'));
+    expect(startup.indexOf('await _restoreNativeBackgroundSnapshot(cold: true)'),
+        lessThan(startup.indexOf("'profileFetch'")));
+    expect(startup, contains('_loadInnerAfterProfile(restoredBackground: restoredBackground)'));
+    expect(inbox, contains('!_pb.authStore.isValid'));
+    expect(inbox, contains('_profileHydratedFromPb = previousHydrated'));
+    expect(inbox, contains('planningDayTasksSnapshot(getProjectedToday())'));
   });
 
   test('content-free push dispatcher isolates installations and coalesces revisions', () async {

@@ -149,6 +149,7 @@ extension NativeBackgroundSyncExtension on DatabaseService {
 
   Future<bool> _restoreNativeBackgroundSnapshot({required bool cold}) {
     if (!_nativeSyncPlatform || !_hasAuthenticatedUserId ||
+        !_pb.authStore.isValid ||
         (!cold && !_nativeBackgroundSyncEnabled)) return Future.value(false);
     final existing = _nativeSnapshotImportFlight;
     if (existing != null) return existing;
@@ -181,7 +182,8 @@ extension NativeBackgroundSyncExtension on DatabaseService {
     final planSequence = _plansNetworkFetchSequence;
     final tagRevision = _tagCatalogRevision;
     final cursor = _syncJournalCursor;
-    bool stillCurrent() => owner == _userIdForWhere && profile == currentProfileId &&
+    bool stillCurrent() => _pb.authStore.isValid &&
+        owner == _userIdForWhere && profile == currentProfileId &&
         generation == _syncJournalGeneration && receiptSerial == _syncJournalReceiptSerial &&
         catalogSerial == _nativeSnapshotChangeSerial &&
         recordSequence == _recordsNetworkFetchSequence &&
@@ -254,9 +256,13 @@ extension NativeBackgroundSyncExtension on DatabaseService {
       final previousRules = _rules;
       final previousSettings = _settings;
       final previousRegion = _dataRegion;
+      final previousProfileRecordId = _profilePbRecordId;
+      final previousHydrated = _profileHydratedFromPb;
+      final previousHydrationError = _profileHydrationError;
       List<PlanningTask> plans;
       List<Map<String, dynamic>> records;
       try {
+        _profilePbRecordId = owner;
         _applyProfileFromPbMap(snapshot.rows['profiles']!.single);
         _rules = built.$1;
         plans = scrubPlanningTasksForLocalCache([
@@ -272,6 +278,9 @@ extension NativeBackgroundSyncExtension on DatabaseService {
         _rules = previousRules;
         _settings = previousSettings;
         _dataRegion = previousRegion;
+        _profilePbRecordId = previousProfileRecordId;
+        _profileHydratedFromPb = previousHydrated;
+        _profileHydrationError = previousHydrationError;
         _settingsController.add(_settings);
         _syncMaterialAppLocaleFromSettings(_settings);
         return false;
@@ -298,7 +307,7 @@ extension NativeBackgroundSyncExtension on DatabaseService {
       _timelineBodyCache?.invalidateAll();
       _markTimelineDayIndexDirty();
       _syncCanonicalRunningBusinessIdCache('nativeSnapshot');
-      _tasksCache = planningDayTasksSnapshot(getTimelineDeviceLocalToday());
+      _tasksCache = planningDayTasksSnapshot(getProjectedToday());
       _syncJournalOwner = owner;
       _syncJournalEpoch = snapshot.epoch;
       _syncJournalCursor = snapshot.head;

@@ -1,3 +1,7 @@
+## [2026-12-03] — Android offline-first boot follow-up
+
+- Adopt the validated background profile/data snapshot before profile network fetch and legacy cache hydration; keep the existing valid-JWT requirement and post-paint authorization verification. Restore profile hydration state on failed adoption and use projected profile day for planning.
+
 ## [2026-12-03] — Android background wake and atomic inbox candidate (verification pending)
 
 - Add FCM registration/sender and native WorkManager journal replay. Persist a complete local snapshot atomically with its cursor before opening the app; Brain restores it through canonical mappers, rejecting stale/other-owner snapshots or imports that would override pending local edits. Healthy foreground watchdog is 60s, SSE stays live. FCM server credentials, native compile, staging delivery and offline-before-open proof remain required.

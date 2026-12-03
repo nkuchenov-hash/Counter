@@ -440,24 +440,28 @@ extension DbCoreExtension on DatabaseService {
     currentProfileId = trimmed;
     try {
       _prefs = await SharedPreferences.getInstance();
-      // Server health is checked by refreshForegroundData after the shell
-      // paints; do not pay up to 3s here on every reload.
-      await StartupLog.stageAsync(
-        'profileFetch',
-        () => _loadSettingsFromNoco().timeout(
-          const Duration(seconds: 15),
-          onTimeout: () {
-            throw _ProfileFetchFailedException(
-              0,
-              'Could not load your profile settings.',
-            );
-          },
-        ),
-        blocksFirstFrame: true,
-      );
+      // A valid local session and its complete authenticated native inbox
+      // can supply the profile AND domain data before any server request.
+      // Avoid racing a profile GET against adoption of an already saved file.
+      final restoredBackground = await _restoreNativeBackgroundSnapshot(cold: true);
+      if (!restoredBackground) {
+        await StartupLog.stageAsync(
+          'profileFetch',
+          () => _loadSettingsFromNoco().timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              throw _ProfileFetchFailedException(
+                0,
+                'Could not load your profile settings.',
+              );
+            },
+          ),
+          blocksFirstFrame: true,
+        );
+      }
       await StartupLog.stageAsync(
         'localCacheRestore',
-        () => _loadInnerAfterProfile().timeout(
+        () => _loadInnerAfterProfile(restoredBackground: restoredBackground).timeout(
           const Duration(seconds: 25),
           onTimeout: () {
             _loadErrorMessage ??=
@@ -574,12 +578,13 @@ extension DbCoreExtension on DatabaseService {
     );
   }
 
-  Future<void> _loadInnerAfterProfile() async {
-    // Restore the complete known category tree before showing the shell, but
-    // never keep the user waiting for a category network request.
-    await restoreCategoryRulesFromLocalCacheAtBoot();
-    final restoredBackground = await _restoreNativeBackgroundSnapshot(cold: true);
-    if (!restoredBackground) await restoreCompletePlansCatalogFromDiskAtBoot();
+  Future<void> _loadInnerAfterProfile({required bool restoredBackground}) async {
+    // Never let older per-domain preferences overwrite a complete, validated
+    // background inbox. Legacy startup remains unchanged when no inbox exists.
+    if (!restoredBackground) {
+      await restoreCategoryRulesFromLocalCacheAtBoot();
+      await restoreCompletePlansCatalogFromDiskAtBoot();
+    }
     if (_pbHttpBackoffActive) {
       if (!restoredBackground) {
         await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
