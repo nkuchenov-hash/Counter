@@ -29,13 +29,17 @@ void main() {
     expect(find.byTooltip('Ещё'),findsOneWidget);
     await tester.tap(find.byTooltip('Ещё'));
     await tester.pumpAndSettle();
-    expect(find.text('Отменить действие'),findsOneWidget);
+    expect(find.text('Отменить'),findsOneWidget);
     expect(find.text('Удалить'),findsOneWidget);
-    await tester.tapAt(const Offset(20,300));
+    // Close the nested Navigator's menu via its own modal barrier.
+    final noteNav=find.ancestor(of:find.byType(NoteEditorPage),matching:find.byType(Navigator)).first;
+    tester.state<NavigatorState>(noteNav).pop();
     await tester.pumpAndSettle();
-    final row=find.byType(NotesEditorBlockItem).first;
-    await tester.tap(row);
+    expect(find.text('Отменить'),findsNothing);
+    final hint=find.text('Начните писать…',findRichText:true);
+    await tester.tap(hint);
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notes-block-field-empty')),findsOneWidget);
     for(var i=0;i<3;i++){
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();

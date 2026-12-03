@@ -529,7 +529,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                       if (onUndo != null) ...[
                         _NotesHeaderAction(
                           icon: Icons.undo_rounded,
-                          tooltip: _notesLabel('Undo','Отменить действие'),
+                          tooltip: _notesLabel('Undo','Отменить'),
                           onPressed: onUndo!,
                         ),
                         if (!native) const SizedBox(width: 8),
@@ -671,7 +671,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
       itemBuilder: (context) => [
         if (onUndo != null) PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.undo,
-          child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text(_notesLabel('Undo','Отменить действие'))]),
+          child: Row(children: [const Icon(Icons.undo_rounded), const SizedBox(width:10), Expanded(child:Text(_notesLabel('Undo','Отменить'),maxLines:1,overflow:TextOverflow.ellipsis))]),
         ),
         PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.pin,
@@ -679,7 +679,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
             children: [
               Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
               const SizedBox(width: 10),
-              Text(pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить')),
+              Expanded(child:Text(pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить'),maxLines:1,overflow:TextOverflow.ellipsis)),
             ],
           ),
         ),
