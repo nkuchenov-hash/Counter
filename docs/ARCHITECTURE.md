@@ -270,3 +270,7 @@ One Viktor full-screen UI (`lib/features/viktor/viktor_chat_page.dart`) replaces
 ### Viktor two-card swaps and Russian LLM adapters (2026-10-20 candidate)
 
 `swap_plan_positions` is a new strict model-independent action. `ViktorSchedulePlanner` exchanges the ordinal positions of two saved non-recurring, nonfixed cards and reflows from the first affected clock slot. It refuses when a fixed or recurring plan would need shifting; executor applies only after freshness/ownership checks via the canonical bulk Brain path. A swap skips extra confirmation only when both full names are stated or exactly the same two cards were selected in Planning. YandexGPT/GigaChat receive only day-safe IDs and never execute app tools. See `docs/VIKTOR_RUSSIAN_AI_AND_SWAPS.md`.
+
+## DATA_AVAILABILITY_LAW (P0)
+
+An unavailable, skipped, incomplete or failed read is not an authoritative empty result. Keep the last successfully loaded owner-scoped data and pending optimistic mutations; only a complete authenticated read for the same owner may establish absence. Persist successful snapshots without overwriting them with failed reads. Reject late results after owner changes and reconcile with live updates. Retry transient errors through the existing bounded connectivity backoff; do not introduce new startup preload or polling loops. Scope local snapshots to the authenticated owner. This law applies across user data; the first implementation covers Planning and tag catalogs.

@@ -18,7 +18,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
     final tasks = planningDayTasksSnapshot(wallDay);
     return PlansDaySnapshot(
       dateKey: '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}',
-      knownEmpty: tasks.isEmpty,
+      knownEmpty: tasks.isEmpty && planningCatalogConfirmed;
       tasks: List<PlanningTask>.from(tasks),
       cacheSignature: plansProjectionCacheSignature(),
     );
@@ -330,10 +330,13 @@ extension PlanSnapshotCacheExtension on DatabaseService {
   }
 
   void persistPlansWarmSnapshotsToDisk() {
+    if (!planningCatalogConfirmed) return;
+    final owner = currentProfileId;
     unawaited(() async {
       final sw = Stopwatch()..start();
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
+        if (owner != currentProfileId || !planningCatalogConfirmed) return;
         final out = <String, dynamic>{};
         for (final key in _plansWarm.dateKeys) {
           final snap = _plansWarm.peek(key);

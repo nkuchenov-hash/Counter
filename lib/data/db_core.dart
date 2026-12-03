@@ -331,6 +331,7 @@ extension DbCoreExtension on DatabaseService {
     _catalogRealtimeReconnectTimer = null;
     _allPlansUserCache = [];
     _allPlansUserCacheFetchedAt = null;
+    _resetPlanningCatalogAvailability();
     _recordsRealtimeReconnectTimer?.cancel();
     _recordsRealtimeReconnectTimer = null;
     _recordsRealtimeFailureStreak = 0;
@@ -361,7 +362,7 @@ extension DbCoreExtension on DatabaseService {
       _profileHydratedFromPb = false;
       _profileHydrationError = null;
       _profilePbRecordId = null;
-      _userTagsCatalogCache = [];
+      _resetTagCatalogAvailability();
       _lastAggregatedKey = null;
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
@@ -749,6 +750,7 @@ extension DbCoreExtension on DatabaseService {
       await _reconcileDuplicatePrimaryRunningRecords();
       await _ensureAllPlansUserCacheFresh(force: true);
       await _loadPlanningTasksForToday();
+      if (_pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
       unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
       notifyPlanningRefresh(
         scheduleNetworkRefresh: false,

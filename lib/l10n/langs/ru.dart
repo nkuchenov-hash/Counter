@@ -103,6 +103,7 @@ const Map<String, String> kRuL10n = {
   'select_category': 'Выберите категорию',
   'no_records': 'Записей не найдено',
   'no_data_found': 'Данных не найдено.',
+  'data_load_unavailable': 'Не удалось загрузить данные. Повторить.',
   'empty_timeline_title': 'Пока нет записей.',
   'empty_timeline_subtitle':
       'Что вы делаете сейчас? Используйте кнопку микрофона или поле поиска выше.',

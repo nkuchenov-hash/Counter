@@ -9,6 +9,9 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
     super.key,
     required this.scheme,
     required this.tagsLoading,
+    this.tagsConfirmed = true,
+    this.tagsLoadFailed = false,
+    this.onRetry,
     required this.availableTags,
     required this.selectedTags,
     required this.onToggleTag,
@@ -18,6 +21,9 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
 
   final ColorScheme scheme;
   final bool tagsLoading;
+  final bool tagsConfirmed;
+  final bool tagsLoadFailed;
+  final VoidCallback? onRetry;
   final List<Tag> availableTags;
   final List<Tag> selectedTags;
   final ValueChanged<Tag> onToggleTag;
@@ -29,6 +35,16 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
     final loc = currentLocale.value;
     if (tagsLoading && availableTags.isEmpty) {
       return const SizedBox.shrink();
+    }
+    if (availableTags.isEmpty && !tagsConfirmed) {
+      if (!tagsLoadFailed) return const SizedBox.shrink();
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          onPressed: onRetry,
+          child: Text(t(loc, 'data_load_unavailable')),
+        ),
+      );
     }
     if (availableTags.isEmpty) {
       return Align(

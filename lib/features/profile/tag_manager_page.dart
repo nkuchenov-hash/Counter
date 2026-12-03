@@ -332,8 +332,13 @@ class _TagManagerPageState extends State<TagManagerPage> {
               icon: const Icon(Icons.add_rounded),
               label: Text(t(loc, 'tag_create')),
             ),
-      body: _loading
+      body: _loading && _tags.isEmpty
           ? const AppLoading()
+          : _tags.isEmpty && !DatabaseService.instance.tagCatalogConfirmed
+          ? AppErrorState(
+              message: t(loc, 'data_load_unavailable'),
+              onRetry: () => unawaited(_reload()),
+            )
           : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

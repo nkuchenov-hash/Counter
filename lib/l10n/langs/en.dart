@@ -103,6 +103,7 @@ const Map<String, String> kEnL10n = {
   'select_category': 'Select Category',
   'no_records': 'No records found',
   'no_data_found': 'No data found.',
+  'data_load_unavailable': 'Could not load data. Retry.',
   'empty_timeline_title': 'Nothing recorded yet.',
   'empty_timeline_subtitle':
       'What are you doing right now? Use the microphone button or the search field above.',

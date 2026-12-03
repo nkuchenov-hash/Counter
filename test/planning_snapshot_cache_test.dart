@@ -33,6 +33,26 @@ void main() {
     expect(fresh(active: null, fetched: now), isFalse);
   });
 
+  test('last complete catalog is owner-scoped and does not expire as data', () {
+    final completed = DateTime(2026, 12, 1);
+    expect(hasCompletePlanningCatalog(currentUser: 'a', fetchedOwner: 'a',
+        completedAt: completed), isTrue);
+    expect(hasCompletePlanningCatalog(currentUser: 'b', fetchedOwner: 'a',
+        completedAt: completed), isFalse);
+    expect(hasCompletePlanningCatalog(currentUser: 'a', fetchedOwner: 'a',
+        completedAt: null), isFalse);
+  });
+
+  test('failed reads cannot write authoritative empty caches', () {
+    final plan = File('lib/data/plan_service.dart').readAsStringSync();
+    final tags = File('lib/data/profile/tag_catalog.dart').readAsStringSync();
+    final warm = File('lib/data/plans/plan_snapshot_helpers.dart').readAsStringSync();
+    expect(plan, contains('if (planningCatalogConfirmed && owner == currentProfileId)'));
+    expect(tags, contains('fetchTags(requireSuccess: true)'));
+    expect(tags, contains('cache_tags_catalog_v1_\$owner'));
+    expect(warm, contains('if (!planningCatalogConfirmed) return;'));
+  });
+
   test('concurrent swipe refreshes share a single complete-catalog GET', () async {
     final pending = Completer<List<PlanningTask>>();
     var calls = 0;

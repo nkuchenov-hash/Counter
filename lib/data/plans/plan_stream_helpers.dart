@@ -97,13 +97,7 @@ final class _PlanningDayStreamHub {
     }
     // Restored day bodies must not disappear while the complete catalog is
     // still loading / offline. They belong to the currently scoped user.
-    if (base.isEmpty && !hasFreshCompletePlanningCatalog(
-      currentUser: db.currentProfileId,
-      fetchedOwner: _plansLastCompleteCatalogOwnerId,
-      completedAt: _plansLastCompleteCatalogFetchAt,
-      now: DateTime.now(),
-      ttl: _allPlansUserCacheFreshTtl,
-    )) {
+    if (base.isEmpty && !db.planningCatalogHasSnapshot) {
       final restored = db.plansDayBodyCache.peek(dayKey);
       if (restored?.bodyReady == true && restored!.tasks.isNotEmpty) {
         base = restored.tasks;
@@ -134,13 +128,7 @@ final class _PlanningDayStreamHub {
         // the owner has zero plans. Do not overwrite a populated cached day
         // with that synthetic empty response. A *successful* complete fetch,
         // including a legitimately empty day, remains authoritative.
-        final verified = hasFreshCompletePlanningCatalog(
-          currentUser: db.currentProfileId,
-          fetchedOwner: _plansLastCompleteCatalogOwnerId,
-          completedAt: _plansLastCompleteCatalogFetchAt,
-          now: DateTime.now(),
-          ttl: _allPlansUserCacheFreshTtl,
-        );
+        final verified = db.planningCatalogHasSnapshot;
         if (tasks.isEmpty && !verified) {
           final cacheDay = db.planningDayTasksSnapshot(wallDay);
           if (cacheDay.isNotEmpty) {
@@ -411,10 +399,12 @@ extension PlanStreamRefreshExtension on DatabaseService {
         // Replay to this subscriber only, without rebuilding existing listeners.
         controller.add(planningDayTasksSnapshot(selectedDate));
       }
-      if (_allPlansUserCache.isEmpty) {
+      if (!planningCatalogHasSnapshot) {
+        final owner = currentProfileId;
         unawaited(() async {
           final offline = await _loadPlanningTasksDayCache(targetDayStr);
-          if (!hub.controller.isClosed && offline.isNotEmpty) {
+          if (owner == currentProfileId && !planningCatalogHasSnapshot &&
+              !hub.controller.isClosed && offline.isNotEmpty) {
             final merged = _mergePlanningOptimistic(targetDayStr, offline);
             hub.controller.add(merged);
           }
