@@ -83,19 +83,19 @@ def main():
             db.execute(sql)
         db.commit()
 
-        def request(owner, after=None, epoch=None, **extra):
+        def request(auth_owner, after=None, epoch=None, **extra):
             q = dict(extra)
             if after is not None:
                 q["after"] = str(after)
             if epoch is not None:
                 q["epoch"] = epoch
             return run_node(NODE_ROUTE, ROUTE, json.dumps({
-                "owner": owner, "query": q, "db": str(db_path),
+                "owner": auth_owner, "query": q, "db": str(db_path),
                 "script": str(Path(__file__).resolve()), "python": sys.executable,
             }))
 
-        def delta(owner, after=None, epoch=None, **extra):
-            response = request(owner, after, epoch, **extra)
+        def delta(auth_owner, after=None, epoch=None, **extra):
+            response = request(auth_owner, after, epoch, **extra)
             assert response["status"] == 200, response
             return response["body"]
 
