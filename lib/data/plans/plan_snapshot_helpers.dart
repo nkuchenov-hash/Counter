@@ -305,7 +305,18 @@ extension PlanSnapshotCacheExtension on DatabaseService {
         for (final t in tasksRaw) {
           if (t is Map) {
             try {
-              tasks.add(PlanningTask.fromJson(Map<String, dynamic>.from(t)));
+              final row = Map<String, dynamic>.from(t);
+              final task = row.containsKey('plan_row_id') ||
+                      row.containsKey('start_wall') ||
+                      row.containsKey('dateKey')
+                  ? _planningTaskFromOfflineDayMap(row)
+                  : PlanningTask.fromJson(row);
+              // Old toJson warm snapshots omit both stable IDs. Do not expose
+              // those lossy rows as editable plans or confirm an empty day.
+              if ((task.planRowId?.trim().isNotEmpty ?? false) ||
+                  (task.pocketRecordId?.trim().isNotEmpty ?? false)) {
+                tasks.add(task);
+              }
             } catch (_) {}
           }
         }
@@ -316,7 +327,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
             'removed=${tasks.length - scrubbed.length}',
           );
         }
-        final knownEmpty = v['knownEmpty'] == true;
+        final knownEmpty = tasksRaw.isEmpty && v['knownEmpty'] == true;
         final sig = v['cacheSignature'] is int ? v['cacheSignature'] as int : 0;
         _plansWarm.put(
           key,
@@ -358,7 +369,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
           out[key] = {
             'knownEmpty': snap.knownEmpty,
             'cacheSignature': snap.cacheSignature,
-            'tasks': snap.tasks.map((t) => t.toJson()).toList(),
+            'tasks': snap.tasks.map(_planningTaskToDayCacheMap).toList(),
           };
         }
         await prefs.setString(

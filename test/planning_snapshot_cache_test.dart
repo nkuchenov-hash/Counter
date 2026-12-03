@@ -83,6 +83,8 @@ void main() {
     expect(tags, contains('fetchTags(requireSuccess: true)'));
     expect(tags, contains('cache_tags_catalog_v1_\$owner'));
     expect(warm, contains('if (!planningCatalogConfirmed) return;'));
+    expect(warm, contains('snap.tasks.map(_planningTaskToDayCacheMap)'));
+    expect(warm, isNot(contains('snap.tasks.map((t) => t.toJson())')));
   });
 
   test('concurrent swipe refreshes share a single complete-catalog GET', () async {
@@ -316,6 +318,28 @@ void main() {
           key: {
             'knownEmpty': false,
             'cacheSignature': 1,
+            'tasks': [{
+              ...saved.toJson(),
+              'plan_row_id': saved.planRowId,
+              'pocketRecordId': saved.pocketRecordId,
+              'dateKey': key,
+              'start_wall': [2026, 12, 3, 10, 0],
+              'tags': [{
+                'tag_id': 3,
+                'pocket_id': 'abcdefghijklmno',
+                'name': 'Work',
+                'color': '#336699',
+                'icon': 'work',
+                'sort_order': 2,
+                'domain': 'plan',
+                'default_plan_duration_minutes': 45,
+              }],
+            }],
+          },
+          '2026-12-04': {
+            'knownEmpty': false,
+            'cacheSignature': 1,
+            // Legacy warm format omits stable IDs.
             'tasks': [saved.toJson()],
           },
         }),
@@ -324,8 +348,14 @@ void main() {
         db.currentProfileId = owner;
         await db.restorePlansWarmSnapshotsFromDiskAtBoot();
         expect(db.planningCatalogConfirmed, isFalse);
-        expect(db.planningDayTasksSnapshot(day).map((t) => t.title),
-            contains(saved.title));
+        final restored = db.planningDayTasksSnapshot(day).single;
+        expect(restored.title, saved.title);
+        expect(restored.planRowId, saved.planRowId);
+        expect(restored.pocketRecordId, saved.pocketRecordId);
+        expect(restored.tags.single.name, 'Work');
+        expect(restored.tags.single.color, '#336699');
+        expect(restored.tags.single.defaultPlanDurationMinutes, 45);
+        expect(db.planningDayTasksSnapshot(DateTime(2026, 12, 4)), isEmpty);
         db.currentProfileId = 'different-availability-owner';
         expect(db.planningDayTasksSnapshot(day), isEmpty);
       } finally {

@@ -720,6 +720,9 @@ extension PlanCacheProjectionExtension on DatabaseService {
             'pocket_id': g.pbRecordId,
             'sort_order': g.sortOrder,
             'domain': g.domain,
+            'color': g.color,
+            'icon': g.icon,
+            'default_plan_duration_minutes': g.defaultPlanDurationMinutes,
           },
       ],
     };
@@ -744,15 +747,10 @@ extension PlanCacheProjectionExtension on DatabaseService {
       tags = [
         for (final e in tr)
           if (e is Map)
-            Tag(
-              tagId: int.tryParse((e['tag_id'] ?? '').toString()) ?? 0,
-              name: (e['name'] ?? '').toString(),
-              pbRecordId: e['pocket_id']?.toString(),
-              sortOrder: int.tryParse((e['sort_order'] ?? '0').toString()) ?? 0,
-              domain: e['domain']?.toString().trim().toLowerCase() == 'list'
-                  ? 'list'
-                  : 'plan',
-            ),
+            Tag.fromPocketJson({
+              ...Map<String, dynamic>.from(e),
+              'id': e['pocket_id'],
+            }),
       ];
     }
     final deltaRaw = m['notes_delta'];

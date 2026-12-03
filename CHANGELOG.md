@@ -1,6 +1,6 @@
 ## [2026-12-03] — Planning and tag read availability [branch verification pending]
 
-- Preserve owner-scoped last-known tag catalogs, distinguish read failure from confirmed empty, guard day/warm plan snapshot persistence, and re-use the existing backoff retry path. Prevent late account-crossing responses and false-empty Planning/tag prompts. Add regression contracts; no schema, release, or production data changes.
+- Preserve owner-scoped last-known tag catalogs, distinguish read failure from confirmed empty, guard day/warm plan snapshot persistence, and re-use the existing backoff retry path. Prevent late account-crossing responses and false-empty Planning/tag prompts. Reuse the existing complete day-cache codec for warm snapshots so restored plans retain stable IDs, schedule, tags and metadata; reject lossy legacy warm entries rather than expose uneditable ghost plans. Add regression contracts; no schema, release, or production data changes.
 
 ## [2026-11-25] — Viktor forwarded appointment reliability [pending verification]
 
