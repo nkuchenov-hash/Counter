@@ -28,7 +28,10 @@ with tempfile.TemporaryDirectory() as tmp:
         db.execute("INSERT INTO profiles VALUES('a'),('b')")
         db.execute("INSERT INTO lifeos_sync_meta VALUES(1,'epoch')")
         db.execute("INSERT INTO lifeos_sync_clock VALUES('a',1),('b',2)")
-        db.execute("INSERT INTO lifeos_sync_push_devices VALUES('one','a','token-a',100),('two','b','token-b',100)")
+        db.execute("INSERT INTO lifeos_sync_push_devices VALUES('one','rustore','a','token-a',100),('two','rustore','b','token-b',100),('one','fcm','a','fcm-a',100)")
+    assert len(module.registrations(path,100,"rustore")) == 2
+    assert len(module.registrations(path,100,"fcm")) == 1
+    assert module.rustore_message("x") == {"message":{"token":"x","data":{"lifeos_sync":"1"},"android":{"ttl":"86400s"}}}
     dispatcher = module.Dispatcher()
     sent=[]
     def send(payload):
@@ -47,12 +50,13 @@ with tempfile.TemporaryDirectory() as tmp:
     dispatcher.tick(module.registrations(path,103),send,103)
     assert len(sent)==3
     with sqlite3.connect(path) as db:
-        db.execute("UPDATE lifeos_sync_push_devices SET owner='b',token='new-token' WHERE installation='one'")
+        db.execute("UPDATE lifeos_sync_push_devices SET owner='b',token='new-token' WHERE installation='one' AND provider='rustore'")
     dispatcher.tick(module.registrations(path,104),send,104)
     assert len(sent)==4 and sent[-1]["message"]["token"]=="new-token"
     with sqlite3.connect(path) as db:
         db.execute("DELETE FROM profiles WHERE id='b'")
     assert module.registrations(path,105)==[]
+    assert len(module.registrations(path,105,"fcm"))==1
     assert module.registrations(path,100+module.REGISTRATION_TTL+1)==[]
 # A project-level 404 must retry; only the structured FCM error may
 # suppress delivery to an obsolete registration.

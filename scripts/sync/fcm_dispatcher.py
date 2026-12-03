@@ -10,6 +10,7 @@ import logging
 import os
 import sqlite3
 import time
+import threading
 from pathlib import Path
 from urllib.parse import quote
 
@@ -23,13 +24,13 @@ FROM lifeos_sync_push_devices d
 CROSS JOIN lifeos_sync_meta m
 LEFT JOIN lifeos_sync_clock c ON c.owner=d.owner
 JOIN profiles p ON p.id=d.owner
-WHERE m.id=1 AND d.last_seen >= ?
+WHERE m.id=1 AND d.provider = ? AND d.last_seen >= ?
 """
 
-def registrations(db_path, now):
+def registrations(db_path, now, provider="rustore"):
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
     with sqlite3.connect(uri, uri=True, timeout=3) as db:
-        return db.execute(SQL, (int(now) - REGISTRATION_TTL,)).fetchall()
+        return db.execute(SQL, (provider, int(now) - REGISTRATION_TTL,)).fetchall()
 
 def schema_preflight(db_path):
     """Read-only check; never log source IDs or registered tokens."""
@@ -43,7 +44,7 @@ def schema_preflight(db_path):
             raise RuntimeError("journal_trigger_coverage")
         if not db.execute("SELECT epoch FROM lifeos_sync_meta WHERE id=1").fetchone():
             raise RuntimeError("journal_epoch_missing")
-        db.execute("SELECT installation,owner,token,last_seen FROM lifeos_sync_push_devices LIMIT 0")
+        db.execute("SELECT installation,provider,owner,token,last_seen FROM lifeos_sync_push_devices LIMIT 0")
         for domain in SOURCE_DOMAINS:
             if domain == "profiles":
                 continue
@@ -138,6 +139,37 @@ def fcm_sender(project):
         return fcm_status(response)
     return send
 
+def rustore_message(token):
+    return {"message": {"token": token, "data": {"lifeos_sync": "1"},
+                        "android": {"ttl": "86400s"}}}
+
+def rustore_sender(project, service_token):
+    # No Google imports or credentials for this provider.
+    import urllib.request
+    import urllib.error
+    import json
+    url = "https://vkpns.rustore.ru/v1/projects/" + quote(project, safe="") + "/messages:send"
+    def send(payload):
+        token = payload["message"]["token"]
+        req = urllib.request.Request(url,
+            data=json.dumps(rustore_message(token)).encode("utf-8"),
+            headers={"Authorization": "Bearer " + service_token,
+                     "Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=12) as result:
+                return result.status
+        except urllib.error.HTTPError as error:
+            # Generic 404 can also be project configuration. Do not silently
+            # invalidate the device on an ambiguous provider response.
+            try:
+                status = json.loads(error.read(65536)).get("error", {}).get("status")
+                if status == "UNREGISTERED":
+                    return TOKEN_UNREGISTERED
+            except (ValueError, TypeError, AttributeError):
+                pass
+            return error.code
+    return send
+
 def stamp(path):
     values = []
     for name in (str(path), str(path) + "-wal"):
@@ -148,58 +180,62 @@ def stamp(path):
             values.append(None)
     return tuple(values)
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--db", required=True)
-    parser.add_argument("--project", required=True)
-    parser.add_argument("--check", action="store_true",
-                        help="read-only schema and FCM validate_only preflight")
-    args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    try:
-        schema_preflight(args.db)
-    except (OSError, sqlite3.Error, RuntimeError) as error:
-        # Only known, non-sensitive failure labels are logged.
-        reason = str(error) if isinstance(error, RuntimeError) else "database_unavailable"
-        LOG.error("Sync push preflight failed: %s", reason)
-        return 2
-    try:
-        send = fcm_sender(args.project)
-    except Exception:
-        LOG.error("FCM credentials/dependencies unavailable")
-        return 2
-    if args.check:
-        rows = registrations(args.db, time.time())
-        if not rows:
-            LOG.error("FCM validation requires a registered test installation")
-            return 2
-        try:
-            status = send({**message(rows[0][2]), "validate_only": True})
-        except Exception:
-            status = 503
-        if status != 200:
-            LOG.error("FCM validation failed (status=%s)", status)
-            return 2
-        LOG.info("Schema and FCM validate_only passed; live delivery not verified")
-        return 0
+def run_provider(db, provider, send):
     dispatcher = Dispatcher()
     previous = None
     last_scan = 0.0
     while True:
         now = time.time()
         try:
-            current = stamp(args.db)
-            # Check the local SQLite WAL stamp, not a network API. A single
-            # process services all devices; no scan while DB is unchanged
-            # except the bounded retry/expiry safety pass.
+            current = stamp(db)
             retry_due = any(v <= now for v in dispatcher.retry_after.values())
             if current != previous or retry_due or now - last_scan >= 60:
-                dispatcher.tick(registrations(args.db, now), send, now)
+                dispatcher.tick(registrations(db, now, provider), send, now)
                 previous, last_scan = current, now
         except (OSError, sqlite3.Error):
             LOG.warning("Sync journal unavailable; retrying")
             time.sleep(5)
         time.sleep(1)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", required=True)
+    parser.add_argument("--rustore-project", default=os.environ.get("LIFEOS_RUSTORE_PROJECT", ""))
+    parser.add_argument("--fcm-project", default="", help="Optional explicitly enabled backup")
+    parser.add_argument("--check", action="store_true", help="Read-only schema/config preflight; no push is sent")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        schema_preflight(args.db)
+    except (OSError, sqlite3.Error, RuntimeError) as error:
+        LOG.error("Sync push preflight failed: %s", str(error) if isinstance(error, RuntimeError) else "database_unavailable")
+        return 2
+    senders = {}
+    secret = os.environ.get("LIFEOS_RUSTORE_SERVICE_TOKEN", "")
+    if args.rustore_project and secret:
+        senders["rustore"] = rustore_sender(args.rustore_project, secret)
+    elif args.rustore_project or secret:
+        LOG.error("RuStore configuration incomplete")
+    if args.fcm_project:
+        try:
+            senders["fcm"] = fcm_sender(args.fcm_project)
+        except Exception:
+            LOG.error("Optional FCM credentials/dependencies unavailable; RuStore unaffected")
+    if not senders:
+        LOG.error("No configured push channel; SSE and WorkManager remain independent")
+        return 2
+    if args.check:
+        LOG.info("Schema and local provider configuration passed; live delivery not verified")
+        return 0
+    # Independent provider loops: a Google outage or a slow FCM request
+    # cannot delay the primary RuStore channel. Duplicate hints are harmless.
+    workers = [threading.Thread(target=run_provider, args=(args.db, provider, send), daemon=True)
+               for provider, send in senders.items()]
+    for worker in workers:
+        worker.start()
+    while all(worker.is_alive() for worker in workers):
+        time.sleep(5)
+    return 2
 
 if __name__ == "__main__":
     raise SystemExit(main())
