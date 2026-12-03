@@ -156,6 +156,8 @@ class _DurationLine extends StatelessWidget {
     return Expanded(child: Row(children: reverse ? [line, dot] : [dot, line]));
   }
 }
+// HTML v45 B1: interaction is painted inside a fixed hit target.
+// The date, time and chevron react together; no nested hover card.
 class _EditorTimePoint extends StatelessWidget {
   const _EditorTimePoint({required this.label, this.value, this.fallbackDate, this.onTap, this.end = false, this.running = false, this.compact = false, this.readingProgress});
   final String label;
@@ -168,58 +170,107 @@ class _EditorTimePoint extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     final date = value ?? fallbackDate;
     final timeKey = GlobalKey();
-    final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key: timeKey,
-      maxLines: 1, style: TextStyle(fontSize: running ? 16 : 32 - 3*(readingProgress ?? (compact ? 1.0 : 0.0)), height: 1.13, fontWeight: value == null && !running ? FontWeight.w500 : FontWeight.w700, color: value == null && !running ? s.onSurfaceVariant : s.onSurface));
-    final chevron = Icon(Icons.expand_more_rounded, size: 17, color: s.onSurfaceVariant);
-    return InkWell(onTap: onTap == null ? null : () {
+    final p = readingProgress ?? (compact ? 1.0 : 0.0);
+    return _EditorFlatInteraction(
+      pressScale: .97,
+      onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
         final rect = render is RenderBox && render.hasSize ? render.localToGlobal(Offset.zero) & render.size : null;
         onTap!(rect);
-      }, borderRadius: BorderRadius.circular(8),
-      child: Column(crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 14, color: s.onSurfaceVariant)),
-        SizedBox(height: 4 - 2*(readingProgress ?? (compact ? 1.0 : 0.0))),
-        FittedBox(fit: BoxFit.scaleDown, alignment: end ? Alignment.centerRight : Alignment.centerLeft,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (end && onTap != null) chevron, time, if (!end && onTap != null) chevron,
-          ])),
-        SizedBox(height: 4 - 2*(readingProgress ?? (compact ? 1.0 : 0.0))),
-        Text(date == null ? '—' : editorV45Date(context, date),
-          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: s.onSurfaceVariant)),
-      ]),
+      },
+      builder: (context, amount) {
+        final dim = Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
+        final ink = Color.lerp(value == null && !running ? s.onSurfaceVariant : s.onSurface,s.primary,amount)!;
+        final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key:timeKey,
+          maxLines:1, style:TextStyle(fontSize:running ? 16 : 32-3*p, height:1.13,
+          fontWeight:value == null && !running ? FontWeight.w500 : FontWeight.w700,color:ink));
+        final chevron = Icon(Icons.expand_more_rounded,size:17,color:dim);
+        return Column(crossAxisAlignment:end ? CrossAxisAlignment.end : CrossAxisAlignment.start,children:[
+          Text(label,style:TextStyle(fontSize:14,color:dim)),
+          SizedBox(height:4-2*p),
+          FittedBox(fit:BoxFit.scaleDown,alignment:end ? Alignment.centerRight : Alignment.centerLeft,
+            child:Row(mainAxisSize:MainAxisSize.min,children:[
+              if(end && onTap != null) chevron,time,if(!end && onTap != null) chevron,
+            ])),
+          SizedBox(height:4-2*p),
+          Text(date == null ? '—' : editorV45Date(context,date),maxLines:1,overflow:TextOverflow.ellipsis,
+            style:TextStyle(fontSize:14,color:dim)),
+        ]);
+      });
+  }
+}
+
+class _EditorFlatInteraction extends StatefulWidget {
+  const _EditorFlatInteraction({required this.onTap,required this.builder,this.pressScale=1});
+  final VoidCallback? onTap;
+  final Widget Function(BuildContext,double) builder;
+  final double pressScale;
+  @override
+  State<_EditorFlatInteraction> createState()=>_EditorFlatInteractionState();
+}
+class _EditorFlatInteractionState extends State<_EditorFlatInteraction> {
+  bool _hover=false,_pressed=false,_focus=false;
+  @override
+  Widget build(BuildContext context) {
+    final reduced=MediaQuery.disableAnimationsOf(context);
+    final enabled=widget.onTap!=null;
+    final active=enabled && (_hover||_pressed||_focus);
+    final transparent=Theme.of(context).colorScheme.primary.withValues(alpha:0);
+    return InkWell(
+      onTap:widget.onTap,
+      onHover:(v)=>setState(()=>_hover=v),
+      onHighlightChanged:(v)=>setState(()=>_pressed=v),
+      onFocusChange:(v)=>setState(()=>_focus=v),
+      splashFactory:NoSplash.splashFactory,
+      overlayColor:WidgetStatePropertyAll(transparent),
+      mouseCursor:enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      child:TweenAnimationBuilder<double>(
+        duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+        curve:const Cubic(.25,.1,.25,1),
+        tween:Tween(end:enabled && _pressed && !reduced ? widget.pressScale : 1.0),
+        builder:(context,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
+        child:TweenAnimationBuilder<double>(
+          duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+          curve:const Cubic(.25,.1,.25,1),tween:Tween(end:active ? 1.0 : 0.0),
+          builder:(context,value,_)=>widget.builder(context,value),
+        ),
+      ),
     );
   }
 }
 
 class EditorV45MetadataRow extends StatelessWidget {
-  const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap});
+  const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap, this.readingProgress});
   final IconData icon;
   final String label, value;
   final VoidCallback? onTap;
+  final double? readingProgress;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8),
-      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48),
-        child: Row(children: [
-          Icon(icon, size: 20, color: s.onSurfaceVariant), const SizedBox(width: 8),
-          Text(label, style: TextStyle(fontSize: 16, color: s.onSurfaceVariant)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(value, textAlign: TextAlign.end, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: s.onSurface))),
-          const SizedBox(width: 4), Icon(Icons.expand_more_rounded, size: 16, color: s.onSurfaceVariant),
-        ])),
-    );
+    return _EditorFlatInteraction(onTap:onTap, builder:(context,amount) {
+      final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
+      final ink=Color.lerp(s.onSurface,s.primary,amount)!;
+      return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 58-10*readingProgress!),
+        child:Row(children:[
+          Icon(icon,size:20,color:dim),const SizedBox(width:8),
+          Text(label,style:TextStyle(fontSize:16,color:dim)),const SizedBox(width:8),
+          Expanded(child:Text(value,textAlign:TextAlign.end,style:TextStyle(fontSize:16,fontWeight:FontWeight.w500,color:ink))),
+          const SizedBox(width:4),Icon(Icons.expand_more_rounded,size:16,color:dim),
+        ]));
+    });
   }
 }
 
 class EditorV45CategoryRow extends StatelessWidget {
-  const EditorV45CategoryRow({super.key, required this.value, required this.display, required this.onChanged});
+  const EditorV45CategoryRow({super.key, required this.value, required this.display, required this.onChanged, this.readingProgress});
   final int? value;
   final String display;
   final ValueChanged<int> onChanged;
+  final double? readingProgress;
   @override
   Widget build(BuildContext context) => EditorV45MetadataRow(icon: Icons.folder_outlined,
-    label: t(currentLocale.value, 'category_label'), value: display,
+    label: t(currentLocale.value, 'category_label'), value: display, readingProgress: readingProgress,
     onTap: () async { final id = await showCategoryTreePicker(context, initialCategoryId: value);
       if (id != null && context.mounted) onChanged(id); });
 }
@@ -270,7 +321,7 @@ class EditorV45Collapsible extends StatelessWidget {
     duration: MediaQuery.disableAnimationsOf(context) ||
       MediaQuery.viewInsetsOf(context).bottom > 0
       ? Duration.zero : const Duration(milliseconds: 240),
-    curve: Curves.easeOutCubic,
+    curve: const Cubic(.22,.75,.22,1),
     alignment: Alignment.topCenter,
     clipBehavior: Clip.hardEdge,
     child: collapsed ? const SizedBox(width: double.infinity) : child,

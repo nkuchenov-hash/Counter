@@ -73,7 +73,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.1',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.2',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -284,7 +284,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || _writing) return false;
-    final value = (n.metrics.pixels / 80).clamp(0.0, 1.0).toDouble();
+    // Same 24/5px hysteresis as the approved HTML; interpolate below.
+    final value = n.metrics.pixels > 24 ? 1.0 : n.metrics.pixels < 5 ? 0.0 : _reading.value;
     if (value != _reading.value) WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_writing) _reading.value = value;
     });
@@ -349,7 +350,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       EditorV45TimeCard(start: _start, end: _end, fallbackDate: _fallback,
         onStart: (r) => _time(true, r), onEnd: (r) => _time(false, r), readingProgress: p),
       SizedBox(height: 18 - 6*p),
-      EditorV45CategoryRow(value: _categoryId, display: _category,
+      EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
       SizedBox(height: 44, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
@@ -363,8 +364,14 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       EditorV45Title(controller: _title, onChanged: (_) => setState(() {}),
         onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:'Название плана',
         contextLabel: 'Заметка плана', contextTime: editorV45Range(_start,_end)),
-      EditorV45Collapsible(collapsed: _writing,
-        child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (_, p, _) => _details(p))),
+      EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
+        child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
+          TweenAnimationBuilder<double>(
+            tween:Tween(end:p),
+            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:180),
+            curve:const Cubic(.25,.1,.25,1),
+            builder:(_,value,__)=>_details(value),
+          ))),
       Expanded(child: EditorV45ActionOverlay(visible: !_writing,
         content: Stack(children: [
           Offstage(offstage: _tab != 0 && !_writing, child: Focus(onFocusChange: _focusChanged,
@@ -376,7 +383,18 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
           onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _close,
           onCancel: _creating ? () => _confirmClose() : null,
           onDelete: _creating ? null : () => _confirmClose(delete: true)))),
-      if (keyboardVisible) _LabKeyboard(onKey: _key),
+      // Keyboard is preview chrome only. Its painted slide and opacity are
+      // independent of the actual EditableText / native IME.
+      if (kIsWeb && MediaQuery.widthOf(context)<600)
+        TweenAnimationBuilder<double>(
+          tween:Tween(end:keyboardVisible ? 1.0 : 0.0),
+          duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:220),
+          curve:const Cubic(.22,.75,.22,1),
+          builder:(context,value,child)=>ClipRect(child:Align(
+            alignment:Alignment.topCenter,heightFactor:value,
+            child:IgnorePointer(ignoring:!keyboardVisible,child:Opacity(opacity:.2+.8*value,child:child)))),
+          child:_LabKeyboard(onKey:_key),
+        ),
     ]);
   }
   @override

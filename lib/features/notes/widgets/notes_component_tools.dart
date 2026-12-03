@@ -34,7 +34,7 @@ class NotesToolbarAction {
   final List<NotesToolbarMenuItem> menuItems;
 }
 
-class NotesToolbarButton extends StatelessWidget {
+class NotesToolbarButton extends StatefulWidget {
   const NotesToolbarButton({
     super.key,
     required this.tool,
@@ -51,7 +51,11 @@ class NotesToolbarButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool selected;
   final bool enabled;
-
+  @override
+  State<NotesToolbarButton> createState()=>_NotesToolbarButtonState();
+}
+class _NotesToolbarButtonState extends State<NotesToolbarButton> {
+  bool _hover=false,_pressed=false,_focus=false;
   @override
   Widget build(BuildContext context) {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
@@ -59,41 +63,55 @@ class NotesToolbarButton extends StatelessWidget {
     final buttonSize = native
         ? NotesFigmaTokens.nativeToolbarButtonSize
         : NotesFigmaTokens.toolbarButtonSize;
-    final foreground = selected
+    final foreground = widget.selected
         ? NotesFigmaTokens.selectedIcon(context)
-        : enabled
+        : widget.enabled
         ? NotesFigmaTokens.textPrimary(context)
         : NotesFigmaTokens.iconSecondary(context).withValues(alpha: 0.35);
-    final background = selected
-        ? NotesFigmaTokens.selectedSurface(context)
-        : Colors.transparent;
+    final active=widget.enabled && (_hover||_pressed||_focus);
+    final scheme=Theme.of(context).colorScheme;
+    final background=widget.selected
+      ? NotesFigmaTokens.selectedSurface(context).withValues(alpha:active ? .86 : 1)
+      : active ? scheme.primary.withValues(alpha:_pressed ? .12 : .065) : Colors.transparent;
+    final reduced=MediaQuery.disableAnimationsOf(context);
     return Tooltip(
-      message: tooltip,
+      message: widget.tooltip,
       child: Semantics(
         button: true,
-        selected: selected,
-        enabled: enabled,
-        label: tooltip,
+        selected: widget.selected,
+        enabled: widget.enabled,
+        label: widget.tooltip,
         child: Material(
-          color: background,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(
             NotesFigmaTokens.toolbarButtonRadius,
           ),
           child: InkWell(
-            key: ValueKey('notes-toolbar-${tool.name}'),
-            onTap: enabled ? onPressed : null,
-            hoverColor: NotesFigmaTokens.textPrimary(context).withValues(alpha: 0.06),
+            key: ValueKey('notes-toolbar-${widget.tool.name}'),
+            onTap: widget.enabled ? widget.onPressed : null,
+            onHover:(v)=>setState(()=>_hover=v), onHighlightChanged:(v)=>setState(()=>_pressed=v),
+            onFocusChange:(v)=>setState(()=>_focus=v),
+            overlayColor:const WidgetStatePropertyAll(Colors.transparent), splashFactory:NoSplash.splashFactory,
             borderRadius: BorderRadius.circular(
               NotesFigmaTokens.toolbarButtonRadius,
             ),
             child: SizedBox(width: buttonSize, height: phone && !native ? 44 : buttonSize,
-              child: tool == NotesToolbarTool.text ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:foreground))) : Icon(
-                icon,
+              child: TweenAnimationBuilder<double>(
+                tween:Tween(end:widget.enabled && _pressed && !reduced ? .93 : 1.0),
+                duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+                curve:const Cubic(.25,.1,.25,1),
+                builder:(_,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
+                child:AnimatedContainer(
+                  duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                  decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(NotesFigmaTokens.toolbarButtonRadius)),
+                  child:widget.tool == NotesToolbarTool.text ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:foreground))) : Icon(
+                widget.icon,
                 size: native
                     ? NotesFigmaTokens.nativeToolbarIconSize
                     : NotesFigmaTokens.toolbarIconSize,
                 color: foreground,
               ),
+              )),
             ),
           ),
         ),
