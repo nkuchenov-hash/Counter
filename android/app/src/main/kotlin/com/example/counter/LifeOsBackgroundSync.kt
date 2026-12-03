@@ -1,5 +1,6 @@
 package com.example.counter
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
@@ -16,10 +17,9 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.google.android.gms.tasks.Tasks
-import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.FirebaseMessagingService
-import com.google.firebase.messaging.RemoteMessage
+import ru.rustore.sdk.pushclient.RuStorePushClient
+import ru.rustore.sdk.pushclient.messaging.model.RemoteMessage
+import ru.rustore.sdk.pushclient.messaging.service.RuStoreMessagingService
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -32,9 +32,46 @@ import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
+
+class LifeOsSyncApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) return
+        val project = LifeOsRuStoreProvider.project(this)
+        if (project.isNotBlank()) {
+            try {
+                RuStorePushClient.init(application = this, projectId = project)
+            } catch (_: Exception) {
+                // Optional transport failure cannot block app startup.
+            }
+        }
+    }
+}
+
+internal object LifeOsRuStoreProvider {
+    fun project(context: Context): String = try {
+        context.packageManager.getApplicationInfo(
+            context.packageName, PackageManager.GET_META_DATA
+        ).metaData?.getString("lifeos.sync.rustore_project").orEmpty()
+    } catch (_: Exception) { "" }
+
+    fun token(context: Context): String? {
+        if (project(context).isBlank()) return null
+        val latch = CountDownLatch(1)
+        val token = AtomicReference<String?>()
+        return try {
+            RuStorePushClient.getToken()
+                .addOnSuccessListener { value -> token.set(value); latch.countDown() }
+                .addOnFailureListener { latch.countDown() }
+            if (latch.await(8, TimeUnit.SECONDS)) token.get() else null
+        } catch (_: Exception) { null }
+    }
+}
 
 /**
  * Transport-only background inbox. PocketBase stays authoritative; only Brain
@@ -121,6 +158,8 @@ object LifeOsBackgroundSync {
                     .putString("installation", installation)
                     .putString("generation", UUID.randomUUID().toString())
                     .remove("registeredToken").remove("registeredAt")
+                    .remove("registeredToken_rustore").remove("registeredAt_rustore")
+                    .remove("registeredToken_fcm").remove("registeredAt_fcm")
                     .remove("verifiedEpoch").remove("verifiedHead").remove("verifiedAt")
                     .putLong("hint", 0).putLong("handledHint", 0).commit()
                 file(context).delete()
@@ -129,7 +168,7 @@ object LifeOsBackgroundSync {
             different
         }
         // A periodic job is the OS-supported safety fallback, not the live
-        // delivery mechanism. FCM wake hints enqueue one-time work.
+        // delivery mechanism. RuStore or optional FCM hints enqueue the same work.
         val periodic = PeriodicWorkRequestBuilder<LifeOsSyncWorker>(15, TimeUnit.MINUTES)
             .setConstraints(constraints()).setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS).build()
@@ -180,9 +219,11 @@ object LifeOsBackgroundSync {
         }
     }
 
-    internal fun invalidateRegistration(context: Context) {
+    internal fun invalidateRegistration(context: Context, provider: String) {
+        if (provider !in listOf("rustore", "fcm")) return
         synchronized(lock) {
-            prefs(context).edit().remove("registeredToken").remove("registeredAt").commit()
+            prefs(context).edit().remove("registeredToken_" + provider)
+                .remove("registeredAt_" + provider).commit()
         }
         enqueue(context, force = true)
     }
@@ -245,23 +286,44 @@ object LifeOsBackgroundSync {
     }
 
     internal fun registerIfNeeded(context: Context, expected: Session, api: SyncHttp) {
-        try {
-            val token = Tasks.await(FirebaseMessaging.getInstance().token, 8, TimeUnit.SECONDS)
-            val p = prefs(context)
-            if (p.getString("registeredToken", "") == token &&
-                System.currentTimeMillis() - p.getLong("registeredAt", 0) < 12 * 3600_000L) return
-            if (!isCurrent(context, expected)) return
-            api.post("/api/lifeos/sync/push/register", JSONObject()
-                .put("installation", expected.installation).put("token", token))
-            synchronized(lock) {
-                if (isCurrent(context, expected)) {
-                    p.edit().putString("registeredToken", token)
-                        .putLong("registeredAt", System.currentTimeMillis()).commit()
+        // Each token is bound separately; RuStore is tried first. FCM is
+        // absent entirely in the default build. Registration never gates
+        // publishing the already verified local data snapshot.
+        val providers = listOf(
+            "rustore" to { LifeOsRuStoreProvider.token(context) },
+            "fcm" to { LifeOsFcmProvider.token() }
+        )
+        for ((provider, obtainToken) in providers) {
+            try {
+                if (!isCurrent(context, expected)) return
+                val p = prefs(context)
+                val tokenKey = "registeredToken_" + provider
+                val timeKey = "registeredAt_" + provider
+                if (provider == "fcm" && !LifeOsFcmProvider.enabled) {
+                    if (p.contains(tokenKey)) {
+                        api.post("/api/lifeos/sync/push/unregister", JSONObject()
+                            .put("installation", expected.installation).put("provider", provider))
+                        p.edit().remove(tokenKey).remove(timeKey).commit()
+                    }
+                    continue
                 }
+                if (p.contains(tokenKey) &&
+                    System.currentTimeMillis() - p.getLong(timeKey, 0) < 12 * 3600_000L) continue
+                val token = obtainToken() ?: continue
+                if (!isCurrent(context, expected)) return
+                api.post("/api/lifeos/sync/push/register", JSONObject()
+                    .put("installation", expected.installation).put("provider", provider)
+                    .put("token", token))
+                synchronized(lock) {
+                    if (isCurrent(context, expected)) {
+                        p.edit().putString(tokenKey, token)
+                            .putLong(timeKey, System.currentTimeMillis()).commit()
+                    }
+                }
+            } catch (_: Exception) {
+                // A failed provider cannot prevent the next provider or
+                // ordinary journal recovery.
             }
-        } catch (_: Exception) {
-            // FCM is best effort, including devices without Play Services.
-            // Never prevent ordinary journal recovery because FCM is down.
         }
     }
 
@@ -275,6 +337,8 @@ object LifeOsBackgroundSync {
             val old = session(context)
             p.edit().remove("owner").remove("base").remove("generation")
                 .remove("registeredToken").remove("registeredAt")
+                    .remove("registeredToken_rustore").remove("registeredAt_rustore")
+                    .remove("registeredToken_fcm").remove("registeredAt_fcm")
                 .remove("verifiedEpoch").remove("verifiedHead").remove("verifiedAt")
                 .remove("hint").remove("handledHint").commit()
             file(context).delete()
@@ -328,14 +392,18 @@ object LifeOsBackgroundSync {
     }
 }
 
-class LifeOsSyncMessagingService : FirebaseMessagingService() {
+class LifeOsRuStoreMessagingService : RuStoreMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["lifeos_sync"] == "1") {
+        if (LifeOsRuStoreProvider.project(applicationContext).isNotBlank() &&
+            message.data["lifeos_sync"] == "1") {
             LifeOsBackgroundSync.enqueue(applicationContext)
         }
     }
     override fun onNewToken(token: String) {
-        LifeOsBackgroundSync.invalidateRegistration(applicationContext)
+        LifeOsBackgroundSync.invalidateRegistration(applicationContext, "rustore")
+    }
+    override fun onDeletedMessages() {
+        LifeOsBackgroundSync.enqueue(applicationContext)
     }
 }
 
@@ -395,7 +463,6 @@ class LifeOsSyncWorker(context: Context, params: WorkerParameters) : Worker(cont
         try {
             val startedHint = LifeOsBackgroundSync.currentHint(context)
             val api = SyncHttp(session)
-            LifeOsBackgroundSync.registerIfNeeded(context, session, api)
             val staged = LifeOsBackgroundSync.read(context, session.owner, staging = true)
             var snapshot = (staged ?: LifeOsBackgroundSync.read(context, session.owner))
                 ?.let { JSONObject(it) }
@@ -469,6 +536,7 @@ class LifeOsSyncWorker(context: Context, params: WorkerParameters) : Worker(cont
             }
             LifeOsBackgroundSync.markVerified(context, session, current)
             LifeOsBackgroundSync.markHandled(context, session, startedHint)
+            LifeOsBackgroundSync.registerIfNeeded(context, session, api)
             return Result.success()
         } catch (e: SyncHttp.Status) {
             // A rejected/missing session is not an empty dataset. Keep the

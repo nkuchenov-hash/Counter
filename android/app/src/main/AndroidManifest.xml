@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <application
         android:label="Life OS"
-        android:name="${applicationName}"
+        android:name=".LifeOsSyncApplication"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <activity
@@ -51,8 +51,20 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <meta-data android:name="lifeos.sync.rustore_project" android:value="${LIFEOS_RUSTORE_PROJECT}" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <service
+            android:name=".LifeOsRuStoreMessagingService"
+            android:enabled="${LIFEOS_RUSTORE_ENABLED}"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ru.rustore.sdk.pushclient.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <service
             android:name=".LifeOsSyncMessagingService"
+            android:enabled="${LIFEOS_FCM_ENABLED}"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

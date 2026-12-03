@@ -43,7 +43,14 @@ void main() {
     final native = File('android/app/src/main/kotlin/com/example/counter/LifeOsBackgroundSync.kt').readAsStringSync();
     final core = File('lib/data/db_core.dart').readAsStringSync();
     final inbox = File('lib/data/realtime/native_background_sync.dart').readAsStringSync();
-    expect(native, contains('FirebaseMessagingService'));
+    expect(native, contains('RuStoreMessagingService'));
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final disabledFcm = File('android/app/src/noFcm/kotlin/com/example/counter/LifeOsFcmProvider.kt').readAsStringSync();
+    expect(gradle, contains('if (lifeOsFcmEnabled) implementation("com.google.firebase:firebase-messaging:26.0.2")'));
+    expect(gradle, contains('ru.rustore.sdk:pushclient:7.5.0'));
+    expect(disabledFcm, contains('const val enabled = false'));
+    expect(disabledFcm, isNot(contains('import com.google.firebase')));
+    expect(native, contains('LifeOsBackgroundSync.registerIfNeeded(context, session, api)'));
     expect(native, contains('AtomicFile'));
     expect(native, contains('f.finishWrite(stream)'));
     expect(native, contains('if (!caughtUp) {'));

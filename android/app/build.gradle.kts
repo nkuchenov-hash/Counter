@@ -1,10 +1,21 @@
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// FCM is an explicitly selected build option, not a default dependency.
+// The normal APK contains no Firebase Messaging SDK or initialization service.
+val lifeOsFcmEnabled = (providers.gradleProperty("lifeosFcmEnabled").orNull
+    ?: System.getenv("LIFEOS_FCM_ENABLED")) == "true"
+val lifeOsRuStoreProject = providers.gradleProperty("lifeosRuStoreProject").orNull
+    ?: System.getenv("LIFEOS_RUSTORE_PROJECT") ?: ""
+require(lifeOsRuStoreProject.isEmpty() || lifeOsRuStoreProject.matches(Regex("[A-Za-z0-9_-]{1,128}"))) {
+    "Invalid RuStore project identifier"
+}
+if (lifeOsFcmEnabled) apply(plugin = "com.google.gms.google-services")
 
 kotlin {
     jvmToolchain(17)
@@ -53,6 +64,10 @@ android {
         }
     }
 
+    sourceSets.getByName("main").java.srcDir(
+        if (lifeOsFcmEnabled) "src/fcm/kotlin" else "src/noFcm/kotlin"
+    )
+
     namespace = "com.example.counter"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -76,6 +91,9 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+        manifestPlaceholders["LIFEOS_FCM_ENABLED"] = lifeOsFcmEnabled.toString()
+        manifestPlaceholders["LIFEOS_RUSTORE_PROJECT"] = lifeOsRuStoreProject
+        manifestPlaceholders["LIFEOS_RUSTORE_ENABLED"] = lifeOsRuStoreProject.isNotEmpty().toString()
         // BUILD_STABILITY (§10): Satisfy manifest placeholders required by flutter_login_yandex. Replace with your Yandex OAuth client ID from Yandex Developer Console.
         manifestPlaceholders["YANDEX_CLIENT_ID"] = "your_yandex_client_id_here"
     }
@@ -108,5 +126,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:18.1.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
-    implementation("com.google.firebase:firebase-messaging:26.0.2")
+    implementation("ru.rustore.sdk:pushclient:7.5.0")
+    if (lifeOsFcmEnabled) implementation("com.google.firebase:firebase-messaging:26.0.2")
 }
