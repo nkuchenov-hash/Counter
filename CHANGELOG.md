@@ -1,3 +1,7 @@
+## [2026-12-03] — provider-independent Android background sync candidate
+
+- RuStore Push 7.5.0 primary, optional FCM build adapter disabled by default; separate provider registrations and dispatcher loops share one PocketBase journal and one durable inbox. RuStore project registration/moderation, matching APK signature, service credentials and real delivery tests remain required. No production changes.
+
 ## [2026-12-03] — background sender readiness
 
 - Add read-only journal/owner preflight and FCM validate-only mode. Distinguish invalid project/configuration 404 from an explicitly unregistered FCM token, with regression checks. No credentials or live deployment were performed.

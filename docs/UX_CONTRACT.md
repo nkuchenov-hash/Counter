@@ -846,3 +846,5 @@ The first screen is populated from the complete last-known owner-scoped plan cac
 ### Background first-paint acceptance
 
 With a previously signed-in Android phone and Internet available during a multi-hour hidden interval, create/edit/delete data in Web, disable phone network before opening LIFE OS, then verify the local screen already contains those changes without manual refresh, swipe, or navigation. Repeat with process eviction. Record unavoidable Doze/force-stop/offline exceptions separately; do not hide them behind a spinner or call an untested feature ready. Never wake Flutter to redraw a hidden screen solely for background transport; WorkManager stores data and Brain consumes it when allowed.
+
+Provider choice is not a user-visible synchronization system: all wake hints feed the same durable journal replay. No data-only push creates a visible notification. The default Android build does not use FCM. Do not claim real-time background freshness until the offline-before-open test passes with RuStore alone; distinguish unavailable push/distributor/background permission from verified freshness.

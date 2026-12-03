@@ -884,3 +884,5 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 | `pb_hooks/lifeos.sync_journal.pb.js` | Server: owner-scoped revision metadata endpoint. |
 | `pb_hooks/lifeos.sync_push.pb.js` | Server: authenticated device registration/revocation. |
 | `scripts/sync/fcm_dispatcher.py` | VPS sender: read-only journal signal to FCM, no user payload. |
+
+RuStore is the primary background wake provider; FCM adapter is selected only when explicitly enabled. Both Android source variants define `LifeOsFcmProvider.kt`; the default variant contains no Firebase SDK calls. The sender historical filename is preserved for deployment compatibility and now handles both providers independently.

@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `dbbee052` on 2026-12-03; incremental manifest update for realtime and Android background sync.**
+**Generated from input HEAD `be345263` on 2026-12-03; incremental manifest update for provider-independent background sync.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1056 — each appears **exactly once** below.
+**Tracked files:** 1058 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -43873,7 +43873,7 @@ RU:
 
 EN:
 
-- **Human purpose:** Android FCM receiver and serialized WorkManager journal replay. Atomic ready and staging inboxes are owner/session/origin scoped; unchanged snapshots receive a cursor-bound verification timestamp. No Flutter engine or outgoing mutation queue in worker.
+- **Human purpose:** Android RuStore receiver and serialized WorkManager journal replay (optional FCM adapter separate). Atomic ready and staging inboxes are owner/session/origin scoped; unchanged snapshots receive a cursor-bound verification timestamp. No Flutter engine or outgoing mutation queue in worker.
 - **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
 
 RU:
@@ -43957,7 +43957,7 @@ RU:
 
 EN:
 
-- **Human purpose:** Read-only VPS sender: observes SQLite journal revisions and sends content-free normal-priority FCM hints. Requires separately provisioned Google credentials; never logs tokens or user payload.
+- **Human purpose:** Read-only VPS sender: observes SQLite journal revisions and sends content-free RuStore or optional FCM hints on independent loops. Never logs tokens or user payload.
 - **When to open:** Realtime, Android background delivery, missed events, or sync durability investigation.
 
 RU:
@@ -43989,3 +43989,23 @@ RU:
 - **Назначение:** Проверка отправителя фоновых сигналов, изоляции устройств и объединения ревизий без реального FCM.
 - **Когда открывать:** Диагностика синхронизации, фоновых обновлений и сохранности локальных данных.
 
+
+### `android/app/src/fcm/kotlin/com/example/counter/LifeOsFcmProvider.kt`
+
+EN:
+
+- **Human purpose:** Opt-in Android backup transport. FCM token/receiver feeds the shared WorkManager journal; only compiled when explicitly enabled.
+
+RU:
+
+- **Назначение:** Необязательный резервный FCM-адаптер, собирается только при явном включении.
+
+### `android/app/src/noFcm/kotlin/com/example/counter/LifeOsFcmProvider.kt`
+
+EN:
+
+- **Human purpose:** Default Android transport stub, no Firebase SDK, inactive manifest receiver. Core sync and RuStore are independent.
+
+RU:
+
+- **Назначение:** Основной вариант без Firebase Messaging, приёмник отключён.

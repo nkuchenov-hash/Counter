@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only PocketBase journal -> content-free FCM wake hints.
+"""Read-only PocketBase journal -> RuStore / optional FCM wake hints.
 
-Run one instance beside PocketBase with read access to data.db/WAL and a
-service account authorized only to send FCM messages. Never log device
-tokens, user IDs, source rows or Google credentials. No polling by clients.
+Run one instance beside PocketBase with read access to data.db/WAL.
+Independent provider loops; no user payload or account identifiers in push.
+Never log device tokens, source rows or provider credentials.
 """
 import argparse
 import logging
