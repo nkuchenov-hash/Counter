@@ -121,6 +121,7 @@ class NotesEditorScreen extends StatelessWidget {
     this.bodyOnly = false,
     this.showInlineToolbar = true,
     this.documentEditing = false,
+    this.onFinishWriting,
   });
 
   final TextEditingController titleController;
@@ -141,6 +142,7 @@ class NotesEditorScreen extends StatelessWidget {
   final bool bodyOnly;
   final bool showInlineToolbar;
   final bool documentEditing;
+  final VoidCallback? onFinishWriting;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +191,7 @@ class NotesEditorScreen extends StatelessWidget {
             child: _NotesEditorRail(
               embedded: embedded,
               documentEditing: documentEditing,
+              onFinishWriting: onFinishWriting,
               onDone: embeddedScope?.onClose ?? onDone,
               pinned: pinned,
               onTogglePinned: onTogglePinned,
@@ -233,6 +236,7 @@ class _NotesEditorRail extends StatefulWidget {
   const _NotesEditorRail({
     required this.embedded,
     required this.documentEditing,
+    this.onFinishWriting,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -253,6 +257,7 @@ class _NotesEditorRail extends StatefulWidget {
 
   final bool embedded;
   final bool documentEditing;
+  final VoidCallback? onFinishWriting;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
@@ -352,6 +357,7 @@ class _NotesEditorRailState extends State<_NotesEditorRail> {
                   onExitBulkSelection: widget.onExitBulkSelection,
                   titleController: widget.titleController,
                   showCompactTitle: collapseTitleForKeyboard,
+                  onFinishWriting: widget.onFinishWriting,
                 ),
                 ValueListenableBuilder<double>(
                   valueListenable: _readingProgress,
@@ -461,6 +467,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     required this.onExitBulkSelection,
     required this.titleController,
     required this.showCompactTitle,
+    this.onFinishWriting,
   });
 
   final bool embedded;
@@ -473,6 +480,7 @@ class _NotesNavigationHeader extends StatelessWidget {
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
   final bool showCompactTitle;
+  final VoidCallback? onFinishWriting;
 
   @override
   Widget build(BuildContext context) {
@@ -581,7 +589,10 @@ class _NotesNavigationHeader extends StatelessWidget {
                     icon: Icons.check_rounded,
                     tooltip: currentLocale.value == 'ru' ? 'Готово' : 'Done',
                     onPressed: showCompactTitle
-                        ? () => FocusManager.instance.primaryFocus?.unfocus()
+                        ? () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          onFinishWriting?.call();
+                        }
                         : onDone,
                     size: AppIconButtonSize.l,
                     shape: AppIconButtonShape.circular,

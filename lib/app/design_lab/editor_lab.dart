@@ -7,6 +7,7 @@ import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 enum LabEditor { note, plan }
 enum LabMode { existing, creating, writing }
@@ -139,6 +140,10 @@ class _LabSurfaceState extends State<_LabSurface> {
   String _category = 'Спорт / Тренировки';
   bool _closed = false;
   int _openCount = 0;
+  final ValueNotifier<double> _reading = ValueNotifier<double>(0);
+  bool _scrolling = false;
+  bool _scrollUpdateScheduled = false;
+  double _nextReading = 0;
 
   bool get _note => widget.editor == LabEditor.note;
   bool get _creating => widget.mode == LabMode.creating;
@@ -152,7 +157,7 @@ class _LabSurfaceState extends State<_LabSurface> {
     _title = TextEditingController(text: _creating ? '' : _note ? 'Поездка в Петербург' : 'Тренировка в зале');
   }
   @override
-  void dispose() { _title.dispose(); super.dispose(); }
+  void dispose() { _title.dispose(); _reading.dispose(); super.dispose(); }
 
   Widget _realDocument({bool inline = false}) => NoteEditorPage(
     key: ValueKey('lab-real-editor-$_openCount'),
@@ -162,6 +167,7 @@ class _LabSurfaceState extends State<_LabSurface> {
       tags: _creating ? [] : const [Tag(tagId:1, name:'#поездка'), Tag(tagId:2, name:'#выходные')]),
     parityPreview: true,
     previewAutofocus: widget.writing,
+    onPreviewFinishWriting: widget.onFinishWriting,
     inlineBodyOnly: inline,
     inlineKeyboardActive: inline && widget.writing,
     initialDocument: _draft,
@@ -190,6 +196,23 @@ class _LabSurfaceState extends State<_LabSurface> {
     });
   }
 
+  bool _onReadingScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is UserScrollNotification) _scrolling = n.direction != ScrollDirection.idle;
+    if (widget.writing) return false;
+    if (n is ScrollUpdateNotification && (_scrolling || n.dragDetails != null)) {
+      _nextReading = (n.metrics.pixels / 130).clamp(0.0, 1.0).toDouble();
+      if (!_scrollUpdateScheduled) {
+        _scrollUpdateScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _scrollUpdateScheduled = false;
+          if (mounted && !widget.writing) _reading.value = _nextReading;
+        });
+      }
+    }
+    return false;
+  }
+
   void _finish() {
     FocusManager.instance.primaryFocus?.unfocus();
     widget.onFinishWriting();
@@ -212,7 +235,15 @@ class _LabSurfaceState extends State<_LabSurface> {
         onFinishWriting: _finish,
         creating: _creating, writing: widget.writing,
         contextLabel: _category, contextTime: editorV45Range(_start, _end)),
-      if (!widget.writing) ...[
+      if (!widget.writing) ValueListenableBuilder<double>(
+        valueListenable: _reading,
+        builder: (context, progress, child) => ClipRect(child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1 - progress,
+          child: IgnorePointer(ignoring: progress > .95,
+            child: Opacity(opacity: 1 - progress, child: child)),
+        )),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: EditorV45TimeCard(
           start: _start, end: _end, onStart: (_) => _time(true), onEnd: (_) => _time(false))),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: EditorV45MetadataRow(
@@ -228,9 +259,12 @@ class _LabSurfaceState extends State<_LabSurface> {
         )),
         const Padding(padding: EdgeInsets.fromLTRB(24, 4, 24, 8),
           child: Align(alignment: Alignment.centerLeft, child: Text('Заметки'))),
-      ],
+      ])),
       Expanded(child: EditorV45ActionOverlay(
-        content: _realDocument(inline: true), visible: !widget.writing,
+        content: NotificationListener<ScrollNotification>(
+          onNotification: _onReadingScroll,
+          child: _realDocument(inline: true),
+        ), visible: !widget.writing,
         actions: EditorV45Actions(primaryLabel: _creating ? 'Создать план' : 'Закрыть',
           onPrimary: () => setState(() => _closed = true),
           onCancel: _creating ? () => setState(() => _closed = true) : null,

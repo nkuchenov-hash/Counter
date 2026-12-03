@@ -31,13 +31,15 @@ jobs:
       - name: Build isolated Flutter Web lab
         run: |
           cp lib/app/design_lab/index.html web/index.html
-          flutter build web --release --target=lib/app/design_lab/main.dart --base-href=/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+          flutter build web --release --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
       - name: Browser smoke test
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/lab-browser" --no-save playwright
           "$RUNNER_TEMP/lab-browser/node_modules/.bin/playwright" install chromium
-          python3 -m http.server 8765 --directory build/web > /tmp/lab-server.log 2>&1 &
+          mkdir -p "$RUNNER_TEMP/lab-site/Counter/design-ideas"
+          cp -a build/web "$RUNNER_TEMP/lab-site/Counter/design-ideas/flutter-editor-lab"
+          python3 -m http.server 8765 --directory "$RUNNER_TEMP/lab-site" > /tmp/lab-server.log 2>&1 &
           node <<'JS'
           const { chromium } = require(process.env.RUNNER_TEMP + '/lab-browser/node_modules/playwright');
           (async () => {
@@ -53,7 +55,7 @@ jobs:
               const u = route.request().url();
               return u.startsWith('http://127.0.0.1:8765/') || u.startsWith('data:') || u.startsWith('blob:') ? route.continue() : route.abort();
             });
-            await page.goto('http://127.0.0.1:8765/');
+            await page.goto('http://127.0.0.1:8765/Counter/design-ideas/flutter-editor-lab/');
             if (await page.title() !== 'LIFE OS / Design Lab') throw Error('Wrong browser shell');
             const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
             if (!csp.includes("connect-src 'self'")) throw Error('Missing local-only network policy');
@@ -77,3 +79,58 @@ jobs:
             build/web/
             design-lab-preview.png
           if-no-files-found: error
+      - name: Package website only
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-editor-design-lab-site
+          path: build/web/
+          if-no-files-found: error
+
+  publish-review-only:
+    needs: preview
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'design/editor-review-dec03'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Serialize with production's existing Pages workflow. Only the dedicated
+    # review catalogue subtree is modified; the production build SHA is immutable.
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: flutter-editor-design-lab-site
+          path: ${{ runner.temp }}/review-site
+      - name: Publish only the validated editor review directory
+        shell: bash
+        env:
+          REVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          target=design-ideas/flutter-editor-lab
+          site="$RUNNER_TEMP/review-site"
+          test -f "$site/index.html"
+          test -f "$site/main.dart.js"
+          grep -Fq '/Counter/design-ideas/flutter-editor-lab/' "$site/index.html"
+          test "$(git ls-remote origin refs/heads/design/editor-review-dec03 | cut -f1)" = "$REVIEW_SHA"
+          production="$(git show HEAD:lifeos-build.txt)"
+          rm -rf "$target"
+          mkdir -p "$target"
+          cp -a "$site"/. "$target"/
+          printf '%s\n' "$REVIEW_SHA" > "$target/review-build.txt"
+          git add -A -- "$target"
+          test "$(git show :lifeos-build.txt)" = "$production"
+          if git diff --cached --name-only | grep -v '^design-ideas/flutter-editor-lab/'; then
+            echo "Refusing changes outside preview"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish isolated Flutter editor review $REVIEW_SHA"
+            git push origin HEAD:gh-pages
+          fi
+          test "$(git show HEAD:lifeos-build.txt)" = "$production"

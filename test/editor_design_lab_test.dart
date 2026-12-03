@@ -80,6 +80,11 @@ void main() {
     final close = find.byKey(const ValueKey('notes-close'));
     expect(tester.getSize(close), const Size(48,48));
     expect(tester.widget<AppIconButton>(close).variant, AppIconButtonVariant.frosted);
+    final scroll = find.byKey(const ValueKey('notes-editor-content'));
+    final topBefore = tester.getTopLeft(scroll).dy;
+    await tester.drag(scroll, const Offset(0,-180));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(scroll).dy, lessThan(topBefore - 35));
     await tester.tap(close);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Открыть заметку'));

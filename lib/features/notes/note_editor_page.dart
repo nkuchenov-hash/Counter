@@ -85,6 +85,7 @@ class NoteEditorPage extends StatefulWidget {
     this.onClosed,
     this.parityPreview = false,
     this.previewAutofocus = false,
+    this.onPreviewFinishWriting,
     this.inlineBodyOnly = false,
     this.inlineKeyboardActive = false,
     this.initialDocument,
@@ -95,6 +96,7 @@ class NoteEditorPage extends StatefulWidget {
   final VoidCallback? onClosed;
   final bool parityPreview;
   final bool previewAutofocus;
+  final VoidCallback? onPreviewFinishWriting;
 
   /// Reuse the exact production Notes block canvas + toolbar inside another
   /// editor without duplicating the Notes title/navigation chrome.
@@ -1702,6 +1704,7 @@ AppButton.destructive(
       onDone: _close,
       pinned: widget.parityPreview ? _previewPinned : DatabaseService.instance.isNotePinned(_task),
       documentEditing: _focusNodes.values.any((node) => node.hasFocus),
+      onFinishWriting: widget.parityPreview ? widget.onPreviewFinishWriting : null,
       onTogglePinned: _togglePinned,
       onDelete: _deleteCurrentNote,
       onUndo: _undoLastEdit,
