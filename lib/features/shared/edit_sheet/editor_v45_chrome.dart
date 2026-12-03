@@ -104,13 +104,15 @@ String editorV45Range(DateTime? start, DateTime? end) =>
 
 class EditorV45TimeCard extends StatelessWidget {
   const EditorV45TimeCard({super.key, this.start, this.end, this.fallbackDate,
-    required this.onStart, this.onEnd, this.running = false, this.compact = false});
+    required this.onStart, this.onEnd, this.running = false, this.compact = false, this.readingProgress});
   final DateTime? start, end, fallbackDate;
   final ValueChanged<Rect?> onStart;
   final ValueChanged<Rect?>? onEnd;
   final bool running, compact;
+  final double? readingProgress;
   @override
   Widget build(BuildContext context) {
+    final p = readingProgress ?? (compact ? 1.0 : 0.0);
     final s = Theme.of(context).colorScheme;
     final ru = currentLocale.value == 'ru';
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -122,18 +124,18 @@ class EditorV45TimeCard extends StatelessWidget {
       if (mins % 60 > 0 || mins == 0) '${mins % 60} ${ru ? 'мин' : 'min'}',
     ].join(' ');
     return Container(
-      padding: EdgeInsets.fromLTRB(14, compact ? 9 : 14, 14, compact ? 8 : 12),
+      padding: EdgeInsets.fromLTRB(14, 14 - 5*p, 14, 12 - 4*p),
       decoration: BoxDecoration(color: dark ? AppColors.editorTimeCardDark : AppColors.editorTimeCardLight, borderRadius: BorderRadius.circular(18),
         border: Border.all(color: dark ? AppColors.editorRuleDark : AppColors.editorRuleLight)),
       child: Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: _EditorTimePoint(label: ru ? 'Начало' : 'Start', value: start,
-            fallbackDate: fallbackDate, onTap: onStart, compact: compact)),
+            fallbackDate: fallbackDate, onTap: onStart, compact: compact, readingProgress: p)),
           const SizedBox(width: 14),
           Expanded(child: _EditorTimePoint(label: ru ? 'Окончание' : 'End', value: end,
-            fallbackDate: fallbackDate, onTap: onEnd, end: true, running: running, compact: compact)),
+            fallbackDate: fallbackDate, onTap: onEnd, end: true, running: running, compact: compact, readingProgress: p)),
         ]),
-        if (label.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12),
+        if (label.isNotEmpty) Padding(padding: EdgeInsets.only(top: 12 - 5*p),
           child: Row(children: [
             const _DurationLine(), Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(label, style: TextStyle(fontSize: 13, color: s.onSurfaceVariant))),
@@ -155,18 +157,19 @@ class _DurationLine extends StatelessWidget {
   }
 }
 class _EditorTimePoint extends StatelessWidget {
-  const _EditorTimePoint({required this.label, this.value, this.fallbackDate, this.onTap, this.end = false, this.running = false, this.compact = false});
+  const _EditorTimePoint({required this.label, this.value, this.fallbackDate, this.onTap, this.end = false, this.running = false, this.compact = false, this.readingProgress});
   final String label;
   final DateTime? value, fallbackDate;
   final ValueChanged<Rect?>? onTap;
   final bool end, running, compact;
+  final double? readingProgress;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final date = value ?? fallbackDate;
     final timeKey = GlobalKey();
     final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key: timeKey,
-      maxLines: 1, style: TextStyle(fontSize: running ? 16 : compact ? 29 : 32, height: 1.13, fontWeight: FontWeight.w700, color: s.onSurface));
+      maxLines: 1, style: TextStyle(fontSize: running ? 16 : 32 - 3*(readingProgress ?? (compact ? 1.0 : 0.0)), height: 1.13, fontWeight: FontWeight.w700, color: s.onSurface));
     final chevron = Icon(Icons.expand_more_rounded, size: 17, color: s.onSurfaceVariant);
     return InkWell(onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
@@ -175,12 +178,12 @@ class _EditorTimePoint extends StatelessWidget {
       }, borderRadius: BorderRadius.circular(8),
       child: Column(crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 14, color: s.onSurfaceVariant)),
-        const SizedBox(height: 4),
+        SizedBox(height: 4 - 2*(readingProgress ?? (compact ? 1.0 : 0.0))),
         FittedBox(fit: BoxFit.scaleDown, alignment: end ? Alignment.centerRight : Alignment.centerLeft,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (end && onTap != null) chevron, time, if (!end && onTap != null) chevron,
           ])),
-        const SizedBox(height: 4),
+        SizedBox(height: 4 - 2*(readingProgress ?? (compact ? 1.0 : 0.0))),
         Text(date == null ? '—' : editorV45Date(context, date),
           maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: s.onSurfaceVariant)),
       ]),

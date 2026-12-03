@@ -20,6 +20,7 @@ Future<DateTime?> showOmniDateTimePickerDialog(
   required DateTime lastDate,
   Rect? sourceRect,
   String? heading,
+  bool useRootNavigator = true,
 }) {
   final picker = _OmniDateTimePickerDialog(
     initial: initial,
@@ -28,12 +29,13 @@ Future<DateTime?> showOmniDateTimePickerDialog(
     heading: heading,
   );
   if (sourceRect == null || MediaQuery.disableAnimationsOf(context)) {
-    return showDialog<DateTime>(context: context, builder: (_) => picker);
+    return showDialog<DateTime>(context: context, useRootNavigator: useRootNavigator, builder: (_) => picker);
   }
   final themes = InheritedTheme.capture(from: context,
-    to: Navigator.of(context, rootNavigator: true).context);
+    to: Navigator.of(context, rootNavigator: useRootNavigator).context);
   return showGeneralDialog<DateTime>(
     context: context,
+    useRootNavigator: useRootNavigator,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .45),

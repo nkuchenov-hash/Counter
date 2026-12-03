@@ -2,6 +2,7 @@ import 'package:counter/app/design_lab/main.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,41 +14,53 @@ void main() {
     currentLocale.value = 'ru';
   });
 
-  testWidgets('Lab uses actual note editor and retains multiline Android text and caret', (tester) async {
-    tester.view.physicalSize = const Size(1200, 1100);
+  testWidgets('HTML B1 defaults: both editors, empty times, tags, canonical close', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const EditorDesignLabApp());
     await tester.pumpAndSettle();
-    expect(find.byType(NoteEditorPage), findsOneWidget);
+    expect(find.byType(NoteEditorPage), findsNWidgets(2));
+    expect(find.text('—:—'), findsNWidgets(2));
+    expect(find.byType(TagQuickPickStrip), findsOneWidget);
+    expect(find.text('Выбрать категорию'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('lab-editor-note')));
+    await tester.pumpAndSettle();
     final close = find.widgetWithIcon(AppIconButton, Icons.close_rounded);
     expect(close, findsOneWidget);
-    expect(tester.getSize(close), const Size(48, 48));
-    await tester.tap(find.byKey(const ValueKey('lab-mode-creating')));
+    expect(tester.getSize(close), const Size(48,48));
+    await tester.tap(find.byKey(const ValueKey('lab-platform')));
     await tester.pumpAndSettle();
-    final body = find.byType(EditableText).last;
-    await tester.tap(body);
+    final field = find.byKey(const ValueKey('notes-block-field-empty'));
+    await tester.tap(field);
     await tester.pump();
     for (final text in ['Первая строка', 'Первая строка\nВторая строка',
       'Первая строка\nВторая строка\nТретья строка',
       'Первая строка\nВторая строка\nТретья строка\nЧетвёртая строка']) {
-      await tester.enterText(body, text);
-      await tester.pump(const Duration(milliseconds: 80));
-      final editable = tester.widget<EditableText>(body);
-      expect(editable.controller.text, text);
-      expect(editable.controller.selection.extentOffset, text.length);
-      expect(editable.focusNode.hasFocus, isTrue);
-      expect(tester.takeException(), isNull);
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(milliseconds:80));
+      final editable = tester.widget<EditableText>(find.descendant(of:field, matching:find.byType(EditableText)));
+      expect(editable.controller.text,text);
+      expect(editable.controller.selection.extentOffset,text.length);
+      expect(editable.focusNode.hasFocus,isTrue);
+      expect(tester.takeException(),isNull);
     }
     await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
     await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
     await tester.pumpAndSettle();
-    expect(find.byType(EditorV45TimeCard), findsOneWidget);
-    expect(find.byType(NoteEditorPage), findsOneWidget);
+    expect(find.text('18:30'),findsOneWidget);
+    expect(find.byType(EditorV45TimeCard),findsOneWidget);
+    expect(find.byType(TagQuickPickStrip),findsOneWidget);
+    final list=find.byKey(const ValueKey('notes-editor-content'));
+    await tester.drag(list,const Offset(0,-120));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorV45TimeCard),findsOneWidget);
+    expect(find.text('18:30'),findsOneWidget);
+    expect(find.byType(TagQuickPickStrip),findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('lab-theme')));
     await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(find.byType(EditorV45TimeCard))).brightness, Brightness.dark);
-    expect(tester.takeException(), isNull);
+    expect(Theme.of(tester.element(find.byType(EditorV45TimeCard))).brightness,Brightness.dark);
+    expect(tester.takeException(),isNull);
   });
 }

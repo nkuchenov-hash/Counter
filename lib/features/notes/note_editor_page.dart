@@ -76,6 +76,8 @@ class NoteEditorPage extends StatefulWidget {
     this.previewTitleChanged,
     this.previewCategoryLabel,
     this.previewStartWriting = false,
+    this.previewInput,
+    this.previewMediaEnabled = false,
   });
 
   final PlanningTask task;
@@ -100,6 +102,9 @@ class NoteEditorPage extends StatefulWidget {
   final ValueChanged<String>? previewTitleChanged;
   final String? previewCategoryLabel;
   final bool previewStartWriting;
+  final ValueNotifier<String?>? previewInput;
+  final bool previewMediaEnabled;
+  bool get localMediaAllowed => !parityPreview || previewMediaEnabled;
 
   @override
   State<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -153,7 +158,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _syncEditorsWithDocument();
     // Existing documents open in the v45 reading state, without stealing
     // keyboard focus. A genuinely empty standalone draft can start writing.
-    if ((!widget.inlineBodyOnly && _sourceDocument.isEmpty) || (widget.parityPreview && widget.previewStartWriting)) {
+    widget.previewInput?.addListener(_onPreviewInput);
+    if ((!widget.parityPreview && !widget.inlineBodyOnly && _sourceDocument.isEmpty) || (widget.parityPreview && widget.previewStartWriting)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         NoteBlock? firstEditable;
@@ -186,6 +192,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.previewInput?.removeListener(_onPreviewInput);
     _secondarySelectionGuardTimer?.cancel();
     for (final timer in _imeSplitTimers.values) {
       timer.cancel();
@@ -436,6 +443,25 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       setState(() => _editingBlockId = blockId);
     }
   }
+  // The lab's simulated keyboard feeds the same text mutation path as EditableText.
+  // Never synthesise events for a different or unfocused block.
+  void _onPreviewInput() {
+    if (!widget.parityPreview) return;
+    final key = widget.previewInput?.value;
+    final block = _editor.activeBlock;
+    if (key == null || block == null || _focusNodes[block.id]?.hasFocus != true) return;
+    final c = _textControllerFor(block);
+    final s = c.selection;
+    if (!s.isValid) return;
+    var start = s.start;
+    final end = s.end;
+    if (key == '\b' && start == end && start > 0) start--;
+    final inserted = key == '\b' ? '' : key;
+    final value = c.text.replaceRange(start, end, inserted);
+    c.value = TextEditingValue(text: value, selection: TextSelection.collapsed(offset: start + inserted.length));
+    _onBlockTextChanged(block, value);
+  }
+
   void _onBlockTextChanged(NoteBlock block, String value) {
     final controller = _textControllerFor(block);
     final original = _editor.blockById(block.id);
@@ -1142,13 +1168,13 @@ _editor.insertAfter(
       onDivider: () => _applyInsertedNonTextWithTrailingParagraph(
         _editor.insertAfter(anchorId, NoteBlockType.divider),
       ),
-      onDrawing: widget.parityPreview ? null : () => _openDrawing(),
-      onImage: widget.parityPreview ? null : () => _pickImage(),
-      onAudio: widget.parityPreview ? null : _recordAudio,
+      onDrawing: !widget.localMediaAllowed ? null : () => _openDrawing(),
+      onImage: !widget.localMediaAllowed ? null : () => _pickImage(),
+      onAudio: !widget.localMediaAllowed ? null : _recordAudio,
     );
   }
   Future<void> _pickImage({String? replaceBlockId}) async {
-    if (widget.parityPreview) return;
+    if (!widget.localMediaAllowed) return;
     try {
       final picked = await pickNotesImage(context: context);
       if (!mounted || picked == null) return;
@@ -1268,7 +1294,7 @@ _editor.insertAfter(
   }
 
   Future<void> _recordAudio() async {
-    if (widget.parityPreview) return;
+    if (!widget.localMediaAllowed) return;
     final audio = await showNotesAudioRecorder(context: context);
     if (!mounted || audio == null) return;
     final mutation = _editor.insertAfter(
@@ -1285,7 +1311,9 @@ _editor.insertAfter(
     final audio = _editor.blockById(blockId)?.audio;
     if (audio == null) return;
     try {
-      await _audioPlayback?.toggle(blockId, audio);
+      if (!widget.localMediaAllowed) return;
+      _audioPlayback ??= NotesAudioPlaybackController()..addListener(_onAudioPlaybackChanged);
+      await _audioPlayback!.toggle(blockId, audio);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1703,7 +1731,7 @@ AppButton.destructive(
       onDone: _close,
       pinned: widget.parityPreview ? _previewPinned : DatabaseService.instance.isNotePinned(_task),
       readingScrollController: _blockScrollController,
-      onFinishEditing: !widget.inlineBodyOnly && _focusNodes.values.any((node) => node.hasFocus)
+      onFinishEditing: !widget.parityPreview && !widget.inlineBodyOnly && _focusNodes.values.any((node) => node.hasFocus)
         ? () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _editingBlockId = null); }
         : null,
       onTogglePinned: _togglePinned,
@@ -1732,7 +1760,7 @@ activeType == NoteBlockType.bulletedList
         onNumberedList: () => _convertActive(NotesBlockConversion.numberedList),
         onChecklist: () => _convertActive(NotesBlockConversion.checklist),
         onTable: () => _showTablePicker(),
-        onDrawing: widget.parityPreview
+        onDrawing: !widget.localMediaAllowed
   ? null
   : () {
       final block = _editor.activeBlock;
@@ -1742,8 +1770,8 @@ activeType == NoteBlockType.bulletedList
             : null,
       );
     },
-        onAudio: widget.parityPreview ? null : _recordAudio,
-        onImage: widget.parityPreview
+        onAudio: !widget.localMediaAllowed ? null : _recordAudio,
+        onImage: !widget.localMediaAllowed
   ? null
   : () {
       final block = _editor.activeBlock;

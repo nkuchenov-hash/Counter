@@ -27,6 +27,11 @@ jobs:
         run: |
           cp lib/app/design_lab/index.html web/index.html
           flutter build web --release --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+      - name: Restore exact approved HTML for visual comparison
+        run: |
+          git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
+          mkdir -p build/web/reference
+          git show cfdd8e3a2ccd469cd82c236e497460ccbd30670d:design-ideas/notes-editors.html > build/web/reference/notes-editors.html
       - name: Browser smoke test
         run: |
           set -euo pipefail
@@ -57,6 +62,17 @@ jobs:
             await page.locator('flutter-view').waitFor({timeout:60000});
             await page.waitForTimeout(3000);
             await page.screenshot({path:'design-lab-preview.png'});
+            const reference = await browser.newPage({viewport:{width:1280,height:1100}});
+            await reference.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:8765/') || route.request().url().startsWith('data:') ? route.continue() : route.abort());
+            await reference.goto('http://127.0.0.1:8765/Counter/design-ideas/flutter-editor-lab/reference/notes-editors.html');
+            await reference.evaluate(() => document.fonts.ready);
+            for (const kind of ['note','plan']) {
+              await reference.locator('#view [data-view="'+kind+'"]').click();
+              for (const mode of ['create','existing']) {
+                await reference.locator('#mode [data-mode="'+mode+'"]').click();
+                await reference.locator('.screen').screenshot({path:'reference-'+kind+'-'+mode+'.png'});
+              }
+            }
             await browser.close();
             // Flutter auto-registers installed web plugins, including Google Sign-In.
             // Its static script attempt is blocked by CSP and by route.abort above.
@@ -75,6 +91,7 @@ jobs:
           path: |
             build/web/
             design-lab-preview.png
+            reference-*.png
           if-no-files-found: error
 
   publish:

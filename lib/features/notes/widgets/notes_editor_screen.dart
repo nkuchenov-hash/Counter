@@ -288,7 +288,7 @@ class _NotesEditorRail extends StatelessWidget {
         // viewports (e.g. after the keyboard opens). This recovers enough
         // writing space without changing block geometry between keystrokes.
         // Embedded record notes have no title header and do not use this path.
-        final collapseTitleForKeyboard = !embedded && (constraints.maxHeight < 570 || onFinishEditing != null);
+        final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
         final scroll = readingScrollController;
         double progress() => collapseTitleForKeyboard || scroll == null || !scroll.hasClients
             ? 0 : (scroll.offset / 112).clamp(0.0, 1.0).toDouble();
@@ -436,7 +436,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     if (!embedded && !bulkSelectionMode && (!showCompactTitle || onFinishEditing != null)) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: SizedBox(height: 56, child: Row(children: [
+        child: SizedBox(height: 48, child: Row(children: [
           Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
