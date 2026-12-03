@@ -55,12 +55,28 @@ Future<void> showNoteEditorPage({
   VoidCallback? onClosed,
 }) {
   return Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => NoteEditorPage(task: task, onClosed: onClosed),
-    ),
+    notesEditorRoute(NoteEditorPage(task: task, onClosed: onClosed)),
   );
 }
+
+/// Shared transition for the real editor and its isolated design preview.
+Route<void> notesEditorRoute(Widget editor) => PageRouteBuilder<void>(
+  fullscreenDialog: true,
+  transitionDuration: const Duration(milliseconds: 320),
+  reverseTransitionDuration: const Duration(milliseconds: 250),
+  pageBuilder: (_, __, ___) => editor,
+  transitionsBuilder: (context, animation, secondary, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final motion = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    return FadeTransition(
+      opacity: animation.drive(Tween<double>(begin: .65, end: 1)),
+      child: SlideTransition(
+        position: motion.drive(Tween<Offset>(begin: const Offset(0, .055), end: Offset.zero)),
+        child: child,
+      ),
+    );
+  },
+);
 
 class NoteEditorPage extends StatefulWidget {
   const NoteEditorPage({
@@ -68,6 +84,8 @@ class NoteEditorPage extends StatefulWidget {
     required this.task,
     this.onClosed,
     this.parityPreview = false,
+    this.previewAutofocus = false,
+    this.onPreviewFinishWriting,
     this.inlineBodyOnly = false,
     this.inlineKeyboardActive = false,
     this.initialDocument,
@@ -77,6 +95,8 @@ class NoteEditorPage extends StatefulWidget {
   final PlanningTask task;
   final VoidCallback? onClosed;
   final bool parityPreview;
+  final bool previewAutofocus;
+  final VoidCallback? onPreviewFinishWriting;
 
   /// Reuse the exact production Notes block canvas + toolbar inside another
   /// editor without duplicating the Notes title/navigation chrome.
@@ -123,6 +143,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   bool _secondarySelectionGuardActive = false;
   bool _dirty = false;
   bool _notesEditorSessionRegistered = false;
+  bool _previewPinned = false;
 
   @override
   void initState() {
@@ -143,12 +164,15 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _syncEditorsWithDocument();
     // Existing documents open in the v45 reading state, without stealing
     // keyboard focus. A genuinely empty standalone draft can start writing.
-    if (!widget.inlineBodyOnly && _sourceDocument.isEmpty) {
+    if ((!widget.inlineBodyOnly && _sourceDocument.isEmpty) ||
+        (widget.parityPreview && widget.previewAutofocus)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         NoteBlock? firstEditable;
-        for (final block in _editor.visibleBlocks) {
-          if (NotesEditorDocumentController.isEditableText(block.type)) {
+        final candidates = _editor.visibleBlocks;
+        for (final block in candidates) {
+          if (NotesEditorDocumentController.isEditableText(block.type) &&
+              (!widget.previewAutofocus || block.type == NoteBlockType.paragraph)) {
             firstEditable = block;
             break;
           }
@@ -220,7 +244,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   }
 
   void _syncToBrain() {
-    if (!_dirty || widget.parityPreview) return;
+    if (!_dirty) return;
+    if (widget.parityPreview && widget.onDocumentChanged == null) return;
     final title = _titleController.text.trim();
     final document = _editor.document;
     final delegated = widget.onDocumentChanged;
@@ -262,6 +287,13 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       );
       _lastSelections[block.id] = controller.selection;
       controller.addListener(() {
+        final composing = controller.value.composing;
+        if (_pendingImeBlockSplits.contains(block.id) &&
+            !_imeSplitTimers.containsKey(block.id) &&
+            (!composing.isValid || composing.isCollapsed) &&
+            _focusNodes[block.id]?.hasFocus == true) {
+          _scheduleImeBlockSplit(block.id);
+        }
         final previous = _lastSelections[block.id];
         final next = controller.selection;
         if (previous == next) return;
@@ -292,7 +324,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       node.addListener(() {
         if (!mounted) return;
         if (!node.hasFocus) {
-          if (widget.inlineBodyOnly) setState(() {});
+          setState(() {});
           return;
         }
         if (_blockSelectionMode) {
@@ -445,25 +477,30 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _applyMutation(mutation);
     if (needsStructuralEnter || _pendingImeBlockSplits.contains(block.id)) {
       _pendingImeBlockSplits.add(block.id);
-      _imeSplitTimers.remove(block.id)?.cancel();
-      // Structural split is allowed only after Gboard composition commits.
-      _imeSplitTimers[block.id] = Timer(const Duration(milliseconds: 220), () {
-        _imeSplitTimers.remove(block.id);
-        if (!mounted) return;
-        final live = _editor.blockById(block.id);
-        final field = _textControllers[block.id];
-        if (live == null || field == null || !live.effectiveText.contains('\n')) {
-          _pendingImeBlockSplits.remove(block.id);
-          return;
-        }
-        final composing = field.value.composing;
-        if (composing.isValid && !composing.isCollapsed) return;
-        _pendingImeBlockSplits.remove(block.id);
-        final caret = field.selection.isValid ? field.selection
-            : TextSelection.collapsed(offset: live.effectiveText.length);
-        _applyMutation(_editor.splitEmbeddedLineBreak(block.id, caret));
-      });
+      _scheduleImeBlockSplit(block.id);
     }
+  }
+
+  void _scheduleImeBlockSplit(String blockId) {
+    _imeSplitTimers.remove(blockId)?.cancel();
+    _imeSplitTimers[blockId] = Timer(const Duration(milliseconds: 220), () {
+      _imeSplitTimers.remove(blockId);
+      if (!mounted) return;
+      final live = _editor.blockById(blockId);
+      final field = _textControllers[blockId];
+      if (live == null || field == null || !live.effectiveText.contains('\n')) {
+        _pendingImeBlockSplits.remove(blockId);
+        return;
+      }
+      final composing = field.value.composing;
+      if (composing.isValid && !composing.isCollapsed) return;
+      // Do not steal focus from another block after a delayed Enter.
+      if (_focusNodes[blockId]?.hasFocus != true) return;
+      _pendingImeBlockSplits.remove(blockId);
+      final caret = field.selection.isValid ? field.selection
+          : TextSelection.collapsed(offset: live.effectiveText.length);
+      _applyMutation(_editor.splitEmbeddedLineBreak(blockId, caret));
+    });
   }
   String _normalizeClipboardStructure(String value) {
     final buffer = StringBuffer();
@@ -1277,7 +1314,7 @@ _editor.insertAfter(
 
   Future<void> _transcribeAudio(String blockId) async {
     final audio = _editor.blockById(blockId)?.audio;
-    if (audio == null || _transcribingAudioIds.contains(blockId)) return;
+    if (widget.parityPreview || audio == null || _transcribingAudioIds.contains(blockId)) return;
     setState(() => _transcribingAudioIds.add(blockId));
     try {
       final transcript = await DatabaseService.instance.transcribeNoteAudio(
@@ -1558,6 +1595,10 @@ Positioned(
     _applyMutation(mutation);
   }
   void _togglePinned() {
+    if (widget.parityPreview) {
+      setState(() => _previewPinned = !_previewPinned);
+      return;
+    }
     final brain = DatabaseService.instance;
     brain.toggleNotePin(_task.planRowIdForBackend);
     final cached = brain.getCachedPlanningTaskForEdit(
@@ -1589,7 +1630,9 @@ AppButton.destructive(
     if (confirmed != true || !mounted) return;
     _gate.flush(() {});
     _dirty = false;
-    await DatabaseService.instance.deleteNote(_task.planRowIdForBackend);
+    if (!widget.parityPreview) {
+      await DatabaseService.instance.deleteNote(_task.planRowIdForBackend);
+    }
     if (!mounted) return;
     final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
     if (embeddedScope != null) {
@@ -1647,7 +1690,7 @@ AppButton.destructive(
   Widget build(BuildContext context) {
     final loc = currentLocale.value;
     final activeType = _editor.activeBlock?.type;
-    final category = DatabaseService.instance.getCategoryRuleById(
+    final category = widget.parityPreview ? null : DatabaseService.instance.getCategoryRuleById(
       _task.categoryId,
     );
 
@@ -1659,13 +1702,15 @@ AppButton.destructive(
       timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
       onTitleChanged: _scheduleSave,
       onDone: _close,
-      pinned: DatabaseService.instance.isNotePinned(_task),
+      pinned: widget.parityPreview ? _previewPinned : DatabaseService.instance.isNotePinned(_task),
+      documentEditing: _focusNodes.values.any((node) => node.hasFocus),
+      onFinishWriting: widget.parityPreview ? widget.onPreviewFinishWriting : null,
       onTogglePinned: _togglePinned,
       onDelete: _deleteCurrentNote,
       onUndo: _undoLastEdit,
       bulkSelectionMode: _blockSelectionMode,
       onExitBulkSelection: _exitBlockSelectionMode,
-      categoryLabel: category?.name,
+      categoryLabel: widget.parityPreview ? 'Личное / Поездки' : category?.name,
       categoryColor: category?.colorOrDefault,
       tags: [
         for (final tag in _task.tags) NotesEditorMetadataTag(label: tag.name),
