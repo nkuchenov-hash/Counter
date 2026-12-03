@@ -84,6 +84,7 @@ class NoteEditorPage extends StatefulWidget {
     required this.task,
     this.onClosed,
     this.parityPreview = false,
+    this.previewAutofocus = false,
     this.inlineBodyOnly = false,
     this.inlineKeyboardActive = false,
     this.initialDocument,
@@ -93,6 +94,7 @@ class NoteEditorPage extends StatefulWidget {
   final PlanningTask task;
   final VoidCallback? onClosed;
   final bool parityPreview;
+  final bool previewAutofocus;
 
   /// Reuse the exact production Notes block canvas + toolbar inside another
   /// editor without duplicating the Notes title/navigation chrome.
@@ -160,12 +162,15 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _syncEditorsWithDocument();
     // Existing documents open in the v45 reading state, without stealing
     // keyboard focus. A genuinely empty standalone draft can start writing.
-    if (!widget.inlineBodyOnly && _sourceDocument.isEmpty) {
+    if ((!widget.inlineBodyOnly && _sourceDocument.isEmpty) ||
+        (widget.parityPreview && widget.previewAutofocus)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         NoteBlock? firstEditable;
-        for (final block in _editor.visibleBlocks) {
-          if (NotesEditorDocumentController.isEditableText(block.type)) {
+        final candidates = _editor.visibleBlocks;
+        for (final block in candidates) {
+          if (NotesEditorDocumentController.isEditableText(block.type) &&
+              (!widget.previewAutofocus || block.type == NoteBlockType.paragraph)) {
             firstEditable = block;
             break;
           }

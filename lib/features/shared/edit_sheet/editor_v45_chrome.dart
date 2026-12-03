@@ -14,10 +14,11 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 class EditorV45Title extends StatefulWidget {
   const EditorV45Title({super.key, required this.controller, required this.onChanged,
     required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime});
+    this.contextLabel, this.contextTime, this.onFinishWriting});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
+  final VoidCallback? onFinishWriting;
   final bool creating, writing;
   final String? contextLabel, contextTime;
   @override
@@ -74,7 +75,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
             shape: AppIconButtonShape.circular,
             variant: AppIconButtonVariant.frosted,
             onPressed: widget.writing
-                ? () => FocusManager.instance.primaryFocus?.unfocus()
+                ? (widget.onFinishWriting ?? () => FocusManager.instance.primaryFocus?.unfocus())
                 : widget.onClose,
             tooltip: currentLocale.value == 'ru'
                 ? (widget.writing ? 'Готово' : 'Закрыть')

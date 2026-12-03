@@ -335,7 +335,7 @@ class _NotesEditorRailState extends State<_NotesEditorRail> {
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
-            key: const ValueKey('notes-editor-widget.content-rail'),
+            key: const ValueKey('notes-editor-content-rail'),
             width: contentWidth,
             height: constraints.maxHeight,
             child: Column(
