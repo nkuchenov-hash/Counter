@@ -15,6 +15,8 @@ from urllib.parse import quote
 
 LOG = logging.getLogger("lifeos-sync-push")
 REGISTRATION_TTL = 30 * 24 * 3600
+SOURCE_DOMAINS = ("records", "plans", "tags", "categories", "profiles")
+TOKEN_UNREGISTERED = 410
 SQL = """
 SELECT d.installation,d.owner,d.token,m.epoch,COALESCE(c.revision,0) AS head
 FROM lifeos_sync_push_devices d
@@ -28,6 +30,45 @@ def registrations(db_path, now):
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
     with sqlite3.connect(uri, uri=True, timeout=3) as db:
         return db.execute(SQL, (int(now) - REGISTRATION_TTL,)).fetchall()
+
+def schema_preflight(db_path):
+    """Read-only check; never log source IDs or registered tokens."""
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+    expected = {f"lifeos_sync_{domain}_{kind}" for domain in SOURCE_DOMAINS
+                for kind in ("insert", "update", "delete", "transfer")}
+    with sqlite3.connect(uri, uri=True, timeout=3) as db:
+        names = {row[0] for row in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name GLOB 'lifeos_sync_*'")}
+        if not expected.issubset(names):
+            raise RuntimeError("journal_trigger_coverage")
+        if not db.execute("SELECT epoch FROM lifeos_sync_meta WHERE id=1").fetchone():
+            raise RuntimeError("journal_epoch_missing")
+        db.execute("SELECT installation,owner,token,last_seen FROM lifeos_sync_push_devices LIMIT 0")
+        for domain in SOURCE_DOMAINS:
+            if domain == "profiles":
+                continue
+            # The journal and worker require canonical auth-record ownership.
+            # Do not silently publish an incomplete native snapshot on a
+            # legacy database; this is a read-only deployment blocker.
+            bad = db.execute(
+                f"SELECT 1 FROM {domain} AS src WHERE "
+                "src.user_id IS NULL OR src.user_id='' OR NOT EXISTS "
+                "(SELECT 1 FROM profiles p WHERE p.id=src.user_id) LIMIT 1"
+            ).fetchone()
+            if bad:
+                raise RuntimeError("noncanonical_owner:" + domain)
+
+def fcm_status(response):
+    # A generic 404 can mean a misconfigured project, not a revoked token.
+    if response.status_code == 404:
+        try:
+            details = response.json().get("error", {}).get("details", [])
+            if any(isinstance(item, dict) and
+                   item.get("errorCode") == "UNREGISTERED" for item in details):
+                return TOKEN_UNREGISTERED
+        except (ValueError, TypeError, AttributeError):
+            pass
+    return response.status_code
 
 def message(token):
     return {"message": {
@@ -68,8 +109,8 @@ class Dispatcher:
                 self.sent[key] = fingerprint
                 self.failures.pop(key, None)
                 self.retry_after.pop(key, None)
-            elif status == 404:
-                # The token is no longer registered; wait for its replacement.
+            elif status == TOKEN_UNREGISTERED:
+                # Only a confirmed FCM UNREGISTERED error invalidates a token.
                 self.invalid_tokens[key] = token
                 self.retry_after.pop(key, None)
                 self.failures.pop(key, None)
@@ -94,7 +135,7 @@ def fcm_sender(project):
     def send(payload):
         # Do not log response content; it may contain a registration token.
         response = session.post(url, json=payload, timeout=12)
-        return response.status_code
+        return fcm_status(response)
     return send
 
 def stamp(path):
@@ -111,9 +152,36 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", required=True)
     parser.add_argument("--project", required=True)
+    parser.add_argument("--check", action="store_true",
+                        help="read-only schema and FCM validate_only preflight")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    send = fcm_sender(args.project)
+    try:
+        schema_preflight(args.db)
+    except (OSError, sqlite3.Error, RuntimeError) as error:
+        # Only known, non-sensitive failure labels are logged.
+        reason = str(error) if isinstance(error, RuntimeError) else "database_unavailable"
+        LOG.error("Sync push preflight failed: %s", reason)
+        return 2
+    try:
+        send = fcm_sender(args.project)
+    except Exception:
+        LOG.error("FCM credentials/dependencies unavailable")
+        return 2
+    if args.check:
+        rows = registrations(args.db, time.time())
+        if not rows:
+            LOG.error("FCM validation requires a registered test installation")
+            return 2
+        try:
+            status = send({**message(rows[0][2]), "validate_only": True})
+        except Exception:
+            status = 503
+        if status != 200:
+            LOG.error("FCM validation failed (status=%s)", status)
+            return 2
+        LOG.info("Schema and FCM validate_only passed; live delivery not verified")
+        return 0
     dispatcher = Dispatcher()
     previous = None
     last_scan = 0.0
@@ -134,4 +202,4 @@ def main():
         time.sleep(1)
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

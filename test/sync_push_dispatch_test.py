@@ -54,4 +54,28 @@ with tempfile.TemporaryDirectory() as tmp:
         db.execute("DELETE FROM profiles WHERE id='b'")
     assert module.registrations(path,105)==[]
     assert module.registrations(path,100+module.REGISTRATION_TTL+1)==[]
+# A project-level 404 must retry; only the structured FCM error may
+# suppress delivery to an obsolete registration.
+class Response:
+    status_code = 404
+    def __init__(self, body):
+        self.body = body
+    def json(self):
+        return self.body
+assert module.fcm_status(Response({"error": {"status": "NOT_FOUND"}})) == 404
+assert module.fcm_status(Response({"error": {"details": [
+    {"errorCode": "UNREGISTERED"}]}})) == module.TOKEN_UNREGISTERED
+dispatcher = module.Dispatcher()
+row = ("one", "a", "token-a", "epoch", 1)
+calls = []
+def wrong_project(payload):
+    calls.append(payload)
+    return 404
+dispatcher.tick([row], wrong_project, 100)
+dispatcher.tick([row], wrong_project, 103)
+assert len(calls) == 2 and not dispatcher.invalid_tokens
+dispatcher.tick([row], lambda _: module.TOKEN_UNREGISTERED, 110)
+assert dispatcher.invalid_tokens["one"] == "token-a"
+dispatcher.tick([("one","a","token-a","epoch",2)], wrong_project, 111)
+assert len(calls) == 2
 print("sync_push_dispatch: PASS")

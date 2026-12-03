@@ -1,3 +1,7 @@
+## [2026-12-03] — background sender readiness
+
+- Add read-only journal/owner preflight and FCM validate-only mode. Distinguish invalid project/configuration 404 from an explicitly unregistered FCM token, with regression checks. No credentials or live deployment were performed.
+
 ## [2026-12-03] — Android offline-first boot follow-up
 
 - Adopt the validated background profile/data snapshot before profile network fetch and legacy cache hydration; keep the existing valid-JWT requirement and post-paint authorization verification. Restore profile hydration state on failed adoption and use projected profile day for planning.
