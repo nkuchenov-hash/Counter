@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `fa94c883` on 2026-11-27; incremental manifest update for category planning clock, input HEAD `932bc12e`, 2026-11-30; incremental manifest update for retired Planning toolbar and Timeline text tabs, input HEAD `5bf97a66`, 2026-12-03.**
+**Generated from input HEAD `ae14ffda` on 2026-12-03.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -6622,7 +6622,7 @@ EN:
 - **Why needed:** Tracked because `assets/fonts` needs `Onest-Variable.ttf` for build, CI, or maintenance.
 - **Contents:** Open `Onest-Variable.ttf` when working on `assets/fonts` (see folder section above).
 - **Repository role:** asset
-- **Evidence of use:** Referenced by: `pubspec.yaml`, `test/app_control_consistency_test.dart`.
+- **Evidence of use:** Referenced by: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/editor_v45_chrome_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Deletion consequence:** May break tooling or configuration; verify before delete.
 - **Confidence:** MEDIUM
@@ -6639,7 +6639,7 @@ RU:
 - **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `assets/fonts` для `Onest-Variable.ttf`.
 - **Содержимое:** Данные или код `Onest-Variable.ttf`, необходимые его подтверждённой роли и указанным ниже связям.
 - **Роль в репозитории:** asset
-- **Доказательства использования:** Упоминается в: `pubspec.yaml`, `test/app_control_consistency_test.dart`.
+- **Доказательства использования:** Упоминается в: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/editor_v45_chrome_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Что будет, если удалить:** Может сломать tooling; проверять перед удалением.
 - **Уверенность:** MEDIUM
@@ -13732,8 +13732,8 @@ EN:
 - **Human purpose:** Shared design-system widget — Compact segmented controls. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
 - **What this is:** Shared design-system widget — Compact segmented controls.
 - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
-- **Contents:** Canonical Flutter widget (`AppCompactSegmentLabel`, `AppCompactTextTab`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`).
-- **Key code names:** `AppCompactSegmentLabel`, `AppCompactTextTab`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`
+- **Contents:** Canonical Flutter widget (`AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`).
+- **Key code names:** `AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`
 - **Repository role:** shared foundation
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/paths/paths_page.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/settings/categories/category_list_view.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -20933,10 +20933,10 @@ EN:
 - **Human purpose:** `notes_image_tools.dart` on notes area — Shared file/gallery/camera picker, crop surface, caption dialog, rich-image clipboard, and save-to-device helpers. Users see `notes_image_tools.dart` when using notes area.
 - **What this is:** `notes_image_tools.dart` on notes area — Shared file/gallery/camera picker, crop surface, caption dialog, rich-image clipboard, and save-to-device helpers.
 - **Why needed:** Users see `notes_image_tools.dart` when using notes area.
-- **Contents:** Primary symbols: `NotesImageSourceChoice`, `NotesPickedImage`, `NotesCaptionResult`, `NotesImageCropPage`, `_NotesImageCropPageState`.
-- **Key code names:** `NotesImageSourceChoice`, `NotesPickedImage`, `NotesCaptionResult`, `NotesImageCropPage`, `_NotesImageCropPageState`
+- **Contents:** Primary symbols: `RecordLocalPhotoJournal`, `_NotesImageViewer`, `_NotesImageViewerState`, `NotesImageSourceChoice`, `NotesPickedImage`, `NotesCaptionResult`.
+- **Key code names:** `RecordLocalPhotoJournal`, `_NotesImageViewer`, `_NotesImageViewerState`, `NotesImageSourceChoice`, `NotesPickedImage`, `NotesCaptionResult`
 - **Repository role:** production UI
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/note_editor_page.dart`, `lib/features/notes/widgets/note_editor_block_widgets.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -20953,7 +20953,7 @@ RU:
 - **Зачем:** Пользователь видит UI из `notes_image_tools.dart` на Notes library/editor (Lists + full-screen editor).
 - **Содержимое:** Dart-модуль `notes_image_tools.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** production UI
-- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/note_editor_page.dart`, `lib/features/notes/widgets/note_editor_block_widgets.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -21160,8 +21160,8 @@ EN:
 - **Human purpose:** `notes_component_media_blocks.dart` on notes area — Canonical image/drawing frame and audio block states shared across widths. Users see `notes_component_media_blocks.dart` when using notes area.
 - **What this is:** `notes_component_media_blocks.dart` on notes area — Canonical image/drawing frame and audio block states shared across widths.
 - **Why needed:** Users see `notes_component_media_blocks.dart` when using notes area.
-- **Contents:** Primary symbols: `NotesMediaBlock`, `NotesAudioBlock`, `NotesDrawingTool`, `NotesRecorderState`, `NotesDrawingColorOption`, `NotesDrawingControls`.
-- **Key code names:** `NotesMediaBlock`, `NotesAudioBlock`, `NotesDrawingTool`, `NotesRecorderState`, `NotesDrawingColorOption`, `NotesDrawingControls`
+- **Contents:** Primary symbols: `NotesMediaBlock`, `_NotesMediaBlockState`, `NotesAudioBlock`, `NotesDrawingTool`, `NotesRecorderState`, `NotesDrawingColorOption`.
+- **Key code names:** `NotesMediaBlock`, `_NotesMediaBlockState`, `NotesAudioBlock`, `NotesDrawingTool`, `NotesRecorderState`, `NotesDrawingColorOption`, `NotesDrawingControls`
 - **Repository role:** production UI
 - **Evidence of use:** Included by `lib/features/notes/widgets/notes_canonical_components.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
@@ -21878,8 +21878,8 @@ RU:
 
 EN:
 
-- **Human purpose:** `planning_quick_add_schedule.dart` on Plans tab (second bottom tab) — Quick-add and Smart Plan placement logic (private PlanningPageState part. Users see `planning_quick_add_schedule.dart` when using Plans tab (second bottom tab).
-- **What this is:** `planning_quick_add_schedule.dart` on Plans tab (second bottom tab) — Quick-add and Smart Plan placement logic (private PlanningPageState part.
+- **Human purpose:** `planning_quick_add_schedule.dart` on Plans tab (second bottom tab) — Quick-add placement logic (private PlanningPageState part. Users see `planning_quick_add_schedule.dart` when using Plans tab (second bottom tab).
+- **What this is:** `planning_quick_add_schedule.dart` on Plans tab (second bottom tab) — Quick-add placement logic (private PlanningPageState part.
 - **Why needed:** Users see `planning_quick_add_schedule.dart` when using Plans tab (second bottom tab).
 - **Contents:** Primary symbols: `PlanningQuickAddScheduling`.
 - **Key code names:** `PlanningQuickAddScheduling`
@@ -21889,10 +21889,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/features/planning/planning_page.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Planning UI
-- **Responsibilities:** Quick-add and Smart Plan placement logic (private PlanningPageState part
+- **Responsibilities:** Quick-add placement logic (private PlanningPageState part
 - **When to open:** Plans tab: day swipe, plan cards, play/start plan, bulk edit.
 - **Can it be deleted?** Brain/library compile failure in `lib/features/planning/planning_page.dart` and broken related UI/data ops.
-- **Connected to:** Plans tab (shell index 1); APP_STRUCTURE role: Quick-add and Smart Plan placement logic (private PlanningPageState part
+- **Connected to:** Plans tab (shell index 1); APP_STRUCTURE role: Quick-add placement logic (private PlanningPageState part
 
 RU:
 
@@ -23054,21 +23054,21 @@ RU:
 
 EN:
 
-- **Human purpose:** `planning_filter_controls.dart` on Plans tab (second bottom tab) — Sort-mode segmented control. Users see `planning_filter_controls.dart` when using Plans tab (second bottom tab).
-- **What this is:** `planning_filter_controls.dart` on Plans tab (second bottom tab) — Sort-mode segmented control.
+- **Human purpose:** `planning_filter_controls.dart` on Plans tab (second bottom tab) — Sort-mode text tabs and settings action. Users see `planning_filter_controls.dart` when using Plans tab (second bottom tab).
+- **What this is:** `planning_filter_controls.dart` on Plans tab (second bottom tab) — Sort-mode text tabs and settings action.
 - **Why needed:** Users see `planning_filter_controls.dart` when using Plans tab (second bottom tab).
-- **Contents:** Primary symbols: `PlanningSortModeBar`, `_PlanningTextModeTab`, `_PlanningTextModeTabState`, `PlanningQuickAddChrome`.
-- **Key code names:** `PlanningSortModeBar`, `_PlanningTextModeTab`, `_PlanningTextModeTabState`, `PlanningQuickAddChrome`
+- **Contents:** Primary symbols: `PlanningSortModeBar`, `PlanningQuickAddChrome`.
+- **Key code names:** `PlanningSortModeBar`, `PlanningQuickAddChrome`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/planning/planning_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** Planning UI
-- **Responsibilities:** Sort-mode segmented control
+- **Responsibilities:** Sort-mode text tabs and settings action
 - **When to open:** Plans tab: day swipe, plan cards, play/start plan, bulk edit.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** Plans tab (shell index 1); APP_STRUCTURE role: Sort-mode segmented control
+- **Connected to:** Plans tab (shell index 1); APP_STRUCTURE role: Sort-mode text tabs and settings action
 
 RU:
 
@@ -25814,8 +25814,8 @@ RU:
 
 EN:
 
-- **Human purpose:** `timeline_header_controls.dart` on Timeline tab (first bottom tab) — List/stats segmented control + record input row. Users see `timeline_header_controls.dart` when using Timeline tab (first bottom tab).
-- **What this is:** `timeline_header_controls.dart` on Timeline tab (first bottom tab) — List/stats segmented control + record input row.
+- **Human purpose:** `timeline_header_controls.dart` on Timeline tab (first bottom tab) — List/stats text-mode tabs + record input row. Users see `timeline_header_controls.dart` when using Timeline tab (first bottom tab).
+- **What this is:** `timeline_header_controls.dart` on Timeline tab (first bottom tab) — List/stats text-mode tabs + record input row.
 - **Why needed:** Users see `timeline_header_controls.dart` when using Timeline tab (first bottom tab).
 - **Contents:** Primary symbols: `TimelineHeaderControls`.
 - **Key code names:** `TimelineHeaderControls`
@@ -25825,10 +25825,10 @@ EN:
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** Timeline UI
-- **Responsibilities:** List/stats segmented control + record input row
+- **Responsibilities:** List/stats text-mode tabs + record input row
 - **When to open:** Timeline tab: day list, record cards, stats toggle, date swipe.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** Timeline tab (shell index 0); APP_STRUCTURE role: List/stats segmented control + record input row
+- **Connected to:** Timeline tab (shell index 0); APP_STRUCTURE role: List/stats text-mode tabs + record input row
 
 RU:
 
@@ -26160,7 +26160,7 @@ EN:
 - **Contents:** Primary symbols: `ViktorChatPage`, `_ViktorChatPageState`.
 - **Key code names:** `ViktorChatPage`, `_ViktorChatPageState`
 - **Repository role:** production UI
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/planning/planning_page.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -26177,7 +26177,7 @@ RU:
 - **Зачем:** Пользователь видит UI из `viktor_chat_page.dart` на viktor.
 - **Содержимое:** Компоновка экрана и state в `viktor_chat_page.dart`.
 - **Роль в репозитории:** production UI
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/features/planning/planning_page.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -33939,25 +33939,38 @@ RU:
 
 EN:
 
-- **Human purpose:** Preserve the former Price Reporter New York planning clock as a stored category setting.
-- **Contents:** One-time data migration for existing active legacy categories lacking an explicit timezone; existing configured values and plan rows remain unchanged.
+- **Human purpose:** JavaScript source `1796049900_backfill_legacy_category_planning_clock.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1796049900_backfill_legacy_category_planning_clock.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1796049900_backfill_legacy_category_planning_clock.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1796049900_backfill_legacy_category_planning_clock.js` for build, CI, or maintenance.
+- **Contents:** Open `1796049900_backfill_legacy_category_planning_clock.js` when working on `pb_migrations` (see folder section above).
 - **Repository role:** PocketBase migration
-- **Evidence of use:** Versioned PocketBase data migration applied during the server deployment flow.
+- **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
 - **Necessity status:** PROVEN_REQUIRED
-- **Deletion consequence:** Existing legacy categories may lose their intended planning timezone.
+- **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
 - **Confidence:** HIGH
 - **Owner / layer:** PocketBase migrations
-- **Connected to:** `lib/data/categories/category_default_time.dart`, `docs/DATA_MAP.md`, `docs/DEPLOY.md`.
+- **Responsibilities:** Supports `pb_migrations` workflow for `1796049900_backfill_legacy_category_planning_clock.js`.
+- **When to open:** When build output or maintenance cites `1796049900_backfill_legacy_category_planning_clock.js`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 RU:
 
-- **Зачем файл человеку:** Сохраняет прежний часовой пояс планирования Price Reporter в данных категории.
-- **Содержимое:** Одноразовая миграция активных прежних категорий без заданного пояса; явно настроенные значения и планы не меняются.
+- **Зачем файл человеку:** `1796049900_backfill_legacy_category_planning_clock.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1796049900_backfill_legacy_category_planning_clock.js`.
+- **Что это:** `1796049900_backfill_legacy_category_planning_clock.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1796049900_backfill_legacy_category_planning_clock.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1796049900_backfill_legacy_category_planning_clock.js`.
 - **Роль в репозитории:** PocketBase migration
+- **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
 - **Статус необходимости:** PROVEN_REQUIRED
-- **Что будет, если удалить:** Старые категории могут потерять нужный часовой пояс.
+- **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
 - **Уверенность:** HIGH
 - **Владелец / слой:** миграции PocketBase
+- **Обязанности:** Реализует JavaScript-часть сценария `1796049900_backfill_legacy_category_planning_clock.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1796049900_backfill_legacy_category_planning_clock.js`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
 
 ### `pubspec.lock`
 
@@ -39746,25 +39759,39 @@ RU:
 
 EN:
 
-- **Human purpose:** Regression tests for independent inherited planning clocks and exact typed plan times.
-- **Contents:** Category rule inheritance and explicit profile override; NY/MSK conversion, winter/summer DST, midnight, explicit zone precedence, title cleanup, and conflict rejection.
+- **Human purpose:** Automated test `plan_category_text_clock_regression_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `plan_category_text_clock_regression_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** Flutter test file, runnable via `flutter test test/plan_category_text_clock_regression_test.dart`.
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/plan_category_text_clock_regression_test.dart` / CI when enabled.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Loss of automated regression coverage for category clock behavior.
+- **Deletion consequence:** Lost automated coverage for its contract.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
-- **Connected to:** `lib/data/categories/category_default_time.dart`, `lib/data/plans/plan_time_cascade_helpers.dart`, `lib/data/smart_input_parser.dart`.
+- **Responsibilities:** Assert expected behavior for `plan_category_text_clock_regression_test` scenario.
+- **When to open:** CI failure or changing code near `plan_category_text_clock_regression`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `plan_category_text_clock_regression`.
 
 RU:
 
-- **Зачем файл человеку:** Проверяет независимые наследуемые часовые пояса категорий и точное время планов.
-- **Содержимое:** Наследование, явный пояс профиля, NY/MSK, летнее и зимнее время, переход даты, приоритет явного пояса и конфликт времени.
+- **Зачем файл человеку:** Автотест `plan_category_text_clock_regression` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `plan_category_text_clock_regression` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `plan_category_text_clock_regression`.
 - **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/plan_category_text_clock_regression_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Исчезнут регрессионные проверки правил времени.
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `plan_category_text_clock_regression`.
+- **Когда открывать:** Падение CI или правка кода рядом с `plan_category_text_clock_regression`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
 
 ### `test/plan_create_collision_and_edit_time_guard_test.dart`
 
@@ -41486,14 +41513,14 @@ EN:
 - **Contents:** Test cases (symbols: main).
 - **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** (1) Flutter test file; exercised via `flutter test test/timeline_header_text_tabs_test.dart` / CI via app_control_consistency_test.dart. (2) Namesake production subject: `lib/features/timeline/timeline_header_controls.dart`.
+- **Evidence of use:** Referenced by tests/tooling: `test/app_control_consistency_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Lost automated coverage for its contract.
+- **Deletion consequence:** Missing test coverage or broken manual benchmark/smoke harness.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
 - **Responsibilities:** Assert expected behavior for `timeline_header_text_tabs_test` scenario.
-- **When to open:** CI failure or changes to shared text-mode tabs.
-- **Can it be deleted?** Lost automated coverage for its contract.
+- **When to open:** CI failure or changing code near `timeline_header_text_tabs`.
+- **Can it be deleted?** Missing test coverage or broken manual benchmark/smoke harness.
 - **Connected to:** `test/` suite; production subject near `timeline_header_text_tabs`.
 
 RU:
@@ -41503,9 +41530,9 @@ RU:
 - **Зачем:** Ловит регрессии при изменении связанного production-кода.
 - **Содержимое:** Test cases для сценария `timeline_header_text_tabs`.
 - **Роль в репозитории:** test
-- **Доказательства использования:** (1) Файл теста Flutter; запускается через `flutter test test/timeline_header_text_tabs_test.dart`. (2) Парный production-файл: `lib/features/timeline/timeline_header_controls.dart`.
+- **Доказательства использования:** Нужен тестам/инструментам: `test/app_control_consistency_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Что будет, если удалить:** Пропадёт покрытие тестами или сломается benchmark/smoke.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `timeline_header_text_tabs`.
