@@ -46,7 +46,10 @@ void main() {
     expect(native, contains('FirebaseMessagingService'));
     expect(native, contains('AtomicFile'));
     expect(native, contains('f.finishWrite(stream)'));
-    expect(native, contains('if (!caughtUp) return Result.retry()'));
+    expect(native, contains('if (!caughtUp) {'));
+    expect(native, contains('staging = true'));
+    expect(native, contains('markVerified(context, session, current)'));
+    expect(native, contains('boundOwner != expectedOwner'));
     expect(native, contains('ExistingWorkPolicy.APPEND_OR_REPLACE'));
     expect(inbox, contains('pending.any((items) => items.isNotEmpty)'));
     expect(inbox, contains('_syncJournalCursor = snapshot.head'));

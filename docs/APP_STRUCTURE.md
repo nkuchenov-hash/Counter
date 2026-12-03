@@ -873,3 +873,14 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 ### Shared record and plan editor chrome
 
 `lib/features/shared/edit_sheet/editor_v45_chrome.dart` — shared B1 time card, inline title using canonical `AppTextField`, category metadata, contextual note chrome and feathered actions; host sheets retain domain mutations.
+
+## Cross-device synchronization and Android background inbox
+
+| File | Ownership and purpose |
+|---|---|
+| `lib/data/realtime/sync_journal.dart` | Brain: authenticated revision replay and bounded repair of missed native SSE events. |
+| `lib/data/realtime/native_background_sync.dart` | Brain: validate and adopt atomic native snapshot before first shell/after resume; never replace pending edits. |
+| `android/app/src/main/kotlin/com/example/counter/LifeOsBackgroundSync.kt` | Android transport: content-free FCM hints, serialized WorkManager journal replay and atomic no-backup snapshot; no independent rendering or outbound writes. |
+| `pb_hooks/lifeos.sync_journal.pb.js` | Server: owner-scoped revision metadata endpoint. |
+| `pb_hooks/lifeos.sync_push.pb.js` | Server: authenticated device registration/revocation. |
+| `scripts/sync/fcm_dispatcher.py` | VPS sender: read-only journal signal to FCM, no user payload. |

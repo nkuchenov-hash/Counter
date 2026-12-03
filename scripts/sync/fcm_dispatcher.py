@@ -45,6 +45,7 @@ class Dispatcher:
         self.sent = {}
         self.retry_after = {}
         self.failures = {}
+        self.invalid_tokens = {}
 
     def tick(self, rows, send, now):
         active = set()
@@ -52,6 +53,9 @@ class Dispatcher:
             key = installation
             active.add(key)
             fingerprint = (owner, token, epoch, head)
+            if self.invalid_tokens.get(key) == token:
+                continue
+            self.invalid_tokens.pop(key, None)
             if self.sent.get(key) == fingerprint:
                 continue
             if now < self.retry_after.get(key, 0):
@@ -66,18 +70,20 @@ class Dispatcher:
                 self.retry_after.pop(key, None)
             elif status == 404:
                 # The token is no longer registered; wait for its replacement.
-                self.sent[key] = fingerprint
-                self.retry_after[key] = now + 3600
+                self.invalid_tokens[key] = token
+                self.retry_after.pop(key, None)
+                self.failures.pop(key, None)
             else:
                 count = min(self.failures.get(key, 0) + 1, 8)
                 self.failures[key] = count
                 self.retry_after[key] = now + min(300, 2 ** count)
                 LOG.warning("FCM delivery deferred (status=%s)", status)
-        for key in set(self.sent) | set(self.retry_after) | set(self.failures):
+        for key in set(self.sent) | set(self.retry_after) | set(self.failures) | set(self.invalid_tokens):
             if key not in active:
                 self.sent.pop(key, None)
                 self.retry_after.pop(key, None)
                 self.failures.pop(key, None)
+                self.invalid_tokens.pop(key, None)
 
 def fcm_sender(project):
     from google.auth import default

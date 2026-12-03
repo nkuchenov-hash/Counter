@@ -32,6 +32,7 @@ import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 
@@ -54,6 +55,7 @@ object LifeOsBackgroundSync {
     private var attachedActivity: MainActivity? = null
     private var channel: MethodChannel? = null
     private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
 
     internal data class Session(
         val owner: String, val base: String, val generation: String,
@@ -62,8 +64,9 @@ object LifeOsBackgroundSync {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun file(context: Context) =
-        AtomicFile(File(context.noBackupFilesDir, "lifeos-inbound-snapshot-v1.json"))
+    private fun file(context: Context, staging: Boolean = false) =
+        AtomicFile(File(context.noBackupFilesDir,
+            if (staging) "lifeos-inbound-staging-v1.json" else "lifeos-inbound-snapshot-v1.json"))
 
     private fun supported(context: Context): Boolean =
         !context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
@@ -118,8 +121,10 @@ object LifeOsBackgroundSync {
                     .putString("installation", installation)
                     .putString("generation", UUID.randomUUID().toString())
                     .remove("registeredToken").remove("registeredAt")
+                    .remove("verifiedEpoch").remove("verifiedHead").remove("verifiedAt")
                     .putLong("hint", 0).putLong("handledHint", 0).commit()
                 file(context).delete()
+                file(context, staging = true).delete()
             }
             different
         }
@@ -130,7 +135,7 @@ object LifeOsBackgroundSync {
                 BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC, ExistingPeriodicWorkPolicy.KEEP, periodic)
-        if (changed || read(context, owner) == null) enqueue(context, force = true)
+        if (changed || !file(context).baseFile.exists()) enqueue(context, force = true)
     }
 
     private fun constraints() = Constraints.Builder()
@@ -138,7 +143,7 @@ object LifeOsBackgroundSync {
 
     fun setForeground(context: Context, value: Boolean) {
         foreground = value
-        if (!value) enqueue(context.applicationContext, force = true)
+        if (!value) io.execute { enqueue(context.applicationContext, force = true) }
     }
 
     fun enqueue(context: Context, force: Boolean = false) {
@@ -166,13 +171,14 @@ object LifeOsBackgroundSync {
 
     internal fun currentHint(context: Context): Long = prefs(context).getLong("hint", 0)
 
-    internal fun markHandled(context: Context, expected: Session, sequence: Long) =
+    internal fun markHandled(context: Context, expected: Session, sequence: Long) {
         synchronized(lock) {
             if (isCurrent(context, expected)) {
                 val p = prefs(context)
                 p.edit().putLong("handledHint", maxOf(sequence, p.getLong("handledHint", 0))).commit()
             }
         }
+    }
 
     internal fun invalidateRegistration(context: Context) {
         synchronized(lock) {
@@ -181,28 +187,50 @@ object LifeOsBackgroundSync {
         enqueue(context, force = true)
     }
 
-    internal fun read(context: Context, owner: String): String? = synchronized(lock) {
-        val current = session(context) ?: return@synchronized null
-        if (current.owner != owner) return@synchronized null
-        try {
-            val f = file(context)
-            if (f.baseFile.length() > MAX_SNAPSHOT_BYTES) return@synchronized null
-            val bytes = f.readFully()
-            if (bytes.size > MAX_SNAPSHOT_BYTES) return@synchronized null
-            val text = bytes.toString(Charsets.UTF_8)
-            val value = JSONObject(text)
-            if (value.optInt("version") == 1 && value.optString("owner") == owner &&
-                value.optString("base") == current.base &&
-                value.optString("generation") == current.generation) text else null
-        } catch (_: Exception) { null }
+    internal fun read(context: Context, owner: String, staging: Boolean = false): String? =
+        synchronized(lock) {
+            val current = session(context) ?: return@synchronized null
+            if (current.owner != owner) return@synchronized null
+            try {
+                val f = file(context, staging)
+                if (f.baseFile.length() > MAX_SNAPSHOT_BYTES) return@synchronized null
+                val bytes = f.readFully()
+                if (bytes.size > MAX_SNAPSHOT_BYTES) return@synchronized null
+                val value = JSONObject(bytes.toString(Charsets.UTF_8))
+                if (value.optInt("version") != 1 || value.optString("owner") != owner ||
+                    value.optString("base") != current.base ||
+                    value.optString("generation") != current.generation) return@synchronized null
+                if (!staging) {
+                    // A no-change verification refreshes only this exact
+                    // immutable data+cursor's verification timestamp.
+                    val p = prefs(context)
+                    if (p.getString("verifiedEpoch", "") == value.optString("epoch") &&
+                        p.getLong("verifiedHead", -1) == value.optLong("head", -2)) {
+                        value.put("capturedAt", maxOf(value.optLong("capturedAt", 0),
+                            p.getLong("verifiedAt", 0)))
+                    }
+                }
+                value.toString()
+            } catch (_: Exception) { null }
+        }
+
+    internal fun markVerified(context: Context, expected: Session, value: JSONObject) {
+        synchronized(lock) {
+            if (!isCurrent(context, expected)) return
+            prefs(context).edit().putString("verifiedEpoch", value.getString("epoch"))
+                .putLong("verifiedHead", value.getLong("head"))
+                .putLong("verifiedAt", System.currentTimeMillis()).commit()
+        }
+        main.post { channel?.invokeMethod("snapshotReady", null) }
     }
 
-    internal fun persist(context: Context, expected: Session, value: JSONObject): Boolean {
+    internal fun persist(context: Context, expected: Session, value: JSONObject,
+        staging: Boolean = false): Boolean {
         val encoded = value.toString().toByteArray(Charsets.UTF_8)
         if (encoded.size > MAX_SNAPSHOT_BYTES) throw IOException("snapshot_size_limit")
         synchronized(lock) {
             if (!isCurrent(context, expected)) return false
-            val f = file(context)
+            val f = file(context, staging)
             val stream = f.startWrite()
             try {
                 stream.write(encoded)
@@ -211,11 +239,7 @@ object LifeOsBackgroundSync {
                 f.failWrite(stream)
                 throw e
             }
-        }
-        // If Flutter is alive while hidden, let Brain ingest the already
-        // persisted snapshot. If it is suspended, cold/resume restore uses it.
-        main.post {
-            if (isCurrent(context, expected)) channel?.invokeMethod("snapshotReady", null)
+            if (!staging) file(context, staging = true).delete()
         }
         return true
     }
@@ -241,13 +265,20 @@ object LifeOsBackgroundSync {
         }
     }
 
-    private fun stop(context: Context) {
+    private fun stop(context: Context, expectedOwner: String) {
         val previous = synchronized(lock) {
+            val p = prefs(context)
+            val boundOwner = p.getString("owner", "").orEmpty()
+            // Delayed sign-out callbacks must not clear a newly bound account.
+            if (expectedOwner.isNotEmpty() && boundOwner != expectedOwner) return
+            if (expectedOwner.isEmpty() && session(context) != null) return
             val old = session(context)
-            prefs(context).edit().remove("owner").remove("base").remove("generation")
+            p.edit().remove("owner").remove("base").remove("generation")
                 .remove("registeredToken").remove("registeredAt")
+                .remove("verifiedEpoch").remove("verifiedHead").remove("verifiedAt")
                 .remove("hint").remove("handledHint").commit()
             file(context).delete()
+            file(context, staging = true).delete()
             old
         }
         WorkManager.getInstance(context).cancelUniqueWork(ONCE)
@@ -272,18 +303,18 @@ object LifeOsBackgroundSync {
                 val context = activity.applicationContext
                 val owner = call.argument<String>("owner").orEmpty()
                 val base = call.argument<String>("base").orEmpty()
-                Thread {
+                io.execute {
                     try {
                         val value: Any? = when (call.method) {
                             "start" -> { configure(context, owner, base); null }
                             "read" -> read(context, owner)
-                            else -> { stop(context); null }
+                            else -> { stop(context, owner); null }
                         }
                         main.post { result.success(value) }
                     } catch (_: Exception) {
                         main.post { result.error("background_sync_unavailable", null, null) }
                     }
-                }.start()
+                }
             }
         }
     }
@@ -365,7 +396,9 @@ class LifeOsSyncWorker(context: Context, params: WorkerParameters) : Worker(cont
             val startedHint = LifeOsBackgroundSync.currentHint(context)
             val api = SyncHttp(session)
             LifeOsBackgroundSync.registerIfNeeded(context, session, api)
-            var snapshot = LifeOsBackgroundSync.read(context, session.owner)?.let { JSONObject(it) }
+            val staged = LifeOsBackgroundSync.read(context, session.owner, staging = true)
+            var snapshot = (staged ?: LifeOsBackgroundSync.read(context, session.owner))
+                ?.let { JSONObject(it) }
             val initialEpoch = snapshot?.optString("epoch")
             val initialHead = snapshot?.optLong("head", -1)
             var dirty = false
@@ -422,12 +455,19 @@ class LifeOsSyncWorker(context: Context, params: WorkerParameters) : Worker(cont
                 }
             }
             val current = snapshot ?: return Result.retry()
-            if (!caughtUp) return Result.retry() // never publish a partial baseline
-            if (dirty || initialEpoch != current.optString("epoch") ||
+            if (!caughtUp) {
+                // Progress through a long replay is durable but never visible
+                // until the final page. The prior ready file stays untouched.
+                if (!LifeOsBackgroundSync.persist(context, session, current, staging = true))
+                    return Result.success()
+                return Result.retry()
+            }
+            if (dirty || staged != null || initialEpoch != current.optString("epoch") ||
                 initialHead != current.optLong("head")) {
                 current.put("capturedAt", System.currentTimeMillis())
                 if (!LifeOsBackgroundSync.persist(context, session, current)) return Result.success()
             }
+            LifeOsBackgroundSync.markVerified(context, session, current)
             LifeOsBackgroundSync.markHandled(context, session, startedHint)
             return Result.success()
         } catch (e: SyncHttp.Status) {
