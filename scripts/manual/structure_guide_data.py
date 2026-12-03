@@ -1725,6 +1725,52 @@ def ensure_folder_ru(key: str, data: dict[str, str]) -> dict[str, str]:
 def infer_folder_guide(key: str) -> dict[str, str]:
     """Return folder guide dict for path prefix; always returns specific text."""
     k = key.replace("\\", "/").strip("/")
+    # The optional FCM and default no-FCM source sets have different
+    # responsibilities at each level, not the generic main-app description.
+    for variant, opt_in in (("fcm", True), ("noFcm", False)):
+        prefix = "android/app/src/" + variant
+        if k != prefix and not k.startswith(prefix + "/"):
+            continue
+        suffix = k[len(prefix):].strip("/")
+        descriptions = {
+            "": (
+                ("Opt-in Firebase Messaging backup source set.", "Набор исходников резервной сборки с явно включённым Firebase.")
+                if opt_in else ("Default source set without Firebase Messaging.", "Исходники обычной сборки без зависимости Firebase Messaging.")
+            ),
+            "kotlin": (
+                ("Kotlin implementation selected when the backup transport is enabled.", "Код Kotlin для подключения резервного транспорта при сборке.")
+                if opt_in else ("Kotlin replacement for the optional Firebase adapter.", "Замена Kotlin-адаптера Firebase пустой реализацией без сетевых вызовов.")
+            ),
+            "kotlin/com": (
+                ("Namespace root of the optional backup provider implementation.", "Корень пространства имён реализации дополнительного поставщика сигналов.")
+                if opt_in else ("Namespace root of the provider-free fallback implementation.", "Корень пространства имён варианта без дополнительного поставщика сигналов.")
+            ),
+            "kotlin/com/example": (
+                ("Parent package for the opt-in Android messaging service.", "Родительский пакет дополнительной службы приёма сигналов Android.")
+                if opt_in else ("Parent package for the disabled Android messaging service.", "Родительский пакет отключённой службы приёма сигналов Android.")
+            ),
+            "kotlin/com/example/counter": (
+                ("LIFE OS optional FCM token and message adapter.", "Пакет адаптера токенов и фоновых сообщений резервного канала FCM.")
+                if opt_in else ("LIFE OS inactive FCM stub used by the normal APK.", "Пакет неактивной заглушки FCM для обычного APK приложения.")
+            ),
+        }
+        if suffix in descriptions:
+            en, ru = descriptions[suffix]
+            return ensure_folder_ru(k, {
+                "what": en,
+                "what_ru": ru,
+                "why": "Gradle selects exactly one compatible provider adapter at build time.",
+                "why_ru": "Gradle выбирает одну совместимую реализацию при сборке.",
+                "inside": "Provider adapter and service with shared package identity.",
+                "inside_ru": "Адаптер поставщика и служба с общей идентичностью пакета.",
+                "affects": "Optional backup wake hints, not PocketBase or journal semantics.",
+                "affects_ru": "Только резервные сигналы пробуждения, не данные или журнал PocketBase.",
+                "when": "Checking provider selection or Android build dependencies.",
+                "when_ru": "При проверке выбора поставщика или зависимостей сборки Android.",
+                "delete": "No — required for the selected Android build variant.",
+                "related": "`android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`.",
+                "related_ru": "`android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`.",
+            })
     best: dict[str, str] | None = None
     best_len = -1
     for prefix, data in FOLDER_INFERENCE:
