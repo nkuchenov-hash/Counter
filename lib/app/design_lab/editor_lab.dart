@@ -73,7 +73,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.3',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.4',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -229,7 +229,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   late NoteDocument _document;
   final _reading = ValueNotifier<double>(0);
   final _keyboard = ValueNotifier<String?>(null);
-  bool _closed = false, _bodyFocused = false;
+  bool _closed = false, _bodyFocused = false, _keyboardExiting = false;
   late bool _creating;
   int _tab = 0;
   int? _categoryId;
@@ -262,7 +262,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   void dispose() { _title.dispose(); _reading.dispose(); _keyboard.dispose(); super.dispose(); }
   void _close() {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() { _closed = true; _bodyFocused = false; });
+    setState(() { _closed = true; _bodyFocused = false; _keyboardExiting = false; });
   }
   Future<void> _confirmClose({bool delete = false}) async {
     if (!_creating && !delete) { _close(); return; }
@@ -283,7 +283,11 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   void _focusChanged(bool focused) {
     if (!mounted || _bodyFocused == focused) return;
-    setState(() => _bodyFocused = focused);
+    final showPreviewKeyboard = kIsWeb && MediaQuery.widthOf(context) < 600 && MediaQuery.viewInsetsOf(context).bottom == 0;
+    setState(() {
+      _bodyFocused = focused;
+      _keyboardExiting = !focused && showPreviewKeyboard;
+    });
     if (!focused) _reading.value = 1;
   }
   bool _onScroll(ScrollNotification n) {
@@ -310,7 +314,10 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   void _noteDone() {
     if (!_creating) { _close(); return; }
-    if (_title.text.trim().isEmpty && _document.isEmpty) return;
+    if (_title.text.trim().isEmpty && _document.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Пустая заметка не создаётся.')));
+      return;
+    }
     if (_title.text.trim().isEmpty) _title.text = _document.toPlainText().split('\n').first;
     setState(()=>_creating=false);
   }
@@ -330,8 +337,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   );
   Future<void> _time(bool start, Rect? anchor) async {
     final initial = (start ? _start : _end) ?? DateTime(2026, 11, 27, start ? 18 : 19, start ? 30 : 45);
-    final render = Navigator.of(context).context.findRenderObject();
-    final rect = anchor == null || render is! RenderBox ? null : anchor.shift(-render.localToGlobal(Offset.zero));
+    final render = Overlay.of(context).context.findRenderObject();
+    final rect = anchor == null || render is! RenderBox || !render.hasSize ? null
+      : Rect.fromPoints(render.globalToLocal(anchor.topLeft),render.globalToLocal(anchor.bottomRight));
     final next = await showOmniDateTimePickerDialog(context, initial: initial,
       firstDate: DateTime(2020), lastDate: DateTime(2030, 12, 31),
       heading: start ? 'Начало' : 'Окончание', sourceRect: rect, useRootNavigator: false);
@@ -382,7 +390,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
             curve:const Cubic(.25,.1,.25,1),
             builder:(_,value,__)=>_details(value),
           ))),
-      Expanded(child: EditorV45ActionOverlay(visible: !_writing,
+      Expanded(child: EditorV45ActionOverlay(visible: !_writing && !_keyboardExiting,
         content: Stack(children: [
           Offstage(offstage: _tab != 0 && !_writing, child: Focus(onFocusChange: _focusChanged,
             child: NotificationListener<ScrollNotification>(onNotification: _onScroll,
@@ -398,6 +406,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       if (kIsWeb && MediaQuery.widthOf(context)<600)
         TweenAnimationBuilder<double>(
           tween:Tween(end:keyboardVisible ? 1.0 : 0.0),
+          onEnd:(){if(mounted && !_writing && _keyboardExiting) setState(()=>_keyboardExiting=false);},
           duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:220),
           curve:const Cubic(.22,.75,.22,1),
           builder:(context,value,child)=>ClipRect(child:Align(

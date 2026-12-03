@@ -5,6 +5,8 @@ import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -15,6 +17,50 @@ void main() {
     currentLocale.value = 'ru';
   });
 
+  testWidgets('Video regression: blank paragraphs, localized menu and actual date picker', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-note')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Ещё'),findsOneWidget);
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    expect(find.text('Отменить действие'),findsOneWidget);
+    expect(find.text('Удалить'),findsOneWidget);
+    await tester.tapAt(const Offset(20,300));
+    await tester.pumpAndSettle();
+    final row=find.byType(NotesEditorBlockItem).first;
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    for(var i=0;i<3;i++){
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+    final rows=tester.widgetList<NotesEditorBlockItem>(find.byType(NotesEditorBlockItem)).toList();
+    expect(rows.length,greaterThan(1));
+    expect(rows.where((w)=>w.paragraphHint!=null && w.paragraphHint!.isNotEmpty),isEmpty);
+    expect(tester.takeException(),isNull);
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('—:—').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarDatePicker),findsOneWidget);
+    expect(find.text('Дата и время'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+    await tester.tap(find.widgetWithText(FilledButton,'Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('18:30'),findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('—:—').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarDatePicker),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('HTML B1 defaults: both editors, empty times, tags, canonical close', (tester) async {
     tester.view.physicalSize = const Size(1440, 1100);
     tester.view.devicePixelRatio = 1;

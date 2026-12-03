@@ -167,7 +167,7 @@ class NotesEditorBlockItem extends StatelessWidget {
       final textKey = GlobalKey();
       final span = text.isEmpty
           ? TextSpan(
-              text: hint,
+              text: hint.isEmpty ? '\u200B' : hint,
               style: effectiveStyle.copyWith(
                 color: NotesFigmaTokens.textSecondary(
                   context,

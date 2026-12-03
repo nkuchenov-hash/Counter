@@ -3,6 +3,9 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/l10n/dictionary.dart';
+
+String _notesLabel(String en,String ru)=>currentLocale.value.toLowerCase().startsWith('ru')?ru:en;
 
 class NotesEditorMetadataTag {
   const NotesEditorMetadataTag({required this.label, this.color});
@@ -451,7 +454,7 @@ class _NotesNavigationHeader extends StatelessWidget {
         child: SizedBox(height: 48, child: Row(children: [
           Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-              tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
+              tooltip: pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить'), onPressed: onTogglePinned, compact: true),
             _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
               onDelete: onDelete, onUndo: onUndo, compact: true),
           ]),
@@ -461,7 +464,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                 builder: (context, value, _) => Text(value.text, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium))))),
           AppIconButton(icon: onFinishEditing == null ? Icons.close_rounded : Icons.check_rounded,
-            tooltip: onFinishEditing == null ? 'Закрыть' : 'Готово', onPressed: onFinishEditing ?? onDone,
+            tooltip: onFinishEditing == null ? _notesLabel('Close','Закрыть') : _notesLabel('Done','Готово'), onPressed: onFinishEditing ?? onDone,
             size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted),
         ])),
       );
@@ -526,7 +529,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                       if (onUndo != null) ...[
                         _NotesHeaderAction(
                           icon: Icons.undo_rounded,
-                          tooltip: 'Undo',
+                          tooltip: _notesLabel('Undo','Отменить действие'),
                           onPressed: onUndo!,
                         ),
                         if (!native) const SizedBox(width: 8),
@@ -548,7 +551,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                     ),
                     child: _NotesHeaderAction(
                       icon: Icons.check_rounded,
-                      tooltip: 'Done',
+                      tooltip: _notesLabel('Done','Готово'),
                       onPressed: onDone,
                     ),
                   ),
@@ -571,7 +574,7 @@ class _NotesBackHeaderAction extends StatelessWidget {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: 'Back',
+      message: _notesLabel('Back','Назад'),
       child: Material(
         color: native
             ? scheme.surfaceContainerHigh
@@ -615,7 +618,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
-        child: const SizedBox(
+        child: SizedBox(
           height: 40,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 14),
@@ -624,7 +627,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
               children: [
                 Icon(Icons.check_rounded, size: 18),
                 SizedBox(width: 6),
-                Text('Done'),
+                Text(_notesLabel('Done','Готово')),
               ],
             ),
           ),
@@ -653,7 +656,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<_NotesHeaderMenuAction>(
-      tooltip: 'More',
+      tooltip: _notesLabel('More','Ещё'),
       position: PopupMenuPosition.under,
       onSelected: (action) {
         switch (action) {
@@ -666,9 +669,9 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
-        if (onUndo != null) const PopupMenuItem<_NotesHeaderMenuAction>(
+        if (onUndo != null) PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.undo,
-          child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text('Undo')]),
+          child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text(_notesLabel('Undo','Отменить действие'))]),
         ),
         PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.pin,
@@ -676,7 +679,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
             children: [
               Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
               const SizedBox(width: 10),
-              Text(pinned ? 'Unpin' : 'Pin'),
+              Text(pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить')),
             ],
           ),
         ),
@@ -691,7 +694,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Delete',
+                  _notesLabel('Delete','Удалить'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
@@ -739,7 +742,7 @@ class _NotesBackAction extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Done',
+                _notesLabel('Done','Готово'),
                 style: TextStyle(
                   fontSize: 16,
                   color: NotesFigmaTokens.iconSecondary(context),

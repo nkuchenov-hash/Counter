@@ -1142,10 +1142,15 @@ _deleteBlockFromMenu(block.id);
         preceding = block;
       }
     }
-    if (preceding != null &&
-        !NotesEditorDocumentController.isEditableText(preceding.type)) {
-      _focusOrInsertParagraphAfter(preceding.id);
-      return;
+    if (preceding != null) {
+      if (!NotesEditorDocumentController.isEditableText(preceding.type)) {
+        _focusOrInsertParagraphAfter(preceding.id);
+        return;
+      }
+      if (widget.parityPreview) {
+        _requestFocus(preceding.id, TextSelection.collapsed(offset:preceding.effectiveText.length));
+        return;
+      }
     }
     _clearActiveBlock();
   }
@@ -1495,7 +1500,9 @@ _editor.insertAfter(
     final active = !_blockSelectionMode && _editor.activeBlockId == block.id;
     Widget item = NotesEditorBlockItem(
       block: block,
-      paragraphHint: widget.parityPreview ? widget.previewBodyHint : null,
+      // A placeholder belongs to an empty document, never to every blank paragraph.
+      paragraphHint: block.type == NoteBlockType.paragraph && blocks.length != 1
+          ? '' : widget.parityPreview ? widget.previewBodyHint : null,
       index: index,
       numberedOrdinal: _notesOrdinalFor(this, index),
       previousBlockType: index > 0 ? blocks[index - 1].type : null,
@@ -1551,8 +1558,8 @@ block.type == NoteBlockType.image ||
       );
     }
 
-    if (widget.parityPreview) return item;
-
+    // Preview uses the same keyed block hit-testing, scroll visibility and
+    // right-click/long-press contracts as the production document.
     // Fixed right action rail: activation and selection never change width,
     // wrapping, or vertical metrics of the block.
     final selectedForBulk = _selectedBlockIds.contains(block.id);
@@ -1743,7 +1750,7 @@ AppButton.destructive(
       onDone: _close,
       pinned: widget.parityPreview ? _previewPinned : DatabaseService.instance.isNotePinned(_task),
       readingScrollController: _blockScrollController,
-      onFinishEditing: !widget.parityPreview && !widget.inlineBodyOnly && _focusNodes.values.any((node) => node.hasFocus)
+      onFinishEditing: !widget.inlineBodyOnly && _focusNodes.values.any((node) => node.hasFocus)
         ? () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _editingBlockId = null); }
         : null,
       onTogglePinned: _togglePinned,

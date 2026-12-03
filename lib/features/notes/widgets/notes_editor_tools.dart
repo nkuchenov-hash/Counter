@@ -4,6 +4,9 @@ import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/l10n/dictionary.dart';
+
+String _toolLabel(String en,String ru)=>currentLocale.value.toLowerCase().startsWith('ru')?ru:en;
 
 enum NotesTableEditCommand {
   addRowAbove,
@@ -114,7 +117,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         NotesToolbarAction(
           tool: NotesToolbarTool.heading,
           icon: Icons.title_rounded,
-          tooltip: 'Heading styles',
+          tooltip: _toolLabel('Heading styles','Заголовки'),
           selected: type == NoteBlockType.heading,
           enabled: convertible,
           onPressed: widget.onHeading,
@@ -123,8 +126,8 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           tool: NotesToolbarTool.text,
           icon: Icons.text_fields_rounded,
           tooltip: widget.onFormatting == null
-              ? 'Body text'
-              : 'Text formatting',
+              ? _toolLabel('Body text','Обычный текст')
+              : _toolLabel('Text formatting','Формат текста'),
           selected: widget.onFormatting == null
               ? type == NoteBlockType.paragraph
               : widget.selectionFormats.isNotEmpty,
@@ -134,7 +137,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         NotesToolbarAction(
           tool: NotesToolbarTool.quote,
           icon: Icons.format_quote_rounded,
-          tooltip: 'Quote',
+          tooltip: _toolLabel('Quote','Цитата'),
           selected: type == NoteBlockType.quote,
           enabled: convertible,
           onPressed: widget.onQuote,
@@ -146,7 +149,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
             NoteBlockType.checklist => Icons.checklist_rounded,
             _ => Icons.format_list_bulleted_rounded,
           },
-          tooltip: 'List',
+          tooltip: _toolLabel('List','Списки'),
           selected:
               type == NoteBlockType.bulletedList ||
               type == NoteBlockType.numberedList ||
@@ -156,19 +159,19 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           menuItems: [
             NotesToolbarMenuItem(
               icon: Icons.format_list_bulleted_rounded,
-              tooltip: 'Bulleted list',
+              tooltip: _toolLabel('Bulleted list','Маркированный список'),
               selected: type == NoteBlockType.bulletedList,
               onPressed: _selectBulletedList,
             ),
             NotesToolbarMenuItem(
               icon: Icons.format_list_numbered_rounded,
-              tooltip: 'Numbered list',
+              tooltip: _toolLabel('Numbered list','Нумерованный список'),
               selected: type == NoteBlockType.numberedList,
               onPressed: _selectNumberedList,
             ),
             NotesToolbarMenuItem(
               icon: Icons.checklist_rounded,
-              tooltip: 'Checklist',
+              tooltip: _toolLabel('Checklist','Чек-лист'),
               selected: type == NoteBlockType.checklist,
               onPressed: widget.onChecklist,
             ),
@@ -177,7 +180,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         NotesToolbarAction(
             tool: NotesToolbarTool.checklist,
             icon: Icons.check_box_outlined,
-            tooltip: 'Checklist',
+            tooltip: _toolLabel('Checklist','Чек-лист'),
             selected: type == NoteBlockType.checklist,
             enabled: convertible,
             onPressed: widget.onChecklist,
@@ -185,7 +188,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         NotesToolbarAction(
           tool: NotesToolbarTool.table,
           icon: Icons.table_chart_outlined,
-          tooltip: 'Insert table',
+          tooltip: _toolLabel('Insert table','Вставить таблицу'),
           selected: type == NoteBlockType.table,
           onPressed: widget.onTable,
         ),
@@ -193,8 +196,8 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           tool: NotesToolbarTool.drawing,
           icon: Icons.draw_rounded,
           tooltip: type == NoteBlockType.drawing
-              ? 'Edit drawing'
-              : 'Insert drawing',
+              ? _toolLabel('Edit drawing','Изменить рисунок')
+              : _toolLabel('Insert drawing','Рисунок'),
           selected: type == NoteBlockType.drawing,
           enabled: widget.onDrawing != null,
           onPressed: widget.onDrawing ?? _noop,
@@ -203,8 +206,8 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           tool: NotesToolbarTool.image,
           icon: Icons.image_outlined,
           tooltip: type == NoteBlockType.image
-              ? 'Replace image'
-              : 'Insert image',
+              ? _toolLabel('Replace image','Заменить фото')
+              : _toolLabel('Insert image','Фото'),
           selected: type == NoteBlockType.image,
           enabled: widget.onImage != null,
           onPressed: widget.onImage ?? _noop,
@@ -213,8 +216,8 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           tool: NotesToolbarTool.audio,
           icon: Icons.mic_none_rounded,
           tooltip: type == NoteBlockType.audio
-              ? 'Record another audio'
-              : 'Record audio',
+              ? _toolLabel('Record another audio','Записать ещё аудио')
+              : _toolLabel('Record audio','Аудиозапись'),
           selected: type == NoteBlockType.audio,
           enabled: widget.onAudio != null,
           onPressed: widget.onAudio ?? _noop,
@@ -253,6 +256,8 @@ Future<void> showNotesHeadingStylesMenu({
 }) {
   return showDialog<void>(
     context: context,
+    useRootNavigator: false,
+    requestFocus: false,
     barrierColor: Colors.black.withValues(alpha: 0.18),
     builder: (dialogContext) => Align(
       alignment: Alignment.bottomCenter,
@@ -277,6 +282,8 @@ Future<void> showNotesTextFormattingMenu({
 }) {
   return showDialog<void>(
     context: context,
+    useRootNavigator: false,
+    requestFocus: false,
     barrierColor: Colors.black.withValues(alpha: 0.18),
     builder: (dialogContext) => Align(
       alignment: Alignment.bottomCenter,
@@ -302,7 +309,7 @@ Future<NotesLinkDialogResult?> showNotesLinkDialog({
   return showDialog<NotesLinkDialogResult>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Link'),
+      title: Text(_toolLabel('Link','Ссылка')),
       content: AppTextField(
         controller: controller,
         autofocus: true,
@@ -317,20 +324,20 @@ Future<NotesLinkDialogResult?> showNotesLinkDialog({
       ),
       actions: [
         AppButton.ghost(
-          label: 'Cancel',
+          label: _toolLabel('Cancel','Отмена'),
           size: AppButtonSize.s,
           onPressed: () => Navigator.of(dialogContext).pop(),
         ),
         if ((currentUrl ?? '').isNotEmpty)
           AppButton.destructive(
-            label: 'Remove',
+            label: _toolLabel('Remove','Удалить'),
             size: AppButtonSize.s,
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(const NotesLinkDialogResult(null)),
           ),
         AppButton.primary(
-          label: 'Apply',
+          label: _toolLabel('Apply','Применить'),
           size: AppButtonSize.s,
           onPressed: () {
             final clean = controller.text.trim();
@@ -350,6 +357,8 @@ Future<void> showNotesTablePicker({
   final wide = MediaQuery.sizeOf(context).width >= 768;
   return showDialog<void>(
     context: context,
+    useRootNavigator: false,
+    requestFocus: false,
     barrierColor: Colors.black.withValues(alpha: 0.18),
     builder: (dialogContext) => Align(
       alignment: Alignment.bottomCenter,
@@ -384,6 +393,8 @@ Future<void> showNotesInsertMenu({
 }) {
   return showDialog<void>(
     context: context,
+    useRootNavigator: false,
+    requestFocus: false,
     barrierColor: Colors.black.withValues(alpha: 0.18),
     builder: (dialogContext) => Align(
       alignment: Alignment.bottomCenter,
@@ -394,65 +405,65 @@ Future<void> showNotesInsertMenu({
             _menuAction(
               dialogContext,
               Icons.title_rounded,
-              'Heading',
+              _toolLabel('Heading','Заголовок'),
               onHeading,
             ),
             _menuAction(
               dialogContext,
               Icons.text_fields_rounded,
-              'Text',
+              _toolLabel('Text','Текст'),
               onText,
             ),
             if (onDrawing != null)
               _menuAction(
                 dialogContext,
                 Icons.draw_rounded,
-                'Drawing',
+                _toolLabel('Drawing','Рисунок'),
                 onDrawing,
               ),
             if (onImage != null)
-              _menuAction(dialogContext, Icons.image_rounded, 'Image', onImage),
+              _menuAction(dialogContext, Icons.image_rounded, _toolLabel('Image','Фото'), onImage),
             _menuAction(
               dialogContext,
               Icons.format_quote_rounded,
-              'Quote',
+              _toolLabel('Quote','Цитата'),
               onQuote,
             ),
             _menuAction(
               dialogContext,
               Icons.format_list_bulleted_rounded,
-              'Bulleted list',
+              _toolLabel('Bulleted list','Маркированный список'),
               onBulletedList,
             ),
             _menuAction(
               dialogContext,
               Icons.format_list_numbered_rounded,
-              'Numbered list',
+              _toolLabel('Numbered list','Нумерованный список'),
               onNumberedList,
             ),
             _menuAction(
               dialogContext,
               Icons.checklist_rounded,
-              'Checklist',
+              _toolLabel('Checklist','Чек-лист'),
               onChecklist,
             ),
             _menuAction(
               dialogContext,
               Icons.table_chart_rounded,
-              'Table',
+              _toolLabel('Table','Таблица'),
               onTable,
             ),
             if (onAudio != null)
               _menuAction(
                 dialogContext,
                 Icons.mic_rounded,
-                'Audio record',
+                _toolLabel('Audio record','Аудиозапись'),
                 onAudio,
               ),
             _menuAction(
               dialogContext,
               Icons.horizontal_rule_rounded,
-              'Divider',
+              _toolLabel('Divider','Разделитель'),
               onDivider,
             ),
           ],
@@ -487,8 +498,8 @@ Future<void> showNotesBlockOptionsMenu({
                   ? Icons.draw_rounded
                   : Icons.image_rounded,
               block.type == NoteBlockType.drawing
-                  ? 'Edit drawing'
-                  : 'Replace image',
+                  ? _toolLabel('Edit drawing','Изменить рисунок')
+                  : _toolLabel('Replace image','Заменить фото'),
               onEditMedia,
             ),
           if (block.type == NoteBlockType.image) ...[
@@ -496,28 +507,28 @@ Future<void> showNotesBlockOptionsMenu({
               _sheetAction(
                 sheetContext,
                 Icons.crop_rounded,
-                'Crop',
+                _toolLabel('Crop','Обрезать'),
                 onCropImage,
               ),
             if (onEditImageCaption != null)
               _sheetAction(
                 sheetContext,
                 Icons.closed_caption_outlined,
-                'Add or edit caption',
+                _toolLabel('Add or edit caption','Изменить подпись'),
                 onEditImageCaption,
               ),
             if (onCopyImage != null)
               _sheetAction(
                 sheetContext,
                 Icons.copy_rounded,
-                'Copy image',
+                _toolLabel('Copy image','Копировать фото'),
                 onCopyImage,
               ),
             if (onSaveImage != null)
               _sheetAction(
                 sheetContext,
                 Icons.download_rounded,
-                'Save to device',
+                _toolLabel('Save to device','Сохранить на устройство'),
                 onSaveImage,
               ),
           ],
@@ -525,37 +536,37 @@ Future<void> showNotesBlockOptionsMenu({
             _sheetAction(
               sheetContext,
               Icons.vertical_align_top_rounded,
-              'Add row above',
+              _toolLabel('Add row above','Добавить строку выше'),
               () => onTableCommand(NotesTableEditCommand.addRowAbove),
             ),
             _sheetAction(
               sheetContext,
               Icons.vertical_align_bottom_rounded,
-              'Add row below',
+              _toolLabel('Add row below','Добавить строку ниже'),
               () => onTableCommand(NotesTableEditCommand.addRowBelow),
             ),
             _sheetAction(
               sheetContext,
               Icons.align_horizontal_left_rounded,
-              'Add column left',
+              _toolLabel('Add column left','Добавить столбец слева'),
               () => onTableCommand(NotesTableEditCommand.addColumnLeft),
             ),
             _sheetAction(
               sheetContext,
               Icons.align_horizontal_right_rounded,
-              'Add column right',
+              _toolLabel('Add column right','Добавить столбец справа'),
               () => onTableCommand(NotesTableEditCommand.addColumnRight),
             ),
             _sheetAction(
               sheetContext,
               Icons.remove_rounded,
-              'Delete row',
+              _toolLabel('Delete row','Удалить строку'),
               () => onTableCommand(NotesTableEditCommand.deleteRow),
             ),
             _sheetAction(
               sheetContext,
               Icons.view_column_outlined,
-              'Delete column',
+              _toolLabel('Delete column','Удалить столбец'),
               () => onTableCommand(NotesTableEditCommand.deleteColumn),
             ),
             const Divider(height: 1),
@@ -567,8 +578,8 @@ Future<void> showNotesBlockOptionsMenu({
             ),
             title: Text(
               block.type == NoteBlockType.table
-                  ? 'Delete table'
-                  : 'Delete block',
+                  ? _toolLabel('Delete table','Удалить таблицу')
+                  : _toolLabel('Delete block','Удалить блок'),
               style: TextStyle(color: Theme.of(sheetContext).colorScheme.error),
             ),
             onTap: () {

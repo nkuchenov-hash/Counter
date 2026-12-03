@@ -606,28 +606,28 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
             ],
           );
 
-    return AlertDialog(
-      title: widget.heading == null ? Text(t(loc, 'omni_picker_dialog_title')) : omniPickerHeading(context, widget.heading!),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: dialogW),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: body,
-          ),
-        ),
+    // A fixed-width Dialog avoids AlertDialog's intrinsic measurement of
+    // CalendarDatePicker and CupertinoDatePicker's viewport.
+    // In a nested mobile preview that intrinsic pass could fail before paint.
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+      shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: dialogW,
+        child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Padding(padding:const EdgeInsets.fromLTRB(18,18,18,10),
+            child:widget.heading == null ? Text(t(loc,'omni_picker_dialog_title'),style:theme.textTheme.titleLarge)
+              : omniPickerHeading(context,widget.heading!)),
+          Flexible(child:Form(key:_formKey,child:SingleChildScrollView(
+            padding:const EdgeInsets.symmetric(horizontal:12),child:body))),
+          Padding(padding:const EdgeInsets.fromLTRB(12,8,12,12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+            TextButton(onPressed:()=>Navigator.of(context).pop(),child:Text(t(loc,'cancel'))),
+            const SizedBox(width:8),
+            FilledButton(onPressed:_submit,child:Text(t(loc,'save'))),
+          ])),
+        ]),
       ),
-      actionsAlignment: MainAxisAlignment.end,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(loc, 'cancel')),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(t(loc, 'save')),
-        ),
-      ],
     );
   }
 }

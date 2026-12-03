@@ -89,6 +89,7 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
           child: InkWell(
             key: ValueKey('notes-toolbar-${widget.tool.name}'),
             onTap: widget.enabled ? widget.onPressed : null,
+            canRequestFocus: false,
             onHover:(v)=>setState(()=>_hover=v), onHighlightChanged:(v)=>setState(()=>_pressed=v),
             onFocusChange:(v)=>setState(()=>_focus=v),
             overlayColor:const WidgetStatePropertyAll(Colors.transparent), splashFactory:NoSplash.splashFactory,
