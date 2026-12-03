@@ -139,6 +139,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(PlanningPage), findsOneWidget);
       expect(find.byType(PlanningSortModeBar), findsOneWidget);
+      expect(find.descendant(
+        of: find.byType(PlanningSortModeBar),
+        matching: find.byIcon(Icons.auto_awesome_rounded),
+      ), findsNothing);
     });
 
     testWidgets('Planning gear opens canonical Settings page, not giant sheet',

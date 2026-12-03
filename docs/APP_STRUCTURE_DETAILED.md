@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `fa94c883` on 2026-11-27; incremental manifest update for category planning clock, input HEAD `932bc12e`, 2026-11-30.**
+**Generated from input HEAD `fa94c883` on 2026-11-27; incremental manifest update for category planning clock, input HEAD `932bc12e`, 2026-11-30; incremental manifest update for retired Planning toolbar and Timeline text tabs, input HEAD `5bf97a66`, 2026-12-03.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -26,8 +26,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 207 |
-| `test` | 152 |
+| `production UI` | 206 |
+| `test` | 153 |
 | `Brain/data` | 121 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 572 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 282 |
+| `PROVEN_REQUIRED` | 571 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -22025,44 +22025,6 @@ RU:
 - **Связано с:** Вкладка Plans (shell index 1)
 
 
-### `lib/features/planning/planning_viktor_navigation.dart`
-
-EN:
-
-- **Human purpose:** `planning_viktor_navigation.dart` on Plans tab (second bottom tab) — Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit. Users see `planning_viktor_navigation.dart` when using Plans tab (second bottom tab).
-- **What this is:** `planning_viktor_navigation.dart` on Plans tab (second bottom tab) — Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit.
-- **Why needed:** Users see `planning_viktor_navigation.dart` when using Plans tab (second bottom tab).
-- **Contents:** Primary symbols: `PlanningViktorNavigation`.
-- **Key code names:** `PlanningViktorNavigation`
-- **Repository role:** production UI
-- **Evidence of use:** Included by `lib/features/planning/planning_page.dart` through a `part` directive (not imported directly).
-- **Necessity status:** PROVEN_REQUIRED
-- **Deletion consequence:** Brain/library compile failure in `lib/features/planning/planning_page.dart` and broken related UI/data ops.
-- **Confidence:** HIGH
-- **Owner / layer:** Planning UI
-- **Responsibilities:** Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit
-- **When to open:** Plans tab: day swipe, plan cards, play/start plan, bulk edit.
-- **Can it be deleted?** Brain/library compile failure in `lib/features/planning/planning_page.dart` and broken related UI/data ops.
-- **Connected to:** Plans tab (shell index 1); APP_STRUCTURE role: Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, setting
-
-RU:
-
-- **Зачем файл человеку:** `planning_viktor_navigation.dart` на вкладка Plans (вторая снизу) — Поддерживает поведение `planning_viktor_navigation` в этой feature-зоне.. Пользователь видит UI из `planning_viktor_navigation.dart` на вкладка Plans (вторая снизу).
-- **Что это:** `planning_viktor_navigation.dart` на вкладка Plans (вторая снизу) — Поддерживает поведение `planning_viktor_navigation` в этой feature-зоне..
-- **Зачем:** Пользователь видит UI из `planning_viktor_navigation.dart` на вкладка Plans (вторая снизу).
-- **Содержимое:** Dart-модуль `planning_viktor_navigation.dart` — классы и helpers в исходнике.
-- **Роль в репозитории:** production UI
-- **Доказательства использования:** Подключён из `lib/features/planning/planning_page.dart` через `part` (не импортируется напрямую).
-- **Статус необходимости:** PROVEN_REQUIRED
-- **Что будет, если удалить:** Сломается компиляция `lib/features/planning/planning_page.dart` и связанные экраны/данные.
-- **Уверенность:** HIGH
-- **Владелец / слой:** UI планов
-- **Обязанности:** Поддерживает поведение `planning_viktor_navigation` в этой feature-зоне.
-- **Когда открывать:** Вкладка Plans: день, карточки, play.
-- **Можно удалить?** Нет — нужен для работы приложения.
-- **Связано с:** Вкладка Plans (shell index 1)
-
-
 ### `lib/features/planning/recurrence_scope_dialog.dart`
 
 EN:
@@ -41510,6 +41472,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `time_view_snap_minutes`.
 - **Когда открывать:** Падение CI или правка кода рядом с `time_view_snap_minutes`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/timeline_header_text_tabs_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `timeline_header_text_tabs_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `timeline_header_text_tabs_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** (1) Flutter test file; exercised via `flutter test test/timeline_header_text_tabs_test.dart` / CI via app_control_consistency_test.dart. (2) Namesake production subject: `lib/features/timeline/timeline_header_controls.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `timeline_header_text_tabs_test` scenario.
+- **When to open:** CI failure or changes to shared text-mode tabs.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `timeline_header_text_tabs`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `timeline_header_text_tabs` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `timeline_header_text_tabs` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `timeline_header_text_tabs`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** (1) Файл теста Flutter; запускается через `flutter test test/timeline_header_text_tabs_test.dart`. (2) Парный production-файл: `lib/features/timeline/timeline_header_controls.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `timeline_header_text_tabs`.
+- **Когда открывать:** Падение CI или правка кода рядом с `timeline_header_text_tabs`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

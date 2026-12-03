@@ -520,7 +520,7 @@ Parser, live category/domain resolution, normalization, command execution (`writ
 | `auth/` | `auth_view.dart`, `auth_screen.dart`, `oauth_session.dart` | Sign-in, register, OAuth, password reset |
 | `timeline/` | `timeline_view.dart`, `timeline_continuous_history.dart`, `timeline_header_controls.dart`, `timeline_day_page.dart`, `timeline_record_card.dart`, `timeline_helpers.dart`, `unfilled_time_gap_banner.dart` | Timeline coordinator; continuous history; per-day stats; header controls; record cards; current unfilled-time recovery banner |
 | `stats/` | `stats_view.dart`, `stats_visual_overview.dart`, `stats_detail_tree.dart` | Productivity stats (embedded in Timeline): waking-day time tree plus top-level donut distribution and hourly category timeline |
-| `planning/` | `planning_view.dart` (barrel), **`planning_page.dart`**, **`planning_quick_add_tags_controller.dart`**, **`planning_quick_add_schedule.dart`**, **`planning_bulk_edit_actions.dart`**, **`planning_viktor_navigation.dart`**, **`planning_page_shell.dart`**, **`planning_sort_mode.dart`**, `plan_time_view_layout.dart`, `plan_time_gesture_contract.dart`, `planning_day_start_prefs.dart`, `bulk_planning_edit_sheet.dart`, `recurrence_scope_dialog.dart`, **`time_view/`**, **`settings/`**, **`widgets/`** | Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit |
+| `planning/` | `planning_view.dart` (barrel), **`planning_page.dart`**, **`planning_quick_add_tags_controller.dart`**, **`planning_quick_add_schedule.dart`**, **`planning_bulk_edit_actions.dart`**, **`planning_page_shell.dart`**, **`planning_sort_mode.dart`**, `plan_time_view_layout.dart`, `plan_time_gesture_contract.dart`, `planning_day_start_prefs.dart`, `bulk_planning_edit_sheet.dart`, `recurrence_scope_dialog.dart`, **`time_view/`**, **`settings/`**, **`widgets/`** | Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit |
 | `paths/` | `paths_page.dart`, `widgets/path_stage_card.dart` | First-class Paths destination: project list/detail, compact goal header, Variant-2 structured stage/action cards, nested stage/action reorder, progress and completion controls |
 | `lists/` | `lists_view.dart`, `lists_filters.dart`, `lists_bulk_actions.dart`, `lists_empty_state.dart`, `lists_card.dart`, `lists_export.dart`, `category_filter_tree_field.dart` | Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field |
 | `notes/` | `drawing_canvas_page.dart`, `notes_audio_controller.dart`, `notes_image_tools.dart`, `notes_editor_document_controller.dart`, `notes_current_line_conversion.dart`, `note_editor_format_actions.dart`, `notes_glm_surface.dart`, `notes_visual_tokens.dart`, `notes_figma_tokens.dart`, `note_editor_page.dart`, **`widgets/`** (`notes_library_body.dart`, `notes_library_production_shell.dart`, `notes_category_plus_sheet.dart`, `notes_folder_pane.dart`, `note_card.dart`, `note_editor_block_widgets.dart`, `notes_editor_tools.dart`, `notes_special_block_widgets.dart`, `notes_canonical_components.dart`, `notes_component_text_blocks.dart`, `notes_component_structural_blocks.dart`, `notes_component_media_blocks.dart`, `notes_component_tools.dart`) | Notes library/editor/drawing feature UI; exact roles in §3.4 Notes below |
@@ -663,7 +663,7 @@ Copy `pb_hooks/` beside the PocketBase executable on the server. Client Brain co
 | `planning/time_view/time_view_drop_preview.dart` | Drop intent / cascade preview |
 | `planning/time_view/time_view_settings_sheet.dart` | Time View settings + default plan times |
 | `planning/time_view/time_view_search_delegate.dart` | Category default-time search UI |
-| `timeline/timeline_header_controls.dart` | List/stats segmented control + record input row |
+| `timeline/timeline_header_controls.dart` | List/stats text-mode tabs + record input row |
 | `timeline/timeline_workspace_day_arrows.dart` | Desktop Timeline day arrows overlay, positioned in navigation-safe workspace gutters without altering PageView or record width |
 | `timeline/timeline_morning_start.dart` | Morning Start Day check-in: sleep confirmation + first Timeline record, gated by device-local preference |
 | `shared/sleep_record_policy.dart` | Shared Timeline/Stats policy for sleep detection and wake-to-bed day boundaries |
@@ -720,12 +720,12 @@ Explicit manifest entries for `architecture_guard.ps1 -Strict`:
 | `planning/widgets/plan_card_reorder_settle.dart` | Done-card reorder slide settle |
 | `planning/planning_page.dart` | `PlanningPage` + day body state (quick-add tags via controller; Time View via coordinator) |
 | `planning/planning_bulk_edit_actions.dart` | Bulk multi-select calendar+time placement, source order, duration preservation and destination-day collision cascade |
-| `planning/planning_quick_add_schedule.dart` | Quick-add and Smart Plan placement logic (private PlanningPageState part; bounded workday rollover) |
+| `planning/planning_quick_add_schedule.dart` | Quick-add placement logic (private PlanningPageState part; bounded workday rollover) |
 | `planning/planning_quick_add_tags_controller.dart` | Quick-add tag strip state: catalog merge, “No Tags” prefs, creation selection, reorder persistence |
 | `planning/planning_page_shell.dart` | Persistent single-day `PlanningSwipeWrapper`, full-width Planning page without side-arrow rails (no full-page PageView) |
 | `planning/planning_sort_mode.dart` | `PlanSortMode` + persist index helpers |
 | `planning/widgets/planning_bulk_bar.dart` | Bulk selection bottom bar |
-| `planning/widgets/planning_filter_controls.dart` | Sort-mode segmented control |
+| `planning/widgets/planning_filter_controls.dart` | Sort-mode text tabs and settings action |
 | `planning/widgets/planning_empty_states.dart` | Planning empty-state widgets |
 | `planning/widgets/planning_day_swipe_region.dart` | Native finger-following horizontal PageView of Planning day body, cache-only neighbor previews and settle-only date commits; fixed controls remain outside the pager |
 | `planning/widgets/planning_quick_add_strip.dart` | Quick-add tag strip above inline task field |

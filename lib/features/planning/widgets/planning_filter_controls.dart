@@ -18,18 +18,14 @@ class PlanningSortModeBar extends StatelessWidget {
     required this.sortMode,
     required this.onSortModeChanged,
     required this.onSettings,
-    required this.onSmart,
     required this.settingsTooltip,
-    required this.smartTooltip,
     this.desktopTitle,
   });
 
   final PlanSortMode sortMode;
   final ValueChanged<PlanSortMode> onSortModeChanged;
   final VoidCallback onSettings;
-  final VoidCallback onSmart;
   final String settingsTooltip;
-  final String smartTooltip;
   final String? desktopTitle;
 
   void _selectMode(PlanSortMode next) {
@@ -43,7 +39,7 @@ class PlanningSortModeBar extends StatelessWidget {
   }
 
   Widget _textTab(BuildContext context, PlanSortMode mode, String title) =>
-      _PlanningTextModeTab(
+      AppTextModeTab(
         label: title,
         selected: sortMode == mode,
         onTap: () => _selectMode(mode),
@@ -75,15 +71,9 @@ class PlanningSortModeBar extends StatelessWidget {
       onPressed: onSettings,
       variant: AppIconButtonVariant.subtle,
     );
-    final smartButton = AppIconButton(
-      icon: Icons.auto_awesome_rounded,
-      tooltip: smartTooltip,
-      onPressed: onSmart,
-      variant: AppIconButtonVariant.subtle,
-    );
 
     // The same max-width and horizontal gutter as PlanningQuickAddChrome.
-    // One expanded middle slot lets the two actions finish at the exact
+    // One expanded middle slot lets the settings action finish at the exact
     // same right edge as the Add button, regardless of viewport width.
     if (desktop) {
       return Align(
@@ -124,8 +114,6 @@ class PlanningSortModeBar extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   settingsButton,
-                  const SizedBox(width: 4),
-                  smartButton,
                 ],
               ),
             ),
@@ -141,86 +129,11 @@ class PlanningSortModeBar extends StatelessWidget {
           Expanded(child: _modeTabs(context)),
           const SizedBox(width: 6),
           settingsButton,
-          const SizedBox(width: 4),
-          smartButton,
         ],
       ),
     );
   }
 }
-
-/// Text-only view tab. Hover changes the label color, not its rectangle.
-/// This widget owns only its local hover state and never rebuilds the day grid.
-class _PlanningTextModeTab extends StatefulWidget {
-  const _PlanningTextModeTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_PlanningTextModeTab> createState() => _PlanningTextModeTabState();
-}
-
-class _PlanningTextModeTabState extends State<_PlanningTextModeTab> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final highlighted = widget.selected || _hovered;
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: Container(
-            height: kAppCompactControlHeight,
-            alignment: Alignment.center,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: widget.selected
-                    ? BorderSide(color: scheme.primary, width: 2)
-                    : BorderSide.none,
-              ),
-            ),
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 120),
-              style: (Theme.of(context).textTheme.bodyMedium ??
-                      const TextStyle())
-                  .copyWith(
-                fontSize: 15,
-                fontWeight: widget.selected
-                    ? FontWeight.w700
-                    : FontWeight.w500,
-                color: highlighted
-                    ? scheme.onSurface
-                    : scheme.onSurfaceVariant.withValues(alpha: 0.80),
-              ),
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                softWrap: false,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 
 /// Planning quick-entry chrome. All form factors use the same canonical
 /// quick-entry row; phone/tablet only differ in surrounding action placement.

@@ -104,6 +104,79 @@ class AppCompactTextTab extends StatelessWidget {
   }
 }
 
+/// Text-only view tab. Hover changes the label color, not its rectangle.
+/// This widget owns only its local hover state and never rebuilds its owning screen.
+class AppTextModeTab extends StatefulWidget {
+  const AppTextModeTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<AppTextModeTab> createState() => _AppTextModeTabState();
+}
+
+class _AppTextModeTabState extends State<AppTextModeTab> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final highlighted = widget.selected || _hovered;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Container(
+            height: kAppCompactControlHeight,
+            alignment: Alignment.center,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: widget.selected
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide.none,
+              ),
+            ),
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 120),
+              style: (Theme.of(context).textTheme.bodyMedium ??
+                      const TextStyle())
+                  .copyWith(
+                fontSize: 15,
+                fontWeight: widget.selected
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: highlighted
+                    ? scheme.onSurface
+                    : scheme.onSurfaceVariant.withValues(alpha: 0.80),
+              ),
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Canonical one-line heading row for desktop primary sections.
 ///
 /// Feature-owned controls live on the same line as the section name; the shell

@@ -16,7 +16,6 @@ import 'package:counter/features/planning/bulk_planning_edit_sheet.dart';
 import 'package:counter/features/planning/planning_quick_add_tags_controller.dart';
 import 'package:counter/features/planning/recurrence_scope_dialog.dart';
 import 'package:counter/data/smart_input_parser.dart';
-import 'package:counter/features/viktor/viktor_chat_page.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -44,7 +43,6 @@ import 'package:counter/features/planning/widgets/planning_frozen_day_list.dart'
 
 part 'planning_quick_add_schedule.dart';
 part 'planning_bulk_edit_actions.dart';
-part 'planning_viktor_navigation.dart';
 
 class PlanningPage extends StatefulWidget {
   const PlanningPage({
@@ -742,11 +740,6 @@ class _PlanningPageState extends State<PlanningPage>
 
   Future<void> _addTask() => this._addTaskImpl();
 
-  Future<int> _injectSmartPlanTasks(List<Map<String, dynamic>> items) =>
-      this._injectSmartPlanTasksImpl(items);
-
-  void _openViktorChat() => this._openViktorChatImpl();
-
   Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) async {
     if (task.planRowIdForBackend.startsWith('optimistic-')) return;
     final key = _planKey(task);
@@ -1368,9 +1361,7 @@ class _PlanningPageState extends State<PlanningPage>
             onSortModeChanged: (mode) => setState(() => _sortMode = mode),
             desktopTitle: desktop ? t(currentLocale.value, 'tab_planning') : null,
             settingsTooltip: t(currentLocale.value, 'plan_settings_tooltip'),
-            smartTooltip: t(currentLocale.value, 'smart_plan_tooltip'),
             onSettings: timeView.showPlanningSettingsSheet,
-            onSmart: _openViktorChat,
           ),
         PlanningQuickAddChrome(
           desktop: desktop,

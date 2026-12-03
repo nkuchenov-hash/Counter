@@ -329,6 +329,7 @@ not recreate local duration-specific copies.
 ### Tabs / Segmented Controls
 
 - Current shared component: `CompactSegmentedControl` / compact nav controls.
+- Planning and Timeline use the same `AppTextModeTab` from `compact_nav_controls.dart`: plain text, 2 px active underline, muted inactive text, no capsule or icons. The former Smart Plan toolbar action is retired; Viktor remains the assistant.
 - Future canonical: `AppSegmentedTabs`.
 - Raw tab/segment copies in feature screens need migration.
 
