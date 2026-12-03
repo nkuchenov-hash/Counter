@@ -836,3 +836,7 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 ## Data availability (P0)
 
 Keep previously loaded user data visible during refresh or transient failure. If no trustworthy local data exists, distinguish loading and recoverable errors from a server-confirmed empty state. A prompt to create tags or plans is not a substitute for an unavailable-data state. Retry without clearing existing data; do not expose another account's cache. Use existing canonical loading and error surfaces and preserve optimistic interactions.
+
+## Cross-device live updates
+
+Keep active screen and input focus stable. Incoming create/update/delete uses the existing Brain entity path; do not reload the whole screen or open a blocking spinner. A missed-event replay is background work; last known data stays visible. Preserve unsaved local edits and avoid false synchronized or empty states. Hidden/suspended clients catch up on resume without a full history polling loop.

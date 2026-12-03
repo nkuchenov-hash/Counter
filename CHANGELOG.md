@@ -1,3 +1,7 @@
+## [2026-12-03] — P0 realtime sync journal candidate (verification pending)
+
+- Preserve native SSE direct updates, decouple incoming recovery from local outbox and stop Lists/Planning broad GET fan-out on ordinary cache events. Add transactional owner-scoped metadata journal, bounded delta replay and foreground watchdog; changed row recovery uses authenticated REST and preserves known data on failures. No production migration/deployment without owner review, live two-client tests and critical fingerprint approval.
+
 ## [2026-12-03] — Planning and tag read availability [branch verification pending]
 
 - Preserve owner-scoped last-known tag catalogs, distinguish read failure from confirmed empty, guard day/warm plan snapshot persistence, and re-use the existing backoff retry path. Prevent late account-crossing responses and false-empty Planning/tag prompts. Reuse the existing complete day-cache codec for warm snapshots so restored plans retain stable IDs, schedule, tags and metadata; reject lossy legacy warm entries rather than expose uneditable ghost plans. Add regression contracts; no schema, release, or production data changes.

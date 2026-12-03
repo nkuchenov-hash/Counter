@@ -744,6 +744,7 @@ extension DbCoreExtension on DatabaseService {
     }());
     _requestSyncJournalCheck();
     if (await _runSyncJournalCheck()) return;
+    if (_syncJournalSupported) return; // Retry the same cursor; no full-list fallback storm.
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
       return;

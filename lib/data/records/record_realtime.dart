@@ -155,6 +155,7 @@ extension RecordRealtimeExtension on DatabaseService {
       } catch (_) {}
     }
     if (await _runSyncJournalCheck()) return;
+    if (_syncJournalSupported) throw StateError('Journal catch-up incomplete');
     await refreshForegroundData();
     if (_pbHttpBackoffActive) {
       throw StateError('realtime_gap_catchup_offline');

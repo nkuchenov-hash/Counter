@@ -267,3 +267,7 @@ Server-only OAuth/session rows for Google Contacts, Microsoft, VK and Facebook. 
 ## Viktor cross-device credentials (server-only, sensitive)
 
 PocketBase migration `pb_migrations/1792533600_viktor_connections.js` creates `viktor_connections` with `user_id` (relation → `profiles.id`), `provider` (select), `model` (text) and `payload_enc` (text). Unique index on (`user_id`, `provider`). Direct list/view/create/update/delete APIs are locked with null rules; authenticated hooks implement owner isolation. `payload_enc` is AES-256-GCM ciphertext of a JSON object containing `api_key`, `folder_id`, `speech_provider`, `speech_api_key`, `gigachat_scope`. Server master key is in `VIKTOR_VAULT_KEY` (environment only) and must never enter client, repository, or SQLite. Legacy transient BYOK requests continue to work. Never expose decrypted keys to clients.
+
+## Transactional sync journal (candidate)
+
+Private SQLite metadata only: `lifeos_sync_meta` (epoch), `lifeos_sync_clock` (owner auth record ID, revision), `lifeos_sync_events` (owner, revision, domain, record_id, action). Atomic triggers cover `records`, `plans`, `tags`, `categories`, `profiles`; owner changes emit removal for old owner and upsert for new owner. No user text, auth credentials or record payload are copied. Source records remain authoritative; ordinary authenticated PocketBase APIs supply changed rows. Legacy noncanonical owner IDs require preflight verification before deployment.

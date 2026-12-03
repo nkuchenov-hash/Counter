@@ -1,3 +1,4 @@
+import 'package:counter/data/database_service.dart';
 import 'dart:io';
 
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
@@ -6,6 +7,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('journal rejects missed revisions and coalesces superseded updates', () {
+    Map<String, dynamic> event(int rev, int latest, String action) => {
+      'revision': rev, 'latest': latest, 'domain': 'plans',
+      'recordId': 'abcdefghijklmno', 'action': action,
+    };
+    Map<String, dynamic> page(List<Map<String, dynamic>> events) => {
+      'epoch': 'test-epoch', 'head': 3, 'reset': false, 'events': events,
+    };
+    final decoded = SyncJournalPage.decode(page([
+      event(1, 3, 'upsert'), event(2, 3, 'upsert'), event(3, 3, 'delete'),
+    ]), previousEpoch: 'test-epoch', after: 0);
+    expect(decoded.through, 3);
+    expect(decoded.effectiveEvents.single.action, 'delete');
+    expect(() => SyncJournalPage.decode(page([event(2, 3, 'upsert')]),
+        previousEpoch: 'test-epoch', after: 0), throwsFormatException);
+    expect(() => SyncJournalPage.decode(page([event(1, 3, 'upsert')]),
+        previousEpoch: 'different-epoch', after: 0), throwsFormatException);
+    final reset = SyncJournalPage.decode({
+      'epoch': 'new-epoch', 'head': 4, 'reset': true, 'events': [],
+    }, previousEpoch: 'test-epoch', after: 100);
+    expect(reset.reset, isTrue);
+    expect(reset.through, 4);
+  });
+
+  test('outgoing queue and local rendering cannot gate incoming journal', () {
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final journal = File('lib/data/realtime/sync_journal.dart').readAsStringSync();
+    final planning = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
+    expect(core, contains('if (await _runSyncJournalCheck()) return;'));
+    expect(journal, contains('event.revision != through + 1'));
+    expect(journal, contains('row == null && event.action !='));
+    expect(journal, contains('perPage: changes.length'));
+    expect(journal, isNot(contains('Timer.periodic')));
+    expect(planning, contains('_pump(db, network: wantsNetwork)'));
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('stale acknowledgement cannot delete a newer plan edit', () async {
