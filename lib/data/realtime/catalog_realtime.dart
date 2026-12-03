@@ -29,10 +29,7 @@ extension CatalogRealtimeExtension on DatabaseService {
     _tagRealtimeRefreshDebounce?.cancel();
     _tagRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),
-      () => unawaited(() async {
-        await fetchTagsForCurrentUser(scope: TagCatalogScope.plan);
-        notifyTagsCatalogChanged();
-      }()),
+      () => unawaited(refreshTagCatalog()),
     );
   }
 

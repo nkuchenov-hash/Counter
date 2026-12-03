@@ -42,11 +42,25 @@ class TagManagerPage extends StatefulWidget {
 class _TagManagerPageState extends State<TagManagerPage> {
   List<Tag> _tags = [];
   bool _loading = true;
+  StreamSubscription<void>? _catalogSubscription;
 
   @override
   void initState() {
     super.initState();
-    _reload();
+    _tags = DatabaseService.instance.cachedTagsForScope(_tagScope);
+    _loading = !DatabaseService.instance.tagCatalogKnown;
+    _catalogSubscription = DatabaseService.instance.tagsCatalogUpdated.listen((_) {
+      if (mounted) setState(() {
+        _tags = DatabaseService.instance.cachedTagsForScope(_tagScope);
+      });
+    });
+    if (_loading) unawaited(_reload());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_catalogSubscription?.cancel());
+    super.dispose();
   }
 
   TagCatalogScope get _tagScope =>
@@ -55,7 +69,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
           : TagCatalogScope.plan;
 
   Future<void> _reload() async {
-    setState(() => _loading = true);
+    setState(() => _loading = _tags.isEmpty && !DatabaseService.instance.tagCatalogKnown);
     final list =
         await DatabaseService.instance.fetchTagsForCurrentUser(scope: _tagScope);
     if (!mounted) return;
@@ -360,7 +374,12 @@ class _TagManagerPageState extends State<TagManagerPage> {
                       ),
                     ),
                     Expanded(
-                      child: _tags.isEmpty
+                      child: _tags.isEmpty && !DatabaseService.instance.tagCatalogKnown
+                          ? AppErrorState(
+                              message: t(loc, 'tag_catalog_unavailable'),
+                              onRetry: _reload,
+                            )
+                          : _tags.isEmpty
                           ? AppEmptyState(
                               message: t(loc, 'tag_manager_empty'),
                               icon: Icons.sell_outlined,
