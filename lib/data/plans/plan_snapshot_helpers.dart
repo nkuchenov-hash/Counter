@@ -1,5 +1,16 @@
 part of '../database_service.dart';
 
+Map<String, dynamic>? _decodeCompletePlanCatalog(String raw) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map || decoded['plans'] is! List) return null;
+  return Map<String, dynamic>.from(decoded);
+}
+
+String _encodeCompletePlanCatalog(Map<String, dynamic> payload) =>
+    jsonEncode(payload);
+
+int _completePlanCatalogWriteSequence = 0;
+
 String? _plansRestoredSnapshotOwner;
 
 /// Planning warm snapshots, rendered day bodies, and P0t render-snapshot pipeline.
@@ -280,6 +291,35 @@ extension PlanSnapshotCacheExtension on DatabaseService {
     return built;
   }
 
+  Future<void> restoreCompletePlansCatalogFromDiskAtBoot() async {
+    final owner = currentProfileId;
+    if (owner == null || owner.isEmpty || planningCatalogHasSnapshot) return;
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final raw = prefs.getString('cache_plans_complete_v1_$owner');
+      if (raw == null) return;
+      final decoded = await compute(_decodeCompletePlanCatalog, raw);
+      if (owner != currentProfileId || planningCatalogHasSnapshot) return;
+      if (decoded == null || decoded['owner'] != owner) return;
+      final rows = decoded['plans'] as List;
+      final tasks = <PlanningTask>[
+        for (final row in rows)
+          _planningTaskFromOfflineDayMap(Map<String, dynamic>.from(row as Map)),
+      ];
+      if (tasks.any((task) =>
+          (task.planRowId?.trim().isEmpty ?? true) &&
+          (task.pocketRecordId?.trim().isEmpty ?? true))) return;
+      _allPlansUserCache = scrubPlanningTasksForLocalCache(tasks);
+      _plansLastCompleteCatalogOwnerId = owner;
+      // Disk is a last known snapshot, not evidence that the server is fresh.
+      _plansLastCompleteCatalogFetchAt = DateTime.fromMillisecondsSinceEpoch(0);
+      _plansCatalogLoadFailed = true;
+      _allPlansUserCacheFetchedAt = null;
+    } catch (_) {
+      // Invalid/incomplete snapshots never replace the existing day cache.
+    }
+  }
+
   Future<void> restorePlansWarmSnapshotsFromDiskAtBoot() async {
     final owner = currentProfileId;
     if (owner == null || owner.isEmpty) return;
@@ -352,6 +392,30 @@ extension PlanSnapshotCacheExtension on DatabaseService {
       }
       sw.stop();
     } catch (_) {}
+  }
+
+  void persistCompletePlansCatalogToDisk() {
+    final owner = currentProfileId;
+    if (owner == null || !planningCatalogConfirmed) return;
+    final sequence = ++_completePlanCatalogWriteSequence;
+    unawaited(() async {
+      try {
+        // Defer serialization off the SSE handler and preserve the canonical
+        // cache codec, including recurring series and stable edit identities.
+        await Future<void>.delayed(Duration.zero);
+        if (owner != currentProfileId || sequence != _completePlanCatalogWriteSequence ||
+            !planningCatalogConfirmed) return;
+        final payload = <String, dynamic>{
+          'owner': owner,
+          'plans': _allPlansUserCache.map(_planningTaskToDayCacheMap).toList(),
+        };
+        final encoded = await compute(_encodeCompletePlanCatalog, payload);
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
+        if (owner != currentProfileId || sequence != _completePlanCatalogWriteSequence ||
+            !planningCatalogConfirmed) return;
+        await prefs.setString('cache_plans_complete_v1_$owner', encoded);
+      } catch (_) {}
+    }());
   }
 
   void persistPlansWarmSnapshotsToDisk() {

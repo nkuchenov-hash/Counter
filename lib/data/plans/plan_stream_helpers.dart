@@ -271,6 +271,7 @@ extension PlanStreamRefreshExtension on DatabaseService {
           _requestPlanAlarmReschedule();
           _refreshPlansWarmSnapshotsAfterCacheMutation();
           persistPlansWarmSnapshotsToDisk();
+          persistCompletePlansCatalogToDisk();
         },
       );
     }

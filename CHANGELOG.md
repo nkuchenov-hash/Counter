@@ -1,3 +1,7 @@
+## [2026-12-03] — foreground sync interval and complete plan-cache follow-up
+
+- Reduce healthy watchdog from 5s to 60s; keep native SSE connected when hidden where the OS permits. Restore a complete scoped plan catalog at boot using the canonical codec, preserve recurring identities, and persist updated catalogs off the immediate SSE path. This is not yet a substitute for OS-level background push delivery.
+
 ## [2026-12-03] — P0 realtime sync journal candidate (verification pending)
 
 - Preserve native SSE direct updates, decouple incoming recovery from local outbox and stop Lists/Planning broad GET fan-out on ordinary cache events. Add transactional owner-scoped metadata journal, bounded delta replay and foreground watchdog; changed row recovery uses authenticated REST and preserves known data on failures. No production migration/deployment without owner review, live two-client tests and critical fingerprint approval.

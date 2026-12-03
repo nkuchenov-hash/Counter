@@ -840,3 +840,5 @@ Keep previously loaded user data visible during refresh or transient failure. If
 ## Cross-device live updates
 
 Keep active screen and input focus stable. Incoming create/update/delete uses the existing Brain entity path; do not reload the whole screen or open a blocking spinner. A missed-event replay is background work; last known data stays visible. Preserve unsaved local edits and avoid false synchronized or empty states. Hidden/suspended clients catch up on resume without a full history polling loop.
+
+The first screen is populated from the complete last-known owner-scoped plan cache, not limited to recently viewed days. Background Android delivery must update durable local data before the next open when the OS permits. Resume reconciliation remains mandatory for missed signals, force-stop, no connectivity or OS-suspended execution; never label a stale snapshot as freshly synchronized.

@@ -282,3 +282,5 @@ Native PocketBase SSE remains the immediate push path. Apply only the changed en
 ## CROSS_DEVICE_RELEASE_GATE
 
 A realtime release requires two independent authenticated clients on the exact candidate backend: both directions create/edit/delete, suspended/offline peer, missed and repeated events, reconnect, server restart, token refresh, concurrent writes, 100 mutations with no loss/duplication; record end-to-end UI latency P50/P95/P99, network counts, CPU/FPS. Do not claim production reliability from unit tests or HTTP health alone. Owner approval and existing critical release gate remain mandatory.
+
+Foreground SSE stays event-driven. The healthy journal watchdog is a 60-second last-resort check (not the delivery path); known connection faults retry faster with bounded backoff. Do not disconnect working SSE solely because the app is hidden. Persist a complete last-known plan catalog using the existing canonical plan-cache codec, not only projected warm days. Cold-start disk hydration never asserts current server freshness.

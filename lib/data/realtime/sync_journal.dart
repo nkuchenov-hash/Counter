@@ -199,7 +199,7 @@ extension SyncJournalExtension on DatabaseService {
           _syncJournalFailureStreak > 0
               ? (2 * _syncJournalFailureStreak).clamp(2, 30).toInt()
               : (_realtimeTransportGapDetected || isPbRealtimeUnavailable ||
-                      _pb.realtime.clientId.isEmpty ? 2 : 5);
+                      _pb.realtime.clientId.isEmpty ? 2 : 60);
       _scheduleSyncJournalCheck(again ? Duration.zero : Duration(seconds: seconds));
     });
     _syncJournalFlight = run;
@@ -302,6 +302,7 @@ extension SyncJournalExtension on DatabaseService {
     if (!_journalOwnerStillCurrent(owner, generation)) throw StateError('Owner changed');
     notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
     persistPlansWarmSnapshotsToDisk();
+    persistCompletePlansCatalogToDisk();
     persistTimelineWarmSnapshotsToDisk();
   }
 

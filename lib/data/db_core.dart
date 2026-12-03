@@ -297,7 +297,12 @@ extension DbCoreExtension on DatabaseService {
         unawaited(refreshForegroundData());
       }
     };
-    DatabaseService._appLifecycleObserver.onPaused = _pauseSyncJournal;
+    DatabaseService._appLifecycleObserver.onPaused = () {
+      // Live SSE subscriptions stay attached while the OS lets the process run.
+      // No frequent HTTP watchdog while the screen is hidden.
+      persistCompletePlansCatalogToDisk();
+      _pauseSyncJournal();
+    };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
   }
@@ -564,6 +569,7 @@ extension DbCoreExtension on DatabaseService {
     // Restore the complete known category tree before showing the shell, but
     // never keep the user waiting for a category network request.
     await restoreCategoryRulesFromLocalCacheAtBoot();
+    await restoreCompletePlansCatalogFromDiskAtBoot();
     if (_pbHttpBackoffActive) {
       await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
       await restorePlansWarmSnapshotsFromDiskAtBoot();
@@ -765,6 +771,7 @@ extension DbCoreExtension on DatabaseService {
         pumpNetworkNow: true,
       );
       persistPlansWarmSnapshotsToDisk();
+      persistCompletePlansCatalogToDisk();
       persistTimelineWarmSnapshotsToDisk();
     } catch (_) {
       if (_pbHttpBackoffActive) {

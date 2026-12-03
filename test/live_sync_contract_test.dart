@@ -46,6 +46,9 @@ void main() {
     final planning = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
     expect(core, contains('if (await _runSyncJournalCheck()) return;'));
     expect(journal, contains('event.revision != through + 1'));
+    expect(journal, contains('_pb.realtime.clientId.isEmpty ? 2 : 60'));
+    expect(journal, isNot(contains('_pb.realtime.clientId.isEmpty ? 2 : 5)')));
+    expect(core, contains('await restoreCompletePlansCatalogFromDiskAtBoot();'));
     expect(journal, contains('row == null && event.action !='));
     expect(journal, contains('perPage: batch.length'));
     expect(journal, isNot(contains('Timer.periodic')));
