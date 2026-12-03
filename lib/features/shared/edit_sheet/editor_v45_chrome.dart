@@ -38,7 +38,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
     return Padding(
       padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ConstrainedBox(constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40), child: Row(children: [
+        ConstrainedBox(constraints: BoxConstraints(minHeight: 48), child: Row(children: [
           Expanded(child: Row(children: [
           Flexible(fit: FlexFit.loose, child: editing || widget.writing
             ? AppTextField(
@@ -68,10 +68,19 @@ class _EditorV45TitleState extends State<EditorV45Title> {
                 if (_editing) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); } else { _focus.unfocus(); }
               }, icon: _editing ? Icons.check_rounded : Icons.edit_outlined),
           ])),
-          if (widget.writing)
-            AppButton.ghost(onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
-              label: currentLocale.value == 'ru' ? 'Готово' : 'Done')
-          else AppIconButton(size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
+          AppIconButton(
+            key: ValueKey(widget.writing ? 'editor-finish-writing' : 'editor-close'),
+            size: AppIconButtonSize.l,
+            shape: AppIconButtonShape.circular,
+            variant: AppIconButtonVariant.frosted,
+            onPressed: widget.writing
+                ? () => FocusManager.instance.primaryFocus?.unfocus()
+                : widget.onClose,
+            tooltip: currentLocale.value == 'ru'
+                ? (widget.writing ? 'Готово' : 'Закрыть')
+                : (widget.writing ? 'Done' : 'Close'),
+            icon: widget.writing ? Icons.check_rounded : Icons.close_rounded,
+          ),
         ])),
         if (widget.writing) Padding(
           padding: const EdgeInsets.only(top: 5, bottom: 4),
