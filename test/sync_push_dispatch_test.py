@@ -78,4 +78,35 @@ dispatcher.tick([row], lambda _: module.TOKEN_UNREGISTERED, 110)
 assert dispatcher.invalid_tokens["one"] == "token-a"
 dispatcher.tick([("one","a","token-a","epoch",2)], wrong_project, 111)
 assert len(calls) == 2
+# Preflight uses the exact journal migration on a fresh fixture, and
+# rejects missing triggers and noncanonical ownership without any writes.
+journal_sql = json.loads(subprocess.check_output(
+    ["node", "-e", script, str(ROOT/"pb_migrations/1796050000_lifeos_sync_journal.js")], text=True))
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp)/"preflight.sqlite"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE profiles(id TEXT PRIMARY KEY)")
+        for domain in ("records", "plans", "tags", "categories"):
+            db.execute(f"CREATE TABLE {domain}(id TEXT PRIMARY KEY,user_id TEXT)")
+        for statement in journal_sql + sql:
+            db.execute(statement)
+        db.execute("INSERT INTO profiles VALUES('a')")
+        db.execute("INSERT INTO plans VALUES('valid','a')")
+    module.schema_preflight(path)
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT INTO plans VALUES('legacy','missing')")
+    try:
+        module.schema_preflight(path)
+        raise AssertionError("noncanonical owner accepted")
+    except RuntimeError as error:
+        assert str(error) == "noncanonical_owner:plans"
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT COUNT(*) FROM plans").fetchone()[0] == 2
+        db.execute("DELETE FROM plans WHERE id='legacy'")
+        db.execute("DROP TRIGGER lifeos_sync_plans_update")
+    try:
+        module.schema_preflight(path)
+        raise AssertionError("missing trigger accepted")
+    except RuntimeError as error:
+        assert str(error) == "journal_trigger_coverage"
 print("sync_push_dispatch: PASS")
