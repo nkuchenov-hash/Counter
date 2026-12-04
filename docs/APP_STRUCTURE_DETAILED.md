@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `ae14ffda` on 2026-12-03.**
+**Generated from input HEAD `116ad60b` on 2026-12-04.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1048 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -32,13 +32,13 @@ python scripts/manual/generate_app_structure_detailed.py
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
-| `governing documentation` | 45 |
+| `governing documentation` | 46 |
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
 | `test fixture` | 33 |
 | `PocketBase migration` | 28 |
 | `PocketBase backend` | 25 |
-| `CI/deployment` | 20 |
+| `CI/deployment` | 21 |
 | `shared Voice system` | 20 |
 | `historical engineering record` | 18 |
 | `localization` | 13 |
@@ -57,10 +57,10 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
+| `PROVEN_REQUIRED` | 572 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
-| `GOVERNING_DOCUMENTATION` | 45 |
+| `GOVERNING_DOCUMENTATION` | 46 |
 | `HISTORICAL_RECORD` | 18 |
 | `GENERATED_CANONICAL_OUTPUT` | 1 |
 
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 958 |
+| `HIGH` | 960 |
 | `MEDIUM` | 88 |
 
 ---
@@ -5318,6 +5318,43 @@ RU:
 - **Связано с:** `.github/`, Flutter tooling.
 
 
+### `.github/workflows/ui-inspector.yml`
+
+EN:
+
+- **Human purpose:** GitHub Actions workflow `.github/workflows/ui-inspector.yml` defines the repository automation named by this workflow file. The CI system loads `.github/workflows/ui-inspector.yml` to run its declared triggers, permissions, jobs, and checks.
+- **What this is:** GitHub Actions workflow `.github/workflows/ui-inspector.yml` defines the repository automation named by this workflow file.
+- **Why needed:** The CI system loads `.github/workflows/ui-inspector.yml` to run its declared triggers, permissions, jobs, and checks.
+- **Contents:** YAML workflow definition specific to `ui-inspector.yml`.
+- **Repository role:** CI/deployment
+- **Evidence of use:** GitHub Actions discovers workflows under `.github/workflows/`; see `docs/DEPLOY.md` for publish/build intent.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken CI deploy or Windows installer pipeline.
+- **Confidence:** HIGH
+- **Owner / layer:** CI
+- **Responsibilities:** Own the GitHub Actions behavior declared by `ui-inspector.yml`.
+- **When to open:** When behavior tied to `ui-inspector.yml` breaks or you need to change its documented role.
+- **Can it be deleted?** Broken CI deploy or Windows installer pipeline.
+- **Connected to:** Flutter `.github` tooling.
+
+RU:
+
+- **Зачем файл человеку:** Автоматизация GitHub Actions `ui-inspector.yml` для CI и операций репозитория. GitHub Actions читает `ui-inspector.yml` и запускает описанные в нём события, проверки и служебные шаги.
+- **Что это:** Автоматизация GitHub Actions `ui-inspector.yml` для CI и операций репозитория.
+- **Зачем:** GitHub Actions читает `ui-inspector.yml` и запускает описанные в нём события, проверки и служебные шаги.
+- **Содержимое:** YAML-триггеры, permissions и шаги CI, относящиеся к workflow `ui-inspector.yml`.
+- **Роль в репозитории:** CI/deployment
+- **Доказательства использования:** GitHub Actions подхватывает workflow из `.github/workflows/`; см. `docs/DEPLOY.md`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается CI deploy или сборка Windows installer.
+- **Уверенность:** HIGH
+- **Владелец / слой:** CI
+- **Обязанности:** Управляет CI-сценарием `ui-inspector.yml` и его границами выполнения.
+- **Когда открывать:** Когда ломается поведение, связанное с `ui-inspector.yml`.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `.github/`, Flutter tooling.
+
+
 ### `.github/workflows/viktor-record-resize-verify.yml`
 
 EN:
@@ -5512,7 +5549,7 @@ EN:
 - **Why needed:** Routes assistants to governing docs and iron laws without duplicating full architecture text.
 - **Contents:** Start-here doc list, PocketBase rules summary, structure boundaries, deploy notes.
 - **Repository role:** governing documentation
-- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.cursor/rules/flutter_expert.mdc`, `AGENT_NAVIGATION.md`, `docs/PROJECT_KNOWLEDGE_PACK.md`, `docs/ROADMAP.md`.
+- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.cursor/rules/flutter_expert.mdc`, `.github/workflows/ui-inspector.yml`, `AGENT_NAVIGATION.md`, `DESIGN.md`.
 - **Necessity status:** GOVERNING_DOCUMENTATION
 - **Deletion consequence:** Lost architecture/ops rule or agent routing instruction.
 - **Confidence:** HIGH
@@ -5612,6 +5649,43 @@ RU:
 - **Когда открывать:** Проверка, исправляли ли баг или фичу раньше.
 - **Можно удалить?** Нет — конфигурация/инструмент репозитория.
 - **Связано с:** Отчёты structure/deploy, `docs/ROADMAP.md`.
+
+
+### `DESIGN.md`
+
+EN:
+
+- **Human purpose:** Markdown document `DESIGN.md` in `.` — repo tooling or config. Tracked because `.` needs `DESIGN.md` for build, CI, or maintenance.
+- **What this is:** Markdown document `DESIGN.md` in `.` — repo tooling or config.
+- **Why needed:** Tracked because `.` needs `DESIGN.md` for build, CI, or maintenance.
+- **Contents:** Open `DESIGN.md` when working on `.` (see folder section above).
+- **Repository role:** governing documentation
+- **Evidence of use:** Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing).
+- **Necessity status:** GOVERNING_DOCUMENTATION
+- **Deletion consequence:** Lost architecture/ops rule or agent routing instruction.
+- **Confidence:** HIGH
+- **Owner / layer:** repository root
+- **Responsibilities:** Supports `.` workflow for `DESIGN.md`.
+- **When to open:** When build output or maintenance cites `DESIGN.md`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `./`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** Текстовая спецификация `DESIGN.md` в разделе `.`. Фиксирует правила, состояние или справочную информацию, относящуюся к `.`.
+- **Что это:** Текстовая спецификация `DESIGN.md` в разделе `.`.
+- **Зачем:** Фиксирует правила, состояние или справочную информацию, относящуюся к `.`.
+- **Содержимое:** Структурированный Markdown-текст по теме `DESIGN.md` без runtime-логики приложения.
+- **Роль в репозитории:** governing documentation
+- **Доказательства использования:** Управляющая/операционная документация для людей и агентов (см. Project Knowledge / AGENTS).
+- **Статус необходимости:** GOVERNING_DOCUMENTATION
+- **Что будет, если удалить:** Пропадёт архитектурное/операционное правило.
+- **Уверенность:** HIGH
+- **Владелец / слой:** корень репозитория
+- **Обязанности:** Хранит актуальную документацию по назначению `DESIGN.md`.
+- **Когда открывать:** When результат сборки or maintenance cites `DESIGN.md`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `./`, `docs/APP_STRUCTURE.md`.
 
 
 ### `README.md`
@@ -7288,7 +7362,7 @@ EN:
 - **Why needed:** Forbids local copies of buttons/cards in feature screens; V7 migration target.
 - **Contents:** Token categories, `AppButton`, `AppIconButton`, forbidden raw Material in features.
 - **Repository role:** governing documentation
-- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.github/copilot-instructions.md`, `AGENTS.md`, `AGENT_NAVIGATION.md`, `docs/APP_STRUCTURE.md`.
+- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.github/copilot-instructions.md`, `AGENTS.md`, `AGENT_NAVIGATION.md`, `DESIGN.md`.
 - **Necessity status:** GOVERNING_DOCUMENTATION
 - **Deletion consequence:** Lost architecture/ops rule or agent routing instruction.
 - **Confidence:** HIGH
@@ -7658,7 +7732,7 @@ EN:
 - **Why needed:** Behavioral source beside `ARCHITECTURE.md`; screens must follow before inventing new patterns.
 - **Contents:** 100ms feedback, shadow state, debounced errors, empty/loading/offline, sheet close rules.
 - **Repository role:** governing documentation
-- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.github/copilot-instructions.md`, `AGENTS.md`, `AGENT_NAVIGATION.md`, `docs/APP_STRUCTURE.md`.
+- **Evidence of use:** (1) Governing/ops/product documentation read by humans and agents (see `docs/PROJECT_KNOWLEDGE_PACK.md` / AGENTS routing). (2) Referenced by: `.github/copilot-instructions.md`, `AGENTS.md`, `AGENT_NAVIGATION.md`, `DESIGN.md`.
 - **Necessity status:** GOVERNING_DOCUMENTATION
 - **Deletion consequence:** Lost architecture/ops rule or agent routing instruction.
 - **Confidence:** HIGH
