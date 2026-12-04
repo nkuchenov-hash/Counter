@@ -376,7 +376,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
                     Expanded(
                       child: _tags.isEmpty && !DatabaseService.instance.tagCatalogKnown
                           ? AppErrorState(
-                              message: t(loc, 'tag_catalog_unavailable'),
+                              message: t(loc, 'offline_sync_error'),
                               onRetry: _reload,
                             )
                           : _tags.isEmpty

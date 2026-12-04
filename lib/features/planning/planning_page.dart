@@ -323,7 +323,7 @@ class _PlanningPageState extends State<PlanningPage>
       if (!mounted || !widget.isActivePlanningDay || !widget.shellTabActive) {
         return;
       }
-      setState(() {});
+      unawaited(_quickAddTags.reload());
     });
     var lastTzOffset = DatabaseService.instance.settings.timezoneOffsetHours;
     var lastTzLabel = DatabaseService.instance.settings.preferredTimeZone;

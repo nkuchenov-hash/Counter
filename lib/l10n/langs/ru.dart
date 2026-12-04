@@ -334,7 +334,6 @@ const Map<String, String> kRuL10n = {
   'tag_delete_title': 'Удалить тег?',
   'tag_delete_body': 'Удалить тег «%s»? Планы отвяжут этот тег.',
   'tags_empty_create_first': 'Создать первый тег',
-  'tag_catalog_unavailable': 'Теги недоступны — повторить',
   'plan_quick_add_no_tags': 'Нет тегов. Добавить в настройках.',
   'planning_tags_hint': 'Теги видны на задачах после выбора здесь.',
   'plan_save_failed': 'Не удалось сохранить. Повторите.',

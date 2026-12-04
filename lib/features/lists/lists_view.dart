@@ -325,10 +325,9 @@ class _ListsPageState extends State<ListsPage>
   }
 
   Future<void> _loadListTagsForFilter() async {
-    final brain = DatabaseService.instance;
-    final tags = brain.tagCatalogKnown
-        ? brain.cachedTagsForScope(TagCatalogScope.list)
-        : await brain.fetchTagsForCurrentUser(scope: TagCatalogScope.list);
+    final tags = await DatabaseService.instance.fetchTagsForCurrentUser(
+      scope: TagCatalogScope.list,
+    );
     if (!mounted) return;
     setState(() => _listTagsForFilter = tags);
   }

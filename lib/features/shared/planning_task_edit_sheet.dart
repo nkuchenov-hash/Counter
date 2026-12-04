@@ -15,7 +15,6 @@ import 'package:counter/features/planning/recurrence_scope_dialog.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/profile/tag_settings_hub.dart';
-import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -971,58 +970,13 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                             },
                           ),
                         ),
-                        Padding(
+                        EditorV45TagStrip(
                           key: const ValueKey('planning-edit-tag-strip'),
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                          child: SizedBox(
-                            height: 50,
-                            child: _tagsLoading && _availableTags.isEmpty
-                                ? Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                      ),
-                                    ),
-                                  )
-                                : _availableTags.isEmpty && !DatabaseService.instance.tagCatalogKnown
-                                ? Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: OutlinedButton.icon(
-                                      onPressed: _refreshUnknownTags,
-                                      icon: const Icon(Icons.refresh),
-                                      label: Text(t(currentLocale.value, 'tag_catalog_unavailable')),
-                                    ),
-                                  )
-                                : _availableTags.isEmpty
-                                ? Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: OutlinedButton.icon(
-                                      onPressed: _openTagManagerAndReload,
-                                      icon: const Icon(
-                                        Icons.add_rounded,
-                                        size: 20,
-                                      ),
-                                      label: Text(
-                                        t(
-                                          currentLocale.value,
-                                          'tags_empty_create_first',
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : TagQuickPickStrip(
-                                    tags: _availableTags,
-                                    selected: _selectedTags,
-                                    onToggle: _toggleTag,
-                                    variant: CategoryChipVariant.largePicker,
-                                    editorInteraction: true,
-                                  ),
-                          ),
+                          tags: _availableTags, selected: _selectedTags,
+                          loading: _tagsLoading,
+                          catalogKnown: DatabaseService.instance.tagCatalogKnown,
+                          onToggle: _toggleTag, onRetry: _refreshUnknownTags,
+                          onCreate: _openTagManagerAndReload,
                         ),
                         Padding(
                           key: const ValueKey('planning-edit-primary-tabs'),

@@ -331,7 +331,6 @@ const Map<String, String> kEnL10n = {
   'tag_delete_title': 'Delete tag?',
   'tag_delete_body': 'Remove tag "%s"? Plans will unlink this tag.',
   'tags_empty_create_first': 'Create your first tag',
-  'tag_catalog_unavailable': 'Tags unavailable — retry',
   'plan_quick_add_no_tags': 'No tags. Add in settings.',
   'planning_tags_hint': 'Tags appear on tasks after you attach them here.',
   'plan_save_failed': 'Could not save plan. Try again.',
