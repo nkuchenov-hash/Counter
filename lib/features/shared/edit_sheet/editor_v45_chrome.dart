@@ -1,3 +1,5 @@
+import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/data/models.dart';
 import 'dart:ui' as ui;
 import 'package:counter/core/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -289,4 +291,51 @@ class EditorV45ActionOverlay extends StatelessWidget {
         enableBackdropBlur: false,
         child: Align(alignment: Alignment.bottomCenter, child: actions))),
   ]);
+}
+
+
+/// Shared editor tag-strip chrome. The host owns the catalog and mutations.
+class EditorV45TagStrip extends StatelessWidget {
+  const EditorV45TagStrip({
+    super.key,
+    required this.tags,
+    required this.selected,
+    required this.loading,
+    required this.catalogKnown,
+    required this.onToggle,
+    required this.onRetry,
+    required this.onCreate,
+  });
+
+  final List<Tag> tags, selected;
+  final bool loading, catalogKnown;
+  final ValueChanged<Tag> onToggle;
+  final VoidCallback onRetry, onCreate;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+    child: SizedBox(
+      height: 50,
+      child: tags.isNotEmpty
+          ? TagQuickPickStrip(
+              tags: tags, selected: selected, onToggle: onToggle,
+              variant: CategoryChipVariant.largePicker, editorInteraction: true,
+            )
+          : loading
+              ? const Center(
+                  child: SizedBox(width: 22, height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: catalogKnown ? onCreate : onRetry,
+                    icon: Icon(catalogKnown ? Icons.add_rounded : Icons.refresh, size: 20),
+                    label: Text(t(currentLocale.value,
+                        catalogKnown ? 'tags_empty_create_first' : 'offline_sync_error')),
+                  ),
+                ),
+    ),
+  );
 }

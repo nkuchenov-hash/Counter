@@ -116,7 +116,19 @@ class PlanningQuickAddTagsController {
 
   Future<void> reload() async {
     if (!isMounted()) return;
-    notifySetState(() => tagsLoading = true);
+    final brain = DatabaseService.instance;
+    if (brain.tagCatalogKnown) {
+      final order = availableTags.map((tag) => tag.tagId).toList();
+      notifySetState(() {
+        availableTags = mergeQuickBarTagsFromServer(
+          brain.cachedTagsForScope(TagCatalogScope.plan), order,
+        ).where((tag) => noTagsChipVisible ||
+            tag.tagId != kPlanningUntaggedPlanGroupId).toList();
+        tagsLoading = false;
+      });
+    } else {
+      notifySetState(() => tagsLoading = true);
+    }
     final prefs = await SharedPreferences.getInstance();
     final visible = prefs.getBool(prefsKeyNoTagsVisible) ?? true;
     final cr = prefs.getString(prefsKeyNoTagsColor)?.trim();
@@ -147,7 +159,9 @@ class PlanningQuickAddTagsController {
     if (!isMounted()) return;
     noTagsChipVisible = visible;
     noTagsColorHex = colorHex;
-    var merged = mergeQuickBarTagsFromServer(list, order);
+    var merged = brain.tagCatalogKnown
+        ? mergeQuickBarTagsFromServer(list, order)
+        : list;
     if (!visible) {
       merged = merged
           .where((t) => t.tagId != kPlanningUntaggedPlanGroupId)

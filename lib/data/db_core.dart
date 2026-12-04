@@ -361,7 +361,7 @@ extension DbCoreExtension on DatabaseService {
       _profileHydratedFromPb = false;
       _profileHydrationError = null;
       _profilePbRecordId = null;
-      _userTagsCatalogCache = [];
+      _resetTagCatalog();
       _lastAggregatedKey = null;
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
@@ -561,6 +561,7 @@ extension DbCoreExtension on DatabaseService {
     // Restore the complete known category tree before showing the shell, but
     // never keep the user waiting for a category network request.
     await restoreCategoryRulesFromLocalCacheAtBoot();
+    await restoreTagCatalogFromLocalCacheAtBoot();
     if (_pbHttpBackoffActive) {
       await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
       await restorePlansWarmSnapshotsFromDiskAtBoot();
@@ -741,6 +742,8 @@ extension DbCoreExtension on DatabaseService {
       _scheduleAppOpenSyncRetry();
       return;
     }
+
+    unawaited(refreshTagCatalog());
 
     // Exactly one pull on open/resume to recover events missed while suspended.
     try {

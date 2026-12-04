@@ -1,5 +1,6 @@
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/data/models.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 
@@ -34,8 +35,11 @@ class PlanningQuickAddTagStrip extends StatelessWidget {
       return Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton(
-          onPressed: onOpenTagManager,
-          child: Text(t(loc, 'plan_quick_add_no_tags')),
+          onPressed: DatabaseService.instance.tagCatalogKnown
+              ? onOpenTagManager
+              : DatabaseService.instance.refreshTagCatalog,
+          child: Text(t(loc, DatabaseService.instance.tagCatalogKnown
+              ? 'plan_quick_add_no_tags' : 'offline_sync_error')),
         ),
       );
     }

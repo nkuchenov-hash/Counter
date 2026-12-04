@@ -46,6 +46,10 @@ final StreamController<UserSettings> _settingsController =
 
 /// Last [fetchTagsForCurrentUser] result (`sort_order` then name). Updated on every fetch; not broadcast.
 List<Tag> _userTagsCatalogCache = [];
+String? _tagCatalogOwner;
+bool _tagCatalogKnown = false;
+int _tagCatalogRevision = 0;
+Future<void>? _tagCatalogRefreshInFlight;
 
 /// Planning **Sort by Tags** grouping refreshes when tag order changes in Tag Manager (no plan list tick).
 final StreamController<void> _tagsCatalogRefreshController =

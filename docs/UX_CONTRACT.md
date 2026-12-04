@@ -832,3 +832,10 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 - Nested default-plan-time settings render one route-owned back/title row, without duplicating the root tabs or title inside the editor. The rules list uses the canonical compact navigation row, a single add-rule action, and a bounded readable width. Successful saves return to the list; cancellation discards only the draft.
 
 - Main Settings has one root title and one selected tab; no duplicated section heading or selected checkmark over a tab icon. Calendar, contacts and sleep-provider connections share Integrations; people management belongs to Organization; device voice settings belong to General alongside theme, language and time zone. Legacy initial tab IDs resolve to their owning section. Desktop content aligns to one readable 720dp column, with compact navigation rows and bounded language/time-zone inputs; mobile retains its grouped index and back navigation.
+
+## Tag catalog local-first contract
+
+- Restore the last successfully synchronized tag catalog from account- and backend-scoped local storage. All tag pickers and managers read the shared Brain catalog and react to its updates.
+- Opening an editor with a known catalog must not depend on network. Failed, deferred or unauthorized fetches preserve the last known catalog and assigned chips. Only a confirmed empty snapshot permits the first-tag empty state.
+- Never write partial tag relations when a tag ID cannot be resolved; retain the pending mutation for recovery.
+- A passive empty response cannot erase a nonempty local catalog. Explicit tag deletion events or successful user deletion may remove known tags.

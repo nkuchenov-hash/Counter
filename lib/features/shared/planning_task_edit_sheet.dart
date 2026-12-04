@@ -15,7 +15,6 @@ import 'package:counter/features/planning/recurrence_scope_dialog.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/profile/tag_settings_hub.dart';
-import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -62,8 +61,33 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
   TabController? _planTabController;
   List<Tag> _availableTags = [];
 
-  /// True until [DatabaseService.fetchTagsForCurrentUser] completes (strip stays visible).
-  bool _tagsLoading = true;
+  bool _tagsLoading = false;
+  StreamSubscription<void>? _tagsCatalogSubscription;
+  TagCatalogScope get _tagScope => _startedAsUndatedBacklog
+      ? TagCatalogScope.list : TagCatalogScope.plan;
+
+  void _readTagsFromCatalog() {
+    final tags = DatabaseService.instance.cachedTagsForScope(_tagScope);
+    _availableTags = [
+      ...tags,
+      ..._selectedTags.where((selected) => !tags.any((tag) =>
+          tag.pbRecordId != null && selected.pbRecordId != null
+              ? tag.pbRecordId == selected.pbRecordId
+              : tag.tagId == selected.tagId)),
+    ];
+  }
+
+  Future<void> _refreshUnknownTags() async {
+    final brain = DatabaseService.instance;
+    if (brain.tagCatalogKnown || _tagsLoading) return;
+    setState(() => _tagsLoading = true);
+    await brain.refreshTagCatalog();
+    if (!mounted) return;
+    setState(() {
+      _tagsLoading = false;
+      _readTagsFromCatalog();
+    });
+  }
   bool _notesEditorFocused = false;
   bool _notesReading = false;
   bool _readingScroll(ScrollNotification n) {
@@ -121,26 +145,14 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
     _rruleCustomController = TextEditingController(
       text: _repeatUi == PlanRepeatUi.custom ? (recurrenceSource.rrule?.trim() ?? '') : '',
     );
-    if (!_startedAsUndatedBacklog) {
-      DatabaseService.instance
-          .fetchTagsForCurrentUser(scope: TagCatalogScope.plan)
-          .then((List<Tag> result) {
-            if (!mounted) return;
-            setState(() {
-              _availableTags = result;
-              _tagsLoading = false;
-            });
-          });
-    } else {
-      DatabaseService.instance
-          .fetchTagsForCurrentUser(scope: TagCatalogScope.list)
-          .then((List<Tag> result) {
-            if (!mounted) return;
-            setState(() {
-              _availableTags = result;
-              _tagsLoading = false;
-            });
-          });
+    _readTagsFromCatalog();
+    _tagsCatalogSubscription = DatabaseService.instance.tagsCatalogUpdated.listen((_) {
+      if (mounted) setState(_readTagsFromCatalog);
+    });
+    if (!DatabaseService.instance.tagCatalogKnown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshUnknownTags());
+      });
     }
     // [PlanningTask.startTime] / [endDateTime] from Brain are profile wall components, not UTC.
     _scheduledTime = widget.task.startTime;
@@ -158,6 +170,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_tagsCatalogSubscription?.cancel());
     if (_isPersistedPlan &&
         !_recurrenceScopeGate.requiresChoice(_baselineIsRecurring)) {
       _planAutosaveGate.flush(() {
@@ -232,17 +245,10 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
       ),
     );
     if (!mounted) return;
-    setState(() => _tagsLoading = true);
-    final list = await DatabaseService.instance.fetchTagsForCurrentUser(
-      scope: _startedAsUndatedBacklog
-          ? TagCatalogScope.list
-          : TagCatalogScope.plan,
-    );
-    if (!mounted) return;
-    setState(() {
-      _availableTags = list;
-      _tagsLoading = false;
-    });
+    setState(_readTagsFromCatalog);
+    if (!DatabaseService.instance.tagCatalogKnown) {
+      await _refreshUnknownTags();
+    }
   }
 
   void _toggleTag(Tag t) {
@@ -964,49 +970,13 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                             },
                           ),
                         ),
-                        Padding(
+                        EditorV45TagStrip(
                           key: const ValueKey('planning-edit-tag-strip'),
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                          child: SizedBox(
-                            height: 50,
-                            child: _tagsLoading
-                                ? Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                      ),
-                                    ),
-                                  )
-                                : _availableTags.isEmpty
-                                ? Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: OutlinedButton.icon(
-                                      onPressed: _openTagManagerAndReload,
-                                      icon: const Icon(
-                                        Icons.add_rounded,
-                                        size: 20,
-                                      ),
-                                      label: Text(
-                                        t(
-                                          currentLocale.value,
-                                          'tags_empty_create_first',
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : TagQuickPickStrip(
-                                    tags: _availableTags,
-                                    selected: _selectedTags,
-                                    onToggle: _toggleTag,
-                                    variant: CategoryChipVariant.largePicker,
-                                    editorInteraction: true,
-                                  ),
-                          ),
+                          tags: _availableTags, selected: _selectedTags,
+                          loading: _tagsLoading,
+                          catalogKnown: DatabaseService.instance.tagCatalogKnown,
+                          onToggle: _toggleTag, onRetry: _refreshUnknownTags,
+                          onCreate: _openTagManagerAndReload,
                         ),
                         Padding(
                           key: const ValueKey('planning-edit-primary-tabs'),

@@ -1,82 +1,182 @@
 part of '../database_service.dart';
 
 extension TagCatalogExtension on DatabaseService {
-  /// Snapshot for tag-group headers (may be empty before first fetch).
-  List<Tag> get cachedUserTagsCatalog =>
-      List.unmodifiable(_userTagsCatalogCache);
+  String? get _activeTagCatalogOwner {
+    final id = _pocketBase?.authStore.record?.id.trim() ?? '';
+    return id.isEmpty ? null : id;
+  }
+
+  bool get tagCatalogKnown => _activeTagCatalogOwner != null &&
+      _tagCatalogOwner == _activeTagCatalogOwner && _tagCatalogKnown;
+
+  List<Tag> get cachedUserTagsCatalog => _activeTagCatalogOwner != null &&
+      _tagCatalogOwner == _activeTagCatalogOwner
+      ? List.unmodifiable(_userTagsCatalogCache) : const <Tag>[];
+
+  List<Tag> cachedTagsForScope(TagCatalogScope scope) =>
+      cachedUserTagsCatalog.where(scope.matchesTag).toList();
 
   Stream<void> get tagsCatalogUpdated => _tagsCatalogRefreshController.stream;
 
-  void notifyTagsCatalogChanged() {
+  String _tagCatalogStorageKey(String owner) =>
+      'tag_catalog_v1_${kPocketBaseUrl}_$owner';
+
+  void _emitTagCatalogChanged() {
     if (!_tagsCatalogRefreshController.isClosed) {
       _tagsCatalogRefreshController.add(null);
     }
+  }
+
+  void _resetTagCatalog() {
+    _userTagsCatalogCache = [];
+    _tagCatalogOwner = null;
+    _tagCatalogKnown = false;
+    _tagCatalogRevision++;
+    _tagCatalogRefreshInFlight = null;
+    _emitTagCatalogChanged();
+  }
+
+  void _alignTagCatalogOwner() {
+    final owner = _activeTagCatalogOwner;
+    if (_tagCatalogOwner != owner) {
+      _resetTagCatalog();
+      _tagCatalogOwner = owner;
+    }
+  }
+
+  Future<void> restoreTagCatalogFromLocalCacheAtBoot() async {
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (owner == null || _tagCatalogKnown) return;
+    final revision = _tagCatalogRevision;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_tagCatalogStorageKey(owner));
+      if (raw == null) return;
+      final rows = jsonDecode(raw) as List;
+      final tags = rows.map((row) =>
+          Tag.fromPocketJson(Map<String, dynamic>.from(row as Map))).toList();
+      if (tags.any((tag) => (tag.pbRecordId ?? '').length != 15)) return;
+      if (_activeTagCatalogOwner != owner ||
+          _tagCatalogRevision != revision || _tagCatalogKnown) return;
+      _userTagsCatalogCache = List.unmodifiable(tags);
+      _tagCatalogKnown = true;
+      _emitTagCatalogChanged();
+    } catch (e) {
+      DatabaseService._log('TAG_CACHE_RESTORE: $e');
+    }
+  }
+
+  String _tagSnapshotJson(List<Tag> tags) => jsonEncode([
+      for (final tag in tags)
+        {
+          'id': tag.pbRecordId, 'tag_id': tag.tagId, 'name': tag.name,
+          'color': tag.color, 'icon': tag.icon, 'sort_order': tag.sortOrder,
+          'domain': tag.domain,
+          'default_plan_duration_minutes': tag.defaultPlanDurationMinutes,
+        },
+    ]);
+
+  Future<void> _persistTagCatalog() async {
+    final owner = _activeTagCatalogOwner;
+    if (owner == null || !tagCatalogKnown) return;
+    final revision = _tagCatalogRevision;
+    final snapshot = _tagSnapshotJson(_userTagsCatalogCache);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_tagCatalogRevision != revision ||
+          _activeTagCatalogOwner != owner) return;
+      await prefs.setString(_tagCatalogStorageKey(owner), snapshot);
+    } catch (e) {
+      DatabaseService._log('TAG_CACHE_PERSIST: $e');
+    }
+  }
+
+  void notifyTagsCatalogChanged() {
+    _tagCatalogRevision++;
+    _emitTagCatalogChanged();
+    unawaited(_persistTagCatalog());
     syncEmbeddedPlanTagsFromCatalog();
   }
-  /// PocketBase: **tags** rows for the current `user_id` (flat maps incl. 15-char `id`).
+
+  Future<List<Map<String, dynamic>>> _fetchTagRowsStrict() async {
+    if (_activeTagCatalogOwner == null) {
+      throw StateError('Tag catalog requires an authenticated profile');
+    }
+    await ensurePocketBaseReady();
+    if (_pbHttpBackoffActive) {
+      throw StateError('Tag catalog refresh deferred during network backoff');
+    }
+    final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
+    if (ownerFilter == null || ownerFilter.isEmpty) {
+      throw StateError('Tag catalog owner unavailable');
+    }
+    final list = await _pb.collection(PbCollections.tags)
+        .getFullList(filter: ownerFilter);
+    return [
+      for (final r in list)
+        {...r.data, 'id': r.id, '_pb_record_id': r.id},
+    ];
+  }
+
+  /// Compatibility raw API. Errors never enter the canonical cache.
   Future<List<Map<String, dynamic>>> fetchTags() async {
-    if (!(currentProfileId?.isNotEmpty ?? false)) return [];
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) {
-        return [];
-      }
-      final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
-      if (ownerFilter == null || ownerFilter.isEmpty) return [];
-      final list = await _pb
-          .collection(PbCollections.tags)
-          .getFullList(filter: ownerFilter);
-      final out = list.map((r) {
-        final m = Map<String, dynamic>.from(r.data);
-        m['id'] = r.id;
-        m['_pb_record_id'] = r.id;
-        return m;
-      }).toList();
-      if (kDebugMode) {
-        debugPrint('[PB] fetchTags: ${out.length} rows @ $kPocketBaseUrl');
-      }
-      return out;
-    } catch (e, st) {
+      return await _fetchTagRowsStrict();
+    } catch (e) {
       _maybeOpenPbCircuitFromListFailure(e, 'fetchTags');
-      DatabaseService._log('TAGS_FETCH: $e');
-      DatabaseService._log(st.toString());
       return [];
     }
   }
 
-  /// Loads tag rows for the current profile (`user_id` filter). Returns empty if none or error (no mocks).
-  /// [scope] filters `tags.domain`: plan strip vs list strip (@DATA_MAP).
+  Future<void> refreshTagCatalog() {
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (owner == null || !_isInitialized) return Future.value();
+    final active = _tagCatalogRefreshInFlight;
+    if (active != null) return active;
+    final revision = _tagCatalogRevision;
+    late final Future<void> run;
+    run = (() async {
+      try {
+        final rows = await _fetchTagRowsStrict();
+        final tags = rows.map(Tag.fromPocketJson).toList();
+        if (tags.any((t) => (t.pbRecordId ?? '').length != 15)) {
+          throw StateError('Invalid tag catalog relation id');
+        }
+        tags.sort((a, b) {
+          final c = a.sortOrder.compareTo(b.sortOrder);
+          return c != 0 ? c : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+        if (_activeTagCatalogOwner != owner ||
+            _tagCatalogRevision != revision) return;
+        // A passive empty read is not deletion evidence: PocketBase can
+        // return HTTP 200 with no rows when ownership rules have changed.
+        if (tags.isEmpty && _userTagsCatalogCache.isNotEmpty) return;
+        final changed = !_tagCatalogKnown ||
+            _tagSnapshotJson(_userTagsCatalogCache) != _tagSnapshotJson(tags);
+        _userTagsCatalogCache = List.unmodifiable(tags);
+        _tagCatalogKnown = true;
+        if (changed) notifyTagsCatalogChanged();
+      } catch (e) {
+        if (_activeTagCatalogOwner != owner) return;
+        _maybeOpenPbCircuitFromListFailure(e, 'fetchTags');
+        DatabaseService._log('TAGS_FETCH: $e');
+      }
+    })().whenComplete(() {
+      if (identical(_tagCatalogRefreshInFlight, run)) {
+        _tagCatalogRefreshInFlight = null;
+      }
+    });
+    _tagCatalogRefreshInFlight = run;
+    return run;
+  }
+
   Future<List<Tag>> fetchTagsForCurrentUser({
     TagCatalogScope scope = TagCatalogScope.plan,
   }) async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
-      _userTagsCatalogCache = [];
-      return [];
-    }
-    try {
-      final flat = await fetchTags();
-      final out = <Tag>[];
-      for (final row in flat) {
-        final tag = Tag.fromPocketJson(row);
-        if (tag.tagId == 0 &&
-            (tag.pbRecordId == null || tag.pbRecordId!.isEmpty)) {
-          continue;
-        }
-        out.add(tag);
-      }
-      out.sort((a, b) {
-        final c = a.sortOrder.compareTo(b.sortOrder);
-        if (c != 0) return c;
-        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
-      _userTagsCatalogCache = List.unmodifiable(out);
-      return List<Tag>.from(out.where((t) => scope.matchesTag(t)));
-    } catch (e, st) {
-      DatabaseService._log('TAGS_FETCH: $e');
-      DatabaseService._log(st.toString());
-      _userTagsCatalogCache = [];
-      return [];
-    }
+    if (!tagCatalogKnown) await refreshTagCatalog();
+    return cachedTagsForScope(scope);
   }
 
   /// Writes `sort_order` 0…n-1 for [ordered] (PocketBase **tags** rows). Concurrent PATCH per row.
@@ -107,7 +207,11 @@ extension TagCatalogExtension on DatabaseService {
         for (var i = 0; i < ordered.length; i++)
           ordered[i].copyWith(sortOrder: i),
       ];
-      _userTagsCatalogCache = List.unmodifiable(next);
+      final reorderedIds = next.map((tag) => tag.pbRecordId).toSet();
+      _userTagsCatalogCache = List.unmodifiable([
+        ..._userTagsCatalogCache.where((tag) => !reorderedIds.contains(tag.pbRecordId)),
+        ...next,
+      ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
       notifyTagsCatalogChanged();
       return true;
     } catch (e, st) {
@@ -129,9 +233,12 @@ extension TagCatalogExtension on DatabaseService {
     if (trimmed.isEmpty) return null;
     final dom = domain.trim().toLowerCase() == 'list' ? 'list' : 'plan';
     try {
-      final existing = await fetchTagsForCurrentUser(
-        scope: dom == 'list' ? TagCatalogScope.list : TagCatalogScope.plan,
-      );
+      // Allocate the next business ID only from a fresh server read.
+      final owner = _activeTagCatalogOwner;
+      final rows = await _fetchTagRowsStrict();
+      if (owner == null || _activeTagCatalogOwner != owner) return null;
+      final scope = dom == 'list' ? TagCatalogScope.list : TagCatalogScope.plan;
+      final existing = rows.map(Tag.fromPocketJson).where(scope.matchesTag);
       var nextBiz = 1;
       var nextOrder = 0;
       for (final t in existing) {
@@ -319,14 +426,10 @@ extension TagCatalogExtension on DatabaseService {
   /// Never uses tag name, Noco wrapper id, or any non-PB identifier.
   Future<List<String>> _pbTagRecordIdsFromTags(List<Tag> tags) async {
     if (tags.isEmpty) return [];
-    final planCatalog = await fetchTagsForCurrentUser(
-      scope: TagCatalogScope.plan,
-    );
-    final needsListCatalog = tags.any(TagCatalogScope.list.matchesTag);
-    final listCatalog = needsListCatalog
-        ? await fetchTagsForCurrentUser(scope: TagCatalogScope.list)
-        : const <Tag>[];
-    final catalog = <Tag>[...planCatalog, ...listCatalog];
+    if (tags.any((t) => t.rendersAsChip && (t.pbRecordId ?? '').trim().isEmpty)) {
+      if (!tagCatalogKnown) await refreshTagCatalog();
+    }
+    final catalog = cachedUserTagsCatalog;
     final byBiz = <String, Tag>{};
     for (final t in catalog) {
       if (t.tagId != 0) {
@@ -350,7 +453,12 @@ extension TagCatalogExtension on DatabaseService {
             '(tagId=${t.tagId} name="${t.name}")',
           );
         }
-        continue;
+        throw ClientException(statusCode: 503,
+            response: {'message': 'Tag relation not resolved; retry sync'});
+      }
+      if (pid.length != 15) {
+        throw ClientException(statusCode: 503,
+            response: {'message': 'Invalid tag relation; retry sync'});
       }
       if (seen.add(pid)) out.add(pid);
     }
