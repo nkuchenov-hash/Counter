@@ -1,4 +1,6 @@
 import 'package:counter/data/plan_explicit_time_priority.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/data/time_view_fixed_time_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DateTime utc(int hour, [int minute = 0]) =>
@@ -17,6 +19,16 @@ ExplicitPlanInterval slot(
 );
 
 void main() {
+  test('manual time is persisted, copied and protected without a fixed tag', () {
+    final task = PlanningTask(id: 1, title: 'Meeting', categoryId: 1,
+      dateKey: '2026-12-08', isTimeFixed: true);
+    expect(task.toJson()['is_time_fixed'], isTrue);
+    expect(PlanningTask.fromJson(task.toJson()).isTimeFixed, isTrue);
+    expect(task.copyWith(title: 'New title').isTimeFixed, isTrue);
+    expect(isPlanFixedInTimeView(task, const {}), isTrue);
+    expect(isPlanFixedInTimeView(task.copyWith(isTimeFixed: false), const {}), isFalse);
+  });
+
   test('explicit 11:00 wins over an earlier overlapping flexible plan', () {
     final result = resolveExplicitPlanInsertion(
       anchor: slot('meeting', utc(11), utc(11, 30), fixed: true),

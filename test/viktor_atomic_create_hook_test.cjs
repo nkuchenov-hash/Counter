@@ -118,3 +118,6 @@ assert.equal(Object.keys(stored).length,2, 'idempotent retry cannot duplicate');
 assert.equal(call([{...rows[0], title:'Changed'}, rows[1]]).status,409);
 assert.equal(Object.keys(stored).length,2);
 process.stdout.write('Viktor atomic multi-plan create verified\n');
+
+// Exercise the common non-agent exact-clock create transaction as well.
+require('./plan_explicit_insertion_hook_test.cjs');
