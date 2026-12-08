@@ -27,6 +27,28 @@ jobs:
         run: |
           cp lib/app/design_lab/index.html web/index.html
           flutter build web --release --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+      - name: Version web entrypoints to prevent stale browser cache
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path('build/web')
+          revision = os.environ['GITHUB_SHA']
+          short = revision[:12]
+          index = root / 'index.html'
+          bootstrap = root / 'flutter_bootstrap.js'
+          html = index.read_text()
+          js = bootstrap.read_text()
+          assert 'src="flutter_bootstrap.js"' in html
+          assert '"mainJsPath":"main.dart.js"' in js
+          name = f'flutter_bootstrap.{short}.js'
+          js = js.replace('"mainJsPath":"main.dart.js"', f'"mainJsPath":"main.dart.js?v={short}"')
+          (root / name).write_text(js)
+          html = html.replace('src="flutter_bootstrap.js"', f'src="{name}"')
+          html = html.replace('<title>', f'<meta name="lab-build" content="{revision}">\\n  <title>')
+          index.write_text(html)
+          (root / 'latest.html').write_text(html)
+          PY
       - name: Restore exact approved HTML for visual comparison
         run: |
           git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
@@ -59,6 +81,10 @@ jobs:
             if (await page.title() !== 'LIFE OS / Design Lab') throw Error('Wrong browser shell');
             const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
             if (!csp.includes("connect-src 'self'")) throw Error('Missing local-only network policy');
+            const revision = process.env.GITHUB_SHA;
+            if (await page.locator('meta[name="lab-build"]').getAttribute('content') !== revision) throw Error('Wrong revision marker');
+            const entry = await page.locator('body script[src^="flutter_bootstrap."]').getAttribute('src');
+            if (!entry.includes(revision.slice(0,12))) throw Error('Unversioned bootstrap');
             await page.locator('flutter-view').waitFor({timeout:60000});
             await page.waitForTimeout(3000);
             await page.screenshot({path:'design-lab-preview.png'});
