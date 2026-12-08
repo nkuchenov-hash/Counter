@@ -992,6 +992,6 @@ class _NotesMetadataBadge extends StatelessWidget {
       side:outlined ? BorderSide(color:NotesFigmaTokens.borderSubtle(context)) : BorderSide.none),
     clipBehavior:Clip.antiAlias,
     child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),
-      child:Center(child:Transform.translate(offset:const Offset(0,-2),transformHitTests:false,
-        child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:1.0,color:color),strutStyle:const StrutStyle(fontSize:13,height:1.0,leading:0,forceStrutHeight:true),textHeightBehavior:const TextHeightBehavior()))))));
+      child:Center(child:Text(label,maxLines:1,textAlign:TextAlign.center,
+        style:Theme.of(context).textTheme.labelMedium?.copyWith(fontSize:13,height:1.2,color:color,fontWeight:FontWeight.w500))))));
 }

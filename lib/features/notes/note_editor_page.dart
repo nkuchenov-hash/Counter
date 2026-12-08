@@ -1749,7 +1749,14 @@ AppButton.destructive(
       if(notification.depth == 0) _scheduleCaretReveal(viewportResized:true);
       return false;
     },
-    child:_buildBlockList(),
+    child:widget.parityPreview ? ScrollConfiguration(
+      behavior:ScrollConfiguration.of(context).copyWith(scrollbars:false),
+      child:RawScrollbar(controller:_blockScrollController,
+        thickness:3,radius:const Radius.circular(3),
+        thumbColor:Theme.of(context).colorScheme.onSurface.withValues(alpha:.26),
+        mainAxisMargin:6,crossAxisMargin:3,
+        child:_buildBlockList()),
+    ) : _buildBlockList(),
   );
 
   Widget _buildBlockList() {

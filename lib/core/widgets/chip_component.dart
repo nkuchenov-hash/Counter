@@ -275,22 +275,30 @@ class CategoryChip extends StatelessWidget {
   }) {
     final large =
         variant == CategoryChipVariant.largePicker || prominentVisuals;
+    final scheme = Theme.of(context).colorScheme;
+    final selectedInk = decoration.color != null && decoration.color!.computeLuminance() < .18
+      ? Colors.white : scheme.onSurface;
     return Container(
+      key: editorInteraction ? ValueKey('editor-tag-visual-$displayLabel') : null,
       height: large ? _interactiveChipHeight : _compactChipHeight,
+      foregroundDecoration: editorInteraction && selected
+        ? BoxDecoration(borderRadius:BorderRadius.circular(100),
+            border:Border.all(color:selectedInk,width:2))
+        : null,
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 6),
       alignment: Alignment.center,
       decoration: decoration,
       child: Transform.translate(
         // Optical correction for Onest: the ink in the v45 editor pill
         // uses a small optical correction rather than shifting the entire line.
-        offset: Offset(0, editorInteraction ? -2.0 : 0),
+        offset: Offset.zero,
         transformHitTests: false,
         child: Text(
           displayLabel,
           textAlign: TextAlign.center,
-          strutStyle: editorInteraction ? const StrutStyle(fontSize:12,height:1.0,leading:0,forceStrutHeight:true) : _pillLabelStrut,
+          strutStyle: editorInteraction ? null : _pillLabelStrut,
           textHeightBehavior: editorInteraction ? const TextHeightBehavior() : _pillLabelHeightBehavior,
-          style: editorInteraction ? _pillLabelTextStyle(context,color:textColor)?.copyWith(fontSize:12,height:1.0) : _pillLabelTextStyle(context, color: textColor),
+          style: editorInteraction ? _pillLabelTextStyle(context,color:textColor)?.copyWith(fontSize:12,height:1.2) : _pillLabelTextStyle(context, color: textColor),
         ),
       ),
     );
@@ -604,7 +612,7 @@ class _TagQuickPickStripState extends State<TagQuickPickStrip> {
             controller: _scrollController,
             scrollDirection: Axis.horizontal,
             physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.zero,
+            padding: widget.editorInteraction ? const EdgeInsets.symmetric(horizontal:3) : EdgeInsets.zero,
             clipBehavior: Clip.hardEdge,
             itemCount: widget.tags.length,
             separatorBuilder: (context, index) => const SizedBox(width: 8),
@@ -660,39 +668,35 @@ class _EditorTagInteraction extends StatefulWidget {
   State<_EditorTagInteraction> createState() => _EditorTagInteractionState();
 }
 class _EditorTagInteractionState extends State<_EditorTagInteraction> {
-  bool _hover = false, _pressed = false, _focused = false;
+  bool _hover = false, _pressed = false;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final ring = widget.selected || _focused;
+    final theme = Theme.of(context);
+    final desktop = theme.platform == TargetPlatform.windows ||
+        theme.platform == TargetPlatform.macOS || theme.platform == TargetPlatform.linux;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return Semantics(
-      button: true, selected: widget.selected,
-      child: Material(type: MaterialType.transparency,
-        child: InkWell(
-          onTap: widget.onTap,
-          onHover: (v) => setState(() => _hover = v),
-          onHighlightChanged: (v) => setState(() => _pressed = v),
-          onFocusChange: (v) => setState(() => _focused = v),
-          overlayColor: WidgetStatePropertyAll(scheme.primary.withValues(alpha: 0)),
-          splashFactory: NoSplash.splashFactory,
-          borderRadius: BorderRadius.circular(100),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight:44,minWidth:widget.pill ? 0 : 44),
-            child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1,
-              child: IgnorePointer(
-                child: AnimatedScale(
-                  scale: MediaQuery.disableAnimationsOf(context) ? 1 : _pressed ? .92 : 1,
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 130),
-                  curve: const Cubic(.25,.1,.25,1),
-                  child: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 130),
-                    curve: const Cubic(.25,.1,.25,1),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(100),
-                      border: Border.all(width: 1.5, color: ring ? scheme.primary : _hover ? scheme.onSurface.withValues(alpha: .18) : scheme.primary.withValues(alpha: 0))),
-                    child: Padding(padding: const EdgeInsets.all(3), child: widget.child),
-                  ),
-                ),
-              ),
+      button:true, selected:widget.selected,
+      child:Material(type:MaterialType.transparency,
+        child:InkWell(
+          onTap:widget.onTap,
+          onHover:desktop ? (v)=>setState(()=>_hover=v) : null,
+          onHighlightChanged:(v)=>setState(()=>_pressed=v),
+          overlayColor:const WidgetStatePropertyAll(Colors.transparent),
+          splashFactory:NoSplash.splashFactory,
+          borderRadius:BorderRadius.circular(100),
+          child:ConstrainedBox(
+            constraints:BoxConstraints(minHeight:43,minWidth:widget.pill ? 0 : 44),
+            child:Align(alignment:Alignment.center,widthFactor:1,heightFactor:1,
+              child:IgnorePointer(child:AnimatedScale(
+                scale:reduced ? 1 : _pressed ? .92 : 1,
+                duration:reduced ? Duration.zero : const Duration(milliseconds:130),
+                curve:const Cubic(.25,.1,.25,1),
+                child:AnimatedOpacity(
+                  opacity:desktop && _hover && !_pressed ? .85 : 1,
+                  duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                  curve:const Cubic(.25,.1,.25,1),child:widget.child),
+              )),
             ),
           ),
         ),

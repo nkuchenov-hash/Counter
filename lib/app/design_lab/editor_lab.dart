@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.14',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.15',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -386,9 +386,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         ]));
         if(mounted && chosen!=null) setState(()=>_linked=chosen);
       }),
-      if (!_record) SizedBox(height: 48, child: TagQuickPickStrip(tags: _tags, selected: _selected,
+      if (!_record) Padding(padding:const EdgeInsets.only(top:2),child:SizedBox(height:43, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
-        onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } }))),
+        onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } })))),
       SizedBox(height: 16 - 9*p),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
     ]));
@@ -396,39 +396,48 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     final scheme = Theme.of(context).colorScheme;
     final repeat = !_record && _tab == 1;
     final title = repeat ? 'Повтор и напоминания' : _record ? 'Параллельные активности' : 'Параллельные планы';
-    final inputStyle = InputDecoration(
-      hintText:'Добавить элемент', isDense:true, contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:10),
+    final theme=Theme.of(context);
+    final bodyStyle=theme.textTheme.bodyMedium!.copyWith(fontSize:14,height:1.4,color:scheme.onSurface,fontWeight:FontWeight.w400);
+    final secondaryStyle=bodyStyle.copyWith(color:scheme.onSurfaceVariant);
+    final inputStyle=InputDecoration(
+      hintText:'Добавить элемент',hintStyle:secondaryStyle,isDense:true,
+      contentPadding:const EdgeInsets.symmetric(horizontal:11,vertical:10),
       enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(9),borderSide:BorderSide(color:scheme.outlineVariant)),
       focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(9),borderSide:BorderSide(color:scheme.primary)),
       border:OutlineInputBorder(borderRadius:BorderRadius.circular(9)));
     Widget choice(String label,String current,List<String> items,ValueChanged<String> change) =>
-      Container(margin:const EdgeInsets.only(top:10),padding:const EdgeInsets.symmetric(horizontal:12),
+      Container(height:44,margin:const EdgeInsets.only(top:8),padding:const EdgeInsets.symmetric(horizontal:11),
         decoration:BoxDecoration(border:Border.all(color:scheme.outlineVariant),borderRadius:BorderRadius.circular(9)),
-        child:Row(children:[Text(label,style:TextStyle(fontSize:14,color:scheme.onSurfaceVariant)),
-          const SizedBox(width:8),Expanded(child:DropdownButtonHideUnderline(child:DropdownButton<String>(
-            value:current,isExpanded:true,alignment:Alignment.centerRight,
-            items:items.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),
+        child:Row(children:[Text(label,style:secondaryStyle),const SizedBox(width:8),
+          Expanded(child:DropdownButtonHideUnderline(child:DropdownButton<String>(
+            value:current,isExpanded:true,isDense:true,alignment:Alignment.centerRight,
+            icon:Icon(Icons.expand_more_rounded,size:16,color:scheme.onSurfaceVariant),
+            style:bodyStyle,borderRadius:BorderRadius.circular(12),
+            selectedItemBuilder:(context)=>items.map((v)=>Align(alignment:Alignment.centerRight,
+              child:Text(v,style:bodyStyle,maxLines:1,overflow:TextOverflow.ellipsis))).toList(),
+            items:items.map((v)=>DropdownMenuItem(value:v,child:Text(v,style:bodyStyle))).toList(),
             onChanged:(v){if(v!=null)change(v);}))) ]));
     void addItem() {
       final value=_parallelInput.text.trim();
       if(value.isEmpty)return;
       setState((){_parallelItems.add(value);_parallelInput.clear();});
     }
-    return ListView(padding:const EdgeInsets.fromLTRB(24,18,24,110),children:[
-      Text(title,key:const ValueKey('lab-extra-heading'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
+    return ListView(padding:EdgeInsets.fromLTRB(widget.wide?28:24,14,widget.wide?28:24,110),children:[
+      Text(title,key:const ValueKey('lab-extra-heading'),style:bodyStyle.copyWith(fontSize:16,fontWeight:FontWeight.w600)),
       if(repeat)...[
         choice('Повтор',_repeat,['Не повторять','Ежедневно','Еженедельно'],(v)=>setState(()=>_repeat=v)),
         choice('Напоминание',_reminder,['Нет','За 15 минут','За час'],(v)=>setState(()=>_reminder=v)),
       ] else ...[
+        const SizedBox(height:6),
+        if(_parallelItems.isEmpty) Text('Нет связанных элементов.',style:secondaryStyle),
+        for(final item in _parallelItems) SizedBox(height:44,child:Row(children:[
+          Expanded(child:Text(item,style:bodyStyle,maxLines:1,overflow:TextOverflow.ellipsis)),
+          IconButton(tooltip:'Удалить элемент',onPressed:()=>setState(()=>_parallelItems.remove(item)),
+            icon:Icon(Icons.close_rounded,size:18,color:scheme.onSurfaceVariant)),
+        ])),
         const SizedBox(height:8),
-        if(_parallelItems.isEmpty) Text('Нет связанных элементов.',style:TextStyle(fontSize:15,color:scheme.onSurfaceVariant)),
-        for(final item in _parallelItems) Row(children:[
-          Expanded(child:Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(item))),
-          IconButton(tooltip:'Удалить элемент',onPressed:()=>setState(()=>_parallelItems.remove(item)),icon:const Icon(Icons.close_rounded,size:18)),
-        ]),
-        const SizedBox(height:12),
-        Row(children:[Expanded(child:TextField(controller:_parallelInput,decoration:inputStyle,onSubmitted:(_)=>addItem())),
-          const SizedBox(width:8),IconButton(tooltip:'Добавить элемент',onPressed:addItem,icon:const Icon(Icons.add_rounded))]),
+        Row(children:[Expanded(child:TextField(controller:_parallelInput,style:bodyStyle,decoration:inputStyle,onSubmitted:(_)=>addItem())),
+          const SizedBox(width:4),IconButton(tooltip:'Добавить элемент',onPressed:addItem,icon:const Icon(Icons.add_rounded,size:20))]),
       ],
     ]);
   }
