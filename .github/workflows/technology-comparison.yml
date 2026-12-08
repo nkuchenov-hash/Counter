@@ -12,7 +12,7 @@ concurrency:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +46,21 @@ jobs:
           git archive FETCH_HEAD design-ideas/technology-lab/intraweb | tar -xf - -C /tmp
           cp -a /tmp/design-ideas/technology-lab/intraweb experiments/technology-lab/web/dist/
           test "$(cat experiments/technology-lab/web/dist/intraweb/build.txt)" = b9c8260503a85e02e29d265920ea909770c40dee
+      - name: Prepare official bundled IntraWeb variant
+        run: |
+          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage' -o /tmp/iw-mega.vsix
+          python3 - <<'PY'
+          import gzip, zipfile
+          p='/tmp/iw-mega.vsix'
+          with open(p,'rb') as f: magic=f.read(4)
+          if magic[:2]==b'\x1f\x8b':
+              with gzip.open(p,'rb') as f: data=f.read()
+              with open(p,'wb') as f: f.write(data)
+          assert zipfile.is_zipfile(p)
+          PY
+          unzip -q /tmp/iw-mega.vsix -d /tmp/iw-mega
+          test "$(node -p "require('/tmp/iw-mega/extension/package.json').version")" = 17.0.52
+          python3 experiments/technology-lab/comparison/prepare-mega.py
       - name: Same machine, five rounds, isolated PocketBase
         working-directory: experiments/technology-lab/web
         run: |
@@ -82,7 +97,9 @@ jobs:
           path: /tmp/technology-report
       - name: Publish completed comparison only
         run: |
-          cp /tmp/technology-report/experiments/technology-lab/web/dist/comparison.json design-ideas/technology-lab/comparison.json
+          report=$(find /tmp/technology-report -name comparison.json -type f -print -quit)
+          test -n "$report"
+          cp "$report" design-ideas/technology-lab/comparison.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add design-ideas/technology-lab/comparison.json
