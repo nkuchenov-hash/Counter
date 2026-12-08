@@ -1,6 +1,6 @@
 var LifeLab;
 (function(ns){
-class Index extends IntraWeb.Code{
+class Index extends ns.IndexGen{
  WhenPageLoaded(){this.initializeLab();}
  Page_AfterLoad(){this.initializeLab();}
  initializeLab(){

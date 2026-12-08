@@ -51,10 +51,11 @@ jobs:
           npx playwright install chromium
           mkdir -p /tmp/iw17-site/Lab
           cp -a /tmp/iw17/extension/IntraWeb /tmp/iw17-site/
-          cp index.html Index.iwml Index.js /tmp/iw17-site/Lab/
+          cp index.html Index.iwml Index.js Index.gen.js App.gen.js /tmp/iw17-site/Lab/
           python3 prepare.py
           cp Index.iwml /tmp/iw17-site/Lab/index.iwml
           cp Index.js /tmp/iw17-site/Lab/index.js
+          cp Index.gen.js /tmp/iw17-site/Lab/index.gen.js
           cp ../web/core.mjs /tmp/iw17-site/Lab/core.mjs
           cp ../web/style.css /tmp/iw17-site/Lab/style.css
           find /tmp/iw17-site/IntraWeb -iname '*checkbox*' -o -iname '*editmulti*' -o -iname '*select*' -o -iname '*listbox*'

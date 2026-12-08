@@ -4,7 +4,8 @@ sdk=Path('/tmp/iw17/extension')
 dest=Path('/tmp/iw17-site/Lab')
 # Use the shipped host template rather than a legacy documentation example.
 html=(sdk/'Index.html').read_text(encoding='utf-8-sig')
-html=html.replace('/IW17/IntraWeb/','../IntraWeb/')
+html=html.replace('/IW17/IntraWeb/','../IntraWeb/').replace('/IW17/Index.css','../IntraWeb-host.css')
+(dest.parent/'IntraWeb-host.css').write_bytes((sdk/'Index.css').read_bytes())
 # The SDK host template may refer to extension-only diagnostic assets.
 # Keep the real host structure and initialization intact.
 (dest/'index.html').write_text(html,encoding='utf-8')

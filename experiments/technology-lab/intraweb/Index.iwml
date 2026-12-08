@@ -1,21 +1,18 @@
 ACORN 1.0 IWML 1.0
 LifeLab.Index
-  Root[]
-    SimpleStack[]
-      Text LIFE OS
-      Text Заметка
-      Edit:TitleEdit Тренировка в зале
-      Edit:BodyEdit Сегодня увеличил рабочий вес.
-      Button:SaveButton Сохранить
-      Text:StatusText Локально
-      Gap 15
-      Text Таймер
-      Text:ClockText 00:00:00
-      Button:TimerButton Начать / Остановить
-      Gap 15
-      Text План
-      Button:PlanButton Выполнить
-      Text:PlanText Не выполнено
-    ]
-  ]
-]
+  Title: LIFE OS
+  SimpleStack
+    Text LIFE OS
+    Text Заметка
+    Edit:TitleEdit Тренировка в зале
+    EditMulti:BodyEdit Сегодня увеличил рабочий вес.
+    Button:SaveButton Сохранить
+    Text:StatusText Локально
+    Gap
+    Text Таймер
+    Text:ClockText 00:00:00
+    Button:TimerButton Начать / Остановить
+    Gap
+    Text План
+    Button:PlanButton Выполнить
+    Text:PlanText Не выполнено
