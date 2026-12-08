@@ -1,24 +1,28 @@
-var LifeLab;
-(function(ns){
-class Index extends ns.IndexGen{
- WhenPageLoaded(){this.initializeLab();}
- Page_AfterLoad(){this.initializeLab();}
- initializeLab(){
-  if(this.initializedLab)return;this.initializedLab=true;
-  const initial={title:'Тренировка в зале',body:'Сегодня увеличил рабочий вес.',startedAt:null,elapsed:0,planDone:false};
-  this.state={...initial,...JSON.parse(localStorage.getItem('life-iw17')||'{}')};
-  this.TitleEdit.Text.Value=this.state.title;this.BodyEdit.Text.Value = String(this.state.body).split('\n');
-  this.refresh();this.interval=setInterval(()=>this.refresh(),250);
-  document.documentElement.dataset.ready='true';
+"use strict";
+var LifeLab;(function(ns){
+class Index extends ns.IndexGen {
+ async WhenPageLoaded(){
+  try{
+   this.core=await import('./core.mjs');this.store=this.core.createStore('intraweb');this.previous=null;this.category='Спорт';
+   this.store.subscribe(()=>this.renderState());this.renderState();await this.store.sync();
+   this.interval=setInterval(()=>this.updateClock(),250);document.documentElement.dataset.ready='true';
+  }catch(error){console.error(error);document.documentElement.dataset.labError=String(error);}
  }
- save(){localStorage.setItem('life-iw17',JSON.stringify(this.state));this.StatusText.Text.Value='Сохранено локально';}
- refresh(){let s=this.state;let t=s.elapsed+(s.startedAt===null?0:Math.max(0,Math.floor((Date.now()-s.startedAt)/1000)));this.ClockText.Text.Value=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':');this.PlanText.Text.Value=s.planDone?'Выполнено':'Не выполнено';}
- Event_SaveButton_Click(){this.state.title=this.TitleEdit.Text.Value;this.state.body=this.BodyEdit.Text.Value.join('\n');this.save();}
- Event_TimerButton_Click(){let s=this.state;if(s.startedAt===null)s.startedAt=Date.now();else{s.elapsed+=Math.floor((Date.now()-s.startedAt)/1000);s.startedAt=null;}this.save();this.refresh();}
- Event_PlanButton_Click(){this.state.planDone=!this.state.planDone;this.save();this.refresh();}
- WhenSaveButtonClicked(){this.Event_SaveButton_Click()}
- WhenTimerButtonClicked(){this.Event_TimerButton_Click()}
- WhenPlanButtonClicked(){this.Event_PlanButton_Click()}
+ renderState(){
+   const s=this.store.get();
+   if(s!==this.previous){this.TitleEdit.Text.Value=s.title;this.BodyEdit.Text.Value=s.body.split('\n');this.category=s.category;this.previous=s;}
+   this.CategoryText.Text.Value=this.category;this.StatusText.Text.Value=this.store.status();
+   this.PlanButton.Text.Value=s.planDone?'Выполнено':'Выполнить';this.TimerButton.Text.Value=s.startedAt===null?'Начать':'Остановить';this.updateClock();
+ }
+ updateClock(){this.ClockText.Text.Value=this.core.formatTime(this.core.elapsed(this.store.get()));}
+ choose(category){this.category=category;this.CategoryText.Text.Value=category;}
+ WhenSportButtonClicked(){this.choose('Спорт');}
+ WhenWorkButtonClicked(){this.choose('Работа');}
+ WhenRestButtonClicked(){this.choose('Отдых');}
+ WhenSaveButtonClicked(){this.store.dispatch({type:'save',title:this.TitleEdit.Text.Value,body:this.BodyEdit.Text.Value.join('\n'),category:this.category});}
+ WhenTimerButtonClicked(){this.store.dispatch({type:'timer'});}
+ WhenPlanButtonClicked(){this.store.dispatch({type:'plan'});}
+ WhenSyncButtonClicked(){void this.store.sync();}
 }
 ns.Index=Index;
 })(LifeLab||(LifeLab={}));

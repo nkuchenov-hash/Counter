@@ -5,7 +5,7 @@ on:
     paths: ['experiments/technology-lab/intraweb/**', '.github/workflows/intraweb-lab.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: life-os-iw17
   cancel-in-progress: true
@@ -61,12 +61,22 @@ jobs:
           cp Index.js /tmp/iw17-site/Lab/index.js
           cp Index.gen.js /tmp/iw17-site/Lab/index.gen.js
           cp ../web/core.mjs /tmp/iw17-site/Lab/core.mjs
-          cp ../web/style.css /tmp/iw17-site/Lab/style.css
+          cp lab.css /tmp/iw17-site/Lab/lab.css
           find /tmp/iw17-site/IntraWeb -iname '*checkbox*' -o -iname '*editmulti*' -o -iname '*select*' -o -iname '*listbox*'
           python3 serve.py >/tmp/iw17-server.log 2>&1 &
           echo '--- multiline control API ---'
           grep -nE 'Lines|Text|aValue.map' /tmp/iw17/extension/IntraWeb/Controls/EditMulti.js | head -80
-          node smoke.mjs
+          curl -fsSL https://github.com/pocketbase/pocketbase/releases/download/v0.25.9/pocketbase_0.25.9_linux_amd64.zip -o /tmp/pb.zip
+          unzip -q /tmp/pb.zip pocketbase -d /tmp/iw17-pb
+          /tmp/iw17-pb/pocketbase superuser upsert lab@example.invalid isolated-test-password-2026 --dir=/tmp/iw17-pb-data
+          /tmp/iw17-pb/pocketbase serve --http=127.0.0.1:8090 --dir=/tmp/iw17-pb-data >/tmp/iw17-pb.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8090/api/health && break; sleep 1; done
+          node ../web/fixture.mjs
+          IW_TEST_POCKETBASE=1 node smoke.mjs
+          python3 pack.py
+          # Verify the exact static package with normal case-sensitive HTTP hosting.
+          python3 -m http.server 4181 --bind 127.0.0.1 --directory /tmp/iw17-public >/tmp/iw17-static.log 2>&1 &
+          IW_LAB_URL=http://127.0.0.1:4181/Lab/index.html node smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,3 +85,40 @@ jobs:
             /tmp/iw17-smoke.json
             /tmp/iw17-screenshot.png
             /tmp/iw17-server.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intraweb-public
+          path: /tmp/iw17-public/
+  publish:
+    needs: intraweb
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: intraweb-public
+          path: /tmp/iw17-public
+      - name: Publish only approved experimental runtime and app
+        run: |
+          mkdir -p design-ideas/technology-lab/intraweb
+          cp -a /tmp/iw17-public/. design-ideas/technology-lab/intraweb/
+          echo "${{ github.sha }}" > design-ideas/technology-lab/intraweb/build.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('design-ideas/technology-lab/index.html')
+          s=p.read_text()
+          if 'intraweb/Lab/index.html' not in s:
+              s=s.replace('</nav>','<a href="intraweb/Lab/index.html">IntraWeb 17 FE</a></nav>')
+              p.write_text(s)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add design-ideas/technology-lab
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish verified LIFE OS IntraWeb 17 experiment"
+          git push origin gh-pages

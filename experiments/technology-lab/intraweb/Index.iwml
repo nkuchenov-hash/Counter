@@ -1,19 +1,133 @@
 ACORN 1.0 IWML 1.0
 LifeLab.Index
   Title: LIFE OS
-  SimpleStack
-    Text LIFE OS
-    Text Заметка
-    Edit:TitleEdit Тренировка в зале
-    EditMulti:BodyEdit
-      Height: 110
-    Button:SaveButton Сохранить
-    Text:StatusText Локально
-    Gap
-    Text Таймер
-    Text:ClockText 00:00:00
-    Button:TimerButton Начать / Остановить
-    Gap
-    Text План
-    Button:PlanButton Выполнить
-    Text:PlanText Не выполнено
+  SimpleStack:Lab
+    Text:Header LIFE OS
+    Text:Edition IntraWeb 17 FE
+    SimpleStack:NotePanel
+      Text:NoteHeading Заметка
+      Text Название
+      Edit:TitleEdit Тренировка в зале
+      Text Текст
+      EditMulti:BodyEdit
+        Height: 110
+      Text Категория
+      Text:CategoryText Спорт
+      Button:SportButton Спорт
+      Button:WorkButton Работа
+      Button:RestButton Отдых
+      Button:SaveButton Сохранить
+      Text:StatusText Локально
+    SimpleStack:TimerPanel
+      Text:TimerHeading Таймер
+      Text:ClockText 00:00:00
+      Text Спорт
+      Button:TimerButton Начать
+    SimpleStack:PlanPanel
+      Text:PlanHeading План
+      Text Тренировка
+      Button:PlanButton Выполнить
+    SimpleStack:TimelinePanel
+      Text:TimelineHeading Хронология · 10 000 записей
+      SimpleStack:Timeline
+        Text Спорт · 15 мин
+        Text Работа · 16 мин
+        Text Отдых · 17 мин
+        Text Спорт · 18 мин
+        Text Работа · 19 мин
+        Text Отдых · 20 мин
+        Text Спорт · 21 мин
+        Text Работа · 22 мин
+        Text Отдых · 23 мин
+        Text Спорт · 24 мин
+        Text Работа · 25 мин
+        Text Отдых · 26 мин
+        Text Спорт · 27 мин
+        Text Работа · 28 мин
+        Text Отдых · 29 мин
+        Text Спорт · 30 мин
+        Text Работа · 31 мин
+        Text Отдых · 32 мин
+        Text Спорт · 33 мин
+        Text Работа · 34 мин
+        Text Отдых · 35 мин
+        Text Спорт · 36 мин
+        Text Работа · 37 мин
+        Text Отдых · 38 мин
+        Text Спорт · 39 мин
+        Text Работа · 40 мин
+        Text Отдых · 41 мин
+        Text Спорт · 42 мин
+        Text Работа · 43 мин
+        Text Отдых · 44 мин
+        Text Спорт · 45 мин
+        Text Работа · 46 мин
+        Text Отдых · 47 мин
+        Text Спорт · 48 мин
+        Text Работа · 49 мин
+        Text Отдых · 50 мин
+        Text Спорт · 51 мин
+        Text Работа · 52 мин
+        Text Отдых · 53 мин
+        Text Спорт · 54 мин
+        Text Работа · 55 мин
+        Text Отдых · 56 мин
+        Text Спорт · 57 мин
+        Text Работа · 58 мин
+        Text Отдых · 59 мин
+        Text Спорт · 60 мин
+        Text Работа · 15 мин
+        Text Отдых · 16 мин
+        Text Спорт · 17 мин
+        Text Работа · 18 мин
+        Text Отдых · 19 мин
+        Text Спорт · 20 мин
+        Text Работа · 21 мин
+        Text Отдых · 22 мин
+        Text Спорт · 23 мин
+        Text Работа · 24 мин
+        Text Отдых · 25 мин
+        Text Спорт · 26 мин
+        Text Работа · 27 мин
+        Text Отдых · 28 мин
+        Text Спорт · 29 мин
+        Text Работа · 30 мин
+        Text Отдых · 31 мин
+        Text Спорт · 32 мин
+        Text Работа · 33 мин
+        Text Отдых · 34 мин
+        Text Спорт · 35 мин
+        Text Работа · 36 мин
+        Text Отдых · 37 мин
+        Text Спорт · 38 мин
+        Text Работа · 39 мин
+        Text Отдых · 40 мин
+        Text Спорт · 41 мин
+        Text Работа · 42 мин
+        Text Отдых · 43 мин
+        Text Спорт · 44 мин
+        Text Работа · 45 мин
+        Text Отдых · 46 мин
+        Text Спорт · 47 мин
+        Text Работа · 48 мин
+        Text Отдых · 49 мин
+        Text Спорт · 50 мин
+        Text Работа · 51 мин
+        Text Отдых · 52 мин
+        Text Спорт · 53 мин
+        Text Работа · 54 мин
+        Text Отдых · 55 мин
+        Text Спорт · 56 мин
+        Text Работа · 57 мин
+        Text Отдых · 58 мин
+        Text Спорт · 59 мин
+        Text Работа · 60 мин
+        Text Отдых · 15 мин
+        Text Спорт · 16 мин
+        Text Работа · 17 мин
+        Text Отдых · 18 мин
+        Text Спорт · 19 мин
+        Text Работа · 20 мин
+        Text Отдых · 21 мин
+        Text Спорт · 22 мин
+    Button:SyncButton Синхронизировать

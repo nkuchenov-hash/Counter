@@ -1,8 +1,1 @@
-"use strict";
-var LifeLab;
-(function(ns){
- class IndexGen extends IntraWeb.Code {
-   TitleEdit; BodyEdit; SaveButton; StatusText; ClockText; TimerButton; PlanButton; PlanText;
- }
- ns.IndexGen=IndexGen;
-})(LifeLab||(LifeLab={}));
+"use strict";var LifeLab;(function(ns){class IndexGen extends IntraWeb.Code {Lab;Header;Edition;NotePanel;NoteHeading;TitleEdit;BodyEdit;CategoryText;SportButton;WorkButton;RestButton;SaveButton;StatusText;TimerPanel;TimerHeading;ClockText;TimerButton;PlanPanel;PlanHeading;PlanButton;TimelinePanel;TimelineHeading;Timeline;SyncButton;} ns.IndexGen=IndexGen;})(LifeLab||(LifeLab={}));
