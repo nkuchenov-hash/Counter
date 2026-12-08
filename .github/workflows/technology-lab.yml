@@ -1,0 +1,105 @@
+name: LIFE OS technology lab
+on:
+  push:
+    branches: [experiment/technology-lab]
+    paths: ['experiments/technology-lab/**', '.github/workflows/technology-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: experiments/technology-lab/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start isolated PocketBase fixture
+        run: |
+          curl -fsSL https://github.com/pocketbase/pocketbase/releases/download/v0.25.9/pocketbase_0.25.9_linux_amd64.zip -o /tmp/pb.zip
+          unzip -q /tmp/pb.zip pocketbase -d /tmp/life-lab-pb
+          /tmp/life-lab-pb/pocketbase superuser upsert lab@example.invalid isolated-test-password-2026 --dir=/tmp/life-lab-data
+          /tmp/life-lab-pb/pocketbase serve --http=127.0.0.1:8090 --dir=/tmp/life-lab-data > /tmp/life-pb.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8090/api/health && break; sleep 1; done
+          node fixture.mjs
+      - name: Real browser benchmark
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/life-web.log 2>&1 &
+          node benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: technology-web
+          path: experiments/technology-lab/web/dist/
+  flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/technology-lab/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build web --release --base-href /Counter/design-ideas/technology-lab/flutter/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: technology-flutter
+          path: experiments/technology-lab/flutter/build/web/
+  intraweb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect official extension package, do not redistribute
+        shell: bash
+        run: |
+          set -e
+          curl -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
+          unzip -l /tmp/iw17.vsix | grep -Ei '(^|/)(loader.js|intraweb.js|license.txt|package.json)$' > /tmp/iw-runtime-inventory.txt || true
+          cat /tmp/iw-runtime-inventory.txt
+          echo 'Runtime discovery only. No equivalent benchmark or redistributable runtime certified.' 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intraweb-runtime-inventory
+          path: /tmp/iw-runtime-inventory.txt
+  publish:
+    needs: [web, flutter]
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: technology-web
+          path: design-ideas/technology-lab/
+      - uses: actions/download-artifact@v4
+        with:
+          name: technology-flutter
+          path: design-ideas/technology-lab/flutter/
+      - name: Publish only experiment folder
+        run: |
+          echo "${{ github.sha }}" > design-ideas/technology-lab/build.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add design-ideas/technology-lab
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish isolated LIFE OS technology lab"
+          git push origin gh-pages

@@ -1,0 +1,6 @@
+# LIFE OS technology experiment
+Separate from production; no production URL, account or data. Five candidates: vanilla, React, Vue, Flutter and IntraWeb 17 FE. 
+Baseline: same sample note, categories, time tracker, plans and timeline; save locally, reload, edit, start/stop, toggle plan. 10,000 seeded rows, display a 100-row window. Shared sample design approximates LIFE OS; not full approved B1 parity.
+Web variants support a temporary PocketBase test fixture through ?api=http://127.0.0.1:8090. The public static demo uses local persistence ONLY. The fixture has deliberately public rules, binds localhost and contains synthetic data only. Do not deploy it publicly. Flutter implementation must pass equivalent tests before inclusion in rankings.
+Measurements: cold navigation to ready, JS transfer/decoded bytes, output directory bytes, heap where Chromium reports it, scenario pass/fail. Run identical scenario 5 times per candidate on the same runner. Do not infer native performance from web results. IntraWeb must use genuine runtime and IWML controls; availability and license must be checked before redistributing runtime. No HTML substitute is counted as IntraWeb.
+Native installers, background timer, Wear OS, watchOS, full rich-text editing, battery and real-world conflict resolution are follow-up acceptance tests, not certified by this first experiment.

@@ -1,0 +1,19 @@
+{
+  "name": "life-os-technology-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "node --test core.test.mjs"
+  },
+  "dependencies": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "vue": "3.5.13"
+  },
+  "devDependencies": {
+    "vite": "6.3.5",
+    "@playwright/test": "1.56.1",
+    "typescript": "5.8.3"
+  }
+}

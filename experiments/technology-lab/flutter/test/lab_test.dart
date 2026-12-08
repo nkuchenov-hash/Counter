@@ -1,0 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:life_os_technology_lab/main.dart';
+void main(){testWidgets('note saves and reloads, plan changes', (tester) async {SharedPreferences.setMockInitialValues({});final prefs=await SharedPreferences.getInstance();await tester.pumpWidget(Lab(prefs:prefs));await tester.pump();await tester.enterText(find.byKey(const Key('title')),'Тест');await tester.tap(find.byKey(const Key('save')));await tester.pump();expect(prefs.getString('life-lab-flutter'),contains('Тест'));await tester.pumpWidget(const SizedBox());await tester.pumpWidget(Lab(prefs:prefs));await tester.pump();expect(find.text('Тест'),findsOneWidget);await tester.scrollUntilVisible(find.byKey(const Key('plan')),250,scrollable:find.byType(Scrollable).first);await tester.tap(find.byKey(const Key('plan')));await tester.pump();expect(find.text('Выполнено'),findsOneWidget);await tester.pumpWidget(const SizedBox());});}
