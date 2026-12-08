@@ -2,7 +2,7 @@ name: LIFE OS technology lab
 on:
   push:
     branches: [experiment/technology-lab]
-    paths: ['experiments/technology-lab/**', '.github/workflows/technology-lab.yml']
+    paths: ['experiments/technology-lab/web/**', 'experiments/technology-lab/flutter/**', '.github/workflows/technology-lab.yml']
   workflow_dispatch:
 concurrency:
   group: technology-lab-${{ github.ref }}
@@ -61,53 +61,6 @@ jobs:
         with:
           name: technology-flutter
           path: experiments/technology-lab/flutter/build/web/
-  intraweb:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Inspect official extension package, do not redistribute
-        shell: bash
-        run: |
-          set -e
-          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
-          file /tmp/iw17.vsix
-          python3 - <<'PY'
-          import gzip, zipfile
-          p='/tmp/iw17.vsix'
-          with open(p,'rb') as f: magic=f.read(4)
-          if magic[:2]==b'\x1f\x8b':
-              with gzip.open(p,'rb') as f: data=f.read()
-              with open(p,'wb') as f: f.write(data)
-          assert zipfile.is_zipfile(p), 'Marketplace response is not a valid VSIX archive'
-          PY
-          unzip -l /tmp/iw17.vsix | grep -Ei '(^|/)(loader.js|intraweb.js|license.txt|package.json)$' > /tmp/iw-runtime-inventory.txt || true
-          unzip -Z1 /tmp/iw17.vsix | head -100 || true
-          cat /tmp/iw-runtime-inventory.txt
-          echo 'Runtime discovery only. No equivalent benchmark or redistributable runtime certified.' 
-      - name: Run genuine IntraWeb component smoke
-        working-directory: experiments/technology-lab/web
-        run: |
-          npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
-          mkdir -p /tmp/iw17-extract /tmp/iw17-site/Lab
-          unzip -q /tmp/iw17.vsix -d /tmp/iw17-extract
-          find /tmp/iw17-extract -type f \( -iname "*.zip" -o -iname "*.vsix" \) -print
-          find /tmp/iw17-extract -type f -iname "*.zip" -print0 | while IFS= read -r -d '' archive; do mkdir -p "$archive.unpacked"; unzip -q "$archive" -d "$archive.unpacked" || true; done
-          loader="$(find /tmp/iw17-extract -type f \( -iname Loader.js -o -iname IntraWeb.js \) | grep -i '/IntraWeb/' | head -n 1 || true)"
-          test -n "$loader" || { echo 'No prebuilt official Loader.js in extension'; exit 1; }
-          cp -a "$(dirname "$loader")" /tmp/iw17-site/IntraWeb
-          cp ../intraweb/{index.html,Index.iwml,Index.js} /tmp/iw17-site/Lab/
-          sed -i "s@IntraWeb/Loader.js@IntraWeb/$(basename "$loader")@" /tmp/iw17-site/Lab/index.html
-          cp /tmp/iw17-site/Lab/Index.iwml /tmp/iw17-site/Lab/index.iwml
-          cp /tmp/iw17-site/Lab/Index.js /tmp/iw17-site/Lab/index.js
-          python3 -m http.server 4180 --bind 127.0.0.1 --directory /tmp/iw17-site > /tmp/iw17-server.log 2>&1 &
-          node intraweb-smoke.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: intraweb-runtime-inventory
-          path: /tmp/iw-runtime-inventory.txt
   publish:
     needs: [web, flutter]
     runs-on: ubuntu-24.04

@@ -1,0 +1,60 @@
+name: LIFE OS IntraWeb 17 development
+on:
+  push:
+    branches: [experiment/technology-lab]
+    paths: ['experiments/technology-lab/intraweb/**', '.github/workflows/intraweb-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: life-os-iw17
+  cancel-in-progress: true
+jobs:
+  intraweb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/technology-lab/intraweb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch genuine Atozed SDK
+        run: |
+          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
+          python3 - <<'PY'
+          import gzip, zipfile
+          p='/tmp/iw17.vsix'
+          with open(p,'rb') as f: magic=f.read(4)
+          if magic[:2]==b'\x1f\x8b':
+              with gzip.open(p,'rb') as f: data=f.read()
+              with open(p,'wb') as f: f.write(data)
+          assert zipfile.is_zipfile(p)
+          PY
+          unzip -q /tmp/iw17.vsix -d /tmp/iw17
+          node -p "require('/tmp/iw17/extension/package.json').version"
+          grep -inE 'DOMContentLoaded|IntraWeb.js|data-Source|script' /tmp/iw17/extension/Index{,Min,Max}.html | cut -c1-350 | head -70
+          grep -inE 'DOMContentLoaded|protest mode|statically|document.currentScript|data-source' /tmp/iw17/extension/IntraWeb/IntraWeb.js | cut -c1-450 | head -40
+          find /tmp/iw17/extension -type f -iname '*.iwml' | head -30
+          grep -inE 'redistribut|deploy|license' /tmp/iw17/extension/license.txt | cut -c1-350 | head -30
+      - name: Prepare isolated browser environment
+        run: |
+          npm install --no-audit --no-fund --no-save playwright@1.56.1
+          npx playwright install chromium
+          mkdir -p /tmp/iw17-site/Lab
+          cp -a /tmp/iw17/extension/IntraWeb /tmp/iw17-site/
+          cp index.html Index.iwml Index.js /tmp/iw17-site/Lab/
+          cp Index.iwml /tmp/iw17-site/Lab/index.iwml
+          cp Index.js /tmp/iw17-site/Lab/index.js
+          python3 -m http.server 4180 --bind 127.0.0.1 --directory /tmp/iw17-site >/tmp/iw17-server.log 2>&1 &
+          node smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intraweb-test-evidence
+          path: |
+            /tmp/iw17-smoke.json
+            /tmp/iw17-screenshot.png
+            /tmp/iw17-server.log
