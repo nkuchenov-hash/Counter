@@ -38,7 +38,7 @@ jobs:
           cd ../flutter
           flutter pub get
           flutter test
-          flutter build web --release --base-href /flutter/
+          flutter build web --release --base-href /flutter/ --no-web-resources-cdn
           cp -a build/web ../web/dist/flutter
       - name: Use verified original IntraWeb package
         run: |
