@@ -502,6 +502,18 @@ extension PlanOutboxSyncExtension on DatabaseService {
         clearOptimisticPlanningForPlanRow('optimistic-$businessId');
         notifyPlanningRefresh(scheduleNetworkRefresh: false);
         return true;
+      } on _ExplicitPriorityCreateRejected catch (rejection) {
+        // Keep the queued intent for explicit recovery; never split it into
+        // independent writes when the authoritative schedule has changed.
+        offlineSync.setLastError(t(currentLocale.value, 'plan_explicit_schedule_changed'));
+        DatabaseService.logSyncFlushFailure(
+          collection: PbCollections.plans,
+          operation: PlanMutationOutbox.kindPlanCreate,
+          businessId: businessId,
+          httpStatus: rejection.cause.statusCode,
+          message: rejection.cause.response['error']?.toString(),
+        );
+        return false;
       } on ClientException catch (e) {
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(

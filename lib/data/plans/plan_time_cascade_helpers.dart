@@ -306,10 +306,27 @@ extension PlanTimeCascadeExtension on DatabaseService {
   List<PlanningTask> normalizeSequentialPlanTimesForDay(
     List<PlanningTask> tasks,
   ) {
-    return plan_time_seq.cascadeScheduledPlansForTimeViewDay(
+    final fixedTagIds = (_prefs?.getStringList(kTimeViewFixedTagIdsPrefsKey)
+        ?? const <String>[]).toSet();
+    final fixedIds = {
+      for (final task in tasks)
+        if (isPlanFixedInTimeView(task, fixedTagIds) || task.isDone ||
+            !task.isSynced || (task.rrule ?? '').trim().isNotEmpty ||
+            (task.recurrenceInstanceDateKey ?? '').trim().isNotEmpty)
+          task.planRowIdForBackend,
+    };
+    if (fixedIds.isEmpty) {
+      return plan_time_seq.cascadeScheduledPlansForTimeViewDay(
+        tasks,
+        resolveDurationMinutes: resolvePlanDurationMinutesFromTags,
+      );
+    }
+    // Passive normalization must not move any protected commitment.
+    return plan_time_seq.cascadeScheduledPlansForTimeViewDayWithBarriers(
       tasks,
       resolveDurationMinutes: resolvePlanDurationMinutesFromTags,
-    );
+      fixedPlanIds: fixedIds,
+    ) ?? tasks;
   }
 
   /// Explicit-order target drop cascade (no start-time sort).
@@ -337,6 +354,11 @@ extension PlanTimeCascadeExtension on DatabaseService {
           wallDay,
         ).where((t) => t.startTime != null).toList();
     if (dayTasks.isEmpty) return false;
+    // The creation transaction owns its optimistic moves. A delayed render
+    // callback may contain the older day snapshot; never normalize it while
+    // an explicit anchor or its pending moves are active.
+    final latest = planningDayTasksSnapshot(wallDay);
+    if (latest.any((task) => task.isTimeFixed || !task.isSynced)) return false;
     final cascaded = normalizeSequentialPlanTimesForDay(dayTasks);
     final patches = plan_time_seq.diffSequentialCascadePatches(
       dayTasks,

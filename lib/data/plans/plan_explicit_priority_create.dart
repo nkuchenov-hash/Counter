@@ -3,6 +3,11 @@ part of '../database_service.dart';
 /// Internal durable create-outbox metadata; never sent as a collection field.
 const _priorityCreatePayloadKey = '_explicit_priority_v1';
 
+class _ExplicitPriorityCreateRejected implements Exception {
+  const _ExplicitPriorityCreateRejected(this.cause);
+  final ClientException cause;
+}
+
 extension PlanExplicitPriorityCreateExtension on DatabaseService {
   ({Map<String, dynamic> metadata,
     List<PlanningTask> before, List<PlanningTask> shifted})?
@@ -149,15 +154,25 @@ extension PlanExplicitPriorityCreateExtension on DatabaseService {
     if (raw is! Map || raw['owner'] != _pidForPbFilter) {
       throw StateError('Explicit insertion owner does not match session');
     }
-    final result = await _pb.send<Map<String, dynamic>>(
-      PbAppApiRoutes.explicitPlanInsertion,
-      method: 'POST',
-      body: {
-        'plan': plan,
-        'moves': raw['moves'],
-        'fixed_tag_ids': raw['fixed_tag_ids'],
-      },
-    );
+    late final Map<String, dynamic> result;
+    try {
+      result = await _pb.send<Map<String, dynamic>>(
+        PbAppApiRoutes.explicitPlanInsertion,
+        method: 'POST',
+        body: {
+          'plan': plan,
+          'moves': raw['moves'],
+          'fixed_tag_ids': raw['fixed_tag_ids'],
+        },
+      );
+    } on ClientException catch (error) {
+      // Only a definitive rejection from the transaction endpoint itself
+      // permits rollback. A later read-back failure may follow a commit.
+      if (const {400, 409, 422}.contains(error.statusCode)) {
+        throw _ExplicitPriorityCreateRejected(error);
+      }
+      rethrow;
+    }
     final id = result['id'];
     final movedIds = result['moved_ids'];
     if (result['ok'] != true || id is! String ||

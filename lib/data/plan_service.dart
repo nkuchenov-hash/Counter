@@ -616,11 +616,19 @@ extension PlanServiceExtension on DatabaseService {
           .toList(growable: false);
       if (preserveExplicitSchedule) {
         final fixedTags = await TimeViewFixedTagPrefs.load();
+        final requested = _planUtcInstants(task);
+        if (requested == null) return false;
+        createTask = _reprojectPlanningTaskWallTimes(task.copyWith(
+          isTimeFixed: true,
+          startUtcInstant: requested.startUtc,
+          endUtcInstant: requested.endUtc ?? requested.startUtc.add(Duration(
+            minutes: resolvePlanDurationMinutesFromTags(task.tags),
+          )),
+        ));
         final priority = _prepareExplicitPriorityCreate(
-          task, clientPlanId, fixedTags,
+          createTask, clientPlanId, fixedTags,
         );
         if (priority == null) return false;
-        createTask = task.copyWith(isTimeFixed: true);
         priorityMetadata = priority.metadata;
         priorityBefore = priority.before;
         priorityShifted = priority.shifted;
@@ -705,18 +713,16 @@ extension PlanServiceExtension on DatabaseService {
       }
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return true;
+    } on _ExplicitPriorityCreateRejected {
+      await _acknowledgePlanMutation(writeAheadReceipt);
+      clearOptimisticPlanningForPlanRow(optimisticId);
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
+      AppSnack.warning(t(currentLocale.value, 'plan_explicit_schedule_changed'));
+      return false;
     } on ClientException catch (e, st) {
       DatabaseService._log('ADD_PLAN_PB: $e');
       DatabaseService._log(st.toString());
       final code = e.statusCode;
-      if (priorityMetadata != null && (code == 409 || code == 400 || code == 422)) {
-        // A definitive transaction rejection is not an offline success.
-        await _acknowledgePlanMutation(writeAheadReceipt);
-        clearOptimisticPlanningForPlanRow(optimisticId);
-        _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
-        AppSnack.warning(t(currentLocale.value, 'plan_explicit_schedule_changed'));
-        return false;
-      }
       if (code == 401 || code == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $code');
         return true;
