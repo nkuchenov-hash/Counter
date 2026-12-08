@@ -71,6 +71,21 @@ jobs:
           unzip -l /tmp/iw17.vsix | grep -Ei '(^|/)(loader.js|intraweb.js|license.txt|package.json)$' > /tmp/iw-runtime-inventory.txt || true
           cat /tmp/iw-runtime-inventory.txt
           echo 'Runtime discovery only. No equivalent benchmark or redistributable runtime certified.' 
+      - name: Run genuine IntraWeb component smoke
+        working-directory: experiments/technology-lab/web
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/iw17-extract /tmp/iw17-site/Lab
+          unzip -q /tmp/iw17.vsix -d /tmp/iw17-extract
+          loader="$(find /tmp/iw17-extract -type f -iname Loader.js | grep -i '/IntraWeb/' | head -n 1)"
+          test -n "$loader" || { echo 'No prebuilt official Loader.js in extension'; exit 1; }
+          cp -a "$(dirname "$loader")" /tmp/iw17-site/IntraWeb
+          cp ../intraweb/{index.html,Index.iwml,Index.js} /tmp/iw17-site/Lab/
+          cp /tmp/iw17-site/Lab/Index.iwml /tmp/iw17-site/Lab/index.iwml
+          cp /tmp/iw17-site/Lab/Index.js /tmp/iw17-site/Lab/index.js
+          python3 -m http.server 4180 --bind 127.0.0.1 --directory /tmp/iw17-site > /tmp/iw17-server.log 2>&1 &
+          node intraweb-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

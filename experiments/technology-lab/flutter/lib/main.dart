@@ -23,5 +23,5 @@ class _LabState extends State<Lab>{
  panel('Таймер',[Text(clock,key:const Key('clock'),style:const TextStyle(fontSize:32)),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Chip(label:Text('Спорт')),action(start==null?'Начать':'Остановить',(){setState((){if(start==null){start=now;}else{elapsed=seconds;start=null;}});unawaited(save());},key:const Key('timer'))])]),
  panel('План',[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Тренировка'),action(done?'Выполнено':'Выполнить',(){setState(()=>done=!done);unawaited(save());},key:const Key('plan'))])]),
  panel('Хронология · 10 000 записей',[SizedBox(height:300,child:ListView.builder(itemCount:100,itemExtent:40,itemBuilder:(context,i)=>DecoratedBox(decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xffe4e6eb)))),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(categories[rows[i][0]]),Text('${rows[i][1]} мин')]))))])
- ])))))));
+ ]))))));
 }
