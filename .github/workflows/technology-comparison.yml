@@ -1,0 +1,91 @@
+name: LIFE OS five technology comparison
+on:
+  push:
+    branches: [experiment/technology-lab]
+    paths: ['experiments/technology-lab/comparison/**', '.github/workflows/technology-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: life-os-five-comparison
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: iw17-chromium-1.56.1-ubuntu24
+      - name: Build identical experiment revisions
+        working-directory: experiments/technology-lab
+        run: |
+          cd web
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+          npx playwright install chromium
+          cp ../comparison/compare.mjs .
+          cd ../flutter
+          flutter pub get
+          flutter test
+          flutter build web --release --base-href /flutter/
+          cp -a build/web ../web/dist/flutter
+      - name: Use verified original IntraWeb package
+        run: |
+          git fetch origin gh-pages --depth=1
+          git archive FETCH_HEAD design-ideas/technology-lab/intraweb | tar -xf - -C /tmp
+          cp -a /tmp/design-ideas/technology-lab/intraweb experiments/technology-lab/web/dist/
+          test "$(cat experiments/technology-lab/web/dist/intraweb/build.txt)" = b9c8260503a85e02e29d265920ea909770c40dee
+      - name: Same machine, five rounds, isolated PocketBase
+        working-directory: experiments/technology-lab/web
+        run: |
+          curl -fsSL https://github.com/pocketbase/pocketbase/releases/download/v0.25.9/pocketbase_0.25.9_linux_amd64.zip -o /tmp/pb.zip
+          unzip -q /tmp/pb.zip pocketbase -d /tmp/life-comparison-pb
+          /tmp/life-comparison-pb/pocketbase superuser upsert lab@example.invalid isolated-test-password-2026 --dir=/tmp/life-comparison-data
+          /tmp/life-comparison-pb/pocketbase serve --http=127.0.0.1:8090 --dir=/tmp/life-comparison-data >/tmp/comparison-pb.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8090/api/health && break; sleep 1; done
+          node fixture.mjs
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/comparison-http.log 2>&1 &
+          node compare.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: five-technology-measurements
+          path: |
+            experiments/technology-lab/web/dist/comparison.json
+            experiments/technology-lab/web/dist/failure-*.png
+            /tmp/comparison-pb.log
+            /tmp/comparison-http.log
+  publish:
+    needs: compare
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-technology-measurements
+          path: /tmp/technology-report
+      - name: Publish completed comparison only
+        run: |
+          cp /tmp/technology-report/experiments/technology-lab/web/dist/comparison.json design-ideas/technology-lab/comparison.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add design-ideas/technology-lab/comparison.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish five technology measured comparison"
+          git push origin gh-pages

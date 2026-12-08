@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-Future<void> main() async { WidgetsFlutterBinding.ensureInitialized(); final prefs=await SharedPreferences.getInstance(); runApp(Lab(prefs:prefs)); }
+Future<void> main() async { WidgetsFlutterBinding.ensureInitialized(); final prefs=await SharedPreferences.getInstance(); if(kIsWeb) SemanticsBinding.instance.ensureSemantics(); runApp(Lab(prefs:prefs)); }
 class Lab extends StatefulWidget { const Lab({super.key,required this.prefs}); final SharedPreferences prefs; @override State<Lab> createState()=>_LabState(); }
 class _LabState extends State<Lab>{
  final title=TextEditingController(),body=TextEditingController();
@@ -26,8 +28,8 @@ class _LabState extends State<Lab>{
  Widget action(String label,VoidCallback f,{Key? key})=>FilledButton(key:key,onPressed:f,child:Text(label));
  @override Widget build(BuildContext context)=>MaterialApp(title:'LIFE OS — Flutter',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff32363f)),scaffoldBackgroundColor:const Color(0xfff6f7f9),inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(9))))),home:Scaffold(body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:740),child:ListView(padding:const EdgeInsets.all(24),children:[
  const Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('LIFE OS',style:TextStyle(fontSize:22,fontWeight:FontWeight.w600)),Text('Flutter')]),const SizedBox(height:20),
- panel('Заметка',[TextField(key:const Key('title'),controller:title,decoration:const InputDecoration(labelText:'Название')),const SizedBox(height:12),TextField(key:const Key('body'),controller:body,minLines:4,maxLines:8,decoration:const InputDecoration(labelText:'Текст')),const SizedBox(height:12),DropdownButtonFormField<String>(value:category,items:categories.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(()=>category=v!),decoration:const InputDecoration(labelText:'Категория')),const SizedBox(height:12),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(status),action('Сохранить',()=>unawaited(save()),key:const Key('save'))])]),
- panel('Таймер',[Text(clock,key:const Key('clock'),style:const TextStyle(fontSize:32)),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Chip(label:Text('Спорт')),action(start==null?'Начать':'Остановить',(){setState((){if(start==null){start=now;}else{elapsed=seconds;start=null;}});unawaited(save());},key:const Key('timer'))])]),
+ panel('Заметка',[TextField(key:const Key('title'),controller:title,decoration:const InputDecoration(labelText:'Название')),const SizedBox(height:12),TextField(key:const Key('body'),controller:body,minLines:4,maxLines:8,decoration:const InputDecoration(labelText:'Текст')),const SizedBox(height:12),DropdownButtonFormField<String>(key:const Key('category'),value:category,items:categories.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(()=>category=v!),decoration:const InputDecoration(labelText:'Категория')),const SizedBox(height:12),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Semantics(label:'Статус синхронизации: $status',child:Text(status)),action('Сохранить',()=>unawaited(save()),key:const Key('save'))])]),
+ panel('Таймер',[Semantics(label:'Таймер $clock',child:Text(clock,key:const Key('clock'),style:const TextStyle(fontSize:32))),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Chip(label:Text('Спорт')),action(start==null?'Начать':'Остановить',(){setState((){if(start==null){start=now;}else{elapsed=seconds;start=null;}});unawaited(save());},key:const Key('timer'))])]),
  panel('План',[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Тренировка'),action(done?'Выполнено':'Выполнить',(){setState(()=>done=!done);unawaited(save());},key:const Key('plan'))])]),
  panel('Хронология · 10 000 записей',[SizedBox(height:300,child:ListView.builder(itemCount:100,itemExtent:40,itemBuilder:(context,i)=>DecoratedBox(decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xffe4e6eb)))),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(categories[rows[i][0]]),Text('${rows[i][1]} мин')]))))])
  ,TextButton(onPressed:()=>unawaited(sync()),child:const Text('Синхронизировать'))]))))));
