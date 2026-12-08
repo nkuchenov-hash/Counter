@@ -1,4 +1,5 @@
 import 'package:counter/app/design_lab/main.dart';
+import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
@@ -15,6 +16,27 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('ru');
     currentLocale.value = 'ru';
+  });
+
+  testWidgets('Active list line indicator aligns with bullet and checkbox', (tester) async {
+    final controller = TextEditingController(text: 'First line\nWrapped continuation');
+    addTearDown(controller.dispose);
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android, TargetPlatform.windows]) {
+      for (final kind in ['bullet', 'number', 'check']) {
+        final Widget block = kind == 'check'
+          ? NotesChecklistBlock(controller:controller, checked:false, onCheckedChanged: (_) {},
+              state:NotesBlockState.active, textFieldKey:const ValueKey('active-list-field'))
+          : NotesListBlock(controller:controller, listStyle:kind == 'bullet' ? NotesListStyle.bulleted : NotesListStyle.numbered,
+              state:NotesBlockState.active, textFieldKey:const ValueKey('active-list-field'));
+        await tester.pumpWidget(MaterialApp(theme:ThemeData(platform:platform),
+          home:Scaffold(body:Align(alignment:Alignment.topLeft,child:SizedBox(width:320,child:block)))));
+        final indicator = find.byKey(const ValueKey('notes-active-indicator'));
+        final field = find.byKey(const ValueKey('active-list-field'));
+        expect(tester.getCenter(indicator).dy, closeTo(tester.getTopLeft(field).dy + 12, .5));
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('Video regression: blank paragraphs, localized menu and actual date picker', (tester) async {

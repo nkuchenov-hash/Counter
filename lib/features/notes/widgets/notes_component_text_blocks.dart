@@ -146,6 +146,10 @@ class NotesListBlock extends StatelessWidget {
           );
     return _NotesActiveIndicatorFrame(
       state: state,
+      // Match the centre of the first list marker (bullet, numeral or checkbox).
+      // Wrapped continuation lines must never move the active-line indicator.
+      topInset: notesTextBlockPadding(context, list: true) + (24 - NotesFigmaTokens.bodySize) / 2,
+      indicatorHeight: NotesFigmaTokens.bodySize,
       child: _NotesLeadingTextRow(
         leading: marker,
         controller: controller,
@@ -187,6 +191,10 @@ class NotesChecklistBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return _NotesActiveIndicatorFrame(
       state: state,
+      // Match the centre of the first list marker (bullet, numeral or checkbox).
+      // Wrapped continuation lines must never move the active-line indicator.
+      topInset: notesTextBlockPadding(context, list: true) + (24 - NotesFigmaTokens.bodySize) / 2,
+      indicatorHeight: NotesFigmaTokens.bodySize,
       child: _NotesLeadingTextRow(
         leading: _NotesCheckbox(
           checked: checked,
