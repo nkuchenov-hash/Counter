@@ -4,9 +4,11 @@ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
 **Generated from input HEAD `ae14ffda` on 2026-12-03.**
 
+The six exact-time insertion entries added on 2026-12-08 are a supplemental manifest update; the generator header below still identifies the last full generation.
+
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1052 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,8 +29,8 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 206 |
-| `test` | 153 |
-| `Brain/data` | 121 |
+| `test` | 155 |
+| `Brain/data` | 123 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -36,8 +38,8 @@ python scripts/manual/generate_app_structure_detailed.py
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
 | `test fixture` | 33 |
-| `PocketBase migration` | 28 |
-| `PocketBase backend` | 25 |
+| `PocketBase migration` | 29 |
+| `PocketBase backend` | 26 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
 | `historical engineering record` | 18 |
@@ -57,8 +59,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
+| `PROVEN_REQUIRED` | 575 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -43893,3 +43895,126 @@ RU:
 - **Когда открывать:** Ошибка native compile ссылается на `win32_window.h`.
 - **Можно удалить?** Нет — без него не соберётся Windows `.exe`/runner.
 - **Связано с:** `windows/runner/`, `windows/flutter/`.
+
+
+## Exact-time insertion — supplemental tracked-file entries (2026-12-08)
+
+### `lib/data/plan_explicit_time_priority.dart`
+
+EN:
+
+- **Human purpose:** Computes exact UTC anchor placement, fixed conflict, forward-only flexible moves and duration preservation without I/O.
+- **Repository role:** Brain/data
+- **Necessity status:** PROVEN_REQUIRED
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Рассчитывает приоритет вручную заданного времени, перенос гибких задач без потери длительности и конфликты закреплённых событий.
+- **Роль в репозитории:** Brain/data
+- **Необходимость:** PROVEN_REQUIRED
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
+
+### `lib/data/plans/plan_explicit_priority_create.dart`
+
+EN:
+
+- **Human purpose:** Prepares a bounded day proposal, applies optimistic shifts and submits/reconciles the durable grouped PocketBase request.
+- **Repository role:** Brain/data
+- **Necessity status:** PROVEN_REQUIRED
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Готовит предложение переноса на выбранный день, мгновенно отображает изменения и согласует одну серверную транзакцию.
+- **Роль в репозитории:** Brain/data
+- **Необходимость:** PROVEN_REQUIRED
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
+
+### `pb_hooks/plans.explicit_insertion.pb.js`
+
+EN:
+
+- **Human purpose:** Authenticates plan insertion, validates owners, expected intervals and protected anchors, then commits the new plan and all moves atomically with idempotent retry.
+- **Repository role:** PocketBase backend
+- **Necessity status:** PROVEN_REQUIRED
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Проверяет владельца, исходные интервалы и закреплённые планы, затем сохраняет встречу и переносы одной транзакцией с защитой от повторов.
+- **Роль в репозитории:** PocketBase backend
+- **Необходимость:** PROVEN_REQUIRED
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
+
+### `pb_migrations/1796745600_add_plan_time_fixed.js`
+
+EN:
+
+- **Human purpose:** Adds the durable boolean is_time_fixed field without rewriting legacy plans or removing selected commitments on rollback.
+- **Repository role:** PocketBase migration
+- **Necessity status:** PROVEN_REQUIRED
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Добавляет постоянный признак фиксированного времени без переписывания существующих планов.
+- **Роль в репозитории:** PocketBase migration
+- **Необходимость:** PROVEN_REQUIRED
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
+
+### `test/plan_explicit_insertion_hook_test.cjs`
+
+EN:
+
+- **Human purpose:** Exercises the server transaction with mock storage, including the reported overlap, ownership, stale-state rejection, rollback and idempotent replay.
+- **Repository role:** test
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Проверяет серверный сценарий конфликта, проверку владельца, откат при ошибке и безопасный повтор запроса.
+- **Роль в репозитории:** test
+- **Необходимость:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
+
+### `test/plan_explicit_time_priority_test.dart`
+
+EN:
+
+- **Human purpose:** Covers exact-anchor preservation, flexible cascade, later fixed barriers, fixed conflicts, adjacency and overflow.
+- **Repository role:** test
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Evidence of use:** Explicit-time insertion contract in `docs/ARCHITECTURE.md`; directly referenced by the runtime, schema migration or focused tests.
+- **Deletion consequence:** Loss of the exact-clock scheduling behavior or its regression coverage.
+- **Confidence:** HIGH
+
+RU:
+
+- **Зачем файл человеку:** Проверяет сохранение точного времени, цепочку переносов, закреплённые события, смежные интервалы и переполнение дня.
+- **Роль в репозитории:** test
+- **Необходимость:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Последствия удаления:** Потеря соответствующего поведения или автоматической проверки.
+
+---
