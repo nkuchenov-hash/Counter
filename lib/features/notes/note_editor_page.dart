@@ -1497,8 +1497,7 @@ _editor.insertAfter(
     final block = blocks[index];
     final editable = NotesEditorDocumentController.isEditableText(block.type);
     final focusNode = editable ? _focusNodeFor(block) : null;
-    final active = !_blockSelectionMode && _editor.activeBlockId == block.id &&
-        (!widget.parityPreview || !editable || focusNode?.hasFocus == true);
+    final active = !_blockSelectionMode && _editor.activeBlockId == block.id;
     Widget item = NotesEditorBlockItem(
       block: block,
       // A placeholder belongs to an empty document, never to every blank paragraph.

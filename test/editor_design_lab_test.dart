@@ -40,22 +40,46 @@ void main() {
     expect(taps,1);
   });
 
-  testWidgets('Empty inline note has no active line until editing begins', (tester) async {
+  testWidgets('Every editor tab has a readable label and remains selectable', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const EditorDesignLabApp());
     await tester.pumpAndSettle();
-    for(final kind in ['record','plan']) {
-      await tester.tap(find.byKey(ValueKey('lab-editor-$kind')));
+    for(final device in ['phone','desktop']) {
+      await tester.tap(find.byKey(ValueKey('lab-device-$device')));
       await tester.pumpAndSettle();
-      expect(find.text('Заметки'),findsOneWidget);
-      expect(find.byKey(const ValueKey('notes-active-indicator')),findsNothing);
-      final field=find.byKey(const ValueKey('notes-block-field-empty'));
-      await tester.tap(field);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('notes-active-indicator')),findsOneWidget);
+      for(final mode in ['creating','existing']) {
+        await tester.tap(find.byKey(ValueKey('lab-mode-$mode')));
+        await tester.pumpAndSettle();
+        for(final kind in ['record','plan']) {
+          await tester.tap(find.byKey(ValueKey('lab-editor-$kind')));
+          await tester.pumpAndSettle();
+          final labels=kind=='record'
+            ? ['Заметки','Параллельные активности']
+            : ['Заметки','Повтор','Параллельные планы'];
+          for(final label in labels) {
+            final tab=find.byKey(ValueKey('editor-tab-label-$label'));
+            expect(tab,findsOneWidget);
+            await tester.ensureVisible(tab);
+            await tester.pumpAndSettle();
+            final text=tester.widget<Text>(tab);
+            expect(text.data,label);
+            expect(text.style?.fontSize,15);
+            expect(text.style?.color?.a,greaterThan(.9));
+            expect(tester.getSize(tab).height,greaterThan(10));
+            expect(tester.getSize(tab).width,greaterThan(20));
+            expect(tab.hitTestable(),findsOneWidget);
+            await tester.tap(tab);
+            await tester.pumpAndSettle();
+            if(label!='Заметки') {
+              expect(find.text('$label · демонстрационный раздел'),findsOneWidget);
+            }
+            expect(tester.takeException(),isNull);
+          }
+        }
+      }
     }
   });
 

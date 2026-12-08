@@ -353,7 +353,7 @@ class EditorV45Collapsible extends StatelessWidget {
     builder: (context, amount, child) => ClipRect(
       child: Align(alignment: Alignment.topCenter, heightFactor: amount,
         child: ExcludeSemantics(excluding: collapsed,
-          child: IgnorePointer(ignoring: collapsed, child: Opacity(opacity:amount, child:child))))),
+          child: IgnorePointer(ignoring: collapsed, child: child)))),
     child: child,
   );
 }

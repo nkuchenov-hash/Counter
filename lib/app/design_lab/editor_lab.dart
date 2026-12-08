@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.10',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.11',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -466,28 +466,31 @@ class _LabEditorTabState extends State<_LabEditorTab> {
       onHighlightChanged: (v) => setState(() => _pressed = v),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: _pressed && !reduced ? 1.0 : 0.0),
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
-        curve: const Cubic(.25,.1,.25,1),
-        builder: (_, y, child) => Transform.translate(offset: Offset(0,y), transformHitTests:false, child:child),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: IntrinsicWidth(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment:CrossAxisAlignment.stretch, children: [
-            SizedBox(height:42, child: Center(child: AnimatedDefaultTextStyle(
-              duration: reduced ? Duration.zero : const Duration(milliseconds:150),
-              curve: const Cubic(.25,.1,.25,1),
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                fontSize:15, height:1.2, decoration:TextDecoration.none,
-                fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500,
-                color: widget.selected || _hover || _pressed ? s.onSurface : s.onSurfaceVariant),
-              child: Text(widget.label, maxLines:1, softWrap:false),
-            ))),
-            // The active state is painted only with its actual, visible tab label.
-            Container(height:2, color:widget.selected ? s.primary : Colors.transparent),
-          ])),
-        ),
-      ),
+      child: SizedBox(height:44, child: Stack(
+        alignment:Alignment.center,
+        children:[
+          Padding(padding:const EdgeInsets.fromLTRB(4,0,4,2),
+            child: TweenAnimationBuilder<double>(
+              tween:Tween(end:_pressed && !reduced ? 1.0 : 0.0),
+              duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+              curve:const Cubic(.25,.1,.25,1),
+              builder:(_,y,child)=>Transform.translate(offset:Offset(0,y),transformHitTests:false,child:child),
+              child:TweenAnimationBuilder<Color?>(
+                tween:ColorTween(end:widget.selected || _hover || _pressed ? s.primary : s.onSurfaceVariant),
+                duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                curve:const Cubic(.25,.1,.25,1),
+                builder:(_,ink,__)=>Text(widget.label,key:ValueKey('editor-tab-label-${widget.label}'),
+                  maxLines:1,softWrap:false,
+                  style:Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    fontSize:15,height:1.2,color:ink,decoration:TextDecoration.none,
+                    fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500)),
+              ),
+            ),
+          ),
+          Positioned(left:4,right:4,bottom:0,child:IgnorePointer(child:ColoredBox(
+            color:widget.selected ? s.primary : Colors.transparent,child:const SizedBox(height:2)))),
+        ],
+      )),
     );
   }
 }
