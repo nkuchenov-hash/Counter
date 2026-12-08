@@ -125,6 +125,7 @@ void main() {
     final originalSize=tester.getSize(card);
     final mouse=await tester.createGesture(kind:PointerDeviceKind.mouse);
     await mouse.addPointer(location:tester.getCenter(find.text('18:30')));
+    await tester.pump(); // Start the implicit color transition.
     await tester.pump(const Duration(milliseconds:160));
     expect(tester.getSize(card),originalSize);
     // HTML: hovering the time control changes ink, not its geometry.
