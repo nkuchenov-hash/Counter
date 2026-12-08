@@ -57,7 +57,7 @@ void main() {
       final mouse=await tester.createGesture(kind:PointerDeviceKind.mouse);
       await mouse.addPointer(location:tester.getCenter(tag));
       await tester.pumpAndSettle();
-      expect(tester.widget<AnimatedScale>(scale).scale,device=='desktop'?.96:1);
+      expect(tester.widget<AnimatedScale>(scale).scale,device == 'desktop' ? 0.96 : 1.0);
       await mouse.removePointer();
       await tester.pumpAndSettle();
       final touch=await tester.startGesture(tester.getCenter(tag),kind:PointerDeviceKind.touch);
