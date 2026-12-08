@@ -75,7 +75,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.8',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.9',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -229,6 +229,20 @@ class _LabEditorSurface extends StatefulWidget {
 class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   late final TextEditingController _title;
   late NoteDocument _document;
+  late String _savedSnapshot;
+  String _snapshot() => <Object?>[_title.text, _categoryId, _start, _end, _linked,
+    _selected.map((tag) => tag.tagId).join(','), _noteTags.map((tag) => tag.name).join(','), _document.encode()].toString();
+  bool get _hasChanges => _snapshot() != _savedSnapshot;
+  void _documentChanged(NoteDocument value) {
+    final wasDirty = _hasChanges;
+    _document = value;
+    if (mounted && wasDirty != _hasChanges) setState(() {});
+  }
+  void _saveAndClose() {
+    if (_creating) { _finishCreation(); return; }
+    _savedSnapshot = _snapshot();
+    _close();
+  }
   final _reading = ValueNotifier<double>(0);
   final _keyboard = ValueNotifier<String?>(null);
   bool _closed = false, _bodyFocused = false, _keyboardExiting = false;
@@ -259,6 +273,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     _document = NoteDocument(blocks: _creating
       ? [const NoteBlock(id: 'empty', type: NoteBlockType.paragraph)]
       : _record ? _recordFixture() : _fixture(_note));
+    _savedSnapshot = _snapshot();
   }
   @override
   void dispose() { _title.dispose(); _reading.dispose(); _keyboard.dispose(); super.dispose(); }
@@ -276,11 +291,11 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     if (yes != true || !mounted) return;
     _title.clear(); _start = null; _end = null; _categoryId = null; _selected.clear(); _linked = 'Без связи';
     _document = const NoteDocument(blocks: [NoteBlock(id:'empty', type: NoteBlockType.paragraph)]);
-    _creating = true; _close();
+    _creating = true; _savedSnapshot = _snapshot(); _close();
   }
   void _finishCreation() {
     if (_title.text.trim().isEmpty) return;
-    setState(() => _creating = false);
+    setState(() { _creating = false; _savedSnapshot = _snapshot(); });
     FocusManager.instance.primaryFocus?.unfocus();
   }
   void _focusChanged(bool focused) {
@@ -335,7 +350,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     previewAddTag: inline ? null : _addNoteTag,
     previewCategoryLabel: _category, previewInput: inline ? _keyboard : null,
     inlineBodyOnly: inline, inlineKeyboardActive: inline && _writing,
-    initialDocument: _document, onDocumentChanged: (value) => _document = value,
+    initialDocument: _document, onDocumentChanged: _documentChanged,
   );
   Future<void> _time(bool start, Rect? anchor) async {
     final initial = (start ? _start : _end) ?? DateTime(2026, 11, 27, start ? 18 : 19, start ? 30 : 45);
@@ -381,7 +396,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) => TweenAnimationBuilder<double>(
         tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360), curve: Curves.easeInOutCubic,
         builder: (_, progress, __) => EditorV45Title(controller: _title, onChanged: (_) => setState(() {}), readingProgress: progress,
-        onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
+        onClose: () => _confirmClose(), hasChanges: _hasChanges && (!_creating || _title.text.trim().isNotEmpty), onSave: _saveAndClose, creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
         contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)))), 
       EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
@@ -398,8 +413,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
               child: _realEditor(inline: true)))),
           if (_tab != 0 && !_writing) Center(child: Text(_record ? 'Параллельные активности · демонстрационный раздел' : _tab == 1 ? 'Повтор · демонстрационный раздел' : 'Параллельные планы · демонстрационный раздел')),
         ]),
-        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : 'Закрыть',
-          onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _close,
+        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : _hasChanges ? 'Сохранить' : 'Закрыть',
+          onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _hasChanges ? _saveAndClose : _close,
           onCancel: _creating ? () => _confirmClose() : null,
           onDelete: _creating ? null : () => _confirmClose(delete: true)))),
       // Keyboard is preview chrome only. Its painted slide and opacity are

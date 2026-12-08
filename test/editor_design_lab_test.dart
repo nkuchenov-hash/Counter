@@ -40,6 +40,32 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Record editor uses one header action: close until changed, then save', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
+    final action=find.byKey(const ValueKey('v45-single-header-action'));
+    expect(action,findsOneWidget);
+    expect(tester.widget<AppIconButton>(action).icon,Icons.close_rounded);
+    await tester.tap(find.text('Тренировка в зале').first);
+    await tester.pumpAndSettle();
+    final titleField=find.descendant(of:find.byType(EditorV45Title),matching:find.byType(TextField));
+    expect(titleField,findsOneWidget);
+    expect(tester.widget<AppIconButton>(action).icon,Icons.close_rounded);
+    await tester.enterText(titleField,'Тренировка вечером');
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppIconButton>(action).icon,Icons.check_rounded);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Редактор закрыт'),findsOneWidget);
+  });
+
   testWidgets('Active list line indicator aligns with bullet and checkbox', (tester) async {
     final controller = TextEditingController(text: 'First line\nWrapped continuation');
     addTearDown(controller.dispose);

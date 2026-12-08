@@ -16,10 +16,13 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 class EditorV45Title extends StatefulWidget {
   const EditorV45Title({super.key, required this.controller, required this.onChanged,
     required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime, this.titleHint, this.readingProgress = 0});
+    this.contextLabel, this.contextTime, this.titleHint, this.readingProgress = 0,
+    this.hasChanges = false, this.onSave});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
+  final VoidCallback? onSave;
+  final bool hasChanges;
   final bool creating, writing;
   final String? contextLabel, contextTime, titleHint;
   final double readingProgress;
@@ -30,14 +33,22 @@ class _EditorV45TitleState extends State<EditorV45Title> {
   final FocusNode _focus = FocusNode();
   bool _editing = false;
   @override
-  void dispose() { _focus.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _focus.addListener(_finishTitleEditingOnBlur);
+  }
+  void _finishTitleEditingOnBlur() {
+    if (mounted && !_focus.hasFocus && _editing) setState(() => _editing = false);
+  }
+  @override
+  void dispose() { _focus.removeListener(_finishTitleEditingOnBlur); _focus.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final editing = widget.creating || _editing;
     final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28 - 10 * widget.readingProgress, height: 1.22,
       fontWeight: widget.creating && widget.controller.text.isEmpty ? FontWeight.w500 : FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
-    // The title and pencil are one group, not two opposite-edge actions.
+    // The title is directly editable; the single trailing action represents the draft state.
     return Padding(
       padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10 - 4 * widget.readingProgress, 24, widget.writing ? 4 : 12 - 8 * widget.readingProgress),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -65,18 +76,23 @@ class _EditorV45TitleState extends State<EditorV45Title> {
               builder: (context, value, _) => Text(value.text.isEmpty ? t(currentLocale.value, 'title_label') : value.text,
                 style: titleStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
           )),
-          if (!widget.creating && !widget.writing && _editing)
-            AppIconButton(tooltip: _editing ? t(currentLocale.value, 'save') : t(currentLocale.value, 'title_label'),
-              size: AppIconButtonSize.s, onPressed: () { setState(() => _editing = !_editing);
-                if (_editing) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); } else { _focus.unfocus(); }
-              }, icon: _editing ? Icons.check_rounded : Icons.edit_outlined),
           ])),
-          if (widget.writing)
-            AppIconButton(size: AppIconButtonSize.l, shape: AppIconButtonShape.circular,
-              variant: AppIconButtonVariant.frosted, icon: AppMenuIcons.icon(AppMenuIconRole.back),
-              onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
-              tooltip: currentLocale.value == 'ru' ? 'Назад' : 'Back')
-          else AppIconButton(size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
+          const SizedBox(width: 10),
+          AppIconButton(
+            key: const ValueKey('v45-single-header-action'),
+            size: AppIconButtonSize.l, shape: AppIconButtonShape.circular,
+            variant: AppIconButtonVariant.frosted,
+            icon: widget.hasChanges && widget.onSave != null
+              ? Icons.check_rounded
+              : widget.writing ? AppMenuIcons.icon(AppMenuIconRole.back) : AppMenuIcons.icon(AppMenuIconRole.close),
+            tooltip: widget.hasChanges && widget.onSave != null
+              ? t(currentLocale.value, 'save')
+              : widget.writing ? (currentLocale.value == 'ru' ? 'Назад' : 'Back')
+                : (currentLocale.value == 'ru' ? 'Закрыть' : 'Close'),
+            onPressed: widget.hasChanges && widget.onSave != null
+              ? widget.onSave
+              : widget.writing ? () => FocusManager.instance.primaryFocus?.unfocus() : widget.onClose,
+          ),
         ])),
         TweenAnimationBuilder<double>(
           tween: Tween(end: widget.writing ? 1.0 : 0.0),

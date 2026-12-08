@@ -74,16 +74,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('read-only title pencil follows short title rather than screen edge', (tester) async {
+  testWidgets('read-only title has a single close action and is directly editable', (tester) async {
     final controller = TextEditingController(text: 'Meeting');
     addTearDown(controller.dispose);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: EditorV45Title(
       controller: controller, onChanged: (_) {}, onClose: () {},
       creating: false, writing: false,
     ))));
-    final text = tester.getRect(find.text('Meeting'));
-    final pencil = tester.getRect(find.byIcon(Icons.edit_outlined));
-    expect(pencil.left - text.right, lessThan(24));
+    expect(find.byIcon(Icons.edit_outlined),findsNothing);
+    expect(find.byKey(const ValueKey('v45-single-header-action')),findsOneWidget);
+    expect(find.byIcon(Icons.close_rounded),findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
