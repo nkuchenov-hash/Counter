@@ -65,6 +65,7 @@ class PlanningTask {
     required this.title,
     required this.categoryId,
     this.isDone = false,
+    this.isTimeFixed = false,
     required this.dateKey,
     this.order = 0,
     this.startTime,
@@ -133,6 +134,9 @@ class PlanningTask {
   final String title;
   final int categoryId;
   final bool isDone;
+
+  /// Explicitly chosen schedule time, persisted across devices.
+  final bool isTimeFixed;
   final String dateKey;
   final int order;
   final DateTime? startTime;
@@ -229,6 +233,7 @@ class PlanningTask {
     'title': title,
     'category_id': categoryId,
     'is_done': isDone,
+    'is_time_fixed': isTimeFixed,
     'isSynced': isSynced,
     if (parentPlanPocketId != null && parentPlanPocketId!.trim().isNotEmpty)
       'parent_plan_id': parentPlanPocketId!.trim()
@@ -377,6 +382,7 @@ class PlanningTask {
       title: json['title'] as String? ?? '',
       categoryId: _jsonInt(g('categoryId', 'category_id')),
       isDone: _jsonBool(g('isDone', 'is_done')),
+      isTimeFixed: _jsonBool(g('isTimeFixed', 'is_time_fixed')),
       dateKey: dateKey,
       order: (json['order'] as int?) ?? 0,
       startTime: startTime,
@@ -606,6 +612,7 @@ class PlanningTask {
     String? title,
     int? categoryId,
     bool? isDone,
+    bool? isTimeFixed,
     String? dateKey,
     int? order,
     DateTime? startTime,
@@ -650,6 +657,7 @@ class PlanningTask {
       title: title ?? this.title,
       categoryId: categoryId ?? this.categoryId,
       isDone: isDone ?? this.isDone,
+      isTimeFixed: isTimeFixed ?? this.isTimeFixed,
       dateKey: dateKey ?? this.dateKey,
       order: order ?? this.order,
       startTime: startTime ?? this.startTime,

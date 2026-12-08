@@ -5,8 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Local-only Time View setting: tag ids treated as fixed-time barriers.
 const String kTimeViewFixedTagIdsPrefsKey = 'time_view_fixed_tag_ids_v1';
 
-/// True when [task] has at least one tag id in [fixedTagIds].
+/// True for a manually fixed clock or an existing fixed-time tag.
 bool isPlanFixedInTimeView(PlanningTask task, Set<String> fixedTagIds) {
+  if (task.isTimeFixed) return true;
   if (fixedTagIds.isEmpty) return false;
   for (final tag in task.tags) {
     final pbId = tag.pbRecordId?.trim() ?? '';
