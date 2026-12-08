@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   preview:
+    concurrency:
+      group: flutter-design-lab-preview
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -17,16 +20,21 @@ jobs:
         with:
           flutter-version: '3.41.6'
           channel: stable
+          cache: true
+          pub-cache: true
       - name: Create non-secret environment placeholder
         run: |
           mkdir -p lib/core/env
           printf '%s\n' 'abstract final class Env {' "  static const String placeholder = '';" '}' > lib/core/env/env.dart
+      - name: Fast Dart syntax gate
+        run: |
+          dart format --output=none lib/app/design_lab lib/features/shared/edit_sheet/editor_v45_chrome.dart lib/features/notes/note_editor_page.dart lib/features/notes/widgets/notes_editor_screen.dart lib/core/widgets/chip_component.dart lib/core/widgets/app_text_field.dart test/editor_design_lab_test.dart
       - run: flutter pub get
-      - run: flutter test test/editor_design_lab_test.dart
+      - run: flutter test --no-pub test/editor_design_lab_test.dart
       - name: Build isolated Flutter Web lab
         run: |
           cp lib/app/design_lab/index.html web/index.html
-          flutter build web --release --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+          flutter build web --no-pub --release --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
       - name: Version web entrypoints to prevent stale browser cache
         run: |
           python3 - <<'PY'
@@ -45,7 +53,7 @@ jobs:
           js = js.replace('"mainJsPath":"main.dart.js"', f'"mainJsPath":"main.dart.js?v={short}"')
           (root / name).write_text(js)
           html = html.replace('src="flutter_bootstrap.js"', f'src="{name}"')
-          html = html.replace('<title>', f'<meta name="lab-build" content="{revision}">\\n  <title>')
+          html = html.replace('<title>', f'<meta name="lab-build" content="{revision}">\n  <title>')
           index.write_text(html)
           (root / 'latest.html').write_text(html)
           PY
@@ -54,10 +62,17 @@ jobs:
           git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
           mkdir -p build/web/reference
           git show cfdd8e3a2ccd469cd82c236e497460ccbd30670d:design-ideas/notes-editors.html > build/web/reference/notes-editors.html
+      - name: Cache Chromium and npm downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.npm
+          key: ${{ runner.os }}-lab-playwright-1.56.1
       - name: Browser smoke test
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/lab-browser" --no-save playwright
+          npm install --prefix "$RUNNER_TEMP/lab-browser" --no-save --prefer-offline playwright@1.56.1
           "$RUNNER_TEMP/lab-browser/node_modules/.bin/playwright" install chromium
           mkdir -p "$RUNNER_TEMP/lab-site/Counter/design-ideas"
           ln -s "$GITHUB_WORKSPACE/build/web" "$RUNNER_TEMP/lab-site/Counter/design-ideas/flutter-editor-lab"
@@ -131,6 +146,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      fresh: ${{ steps.freshness.outputs.fresh }}
     concurrency:
       group: life-os-web-deploy
       cancel-in-progress: false
@@ -159,3 +176,48 @@ jobs:
           target-folder: design-ideas/flutter-editor-lab
           clean: true
           single-commit: false
+
+
+
+  verify-public:
+    needs: publish
+    if: needs.publish.outputs.fresh == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: flutter-design-lab-public-verification
+      cancel-in-progress: true
+    steps:
+      - name: Check that the public URL serves this exact release
+        env:
+          PUBLIC_URL: https://nkuchenov-hash.github.io/Counter/design-ideas/flutter-editor-lab/
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.request, re
+          revision = os.environ['GITHUB_SHA']
+          base = os.environ['PUBLIC_URL']
+          deadline = time.monotonic() + 180
+          def fetch(path, limit=None):
+              req = urllib.request.Request(base + path, headers={'Cache-Control':'no-cache','Pragma':'no-cache','User-Agent':'FlutterStudio-CI'})
+              with urllib.request.urlopen(req, timeout=12) as res:
+                  assert res.status == 200
+                  return res.read() if limit is None else res.read(limit)
+          while True:
+              try:
+                  marker = fetch('lab-build.txt?v=' + revision).decode().strip()
+                  assert marker == revision, 'Pages still serves ' + marker
+                  for name in ('index.html', 'latest.html'):
+                      html = fetch(name + '?v=' + revision).decode()
+                      assert 'name="lab-build" content="' + revision + '"' in html, name + ' is stale'
+                      assert 'flutter_bootstrap.' + revision[:12] + '.js' in html
+                  js = fetch('flutter_bootstrap.' + revision[:12] + '.js').decode()
+                  assert 'main.dart.js?v=' + revision[:12] in js
+                  assert len(fetch('main.dart.js?v=' + revision[:12],1024)) == 1024
+                  print('PUBLIC VERIFIED: ' + revision + ' ' + base)
+                  break
+              except Exception as error:
+                  if time.monotonic() >= deadline:
+                      raise
+                  print('Pages not ready:', error, flush=True)
+                  time.sleep(5)
+          PY
