@@ -452,7 +452,7 @@ class _NotesNavigationHeader extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: SizedBox(height: 48, child: Row(children: [
-          Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
+          if (onFinishEditing == null) Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить'), onPressed: onTogglePinned, compact: true),
             _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
@@ -867,7 +867,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
         24,
         10,
         24,
-        widget.creating ? 24 : widget.timestampLabel == null ? 8 : 16,
+        widget.creating ? 28 : widget.timestampLabel == null ? 14 : 20,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -932,7 +932,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
               contentPadding: EdgeInsets.zero,
             ),
           ),
-          SizedBox(height: widget.creating ? 13 : 8),
+          SizedBox(height: widget.creating ? 16 : 12),
           _NotesMetadataRow(
             categoryLabel: widget.categoryLabel,
             categoryColor: widget.categoryColor,
@@ -985,7 +985,7 @@ class _NotesMetadataBadge extends StatelessWidget {
     shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(9),
       side:outlined ? BorderSide(color:NotesFigmaTokens.borderSubtle(context)) : BorderSide.none),
     clipBehavior:Clip.antiAlias,
-    child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
-      child:Center(child:Transform.translate(offset:const Offset(0,-1),transformHitTests:false,
+    child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),
+      child:Center(child:Transform.translate(offset:Offset.zero,transformHitTests:false,
         child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:18/13,color:color)))))));
 }

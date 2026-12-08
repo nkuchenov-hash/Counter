@@ -171,12 +171,12 @@ class _NotesActiveIndicatorFrame extends StatelessWidget {
         if (state == NotesBlockState.active)
           Positioned(
             key: const ValueKey('notes-active-indicator'),
-            left: 8,
+            left: 10,
             top: topInset,
             height: indicatorHeight,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: NotesFigmaTokens.borderSubtle(context),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: .42),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: const SizedBox(width: 2),

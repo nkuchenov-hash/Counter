@@ -72,7 +72,7 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
     final scheme=Theme.of(context).colorScheme;
     final background=widget.selected
       ? NotesFigmaTokens.selectedSurface(context).withValues(alpha:active ? .86 : 1)
-      : active ? scheme.primary.withValues(alpha:_pressed ? .12 : .065) : Colors.transparent;
+      : _focus ? scheme.primary.withValues(alpha:.065) : Colors.transparent;
     final reduced=MediaQuery.disableAnimationsOf(context);
     return Tooltip(
       message: widget.tooltip,
@@ -98,8 +98,8 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
             ),
             child: SizedBox(width: buttonSize, height: phone && !native ? 44 : buttonSize,
               child: TweenAnimationBuilder<double>(
-                tween:Tween(end:widget.enabled && _pressed && !reduced ? .93 : 1.0),
-                duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+                tween:Tween(end:!widget.enabled || reduced ? 1.0 : _pressed ? .91 : _hover ? .95 : 1.0),
+                duration:reduced ? Duration.zero : const Duration(milliseconds:180),
                 curve:const Cubic(.25,.1,.25,1),
                 builder:(_,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
                 child:AnimatedContainer(

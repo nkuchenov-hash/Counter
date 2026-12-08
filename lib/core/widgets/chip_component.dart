@@ -282,8 +282,8 @@ class CategoryChip extends StatelessWidget {
       decoration: decoration,
       child: Transform.translate(
         // Optical correction for Onest: the ink in the v45 editor pill
-        // was approximately 2–3 logical pixels below its geometric centre.
-        offset: Offset(0, editorInteraction ? -2.5 : 0),
+        // uses a small optical correction rather than shifting the entire line.
+        offset: Offset(0, editorInteraction ? -1.0 : 0),
         transformHitTests: false,
         child: Text(
           displayLabel,
@@ -686,7 +686,7 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
                   curve: Curves.easeOut,
                   child: DecoratedBox(
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(100),
-                      border: Border.all(width: 1.5, color: ring ? scheme.primary : scheme.primary.withValues(alpha: 0))),
+                      border: Border.all(width: 1.5, color: ring ? scheme.primary.withValues(alpha: .72) : scheme.primary.withValues(alpha: 0))),
                     child: Padding(padding: const EdgeInsets.all(3), child: widget.child),
                   ),
                 ),

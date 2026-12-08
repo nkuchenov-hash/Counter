@@ -1693,7 +1693,7 @@ AppButton.destructive(
         key: const ValueKey('notes-editor-content'),
         controller: _blockScrollController,
         padding: EdgeInsets.only(
-          top: widget.inlineBodyOnly ? (widget.inlineKeyboardActive ? 16 : 18) : 0,
+          top: widget.inlineBodyOnly ? 18 : 0,
           bottom: widget.inlineBodyOnly ? 110 : 100,
         ),
         itemCount: _editor.visibleBlocks.length,
@@ -1704,7 +1704,7 @@ AppButton.destructive(
       key: const ValueKey('notes-editor-content'),
       scrollController: _blockScrollController,
       padding: EdgeInsets.only(
-          top: widget.inlineBodyOnly ? (widget.inlineKeyboardActive ? 16 : 18) : 0,
+          top: widget.inlineBodyOnly ? 18 : 0,
           bottom: widget.inlineBodyOnly ? 110 : 100,
         ),
       buildDefaultDragHandles: false,

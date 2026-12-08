@@ -14,12 +14,13 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 class EditorV45Title extends StatefulWidget {
   const EditorV45Title({super.key, required this.controller, required this.onChanged,
     required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime, this.titleHint});
+    this.contextLabel, this.contextTime, this.titleHint, this.readingProgress = 0});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClose;
   final bool creating, writing;
   final String? contextLabel, contextTime, titleHint;
+  final double readingProgress;
   @override
   State<EditorV45Title> createState() => _EditorV45TitleState();
 }
@@ -32,11 +33,11 @@ class _EditorV45TitleState extends State<EditorV45Title> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final editing = widget.creating || _editing;
-    final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28, height: 1.22,
+    final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28 - 8 * widget.readingProgress, height: 1.22,
       fontWeight: widget.creating && widget.controller.text.isEmpty ? FontWeight.w500 : FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
     // The title and pencil are one group, not two opposite-edge actions.
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),
+      padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10 - 4 * widget.readingProgress, 24, widget.writing ? 4 : 12 - 8 * widget.readingProgress),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ConstrainedBox(constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40), child: Row(children: [
           Expanded(child: Row(children: [
@@ -62,7 +63,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
               builder: (context, value, _) => Text(value.text.isEmpty ? t(currentLocale.value, 'title_label') : value.text,
                 style: titleStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
           )),
-          if (!widget.creating && !widget.writing)
+          if (!widget.creating && !widget.writing && _editing)
             AppIconButton(tooltip: _editing ? t(currentLocale.value, 'save') : t(currentLocale.value, 'title_label'),
               size: AppIconButtonSize.s, onPressed: () { setState(() => _editing = !_editing);
                 if (_editing) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); } else { _focus.unfocus(); }
@@ -130,7 +131,7 @@ class EditorV45TimeCard extends StatelessWidget {
       if (mins % 60 > 0 || mins == 0) '${mins % 60} ${ru ? 'мин' : 'min'}',
     ].join(' ');
     return Container(
-      padding: EdgeInsets.fromLTRB(14, 14 - 5*p, 14, 12 - 4*p),
+      padding: EdgeInsets.fromLTRB(14, 14 - 8*p, 14, 12 - 7*p),
       decoration: BoxDecoration(color: dark ? AppColors.editorTimeCardDark : AppColors.editorTimeCardLight, borderRadius: BorderRadius.circular(18),
         border: Border.all(color: dark ? AppColors.editorRuleDark : AppColors.editorRuleLight)),
       child: Column(children: [
@@ -141,7 +142,7 @@ class EditorV45TimeCard extends StatelessWidget {
           Expanded(child: _EditorTimePoint(label: ru ? 'Окончание' : 'End', value: end,
             fallbackDate: fallbackDate, onTap: onEnd, end: true, running: running, compact: compact, readingProgress: p)),
         ]),
-        if (label.isNotEmpty) Padding(padding: EdgeInsets.only(top: 12 - 5*p),
+        if (label.isNotEmpty) Padding(padding: EdgeInsets.only(top: 12 - 8*p),
           child: Row(children: [
             const _DurationLine(), Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(label, style: TextStyle(fontSize: 13, color: s.onSurfaceVariant))),
@@ -178,7 +179,7 @@ class _EditorTimePoint extends StatelessWidget {
     final timeKey = GlobalKey();
     final p = readingProgress ?? (compact ? 1.0 : 0.0);
     return _EditorFlatInteraction(
-      pressScale: .97,
+      pressScale: .94,
       onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
         final rect = render is RenderBox && render.hasSize ? render.localToGlobal(Offset.zero) & render.size : null;
@@ -188,11 +189,11 @@ class _EditorTimePoint extends StatelessWidget {
         final dim = Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
         final ink = Color.lerp(value == null && !running ? s.onSurfaceVariant : s.onSurface,s.primary,amount)!;
         final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key:timeKey,
-          maxLines:1, style:TextStyle(fontSize:running ? 16 : 32-3*p, height:1.13,
+          maxLines:1, style:TextStyle(fontSize:running ? 16 : 32-8*p, height:1.13,
           fontWeight:value == null && !running ? FontWeight.w500 : FontWeight.w700,color:ink));
         final chevron = Icon(Icons.expand_more_rounded,size:17,color:dim);
         return Column(crossAxisAlignment:end ? CrossAxisAlignment.end : CrossAxisAlignment.start,children:[
-          Text(label,style:TextStyle(fontSize:14,color:dim)),
+          Text(label,style:TextStyle(fontSize:14-2*p,color:dim)),
           SizedBox(height:4-2*p),
           FittedBox(fit:BoxFit.scaleDown,alignment:end ? Alignment.centerRight : Alignment.centerLeft,
             child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -200,14 +201,14 @@ class _EditorTimePoint extends StatelessWidget {
             ])),
           SizedBox(height:4-2*p),
           Text(date == null ? '—' : editorV45Date(context,date),maxLines:1,overflow:TextOverflow.ellipsis,
-            style:TextStyle(fontSize:14,color:dim)),
+            style:TextStyle(fontSize:14-2*p,color:dim)),
         ]);
       });
   }
 }
 
 class _EditorFlatInteraction extends StatefulWidget {
-  const _EditorFlatInteraction({required this.onTap,required this.builder,this.pressScale=1});
+  const _EditorFlatInteraction({required this.onTap,required this.builder,this.pressScale=.94});
   final VoidCallback? onTap;
   final Widget Function(BuildContext,double) builder;
   final double pressScale;
@@ -233,7 +234,7 @@ class _EditorFlatInteractionState extends State<_EditorFlatInteraction> {
       child:TweenAnimationBuilder<double>(
         duration:reduced ? Duration.zero : const Duration(milliseconds:120),
         curve:const Cubic(.25,.1,.25,1),
-        tween:Tween(end:enabled && _pressed && !reduced ? widget.pressScale : 1.0),
+        tween:Tween(end:!enabled || reduced ? 1.0 : _pressed ? widget.pressScale : _hover ? .975 : 1.0),
         builder:(context,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
         child:TweenAnimationBuilder<double>(
           duration:reduced ? Duration.zero : const Duration(milliseconds:150),
@@ -257,7 +258,7 @@ class EditorV45MetadataRow extends StatelessWidget {
     return _EditorFlatInteraction(onTap:onTap, builder:(context,amount) {
       final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
       final ink=Color.lerp(s.onSurface,s.primary,amount)!;
-      return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 58-10*readingProgress!),
+      return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 58-22*readingProgress!),
         child:Row(children:[
           Icon(icon,size:20,color:dim),const SizedBox(width:8),
           Text(label,style:TextStyle(fontSize:16,color:dim)),const SizedBox(width:8),
@@ -304,7 +305,7 @@ class EditorV45Actions extends StatelessWidget {
             style: TextButton.styleFrom(foregroundColor: s.error, minimumSize: const Size(0, 44)),
             onPressed: onDelete, icon: const Icon(Icons.delete_outline, size: 18), label: Text(t(loc, 'delete'))))
           else if (onCancel != null) Expanded(flex: 100, child: AppButton.ghost(onPressed: onCancel, label: t(loc, 'cancel'))),
-          if (onDelete != null || onCancel != null) const SizedBox(width: 8),
+          if (onDelete != null || onCancel != null) const SizedBox(width: 14),
           Expanded(flex: 155, child: AppButton.primary(onPressed: onPrimary, label: primaryLabel)),
         ])));
     return SafeArea(top: false, minimum: EdgeInsets.fromLTRB(24, 4, 24, bottomInsetOverride ?? _v45ActionBottomInset(context)),
@@ -350,11 +351,16 @@ class EditorV45ActionOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
     Positioned.fill(child: content),
-    if (visible) Positioned(left: 0, right: 0, bottom: 0,
-      child: NotesBottomGlassFade(height: 100,
+    Positioned(left: 0, right: 0, bottom: 0,
+      child: IgnorePointer(ignoring: !visible, child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0,.15),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260), curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(opacity: visible ? 1 : 0,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260), curve: Curves.easeOutCubic,
+          child: NotesBottomGlassFade(height: 100,
         toolbarBottomInset: _v45ActionBottomInset(context),
         apertureMaxWidth: 440, apertureSideInset: 24, apertureHeight: 56,
         enableBackdropBlur: false,
-        child: Align(alignment: Alignment.bottomCenter, child: actions))),
+        child: Align(alignment: Alignment.bottomCenter, child: actions)))))),
   ]);
 }

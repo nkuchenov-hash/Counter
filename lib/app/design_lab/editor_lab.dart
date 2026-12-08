@@ -73,7 +73,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.4',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.5',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -349,7 +349,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   Widget _tabs() => Row(children: [
     for (final (i, label) in (_record ? ['Заметки','Параллельные активности'] : ['Заметки','Повтор','Параллельные планы']).indexed)
       Padding(padding: EdgeInsets.only(right: i == 2 ? 0 : 15), child: InkWell(
-        onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
+        hoverColor: Colors.transparent, splashFactory: NoSplash.splashFactory,
+         onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
         child: DecoratedBox(decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
           color: _tab == i ? Theme.of(context).colorScheme.primary : Colors.transparent))),
           child: DefaultTextStyle.merge(style: TextStyle(fontWeight: _tab == i ? FontWeight.w600 : FontWeight.w500,
@@ -361,7 +362,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       const SizedBox(height: 2),
       EditorV45TimeCard(start: _start, end: _end, fallbackDate: _fallback,
         onStart: (r) => _time(true, r), onEnd: (r) => _time(false, r), readingProgress: p),
-      SizedBox(height: 18 - 6*p),
+      SizedBox(height: 20 - 14*p),
       EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
       if (_record) EditorV45MetadataRow(icon:Icons.link_rounded,label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
@@ -370,23 +371,25 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         ]));
         if(mounted && chosen!=null) setState(()=>_linked=chosen);
       }),
-      if (!_record) SizedBox(height: 44, child: TagQuickPickStrip(tags: _tags, selected: _selected,
+      if (!_record) SizedBox(height: 48, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
         onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } }))),
-      SizedBox(height: 16 - 4*p),
+      SizedBox(height: 22 - 12*p),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
     ]));
   Widget _plan() {
     final keyboardVisible = _writing && MediaQuery.widthOf(context) < 600 && kIsWeb && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(children: [
-      EditorV45Title(controller: _title, onChanged: (_) => setState(() {}),
+      ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) => TweenAnimationBuilder<double>(
+        tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260), curve: Curves.easeOutCubic,
+        builder: (_, progress, __) => EditorV45Title(controller: _title, onChanged: (_) => setState(() {}), readingProgress: progress,
         onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
-        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)),
+        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)))), 
       EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
           TweenAnimationBuilder<double>(
             tween:Tween(end:p),
-            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:180),
+            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:260),
             curve:const Cubic(.25,.1,.25,1),
             builder:(_,value,__)=>_details(value),
           ))),
@@ -407,7 +410,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         TweenAnimationBuilder<double>(
           tween:Tween(end:keyboardVisible ? 1.0 : 0.0),
           onEnd:(){if(mounted && !_writing && _keyboardExiting) setState(()=>_keyboardExiting=false);},
-          duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:220),
+          duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:300),
           curve:const Cubic(.22,.75,.22,1),
           builder:(context,value,child)=>ClipRect(child:Align(
             alignment:Alignment.topCenter,heightFactor:value,

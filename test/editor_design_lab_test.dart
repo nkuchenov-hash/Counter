@@ -114,7 +114,7 @@ void main() {
     expect(find.byType(TagQuickPickStrip),findsOneWidget);
     final label=find.text('Силовая');
     expect(label,findsOneWidget);
-    final offset=find.ancestor(of:label,matching:find.byWidgetPredicate((w)=>w is Transform && w.transform.getTranslation().y == -2.5));
+    final offset=find.ancestor(of:label,matching:find.byWidgetPredicate((w)=>w is Transform && w.transform.getTranslation().y == -1.0));
     expect(offset,findsOneWidget);
     final card=find.byType(EditorV45TimeCard);
     final originalSize=tester.getSize(card);
