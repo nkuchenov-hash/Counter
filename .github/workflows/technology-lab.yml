@@ -4,6 +4,9 @@ on:
     branches: [experiment/technology-lab]
     paths: ['experiments/technology-lab/**', '.github/workflows/technology-lab.yml']
   workflow_dispatch:
+concurrency:
+  group: technology-lab-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -69,6 +72,7 @@ jobs:
           set -e
           curl -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
           unzip -l /tmp/iw17.vsix | grep -Ei '(^|/)(loader.js|intraweb.js|license.txt|package.json)$' > /tmp/iw-runtime-inventory.txt || true
+          unzip -Z1 /tmp/iw17.vsix | head -100 || true
           cat /tmp/iw-runtime-inventory.txt
           echo 'Runtime discovery only. No equivalent benchmark or redistributable runtime certified.' 
       - name: Run genuine IntraWeb component smoke
@@ -78,6 +82,8 @@ jobs:
           npx playwright install --with-deps chromium
           mkdir -p /tmp/iw17-extract /tmp/iw17-site/Lab
           unzip -q /tmp/iw17.vsix -d /tmp/iw17-extract
+          find /tmp/iw17-extract -type f \( -iname "*.zip" -o -iname "*.vsix" \) -print
+          find /tmp/iw17-extract -type f -iname "*.zip" -print0 | while IFS= read -r -d '' archive; do mkdir -p "$archive.unpacked"; unzip -q "$archive" -d "$archive.unpacked" || true; done
           loader="$(find /tmp/iw17-extract -type f -iname Loader.js | grep -i '/IntraWeb/' | head -n 1)"
           test -n "$loader" || { echo 'No prebuilt official Loader.js in extension'; exit 1; }
           cp -a "$(dirname "$loader")" /tmp/iw17-site/IntraWeb
