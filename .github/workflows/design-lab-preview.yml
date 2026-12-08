@@ -119,7 +119,13 @@ jobs:
           test "$(cat preview/build/web/lab-build.txt)" = "$GITHUB_SHA"
           test -f preview/build/web/index.html
           test -f preview/build/web/main.dart.js
+      - name: Check that this build is still the newest design revision
+        id: freshness
+        run: |
+          head=$(git ls-remote origin refs/heads/design/flutter-editor-lab | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then echo 'fresh=true' >> "$GITHUB_OUTPUT"; else echo 'fresh=false' >> "$GITHUB_OUTPUT"; fi
       - name: Publish only independently preserved design review directory
+        if: steps.freshness.outputs.fresh == 'true'
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages

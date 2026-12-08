@@ -460,7 +460,7 @@ class NotesEditorToolbar extends StatelessWidget {
                     children: [
                       for (final action in actions)
                         Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: action.menuItems.isEmpty
-                          NotesToolbarButton(
+                        ? NotesToolbarButton(
                             tool: action.tool,
                             icon: action.icon,
                             tooltip: action.tooltip,

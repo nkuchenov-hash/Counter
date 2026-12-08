@@ -390,8 +390,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
           TweenAnimationBuilder<double>(
             tween:Tween(end:p),
-            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:260),
-            curve:const Cubic(.25,.1,.25,1),
+            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:360),
+            curve:Curves.easeInOutCubic,
             builder:(_,value,__)=>_details(value),
           ))),
       Expanded(child: EditorV45ActionOverlay(visible: !_writing && !_keyboardExiting,
@@ -411,8 +411,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         TweenAnimationBuilder<double>(
           tween:Tween(end:keyboardVisible ? 1.0 : 0.0),
           onEnd:(){if(mounted && !_writing && _keyboardExiting) setState(()=>_keyboardExiting=false);},
-          duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:300),
-          curve:const Cubic(.22,.75,.22,1),
+          duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:360),
+          curve:Curves.easeInOutCubic,
           builder:(context,value,child)=>ClipRect(child:Align(
             alignment:Alignment.topCenter,heightFactor:value,
             child:IgnorePointer(ignoring:!keyboardVisible,child:Opacity(opacity:.2+.8*value,child:child)))),

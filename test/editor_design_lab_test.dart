@@ -127,6 +127,9 @@ void main() {
     await mouse.addPointer(location:tester.getCenter(find.text('18:30')));
     await tester.pump(const Duration(milliseconds:160));
     expect(tester.getSize(card),originalSize);
+    // Hover must retain the hit target and interpolate rather than snap.
+    await tester.pump(const Duration(milliseconds:160));
+    expect(tester.getSize(card),originalSize);
     await mouse.removePointer();
     await tester.pumpAndSettle();
     final list=find.byKey(const ValueKey('notes-editor-content'));
