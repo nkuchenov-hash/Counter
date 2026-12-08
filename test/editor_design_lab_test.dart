@@ -127,8 +127,12 @@ void main() {
     await mouse.addPointer(location:tester.getCenter(find.text('18:30')));
     await tester.pump(const Duration(milliseconds:160));
     expect(tester.getSize(card),originalSize);
-    // Hover must retain the hit target and interpolate rather than snap.
-    await tester.pump(const Duration(milliseconds:160));
+    // HTML: hovering the time control changes ink, not its geometry.
+    final hoveredTime = find.text('18:30');
+    expect(tester.widget<Text>(hoveredTime).style?.color,
+        Theme.of(tester.element(hoveredTime)).colorScheme.primary);
+    final timeScales = find.ancestor(of:hoveredTime, matching:find.byWidgetPredicate((w) => w is Transform && w.transformHitTests == false));
+    expect(tester.widgetList<Transform>(timeScales).every((w) => (w.transform.storage[0] - 1).abs() < .001), isTrue);
     expect(tester.getSize(card),originalSize);
     await mouse.removePointer();
     await tester.pumpAndSettle();

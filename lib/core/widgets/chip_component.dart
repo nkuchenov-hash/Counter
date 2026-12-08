@@ -681,12 +681,12 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
             child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1,
               child: IgnorePointer(
                 child: AnimatedScale(
-                  scale: MediaQuery.disableAnimationsOf(context) ? 1 : _pressed ? .955 : _hover ? .98 : 1,
-                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 320),
-                  curve: Curves.easeInOutCubic,
+                  scale: MediaQuery.disableAnimationsOf(context) ? 1 : _pressed ? .92 : _hover ? .96 : 1,
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 130),
+                  curve: const Cubic(.25,.1,.25,1),
                   child: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 320),
-                    curve: Curves.easeInOutCubic,
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 130),
+                    curve: const Cubic(.25,.1,.25,1),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(100),
                       border: Border.all(width: 1.5, color: ring ? scheme.primary.withValues(alpha: .72) : scheme.primary.withValues(alpha: 0))),
                     child: Padding(padding: const EdgeInsets.all(3), child: widget.child),

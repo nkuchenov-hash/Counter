@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.6',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.7',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -349,14 +349,10 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   Widget _tabs() => Row(children: [
     for (final (i, label) in (_record ? ['Заметки','Параллельные активности'] : ['Заметки','Повтор','Параллельные планы']).indexed)
-      Padding(padding: EdgeInsets.only(right: i == 2 ? 0 : 15), child: InkWell(
-        hoverColor: Colors.transparent, splashFactory: NoSplash.splashFactory,
-         onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
-        child: DecoratedBox(decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
-          color: _tab == i ? Theme.of(context).colorScheme.primary : Colors.transparent))),
-          child: DefaultTextStyle.merge(style: TextStyle(fontWeight: _tab == i ? FontWeight.w600 : FontWeight.w500,
-            color: _tab == i ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant),
-            child: AppCompactTextTab(text: label, fontSize: 15, inheritWeight: true))))),
+      Padding(padding: EdgeInsets.only(right: i == 2 ? 0 : 15), child: _LabEditorTab(
+        label:label, selected:_tab == i,
+        onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
+      )),
   ]);
   Widget _details(double p) => Padding(padding: const EdgeInsets.symmetric(horizontal: 24),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -433,6 +429,47 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       tween: Tween(begin: 0,end: 1), duration: const Duration(milliseconds:320), curve: Curves.easeOutCubic,
       builder: (_, t, child) => Opacity(opacity:t, child:Transform.translate(offset:Offset(0,24*(1-t)),child:child)),
       child: _note ? _realEditor(inline:false) : _plan()));
+}
+
+/// HTML B1 tabs: hover changes ink; press moves only the inner label by 1px.
+class _LabEditorTab extends StatefulWidget {
+  const _LabEditorTab({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  State<_LabEditorTab> createState() => _LabEditorTabState();
+}
+class _LabEditorTabState extends State<_LabEditorTab> {
+  bool _hover = false, _pressed = false;
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return InkWell(
+      onTap: widget.onTap, onHover: (v) => setState(() => _hover = v),
+      onHighlightChanged: (v) => setState(() => _pressed = v),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
+          color: widget.selected ? s.primary : Colors.transparent))),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _pressed && !reduced ? 1.0 : 0.0),
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
+          curve: const Cubic(.25,.1,.25,1),
+          builder: (_, y, child) => Transform.translate(offset: Offset(0,y), transformHitTests:false, child:child),
+          child: AnimatedDefaultTextStyle(
+            duration: reduced ? Duration.zero : const Duration(milliseconds:150),
+            curve: const Cubic(.25,.1,.25,1),
+            style: TextStyle(fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500,
+              color: widget.selected || _hover || _pressed ? s.primary : s.onSurfaceVariant),
+            child: AppCompactTextTab(text:widget.label,fontSize:15,inheritWeight:true),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Simulated OS keyboard is part of the preview device, not an app control.

@@ -180,15 +180,15 @@ class _EditorTimePoint extends StatelessWidget {
     final timeKey = GlobalKey();
     final p = readingProgress ?? (compact ? 1.0 : 0.0);
     return _EditorFlatInteraction(
-      pressScale: .965,
+      pressScale: .97,
       onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
         final rect = render is RenderBox && render.hasSize ? render.localToGlobal(Offset.zero) & render.size : null;
         onTap!(rect);
       },
       builder: (context, amount) {
-        final dim = Color.lerp(s.onSurfaceVariant,s.primary,amount*.65)!;
-        final ink = Color.lerp(value == null && !running ? s.onSurfaceVariant : s.onSurface,s.primary,amount*.65)!;
+        final dim = Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
+        final ink = Color.lerp(value == null && !running ? s.onSurfaceVariant : s.onSurface,s.primary,amount)!;
         final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key:timeKey,
           maxLines:1, style:TextStyle(fontSize:running ? 16 : 32-10*p, height:1.13,
           fontWeight:value == null && !running ? FontWeight.w500 : FontWeight.w700,color:ink));
@@ -209,7 +209,7 @@ class _EditorTimePoint extends StatelessWidget {
 }
 
 class _EditorFlatInteraction extends StatefulWidget {
-  const _EditorFlatInteraction({required this.onTap,required this.builder,this.pressScale=.965});
+  const _EditorFlatInteraction({required this.onTap,required this.builder,this.pressScale=.97});
   final VoidCallback? onTap;
   final Widget Function(BuildContext,double) builder;
   final double pressScale;
@@ -233,13 +233,13 @@ class _EditorFlatInteractionState extends State<_EditorFlatInteraction> {
       overlayColor:WidgetStatePropertyAll(transparent),
       mouseCursor:enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       child:TweenAnimationBuilder<double>(
-        duration:reduced ? Duration.zero : const Duration(milliseconds:320),
-        curve:Curves.easeInOutCubic,
-        tween:Tween(end:!enabled || reduced ? 1.0 : _pressed ? widget.pressScale : _hover ? .985 : 1.0),
+        duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+        curve:const Cubic(.25,.1,.25,1), // CSS ease
+        tween:Tween(end:enabled && _pressed && !reduced ? widget.pressScale : 1.0),
         builder:(context,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
         child:TweenAnimationBuilder<double>(
-          duration:reduced ? Duration.zero : const Duration(milliseconds:320),
-          curve:Curves.easeInOutCubic,tween:Tween(end:active ? 1.0 : 0.0),
+          duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+          curve:const Cubic(.25,.1,.25,1),tween:Tween(end:active ? 1.0 : 0.0),
           builder:(context,value,_)=>widget.builder(context,value),
         ),
       ),
@@ -257,8 +257,8 @@ class EditorV45MetadataRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return _EditorFlatInteraction(onTap:onTap, builder:(context,amount) {
-      final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount*.65)!;
-      final ink=Color.lerp(s.onSurface,s.primary,amount*.65)!;
+      final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
+      final ink=Color.lerp(s.onSurface,s.primary,amount)!;
       return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 58-24*readingProgress!),
         child:Row(children:[
           Icon(icon,size:20,color:dim),const SizedBox(width:8),

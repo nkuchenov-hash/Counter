@@ -63,16 +63,19 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
     final buttonSize = native
         ? NotesFigmaTokens.nativeToolbarButtonSize
         : NotesFigmaTokens.toolbarButtonSize;
-    final foreground = widget.selected
-        ? Theme.of(context).colorScheme.onSurface
+    final foreground = widget.selected || (widget.enabled && (_hover || _pressed || _focus))
+        ? Theme.of(context).colorScheme.primary
         : widget.enabled
         ? NotesFigmaTokens.textPrimary(context)
         : NotesFigmaTokens.iconSecondary(context).withValues(alpha: 0.35);
     final active=widget.enabled && (_hover||_pressed||_focus);
     final scheme=Theme.of(context).colorScheme;
-    final background=widget.selected
-      ? scheme.onSurface.withValues(alpha: .09)
-      : _focus ? scheme.primary.withValues(alpha:.065) : Colors.transparent;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final neutral = dark ? const Color(0xffebf0ff) : const Color(0xff111827);
+    final background = !widget.enabled ? Colors.transparent
+        : _pressed ? neutral.withValues(alpha: dark ? .15 : .12)
+        : widget.selected ? scheme.primary.withValues(alpha: dark ? (active ? .21 : .13) : (active ? .17 : .10))
+        : active ? neutral.withValues(alpha: dark ? .085 : .065) : Colors.transparent;
     final reduced=MediaQuery.disableAnimationsOf(context);
     return Tooltip(
       message: widget.tooltip,
@@ -98,20 +101,22 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
             ),
             child: SizedBox(width: buttonSize, height: phone && !native ? 44 : buttonSize,
               child: TweenAnimationBuilder<double>(
-                tween:Tween(end:!widget.enabled || reduced ? 1.0 : _pressed ? .955 : _hover ? .98 : 1.0),
-                duration:reduced ? Duration.zero : const Duration(milliseconds:320),
-                curve:Curves.easeInOutCubic,
+                tween:Tween(end:widget.enabled && _pressed && !reduced ? .93 : 1.0),
+                duration:reduced ? Duration.zero : const Duration(milliseconds:120),
+                curve:const Cubic(.25,.1,.25,1),
                 builder:(_,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
                 child:AnimatedContainer(
-                  duration:reduced ? Duration.zero : const Duration(milliseconds:320),
+                  duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                  curve:const Cubic(.25,.1,.25,1),
                   decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(NotesFigmaTokens.toolbarButtonRadius)),
-                  child:widget.tool == NotesToolbarTool.text ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:foreground))) : Icon(
-                widget.icon,
-                size: native
-                    ? NotesFigmaTokens.nativeToolbarIconSize
-                    : NotesFigmaTokens.toolbarIconSize,
-                color: foreground,
-              ),
+                  child:TweenAnimationBuilder<Color?>(
+                    tween:ColorTween(end:foreground),
+                    duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                    curve:const Cubic(.25,.1,.25,1),
+                    builder:(_,ink,__)=>widget.tool == NotesToolbarTool.text
+                      ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:ink)))
+                      : Icon(widget.icon,size:native ? NotesFigmaTokens.nativeToolbarIconSize : NotesFigmaTokens.toolbarIconSize,color:ink),
+                  ),
               )),
             ),
           ),
