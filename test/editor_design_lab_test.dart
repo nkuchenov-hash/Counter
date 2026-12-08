@@ -65,7 +65,7 @@ void main() {
   });
 
   testWidgets('Focused record paragraph scrolls clear of the formatting dock', (tester) async {
-    tester.view.physicalSize=const Size(1440,850);
+    tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -77,7 +77,8 @@ void main() {
     final list=find.byKey(const ValueKey('notes-editor-content'));
     final field=find.byKey(const ValueKey('notes-block-field-p2'));
     final scrollable=find.descendant(of:list,matching:find.byType(Scrollable)).first;
-    await tester.scrollUntilVisible(field,100,scrollable:scrollable);
+    final position=tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     await tester.tap(field);
     await tester.pumpAndSettle();

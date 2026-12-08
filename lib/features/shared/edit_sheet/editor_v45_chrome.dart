@@ -280,7 +280,7 @@ class EditorV45MetadataRow extends StatelessWidget {
         child:Row(children:[
           Icon(icon,size:20,color:dim),const SizedBox(width:8),
           Text(label,style:TextStyle(fontSize:16,color:dim)),const SizedBox(width:8),
-          Expanded(child:Text(value,textAlign:TextAlign.end,style:TextStyle(fontSize:16,fontWeight:FontWeight.w500,color:ink))),
+          Expanded(child:Text(value,textAlign:TextAlign.end,maxLines:1,softWrap:false,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w500,color:ink))),
           const SizedBox(width:4),Icon(Icons.expand_more_rounded,size:16,color:dim),
         ]));
     });
