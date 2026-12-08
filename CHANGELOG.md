@@ -2,6 +2,11 @@
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.
 
+## [2026-12-08] - P0 explicit-clock planning priority [wip]
+
+* **Planning create:** valid text, voice, grid and manually selected new-plan clocks are exact anchors; conflicting flexible tasks move forward as whole blocks. Persist `plans.is_time_fixed`; existing fixed tags, completed and recurring events remain protected.
+* **Brain / PocketBase:** pure interval proposal, optimistic cascade, durable grouped create payload and owner-scoped transaction; no independent-write fallback. Focused Dart and server-hook regression cases added. Server mock transaction tests passed; release and Flutter verification pending.
+
 ## [2026-12-03] - Tag catalog local-first reliability [pending verification]
 
 * Restore account-scoped catalog snapshots, keep tags on failed or ambiguous reads, and show task editor tags immediately. Reuse catalog realtime, preserve both tag domains on reorder, and refuse partial relation writes. Verification pending.

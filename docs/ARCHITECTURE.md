@@ -270,3 +270,8 @@ One Viktor full-screen UI (`lib/features/viktor/viktor_chat_page.dart`) replaces
 ### Viktor two-card swaps and Russian LLM adapters (2026-10-20 candidate)
 
 `swap_plan_positions` is a new strict model-independent action. `ViktorSchedulePlanner` exchanges the ordinal positions of two saved non-recurring, nonfixed cards and reflows from the first affected clock slot. It refuses when a fixed or recurring plan would need shifting; executor applies only after freshness/ownership checks via the canonical bulk Brain path. A swap skips extra confirmation only when both full names are stated or exactly the same two cards were selected in Planning. YandexGPT/GigaChat receive only day-safe IDs and never execute app tools. See `docs/VIKTOR_RUSSIAN_AI_AND_SWAPS.md`.
+
+
+### Exact-time plan insertion (2026-12-08)
+
+Explicit new-plan clocks are immutable anchors (`plans.is_time_fixed`). Clock parsing resolves UTC intent independently from availability. The pure `resolveExplicitPlanInsertion` policy moves only affected flexible intervals forward, preserves elapsed durations, and protects fixed tags, completed, recurring and pending plans. Brain preview and optimistic updates are local-first; the create outbox retains one owner-scoped request containing the anchor and expected moves. PocketBase validates and applies that group atomically via `/api/plans/insert-explicit`, rejects stale/protected intervals, and supports idempotent business-ID replay. Do not fall back to independent writes. Existing manually edited start times retain the fixed flag; existing-plan edit cascade is not part of this create transaction. No change to Timeline record singleton/overlap rules.

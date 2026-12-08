@@ -682,6 +682,7 @@ class _PlanningPageState extends State<PlanningPage>
       title: '',
       categoryId: categoryId,
       isDone: false,
+      isTimeFixed: true,
       dateKey: widget.selectedDateString,
       order: 0,
       startTime: wall,

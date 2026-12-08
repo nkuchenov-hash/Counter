@@ -31,14 +31,16 @@ abstract final class PlanningEditResultActions {
     final db = DatabaseService.instance;
     final day = _dateFromKey(edited.dateKey) ?? db.getTimelineDeviceLocalToday();
     final nextOrder = await db.nextPlanningOrderForDate(day);
-    final collision = db.resolvePlanningCreateCollision(
-      task: edited.copyWith(order: nextOrder),
-      wallDay: day,
-      existingDayPlans: db
-          .planningDayTasksSnapshot(day)
-          .where((candidate) => candidate.startTime != null)
-          .toList(),
-    );
+    final collision = edited.isTimeFixed
+        ? (task: edited.copyWith(order: nextOrder), adjusted: false)
+        : db.resolvePlanningCreateCollision(
+            task: edited.copyWith(order: nextOrder),
+            wallDay: day,
+            existingDayPlans: db
+                .planningDayTasksSnapshot(day)
+                .where((candidate) => candidate.startTime != null)
+                .toList(),
+          );
     final toCreate = collision.task;
     final ok = await db.addPlanningTask(toCreate);
     if (!context.mounted) return ok;

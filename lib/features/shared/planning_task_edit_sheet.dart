@@ -104,6 +104,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
   String? _rruleCustomRaw;
   late final TextEditingController _rruleCustomController;
   late final PlanningTask _baselineTask;
+  bool _manualStartSelected = false;
   final _planAutosaveGate = EditSheetAutosaveGate(debounce: const Duration(milliseconds: 1500));
   final RecurrenceEditScopeGate _recurrenceScopeGate = RecurrenceEditScopeGate();
   Timer? _titleAssistDebounce;
@@ -317,6 +318,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
       title: draft.title,
       categoryId: draft.categoryId,
       isDone: draft.isDone,
+      planIsTimeFixed: draft.isTimeFixed ? true : null,
       notesPlain: draft.notesPlain,
       notesDeltaJson: draft.notesDeltaJson,
       checklist: draft.checklist,
@@ -475,6 +477,9 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
             title: title,
             categoryId: catId,
             startTime: _scheduledTime,
+            isTimeFixed: widget.task.isTimeFixed || _manualStartSelected,
+            clearStartUtc: _manualStartSelected,
+            clearEndUtc: _manualStartSelected,
             date: _date,
             dateKey: newDateKey,
             endDateTime: _endTime != null
@@ -502,6 +507,9 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
             title: title,
             categoryId: catId,
             startTime: _scheduledTime,
+            isTimeFixed: widget.task.isTimeFixed || _manualStartSelected,
+            clearStartUtc: _manualStartSelected,
+            clearEndUtc: _manualStartSelected,
             date: _date,
             dateKey: newDateKey,
             endDateTime: _endTime != null
@@ -728,6 +736,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                       picked.day,
                                     );
                                     _scheduledTime = picked;
+                                    _manualStartSelected = true;
                                   });
                                   _onPlanFieldChanged(immediate: true);
                                 }
@@ -940,6 +949,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                 setState(() {
                                   _date = DateTime(picked.year, picked.month, picked.day);
                                   _scheduledTime = picked;
+                                    _manualStartSelected = true;
                                 });
                                 _onPlanFieldChanged(immediate: true);
                               }

@@ -132,6 +132,7 @@ description: Revisions and corrections for DATA_MAP.md.
 | **tags_link** | Relation (Mult)| **Expand** | NO | PB Relation to the `tags` collection. |
 | **initial_date_key** | String | Audit | NO | Wall day `YYYY-MM-DD` when the task was first placed on the plan (does not move when the task is postponed). |
 | **is_postponed** | Bool | Audit | NO | `true` when the scheduled wall day is after [initial_date_key] (bulk/single move to a future day). |
+| **is_time_fixed** | Bool | Planning | NO | Explicit user-selected clock; automatic cascades must never move it. Legacy rows default to false; configured fixed-time tags still protect legacy meetings. |
 | **rrule** | String | Recurrence | NO | RFC 5545 recurrence rule (e.g. `FREQ=WEEKLY;BYDAY=TU`). Store with or without `RRULE:` prefix; client normalizes. Null / empty = non-recurring. |
 | **exception_dates** | JSON Array | Recurrence | NO | Array of ISO-8601 **date** strings (`YYYY-MM-DD`) for instances to **omit** when expanding [rrule] (skipped or materially changed elsewhere). Default `[]`. |
 | **recurrence_instance_date_key** | String | Recurrence | NO | Wall day `YYYY-MM-DD` of a materialized recurring occurrence. Together with `parent_plan_id`, identifies which series instance this real row replaces/suppresses. Null on the recurrence template and on ordinary non-recurring plans. |
