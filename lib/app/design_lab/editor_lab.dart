@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.13',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.14',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -367,17 +367,17 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   Widget _tabs() => Row(children: [
     for (final (i, label) in (_record ? ['Заметки','Параллельные активности'] : ['Заметки','Повтор','Параллельные планы']).indexed)
-      Padding(padding: EdgeInsets.only(right: i == 2 ? 0 : 15), child: _LabEditorTab(
-        label:label, selected:_tab == i,
+      Padding(padding: EdgeInsets.only(right: i == (_record ? 1 : 2) ? 0 : 15), child: _LabEditorTab(
+        label:label, selected:_tab == i, creating:_creating,
         onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
       )),
   ]);
-  Widget _details(double p) => Padding(padding: const EdgeInsets.symmetric(horizontal: 24),
+  Widget _details(double p) => Padding(padding: EdgeInsets.symmetric(horizontal: widget.wide ? 28 : 24),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 2),
       EditorV45TimeCard(start: _start, end: _end, fallbackDate: _fallback,
         onStart: (r) => _time(true, r), onEnd: (r) => _time(false, r), readingProgress: p),
-      SizedBox(height: 22 - 18*p),
+      SizedBox(height: 18 - 14*p),
       EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
       if (_record) EditorV45MetadataRow(icon:AppMenuIcons.icon(AppMenuIconRole.link),label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
@@ -389,7 +389,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       if (!_record) SizedBox(height: 48, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
         onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } }))),
-      SizedBox(height: 24 - 17*p),
+      SizedBox(height: 16 - 9*p),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
     ]));
   Widget _extraPanel() {
@@ -491,9 +491,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
 
 /// HTML B1 tabs: hover changes ink; press moves only the inner label by 1px.
 class _LabEditorTab extends StatefulWidget {
-  const _LabEditorTab({required this.label, required this.selected, required this.onTap});
+  const _LabEditorTab({required this.label, required this.selected, required this.onTap, required this.creating});
   final String label;
-  final bool selected;
+  final bool selected, creating;
   final VoidCallback onTap;
   @override
   State<_LabEditorTab> createState() => _LabEditorTabState();
@@ -509,10 +509,10 @@ class _LabEditorTabState extends State<_LabEditorTab> {
       onHighlightChanged: (v) => setState(() => _pressed = v),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      child: SizedBox(height:44, child: Stack(
+      child: SizedBox(height:widget.creating ? 40 : 44, child: Stack(
         alignment:Alignment.center,
         children:[
-          Padding(padding:const EdgeInsets.fromLTRB(4,0,4,2),
+          Padding(padding:const EdgeInsets.only(bottom:2),
             child: TweenAnimationBuilder<double>(
               tween:Tween(end:_pressed && !reduced ? 1.0 : 0.0),
               duration:reduced ? Duration.zero : const Duration(milliseconds:120),
@@ -525,12 +525,12 @@ class _LabEditorTabState extends State<_LabEditorTab> {
                 builder:(_,ink,__)=>Text(widget.label,key:ValueKey('editor-tab-label-${widget.label}'),
                   maxLines:1,softWrap:false,
                   style:Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    fontSize:15,height:1.2,color:ink,decoration:TextDecoration.none,
+                    fontSize:15,height:20/15,color:ink,decoration:TextDecoration.none,
                     fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500)),
               ),
             ),
           ),
-          Positioned(left:4,right:4,bottom:0,child:IgnorePointer(child:ColoredBox(
+          Positioned(left:0,right:0,bottom:0,child:IgnorePointer(child:ColoredBox(
             color:widget.selected ? s.primary : Colors.transparent,child:const SizedBox(height:2)))),
         ],
       )),

@@ -14,6 +14,7 @@ import 'package:counter/features/notes/notes_audio_controller.dart';
 import 'package:counter/features/notes/notes_editor_document_controller.dart';
 import 'package:counter/features/notes/widgets/notes_editor_screen.dart';
 import 'package:counter/features/notes/notes_image_tools.dart';
+import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:counter/features/notes/widgets/notes_editor_tools.dart';

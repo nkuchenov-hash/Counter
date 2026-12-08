@@ -40,6 +40,30 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('B1 record metadata geometry matches HTML normal state', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
+    final card=tester.getRect(find.byType(EditorV45TimeCard));
+    final rows=find.byType(EditorV45MetadataRow);
+    expect(rows,findsNWidgets(2));
+    final category=tester.getRect(rows.at(0)), link=tester.getRect(rows.at(1));
+    expect(category.top-card.bottom,closeTo(18,.2));
+    expect(category.height,closeTo(48,.2));
+    expect(link.top-category.bottom,closeTo(0,.2));
+    expect(link.height,closeTo(48,.2));
+    final tab=tester.getRect(find.byKey(const ValueKey('editor-tab-label-Заметки')));
+    expect(tab.left,closeTo(card.left,.2));
+    expect(tab.top-link.bottom,closeTo(27,1));
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Focused record paragraph scrolls clear of the formatting dock', (tester) async {
     tester.view.physicalSize=const Size(1440,850);
     tester.view.devicePixelRatio=1;

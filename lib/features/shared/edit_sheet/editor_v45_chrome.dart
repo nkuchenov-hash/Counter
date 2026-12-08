@@ -276,7 +276,7 @@ class EditorV45MetadataRow extends StatelessWidget {
     return _EditorFlatInteraction(onTap:onTap, builder:(context,amount) {
       final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
       final ink=Color.lerp(s.onSurface,s.primary,amount)!;
-      return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 58-24*readingProgress!),
+      return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 48-14*readingProgress!),
         child:Row(children:[
           Icon(icon,size:20,color:dim),const SizedBox(width:8),
           Text(label,style:TextStyle(fontSize:16,color:dim)),const SizedBox(width:8),
