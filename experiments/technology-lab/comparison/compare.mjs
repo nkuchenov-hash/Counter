@@ -13,16 +13,16 @@ function adapter(p,tech){
  return {
   ready:async()=>{if(fl){await p.locator('flutter-view').waitFor({state:'attached',timeout:45000});await p.getByRole('button',{name:'Сохранить',exact:true}).waitFor({timeout:45000});}else await p.locator('html[data-ready=true]').waitFor({state:'attached',timeout:30000})},
   title:()=>field('Название','#title','#TitleEdit'),body:()=>field('Текст','#body','#BodyEdit'),
-  async select(){if(iw)await p.locator('#WorkButton').click();else if(fl){await p.getByRole('button',{name:/Категория/}).click();await p.getByText('Работа',{exact:true}).last().click();}else await p.locator('#category').selectOption('Работа')},
-  async verifyCategory(){if(iw)assert.equal(await p.locator('#CategoryText').innerText(),'Работа');else if(fl)await p.getByRole('button',{name:/Категория.*Работа/}).waitFor();else assert.equal(await p.locator('#category').inputValue(),'Работа')},
+  async select(){if(iw)await p.locator('#WorkButton').click();else if(fl){await p.getByRole('button',{name:/Категория/}).click();await p.getByRole('menuitem',{name:'Работа',exact:true}).click();}else await p.locator('#category').selectOption('Работа')},
+  async verifyCategory(){if(iw)assert.equal(await p.locator('#CategoryText').innerText(),'Работа');else if(fl)await p.getByRole('button',{name:/Категория.*Работа/}).waitFor({state:'attached'});else assert.equal(await p.locator('#category').inputValue(),'Работа')},
   save:()=>button('Сохранить','#save','#SaveButton').click(),
   start:()=>button('Начать','#timer','#TimerButton').click(),
   stop:()=>button('Остановить','#timer','#TimerButton').click(),
-  async clock(){if(fl){await p.locator('flt-semantics').filter({hasText:/Таймер 00:00:0[1-9]|00:00:0[1-9]/}).last().waitFor({timeout:5000,state:'attached'});}else assert.notEqual(await loc('#clock','#ClockText').innerText(),'00:00:00')},
+  async clock(){if(fl){await p.locator('flt-semantics[aria-label]').filter({}).evaluateAll(es=>es.map(e=>e.getAttribute('aria-label'))).then(labels=>assert(labels.some(x=>/Таймер 00:00:0[1-9]/.test(x)),'Timer value: '+labels.join(';')));}else assert.notEqual(await loc('#clock','#ClockText').innerText(),'00:00:00')},
   plan:()=>button('Выполнить','#plan','#PlanButton').click(),
   async verifyPlan(){if(fl)await p.getByRole('button',{name:'Выполнено',exact:true}).waitFor();else assert.equal(await loc('#plan','#PlanButton').innerText(),'Выполнено')},
   async scroll(){if(fl){await p.getByRole('button',{name:'Выполнено',exact:true}).scrollIntoViewIfNeeded();await p.mouse.move(640,650);await p.mouse.wheel(0,600);}else{let list=loc('.list','#Timeline');await list.scrollIntoViewIfNeeded();await list.evaluate(e=>e.scrollTop=e.scrollHeight);assert.equal(await (iw?p.locator('#Timeline [data-iw^="Text"]'):p.locator('.entry')).count(),100);}},
-  async synced(){if(fl)await p.locator('flt-semantics').filter({hasText:/Синхронизировано/}).last().waitFor({timeout:15000,state:'attached'});else await p.waitForFunction(id=>document.querySelector(id)?.textContent==='Синхронизировано',iw?'#StatusText':'#status',{timeout:15000})}
+  async synced(){if(fl)await p.locator('flt-semantics[aria-label*="Синхронизировано"]').first().waitFor({timeout:15000,state:'attached'});else await p.waitForFunction(id=>document.querySelector(id)?.textContent==='Синхронизировано',iw?'#StatusText':'#status',{timeout:15000})}
  }
 }
 const results=Object.fromEntries(targets.map(t=>[t.tech,{tech:t.tech,runs:[],failures:[]}]));
@@ -38,7 +38,7 @@ for(let round=0;round<5;round++)for(let offset=0;offset<5;offset++){
   const resources=await page.evaluate(()=>{const e=performance.getEntriesByType('resource');return {jsBytes:e.filter(x=>/\.(?:m?js)(?:\?|$)/.test(x.name)).reduce((n,x)=>n+x.decodedBodySize,0),wasmBytes:e.filter(x=>/\.wasm(?:\?|$)/.test(x.name)).reduce((n,x)=>n+x.decodedBodySize,0),resourceBytes:e.reduce((n,x)=>n+x.decodedBodySize,0),transferBytes:e.reduce((n,x)=>n+x.transferSize,0),resourceCount:e.length}});
   measurement={round:round+1,readyMs:Math.round(readyMs),...resources,wireBytes,startRssBytes:rss(),baselineRssBytes:baselineRss,localPersistence:false,pocketbaseSync:false};
   phase='local edit';await a.title().fill('Изменённая заметка');await a.body().fill('Первая строка\nВторая строка');await a.select();await a.save();await sleep(250);await page.reload();await a.ready();assert.equal(await a.title().inputValue(),'Изменённая заметка');assert.equal(await a.body().inputValue(),'Первая строка\nВторая строка');await a.verifyCategory();measurement.localPersistence=true;
-  phase='timer';await a.start();await sleep(1250);await a.stop();await a.clock();
+  phase='timer';await a.start();await sleep(1250);await a.stop();await sleep(100);await a.clock();
   phase='plan and list';await a.plan();await a.verifyPlan();await a.scroll();
   const metrics=(await cdp.send('Performance.getMetrics')).metrics;measurement.heapBytes=metrics.find(x=>x.name==='JSHeapUsedSize')?.value??null;measurement.activeRssBytes=rss();
   phase='PocketBase sync';await reset();const target=origin+'/'+t.path+'?api='+encodeURIComponent(api);await page.goto(target);await a.ready();await a.synced();const title='Sync '+t.tech+' '+round;await a.title().fill(title);const syncStart=performance.now();await a.save();await a.synced();measurement.syncMs=Math.round(performance.now()-syncStart);
