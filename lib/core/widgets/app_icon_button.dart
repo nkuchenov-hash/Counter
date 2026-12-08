@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 
 enum AppIconButtonVariant {
   /// Default icon action on a transparent surface.
@@ -126,6 +127,7 @@ class AppIconButton extends StatelessWidget {
 
     Color overlay(Set<WidgetState> states) {
       final base = foreground(states);
+      if (EditorInteractionScope.enabledOf(context)) return editorInteractionOverlay(context, states);
       if (states.contains(WidgetState.pressed)) {
         return base.withValues(alpha: 0.14);
       }
@@ -137,6 +139,8 @@ class AppIconButton extends StatelessWidget {
     }
 
     return ButtonStyle(
+      animationDuration: EditorInteractionScope.enabledOf(context) ? const Duration(milliseconds:150) : null,
+      splashFactory: EditorInteractionScope.enabledOf(context) ? NoSplash.splashFactory : null,
       backgroundColor: WidgetStateProperty.resolveWith(background),
       foregroundColor: WidgetStateProperty.resolveWith(foreground),
       overlayColor: WidgetStateProperty.resolveWith(overlay),
@@ -205,7 +209,7 @@ class AppIconButton extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: effectiveOnPressed != null,
-      child: painted,
+      child: EditorInteractionScope.enabledOf(context) ? EditorPressFeedback(enabled:effectiveOnPressed != null, pressedScale:.93, child:painted) : painted,
     );
   }
 }

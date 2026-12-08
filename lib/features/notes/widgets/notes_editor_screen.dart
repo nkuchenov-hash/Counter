@@ -3,6 +3,7 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 import 'package:counter/l10n/dictionary.dart';
 
 String _notesLabel(String en,String ru)=>currentLocale.value.toLowerCase().startsWith('ru')?ru:en;
@@ -576,7 +577,7 @@ class _NotesBackHeaderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
     final scheme = Theme.of(context).colorScheme;
-    return Tooltip(
+    return EditorPressFeedback(pressedScale:.93, child: Tooltip(
       message: _notesLabel('Back','Назад'),
       child: Material(
         color: native
@@ -591,7 +592,8 @@ class _NotesBackHeaderAction extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           customBorder: const CircleBorder(),
-          hoverColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
+          splashFactory:NoSplash.splashFactory,
+          overlayColor:WidgetStateProperty.resolveWith((states)=>editorInteractionOverlay(context,states)),
           child: SizedBox.square(
             dimension: native ? 52 : 48,
             child: Icon(
@@ -602,7 +604,7 @@ class _NotesBackHeaderAction extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -658,7 +660,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<_NotesHeaderMenuAction>(
+    return EditorPressFeedback(pressedScale:.93, child: PopupMenuButton<_NotesHeaderMenuAction>(
       tooltip: _notesLabel('More','Ещё'),
       position: PopupMenuPosition.under,
       onSelected: (action) {
@@ -717,7 +719,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -780,7 +782,7 @@ class _NotesHeaderAction extends StatelessWidget {
     final foreground = selected
         ? NotesFigmaTokens.textPrimary(context)
         : NotesFigmaTokens.iconSecondary(context);
-    return Tooltip(
+    return EditorPressFeedback(pressedScale:.93, child: Tooltip(
       message: tooltip,
       child: Material(
         color: Colors.transparent,
@@ -789,7 +791,8 @@ class _NotesHeaderAction extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           customBorder: const CircleBorder(),
-          hoverColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
+          splashFactory:NoSplash.splashFactory,
+          overlayColor:WidgetStateProperty.resolveWith((states)=>editorInteractionOverlay(context,states)),
           child: SizedBox.square(
             dimension: compact ? 32 : NotesFigmaTokens.nativeNotesLayout(context) ? 48 : 40,
             child: Icon(
@@ -800,7 +803,7 @@ class _NotesHeaderAction extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

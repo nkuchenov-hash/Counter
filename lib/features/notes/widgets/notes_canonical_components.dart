@@ -8,6 +8,7 @@ import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 
 part 'notes_component_text_blocks.dart';
 part 'notes_component_structural_blocks.dart';

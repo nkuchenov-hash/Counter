@@ -1,6 +1,7 @@
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 
 enum AppButtonVariant {
   primary,
@@ -129,6 +130,9 @@ class AppButton extends StatelessWidget {
           );
 
   ButtonStyle _baseStyle(BuildContext context) => ButtonStyle(
+        animationDuration: EditorInteractionScope.enabledOf(context) ? const Duration(milliseconds:150) : null,
+        splashFactory: EditorInteractionScope.enabledOf(context) ? NoSplash.splashFactory : null,
+        overlayColor: EditorInteractionScope.enabledOf(context) ? WidgetStateProperty.resolveWith((states) => editorInteractionOverlay(context, states, primary: variant == AppButtonVariant.primary)) : null,
         minimumSize: WidgetStatePropertyAll(Size(0, _height)),
         maximumSize: WidgetStatePropertyAll(Size(double.infinity, _height)),
         padding: WidgetStatePropertyAll(_padding),
@@ -207,7 +211,7 @@ class AppButton extends StatelessWidget {
     return SizedBox(
       width: stretch ? double.infinity : null,
       height: _height,
-      child: button,
+      child: EditorInteractionScope.enabledOf(context) ? EditorPressFeedback(enabled:!disabled, pressedScale:.97, child:button) : button,
     );
   }
 }

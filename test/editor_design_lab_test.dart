@@ -6,6 +6,7 @@ import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 import 'package:flutter/services.dart';
 import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
 import 'dart:ui' show PointerDeviceKind;
@@ -16,6 +17,27 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('ru');
     currentLocale.value = 'ru';
+  });
+
+  testWidgets('Editor hover has no depression; touch presses and releases', (tester) async {
+    var taps=0;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:Center(
+      child:EditorPressFeedback(pressedScale:.93, child:TextButton(
+        key:const ValueKey('press-feedback-test'),onPressed:()=>taps++,child:const Text('Button')))))));
+    final button=find.byKey(const ValueKey('press-feedback-test'));
+    final transform=find.ancestor(of:button,matching:find.byWidgetPredicate((w)=>w is Transform && !w.transformHitTests)).first;
+    double scale()=>tester.widget<Transform>(transform).transform.storage[0];
+    final mouse=await tester.createGesture(kind:PointerDeviceKind.mouse);
+    await mouse.addPointer(location:tester.getCenter(button));
+    await tester.pumpAndSettle();
+    expect(scale(),closeTo(1,.001));
+    await mouse.removePointer();
+    final touch=await tester.startGesture(tester.getCenter(button),kind:PointerDeviceKind.touch);
+    await tester.pump(); await tester.pump(const Duration(milliseconds:130));
+    expect(scale(),closeTo(.93,.001));
+    await touch.up(); await tester.pumpAndSettle();
+    expect(scale(),closeTo(1,.001));
+    expect(taps,1);
   });
 
   testWidgets('Active list line indicator aligns with bullet and checkbox', (tester) async {

@@ -15,6 +15,7 @@ import 'package:counter/shared/categories/picker/category_picker_contracts.dart'
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 
 enum LabEditor { all, note, record, plan }
 enum LabMode { creating, existing }
@@ -57,7 +58,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
   Widget build(BuildContext context) {
     final theme = (_dark ? appDarkTheme : appLightTheme).copyWith(
       platform: _wide ? TargetPlatform.windows : _android ? TargetPlatform.android : TargetPlatform.iOS);
-    return Theme(data: theme, child: Builder(builder: (context) {
+    return EditorInteractionScope(child: Theme(data: theme, child: Builder(builder: (context) {
       final s = Theme.of(context).colorScheme;
       final size = MediaQuery.sizeOf(context);
       final viewportHeight = size.height;
@@ -74,7 +75,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.7',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.8',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -135,7 +136,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
             child: Text('Только демоданные · нажмите текст плана для набора, прокрутите для компактного чтения · без записи в LIFE OS',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.onSurfaceVariant))),
         ])));
-    }));
+    })));
   }
 }
 

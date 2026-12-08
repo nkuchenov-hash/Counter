@@ -224,11 +224,13 @@ class _NotesCheckbox extends StatelessWidget {
     final border = NotesFigmaTokens.textPrimary(
       context,
     ).withValues(alpha: 0.15);
-    return Semantics(
+    return EditorPressFeedback(pressedScale:.90, child: Semantics(
       button: true,
       checked: checked,
       child: InkWell(
         onTap: () => onChanged(!checked),
+        splashFactory:NoSplash.splashFactory,
+        overlayColor:WidgetStateProperty.resolveWith((states)=>editorInteractionOverlay(context,states)),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
@@ -248,7 +250,7 @@ class _NotesCheckbox extends StatelessWidget {
               : null,
         ),
       ),
-    );
+    ));
   }
 }
 

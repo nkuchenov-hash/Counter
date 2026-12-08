@@ -711,6 +711,8 @@ class _NotesMenuRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
+        splashFactory:NoSplash.splashFactory,
+        overlayColor:WidgetStateProperty.resolveWith((states)=>editorInteractionOverlay(context,states)),
         borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
