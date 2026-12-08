@@ -335,8 +335,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         if (_editingBlockId != block.id || activeChanged) {
           setState(() => _editingBlockId = block.id);
         }
-        if (Theme.of(context).platform != TargetPlatform.android) {
-          _ensureBlockVisible(block.id);
+        if (Theme.of(context).platform != TargetPlatform.android && !widget.parityPreview) {
+           _ensureBlockVisible(block.id);
         }
       });
       return node;
@@ -1509,7 +1509,7 @@ _editor.insertAfter(
       active: active,
       editing: editable && !_blockSelectionMode && _editingBlockId == block.id,
       directEditOnTap: editable &&
-          Theme.of(context).platform == TargetPlatform.android &&
+           (widget.parityPreview || Theme.of(context).platform == TargetPlatform.android) &&
           !_blockSelectionMode,
       textController: editable ? _textControllerFor(block) : null,
       focusNode: focusNode,
@@ -1687,8 +1687,8 @@ AppButton.destructive(
 
   Widget _buildReorderableBlockList() {
     // Android text input must not compete with reorder recognizers.
-    if (Theme.of(context).platform == TargetPlatform.android &&
-        !_blockSelectionMode) {
+    if ((widget.parityPreview || Theme.of(context).platform == TargetPlatform.android) &&
+         !_blockSelectionMode) {
       return ListView.builder(
         key: const ValueKey('notes-editor-content'),
         controller: _blockScrollController,
@@ -1808,8 +1808,8 @@ activeType == NoteBlockType.bulletedList
         onPointerUp: _scheduleSecondarySelectionGuardRelease,
         onPointerCancel: _scheduleSecondarySelectionGuardRelease,
         // All Android Notes use native selection during editing.
-        child: _blockSelectionMode ||
-            Theme.of(context).platform == TargetPlatform.android
+        child: _blockSelectionMode || widget.parityPreview ||
+             Theme.of(context).platform == TargetPlatform.android
   ? _buildReorderableBlockList()
   : Focus(
       canRequestFocus: false,
