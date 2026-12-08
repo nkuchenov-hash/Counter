@@ -7,8 +7,6 @@ LifeLab.Index
     Edit:TitleEdit Тренировка в зале
     EditMulti:BodyEdit
       Height: 110
-      Lines:
-        Сегодня увеличил рабочий вес.
     Button:SaveButton Сохранить
     Text:StatusText Локально
     Gap

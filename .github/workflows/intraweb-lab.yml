@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: iw17-chromium-1.56.1-ubuntu24
       - name: Fetch genuine Atozed SDK
         run: |
           curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
