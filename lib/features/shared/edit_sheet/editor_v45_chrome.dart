@@ -7,6 +7,7 @@ import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
+import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:intl/intl.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
@@ -64,6 +65,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
             minLines: 1, maxLines: 2,
             textCapitalization: TextCapitalization.sentences,
             inlineTitleStyle: titleStyle,
+            inlineTitleHintColor: NotesFigmaTokens.textSecondary(context).withValues(alpha: widget.creating ? .73 : .55),
             onChanged: widget.onChanged,
             onSubmitted: (_) { if (!widget.creating) setState(() => _editing = false); _focus.unfocus(); },
             onTap: () { if (!widget.creating && !widget.writing && !_editing) {

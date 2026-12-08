@@ -34,6 +34,7 @@ class AppTextField extends StatelessWidget {
     this.variant = AppTextFieldVariant.text,
     this.surface = AppTextFieldSurface.standard,
     this.inlineTitleStyle,
+    this.inlineTitleHintColor,
     this.obscureText,
     this.autofocus = false,
     this.enabled = true,
@@ -70,6 +71,7 @@ class AppTextField extends StatelessWidget {
   final AppTextFieldSurface surface;
   /// Typography for the borderless title surface; normal inputs keep canonical sizing.
   final TextStyle? inlineTitleStyle;
+  final Color? inlineTitleHintColor;
   final bool? obscureText;
   final bool autofocus;
   final bool enabled;
@@ -118,7 +120,7 @@ class AppTextField extends StatelessWidget {
         onEditingComplete: onEditingComplete, onTap: onTap,
         style: titleStyle,
         decoration: InputDecoration(
-          hintText: hintText, hintStyle: titleStyle?.copyWith(color: meta),
+          hintText: hintText, hintStyle: titleStyle?.copyWith(color: inlineTitleHintColor ?? meta),
           filled: false, isDense: true, constraints: const BoxConstraints(),
           contentPadding: EdgeInsets.zero, border: InputBorder.none,
           enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,

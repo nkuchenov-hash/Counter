@@ -40,6 +40,31 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('New note, record and plan use the same title placeholder color', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-mode-creating')));
+    await tester.pumpAndSettle();
+    for(final dark in [false,true]) {
+      if(dark) {await tester.tap(find.byKey(const ValueKey('lab-theme')));await tester.pumpAndSettle();}
+      Color? expected;
+      for(final entry in [('note','Название заметки'),('record','Название записи'),('plan','Название плана')]) {
+        await tester.tap(find.byKey(ValueKey('lab-editor-${entry.$1}')));
+        await tester.pumpAndSettle();
+        final field=find.byWidgetPredicate((w)=>w is TextField && w.decoration?.hintText==entry.$2);
+        expect(field,findsOneWidget);
+        final color=tester.widget<TextField>(field).decoration!.hintStyle!.color;
+        expect(color,isNotNull);
+        expected??=color;
+        expect(color,expected);
+      }
+    }
+  });
+
   testWidgets('Linked plan menu is anchored and non-modal, with current choice marked', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;
