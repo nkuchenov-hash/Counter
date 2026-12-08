@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.15',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.16',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -380,12 +380,12 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       SizedBox(height: 18 - 14*p),
       EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
-      if (_record) EditorV45MetadataRow(icon:AppMenuIcons.icon(AppMenuIconRole.link),label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
-        final chosen=await showDialog<String>(context:context,useRootNavigator:false,builder:(ctx)=>SimpleDialog(title:const Text('Связь с планом'),children:[
-          for(final v in ['Без связи','Тренировка в зале']) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,v),child:Text(v)),
-        ]));
-        if(mounted && chosen!=null) setState(()=>_linked=chosen);
-      }),
+      if (_record) EditorV45ChoiceRow(
+        icon:AppMenuIcons.icon(AppMenuIconRole.link),label:'Связь с планом',
+        value:_linked,readingProgress:p,
+        options:_creating ? const ['Без связи','Тренировка в зале'] : const ['Тренировка в зале','Без связи'],
+        onChanged:(chosen)=>setState(()=>_linked=chosen),
+      ),
       if (!_record) Padding(padding:const EdgeInsets.only(top:2),child:SizedBox(height:43, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
         onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } })))),

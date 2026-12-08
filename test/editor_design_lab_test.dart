@@ -40,6 +40,32 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Linked plan menu is anchored and non-modal, with current choice marked', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
+    final trigger=find.byType(EditorV45ChoiceRow);
+    final rect=tester.getRect(trigger);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(find.byType(SimpleDialog),findsNothing);
+    final choice=find.byKey(const ValueKey('editor-choice-Тренировка в зале'));
+    expect(choice,findsOneWidget);
+    expect(find.byKey(const ValueKey('editor-choice-selected')),findsOneWidget);
+    expect(tester.getRect(choice).top,greaterThanOrEqualTo(rect.bottom));
+    await tester.tap(find.byKey(const ValueKey('editor-choice-Без связи')));
+    await tester.pumpAndSettle();
+    expect(choice,findsNothing);
+    expect(tester.widget<EditorV45ChoiceRow>(trigger).value,'Без связи');
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('B1 record metadata geometry matches HTML normal state', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;

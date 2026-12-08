@@ -265,26 +265,90 @@ class _EditorFlatInteractionState extends State<_EditorFlatInteraction> {
 }
 
 class EditorV45MetadataRow extends StatelessWidget {
-  const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap, this.readingProgress});
+  const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap, this.readingProgress, this.expanded = false});
   final IconData icon;
   final String label, value;
+  final bool expanded;
   final VoidCallback? onTap;
   final double? readingProgress;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return _EditorFlatInteraction(onTap:onTap, builder:(context,amount) {
-      final dim=Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
-      final ink=Color.lerp(s.onSurface,s.primary,amount)!;
+      final dim=Color.lerp(s.onSurfaceVariant,s.primary,expanded ? 1 : amount)!;
+      final ink=Color.lerp(s.onSurface,s.primary,expanded ? 1 : amount)!;
       return ConstrainedBox(constraints:BoxConstraints(minHeight:readingProgress==null ? 48 : 48-14*readingProgress!),
         child:Row(children:[
           Icon(icon,size:20,color:dim),const SizedBox(width:8),
           Text(label,style:TextStyle(fontSize:16,color:dim)),const SizedBox(width:8),
           Expanded(child:Text(value,textAlign:TextAlign.end,maxLines:1,softWrap:false,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w500,color:ink))),
-          const SizedBox(width:4),Icon(Icons.expand_more_rounded,size:16,color:dim),
+          const SizedBox(width:4),AnimatedRotation(turns:expanded ? .5 : 0,
+            duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:150),
+            child:Icon(Icons.expand_more_rounded,size:16,color:dim)),
         ]));
     });
   }
+}
+
+/// Non-modal, anchored choice menu matching the B1 HTML listbox.
+class EditorV45ChoiceRow extends StatefulWidget {
+  const EditorV45ChoiceRow({super.key,required this.icon,required this.label,
+    required this.value,required this.options,required this.onChanged,this.readingProgress});
+  final IconData icon;
+  final String label,value;
+  final List<String> options;
+  final ValueChanged<String> onChanged;
+  final double? readingProgress;
+  @override
+  State<EditorV45ChoiceRow> createState()=>_EditorV45ChoiceRowState();
+}
+class _EditorV45ChoiceRowState extends State<EditorV45ChoiceRow> {
+  final _anchor=GlobalKey();
+  bool _open=false;
+  Future<void> _show() async {
+    if(_open)return;
+    final row=_anchor.currentContext?.findRenderObject();
+    final overlay=Navigator.of(context).overlay?.context.findRenderObject();
+    if(row is! RenderBox || overlay is! RenderBox)return;
+    final rect=Rect.fromPoints(row.localToGlobal(Offset.zero,ancestor:overlay),
+      row.localToGlobal(row.size.bottomRight(Offset.zero),ancestor:overlay));
+    final width=rect.width.clamp(0.0,235.0).toDouble();
+    final theme=Theme.of(context),s=theme.colorScheme;
+    setState(()=>_open=true);
+    final selected=await showMenu<String>(
+      context:context,useRootNavigator:false,
+      position:RelativeRect.fromRect(Rect.fromLTWH(rect.right-width,rect.bottom+3,width,0),Offset.zero & overlay.size),
+      constraints:BoxConstraints.tightFor(width:width),
+      color:s.surface,surfaceTintColor:Colors.transparent,
+      elevation:5,shadowColor:Colors.black.withValues(alpha:.13),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13),side:BorderSide(color:s.outlineVariant)),
+      menuPadding:const EdgeInsets.all(5),
+      items:widget.options.map((value){
+        final active=value==widget.value;
+        return PopupMenuItem<String>(
+          key:ValueKey('editor-choice-$value'),value:value,
+          height:48,padding:EdgeInsets.zero,
+          child:Container(height:48,padding:const EdgeInsets.symmetric(horizontal:12),
+            decoration:BoxDecoration(
+              color:active?s.onSurface.withValues(alpha:.08):Colors.transparent,
+              borderRadius:BorderRadius.circular(8)),
+            child:Row(children:[
+              Expanded(child:Text(value,style:TextStyle(fontSize:16,height:1.3,
+                fontWeight:active?FontWeight.w500:FontWeight.w400,color:s.onSurface))),
+              if(active)Icon(Icons.check_rounded,key:const ValueKey('editor-choice-selected'),size:17,color:s.primary)
+              else const SizedBox(width:17),
+            ])),
+        );
+      }).toList(),
+    );
+    if(!mounted)return;
+    setState(()=>_open=false);
+    if(selected!=null)widget.onChanged(selected);
+  }
+  @override
+  Widget build(BuildContext context)=>EditorV45MetadataRow(
+    key:_anchor,icon:widget.icon,label:widget.label,value:widget.value,
+    readingProgress:widget.readingProgress,expanded:_open,onTap:_show);
 }
 
 class EditorV45CategoryRow extends StatelessWidget {
