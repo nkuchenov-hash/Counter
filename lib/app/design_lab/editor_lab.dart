@@ -5,7 +5,6 @@ import 'package:counter/core/theme.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/chip_component.dart';
-import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
@@ -75,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.9',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.10',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -467,21 +466,26 @@ class _LabEditorTabState extends State<_LabEditorTab> {
       onHighlightChanged: (v) => setState(() => _pressed = v),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      child: DecoratedBox(
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2,
-          color: widget.selected ? s.primary : Colors.transparent))),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: _pressed && !reduced ? 1.0 : 0.0),
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
-          curve: const Cubic(.25,.1,.25,1),
-          builder: (_, y, child) => Transform.translate(offset: Offset(0,y), transformHitTests:false, child:child),
-          child: AnimatedDefaultTextStyle(
-            duration: reduced ? Duration.zero : const Duration(milliseconds:150),
-            curve: const Cubic(.25,.1,.25,1),
-            style: TextStyle(fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500,
-              color: widget.selected || _hover || _pressed ? s.primary : s.onSurfaceVariant),
-            child: AppCompactTextTab(text:widget.label,fontSize:15,inheritWeight:true),
-          ),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: _pressed && !reduced ? 1.0 : 0.0),
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
+        curve: const Cubic(.25,.1,.25,1),
+        builder: (_, y, child) => Transform.translate(offset: Offset(0,y), transformHitTests:false, child:child),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: IntrinsicWidth(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment:CrossAxisAlignment.stretch, children: [
+            SizedBox(height:42, child: Center(child: AnimatedDefaultTextStyle(
+              duration: reduced ? Duration.zero : const Duration(milliseconds:150),
+              curve: const Cubic(.25,.1,.25,1),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                fontSize:15, height:1.2, decoration:TextDecoration.none,
+                fontWeight:widget.selected ? FontWeight.w600 : FontWeight.w500,
+                color: widget.selected || _hover || _pressed ? s.onSurface : s.onSurfaceVariant),
+              child: Text(widget.label, maxLines:1, softWrap:false),
+            ))),
+            // The active state is painted only with its actual, visible tab label.
+            Container(height:2, color:widget.selected ? s.primary : Colors.transparent),
+          ])),
         ),
       ),
     );

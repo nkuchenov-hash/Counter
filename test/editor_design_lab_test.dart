@@ -40,6 +40,25 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Empty inline note has no active line until editing begins', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    for(final kind in ['record','plan']) {
+      await tester.tap(find.byKey(ValueKey('lab-editor-$kind')));
+      await tester.pumpAndSettle();
+      expect(find.text('Заметки'),findsOneWidget);
+      expect(find.byKey(const ValueKey('notes-active-indicator')),findsNothing);
+      final field=find.byKey(const ValueKey('notes-block-field-empty'));
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('notes-active-indicator')),findsOneWidget);
+    }
+  });
+
   testWidgets('Record editor uses one header action: close until changed, then save', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;
