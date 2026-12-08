@@ -183,6 +183,8 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `plans/plan_recurrence_helpers.dart` | RRULE JIT expansion, virtual/materialized occurrence identity, exception-date mutation, concrete instance materialization, and recurrence edit/delete scope *(part)* |
 | `plans/plan_recurrence_split_helpers.dart` | Future-safe recurring-series split, historical immutability, future exception re-parenting, and split delete semantics *(part)* |
 | `plans/plan_time_cascade_helpers.dart` | Duration/snap policy, collision avoidance, sequential Time View cascade, new-plan auto-scheduling, day/category overload evaluation *(part)* |
+| `plans/plan_explicit_priority_create.dart` | Owner-scoped local proposal, optimistic cascade, durable exact-clock insertion submission and reconciliation *(part)* |
+| `plan_explicit_time_priority.dart` | Pure UTC fixed-anchor insertion and flexible-chain interval policy |
 | `plans/plan_tags_helpers.dart` | Plan/list tag catalog fetch + PB `tags_link` sync *(part)* |
 | `plans/plan_cache_helpers.dart` | Plan identity, confirmed-vs-optimistic dedupe, in-memory upsert/remove, backlog filter, scrub, offline day-cache + title link scoring *(part)* |
 | `plans/plan_outbox_helpers.dart` | Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification *(part)* |
@@ -238,7 +240,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `smart_input_parser.dart` | Natural-language plan/list parse (client + AI backend hook) |
 | `recurrence_edit_scope.dart` | `RecurrenceEditScope` enum for recurring plan edit/delete scope |
 | `plan_time_sequential_cascade.dart` | Plan time sequential layout math + `computeTimeViewInsertionCascade` |
-| `time_view_fixed_time_policy.dart` | Local prefs `time_view_fixed_tag_ids_v1`; `isPlanFixedInTimeView` (schema gap: no PB sync yet) |
+| `time_view_fixed_time_policy.dart` | Local prefs `time_view_fixed_tag_ids_v1` and persisted plan `is_time_fixed`; `isPlanFixedInTimeView` |
 | `cache/day_snapshot_window.dart` | Rolling warm day snapshots for date paging |
 | `cache/rendered_day_body_cache.dart` | Rendered day-body LRU cache |
 | `cache/render_snapshot.dart` | Render snapshot helpers for day strips |

@@ -824,6 +824,7 @@ extension PlanServiceExtension on DatabaseService {
     bool clearEnd = false,
     String? planInitialDateKey,
     bool? planIsPostponed,
+    bool? planIsTimeFixed,
     bool patchPlanAlarmRecurrence = false,
     String? planRrule,
     int? planReminderOffset,
@@ -838,6 +839,7 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     if (isDone != null) fields['is_done'] = isDone;
+    if (planIsTimeFixed != null) fields['is_time_fixed'] = planIsTimeFixed;
     if (notesPlain != null) {
       final nt = notesPlain.trim();
       fields['notes_plain'] = nt.isEmpty ? null : nt;
@@ -933,6 +935,7 @@ extension PlanServiceExtension on DatabaseService {
     List<Tag>? tags,
     String? planInitialDateKey,
     bool? planIsPostponed,
+    bool? planIsTimeFixed,
     bool patchPlanAlarmRecurrence = false,
     String? planRrule,
     int? planReminderOffset,
@@ -1068,6 +1071,7 @@ extension PlanServiceExtension on DatabaseService {
       clearEnd: clearEnd,
       planInitialDateKey: planInitialDateKey,
       planIsPostponed: planIsPostponed,
+      planIsTimeFixed: planIsTimeFixed,
       patchPlanAlarmRecurrence: patchPlanAlarmRecurrence,
       planRrule: planRrule,
       planReminderOffset: planReminderOffset,
@@ -1094,6 +1098,7 @@ extension PlanServiceExtension on DatabaseService {
       tags: tags,
       planInitialDateKey: planInitialDateKey,
       planIsPostponed: planIsPostponed,
+      planIsTimeFixed: planIsTimeFixed,
       patchPlanAlarmRecurrence: patchPlanAlarmRecurrence,
       planRrule: planRrule,
       planReminderOffset: planReminderOffset,
