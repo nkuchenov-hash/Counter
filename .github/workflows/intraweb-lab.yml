@@ -37,7 +37,13 @@ jobs:
           node -p "require('/tmp/iw17/extension/package.json').version"
           grep -inE 'DOMContentLoaded|IntraWeb.js|data-Source|script' /tmp/iw17/extension/Index{,Min,Max}.html | cut -c1-350 | head -70
           grep -inE 'DOMContentLoaded|protest mode|statically|document.currentScript|data-source' /tmp/iw17/extension/IntraWeb/IntraWeb.js | cut -c1-450 | head -40
-          find /tmp/iw17/extension -type f -iname '*.iwml' | head -30
+          echo '--- SDK HTML template ---'
+          sed -n '30,110p' /tmp/iw17/extension/Index.html
+          echo '--- generated demo files ---'
+          find /tmp/iw17/extension/Source/JavaScript/Demos/Guess* -maxdepth 2 -type f | head -60
+          find /tmp/iw17/extension/Source -iname '*.gen.js' | head -30
+          for p in $(find /tmp/iw17/extension/Source/JavaScript/Demos/Guess* -maxdepth 2 -type f \( -iname '*.iwml' -o -iname '*.js' -o -iname '*.ts' \) | head -12); do echo "--- $p"; head -100 "$p"; done
+          grep -in -B 5 -A 8 'DOM Root is not initialized' /tmp/iw17/extension/IntraWeb/*.js | cut -c1-350 | head -60
           grep -inE 'redistribut|deploy|license' /tmp/iw17/extension/license.txt | cut -c1-350 | head -30
       - name: Prepare isolated browser environment
         run: |
@@ -46,6 +52,7 @@ jobs:
           mkdir -p /tmp/iw17-site/Lab
           cp -a /tmp/iw17/extension/IntraWeb /tmp/iw17-site/
           cp index.html Index.iwml Index.js /tmp/iw17-site/Lab/
+          python3 prepare.py
           cp Index.iwml /tmp/iw17-site/Lab/index.iwml
           cp Index.js /tmp/iw17-site/Lab/index.js
           cp ../web/core.mjs /tmp/iw17-site/Lab/core.mjs
