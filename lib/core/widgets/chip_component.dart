@@ -276,15 +276,9 @@ class CategoryChip extends StatelessWidget {
     final large =
         variant == CategoryChipVariant.largePicker || prominentVisuals;
     final scheme = Theme.of(context).colorScheme;
-    final selectedInk = decoration.color != null && decoration.color!.computeLuminance() < .18
-      ? Colors.white : scheme.onSurface;
-    return Container(
+    final pill = Container(
       key: editorInteraction ? ValueKey('editor-tag-visual-$displayLabel') : null,
       height: large ? _interactiveChipHeight : _compactChipHeight,
-      foregroundDecoration: editorInteraction && selected
-        ? BoxDecoration(borderRadius:BorderRadius.circular(100),
-            border:Border.all(color:selectedInk,width:2))
-        : null,
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 6),
       alignment: Alignment.center,
       decoration: decoration,
@@ -302,6 +296,12 @@ class CategoryChip extends StatelessWidget {
         ),
       ),
     );
+    // CSS outline: 1.5px stroke, 1.5px gap outside the unchanged pill.
+    // Painting outside the bounds must not increase the row's 8px gap.
+    return editorInteraction && selected
+      ? CustomPaint(key:ValueKey('editor-tag-outline-$displayLabel'),
+          foregroundPainter:_EditorTagOutline(scheme.primary),child:pill)
+      : pill;
   }
 
   /// letter_chip: **same widget pattern** as task-card tag in [planning_view] — padded [Text] in tinted [Container] (tight wrap).
@@ -689,13 +689,10 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
             constraints:BoxConstraints(minHeight:43,minWidth:widget.pill ? 0 : 44),
             child:Align(alignment:Alignment.center,widthFactor:1,heightFactor:1,
               child:IgnorePointer(child:AnimatedScale(
-                scale:reduced ? 1 : _pressed ? .92 : 1,
+                scale:reduced ? 1 : _pressed ? .92 : desktop && _hover ? .96 : 1,
                 duration:reduced ? Duration.zero : const Duration(milliseconds:130),
                 curve:const Cubic(.25,.1,.25,1),
-                child:AnimatedOpacity(
-                  opacity:desktop && _hover && !_pressed ? .85 : 1,
-                  duration:reduced ? Duration.zero : const Duration(milliseconds:150),
-                  curve:const Cubic(.25,.1,.25,1),child:widget.child),
+                child:widget.child,
               )),
             ),
           ),
@@ -703,4 +700,17 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
       ),
     );
   }
+}
+
+/// Exact external selection outline from the approved HTML B1 tag visual.
+class _EditorTagOutline extends CustomPainter {
+  const _EditorTagOutline(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path=RRect.fromRectAndRadius((Offset.zero & size).inflate(2.25),const Radius.circular(100));
+    canvas.drawRRect(path,Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=1.5);
+  }
+  @override
+  bool shouldRepaint(covariant _EditorTagOutline oldDelegate)=>oldDelegate.color!=color;
 }

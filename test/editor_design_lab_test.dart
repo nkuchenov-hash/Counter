@@ -40,6 +40,37 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Select tags match HTML hover and press on desktop, no hover on phone', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
+    await tester.pumpAndSettle();
+    for(final device in ['phone','desktop']) {
+      await tester.tap(find.byKey(ValueKey('lab-device-$device')));
+      await tester.pumpAndSettle();
+      final tag=find.byKey(const ValueKey('editor-tag-visual-Силовая'));
+      final scale=find.ancestor(of:tag,matching:find.byType(AnimatedScale)).first;
+      final mouse=await tester.createGesture(kind:PointerDeviceKind.mouse);
+      await mouse.addPointer(location:tester.getCenter(tag));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(scale).scale,device=='desktop'?.96:1);
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      final touch=await tester.startGesture(tester.getCenter(tag),kind:PointerDeviceKind.touch);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds:140));
+      expect(tester.widget<AnimatedScale>(scale).scale,.92);
+      await touch.up();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(scale).scale,1);
+    }
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Active line indicator appears only on a focused text block in all three editors', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;
@@ -376,7 +407,8 @@ void main() {
     final before=tester.getRect(tagVisual);
     await tester.tap(label);await tester.pumpAndSettle();
     expect(tester.getRect(tagVisual),before);
-    expect(tester.widget<Container>(tagVisual).foregroundDecoration,isNotNull);
+    expect(tester.widget<Container>(tagVisual).foregroundDecoration,isNull);
+    expect(find.byKey(const ValueKey('editor-tag-outline-Силовая')),findsOneWidget);
     final touchHover=await tester.createGesture(kind:PointerDeviceKind.mouse);
     await touchHover.addPointer(location:tester.getCenter(label));
     await tester.pumpAndSettle();
