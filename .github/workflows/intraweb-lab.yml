@@ -48,7 +48,10 @@ jobs:
           cp index.html Index.iwml Index.js /tmp/iw17-site/Lab/
           cp Index.iwml /tmp/iw17-site/Lab/index.iwml
           cp Index.js /tmp/iw17-site/Lab/index.js
-          python3 -m http.server 4180 --bind 127.0.0.1 --directory /tmp/iw17-site >/tmp/iw17-server.log 2>&1 &
+          cp ../web/core.mjs /tmp/iw17-site/Lab/core.mjs
+          cp ../web/style.css /tmp/iw17-site/Lab/style.css
+          find /tmp/iw17-site/IntraWeb -iname '*checkbox*' -o -iname '*editmulti*' -o -iname '*select*' -o -iname '*listbox*'
+          python3 serve.py >/tmp/iw17-server.log 2>&1 &
           node smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

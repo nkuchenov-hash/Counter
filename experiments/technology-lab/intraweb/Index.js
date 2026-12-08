@@ -1,7 +1,10 @@
 var LifeLab;
 (function(ns){
 class Index extends IntraWeb.Code{
- Page_AfterLoad(){
+ WhenPageLoaded(){this.initializeLab();}
+ Page_AfterLoad(){this.initializeLab();}
+ initializeLab(){
+  if(this.initializedLab)return;this.initializedLab=true;
   const initial={title:'Тренировка в зале',body:'Сегодня увеличил рабочий вес.',startedAt:null,elapsed:0,planDone:false};
   this.state={...initial,...JSON.parse(localStorage.getItem('life-iw17')||'{}')};
   this.TitleEdit.Text.Value=this.state.title;this.BodyEdit.Text.Value=this.state.body;
