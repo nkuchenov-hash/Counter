@@ -40,6 +40,33 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Focused record paragraph scrolls clear of the formatting dock', (tester) async {
+    tester.view.physicalSize=const Size(1440,850);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
+    final list=find.byKey(const ValueKey('notes-editor-content'));
+    final field=find.byKey(const ValueKey('notes-block-field-p2'));
+    final scrollable=find.descendant(of:list,matching:find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(field,100,scrollable:scrollable);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final editable=find.descendant(of:field,matching:find.byType(EditableText));
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus,isTrue);
+    final state=tester.state<EditableTextState>(editable);
+    final render=state.renderEditable;
+    final caret=render.getLocalRectForCaret(state.widget.controller.selection.extent);
+    final caretBottom=render.localToGlobal(caret.bottomLeft).dy;
+    expect(caretBottom,lessThanOrEqualTo(tester.getRect(list).bottom-78));
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Every editor tab has a readable label and remains selectable', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;

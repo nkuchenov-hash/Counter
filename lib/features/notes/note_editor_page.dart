@@ -140,6 +140,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   bool _blockSelectionMode = false;
   final Set<String> _selectedBlockIds = <String>{};
   final ScrollController _blockScrollController = ScrollController();
+  bool _caretRevealPending = false;
+  bool _caretRevealForResize = false;
   final Map<String, GlobalKey> _blockItemKeys = <String, GlobalKey>{};
   Timer? _secondarySelectionGuardTimer;
   bool _secondarySelectionGuardActive = false;
@@ -301,6 +303,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         _lastSelections[block.id] = next;
         _editor.updateSelection(block.id, next);
         if (!mounted || _editor.activeBlockId != block.id) return;
+        if (_focusNodes[block.id]?.hasFocus == true) _scheduleCaretReveal();
         final androidIme = Theme.of(context).platform == TargetPlatform.android;
         if (!androidIme && previous?.isCollapsed != next.isCollapsed) {
           setState(() {});
@@ -335,9 +338,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         if (_editingBlockId != block.id || activeChanged) {
           setState(() => _editingBlockId = block.id);
         }
-        if (Theme.of(context).platform != TargetPlatform.android && !widget.parityPreview) {
-           _ensureBlockVisible(block.id);
-        }
+        _scheduleCaretReveal();
       });
       return node;
     });
@@ -1066,6 +1067,63 @@ _deleteBlockFromMenu(block.id);
     if (render is! RenderBox || !render.hasSize) return null;
     return render.localToGlobal(Offset.zero) & render.size;
   }
+  // Reveal the actual caret, not the entire sheet or a nominal selected block.
+  // The formatting dock is an overlay: its height is not deducted from the
+  // ScrollPosition viewport. Keep the insertion point above that dock, also
+  // while the keyboard and host chrome are changing the available height.
+  void _scheduleCaretReveal({bool viewportResized = false}) {
+    _caretRevealForResize |= viewportResized;
+    if (_caretRevealPending) return;
+    _caretRevealPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _caretRevealPending = false;
+      final resizing = _caretRevealForResize;
+      _caretRevealForResize = false;
+      if (!mounted || _blockSelectionMode || !_blockScrollController.hasClients) return;
+      final id = _editor.activeBlockId;
+      if (id == null || _focusNodes[id]?.hasFocus != true) return;
+      final block = _blockItemKeys[id]?.currentContext?.findRenderObject();
+      if (block == null || !block.attached) return;
+      RenderEditable? editable;
+      void findEditable(RenderObject object) {
+        if (editable != null) return;
+        if (object is RenderEditable) {
+          editable = object;
+          return;
+        }
+        object.visitChildren(findEditable);
+      }
+      findEditable(block);
+      final render = editable;
+      final selection = _textControllers[id]?.selection;
+      if (render == null || !render.attached || !render.hasSize ||
+          selection == null || !selection.isValid) return;
+      final viewport = RenderAbstractViewport.maybeOf(render);
+      if (viewport == null) return;
+      final position = _blockScrollController.position;
+      if (!position.hasContentDimensions) return;
+      final caret = render.getLocalRectForCaret(selection.extent);
+      // The native toolbar occupies 90px, the embedded toolbar 78px.
+      final dockHeight = NotesFigmaTokens.nativeNotesLayout(context)
+        ? 90.0 : widget.inlineBodyOnly ? 78.0 : 86.0;
+      final reserve = (dockHeight + 12).clamp(0.0, position.viewportDimension * .65).toDouble();
+      final bottom = viewport.getOffsetToReveal(render, 1, rect:caret).offset + reserve;
+      final top = viewport.getOffsetToReveal(render, 0, rect:caret).offset - 12;
+      final current = position.pixels;
+      final target = (bottom > current ? bottom : top < current ? top : current)
+        .clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
+      if ((target-current).abs() < 1) return;
+      // Track changing viewport geometry without restarting an animation on
+      // every keyboard frame. A discrete focus change scrolls smoothly.
+      if (resizing || MediaQuery.disableAnimationsOf(context)) {
+        position.jumpTo(target);
+      } else {
+        unawaited(position.animateTo(target,duration:const Duration(milliseconds:150),curve:Curves.easeOutCubic));
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _ensureBlockVisible(String blockId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1685,7 +1743,15 @@ AppButton.destructive(
     }
   }
 
-  Widget _buildReorderableBlockList() {
+  Widget _buildReorderableBlockList() => NotificationListener<ScrollMetricsNotification>(
+    onNotification:(notification) {
+      if(notification.depth == 0) _scheduleCaretReveal(viewportResized:true);
+      return false;
+    },
+    child:_buildBlockList(),
+  );
+
+  Widget _buildBlockList() {
     // Android text input must not compete with reorder recognizers.
     if ((widget.parityPreview || Theme.of(context).platform == TargetPlatform.android) &&
          !_blockSelectionMode) {
