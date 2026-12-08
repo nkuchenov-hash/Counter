@@ -629,19 +629,9 @@ extension PlanTimeCascadeExtension on DatabaseService {
     if (endUtc == null || !endUtc.isAfter(startUtc)) return null;
     final sw = _profileWallFromUtc(startUtc);
     final ew = _profileWallFromUtc(endUtc);
-    final days = <String, DateTime>{
-      _dateKeyFromDate(sw): sw,
-      _dateKeyFromDate(ew): ew,
-    };
-    final relevant = <PlanningTask>[...existingDayPlans];
-    for (final day in days.values) {
-      if (_dateKeyFromDate(day) != _dateKeyFromDate(selectedWallDay)) {
-        relevant.addAll(planningDayTasksSnapshot(day));
-      }
-    }
-    if (exactPlanIntervalConflicts(startUtc, endUtc, relevant)) {
-      return null;
-    }
+    // Clock parsing validates the requested instant, not availability.
+    // The Brain's explicit insertion transaction decides which flexible
+    // plans move and rejects only an actual protected-time conflict.
     return (startWall: sw, endWall: ew,
         startUtcInstant: startUtc, endUtcInstant: endUtc);
   }

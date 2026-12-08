@@ -371,6 +371,7 @@ extension PlanServiceExtension on DatabaseService {
       'category_id': d['category_id'],
       'isDone': d['is_done'],
       'is_done': d['is_done'],
+      'is_time_fixed': d['is_time_fixed'],
       'dateKey': derivedDateKey,
       'endDateKey': derivedEndDateKey,
       'order': d['order'] is num ? (d['order'] as num).toInt() : 0,
@@ -527,6 +528,7 @@ extension PlanServiceExtension on DatabaseService {
       'category_id': categoryFieldForPlan.toString(),
       'title': titleTrimmed,
       'is_done': task.isDone,
+      if (task.isTimeFixed) 'is_time_fixed': true,
       'checklist': task.checklist.isNotEmpty
           ? List<dynamic>.from(task.checklist)
           : <dynamic>[],
@@ -596,6 +598,9 @@ extension PlanServiceExtension on DatabaseService {
     required bool preserveExplicitSchedule,
   }) async {
     var createTask = task;
+    Map<String, dynamic>? priorityMetadata;
+    var priorityBefore = <PlanningTask>[];
+    var priorityShifted = <PlanningTask>[];
     final requestedStart = task.startTime;
     if (requestedStart != null) {
       final wallDay = DateTime(
@@ -610,13 +615,17 @@ extension PlanServiceExtension on DatabaseService {
           )
           .toList(growable: false);
       if (preserveExplicitSchedule) {
-        final instants = _planUtcInstants(task);
-        if (instants == null || instants.endUtc == null ||
-            exactPlanIntervalConflicts(
-              instants.startUtc, instants.endUtc!, freshestDayPlans,
-              excludedBusinessId: clientPlanId,
-            )) {
-          return false;
+        final fixedTags = await TimeViewFixedTagPrefs.load();
+        final priority = _prepareExplicitPriorityCreate(
+          task, clientPlanId, fixedTags,
+        );
+        if (priority == null) return false;
+        createTask = task.copyWith(isTimeFixed: true);
+        priorityMetadata = priority.metadata;
+        priorityBefore = priority.before;
+        priorityShifted = priority.shifted;
+        for (final shifted in priorityShifted) {
+          applyOptimisticPlanningTask(shifted);
         }
       } else {
         createTask = resolvePlanningCreateCollision(
@@ -634,7 +643,7 @@ extension PlanServiceExtension on DatabaseService {
         isSynced: false,
       ),
     );
-    // Only move the new plan; notify live Planning before any network I/O.
+    // One local update shows the exact anchor and its affected cascade.
     notifyPlanningRefresh(
       scheduleNetworkRefresh: false,
       immediateLocal: true,
@@ -647,10 +656,14 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: clientPlanId,
         categoryFieldForPlan: categoryFieldForPlan,
       );
+      if (priorityMetadata != null) {
+        body[_priorityCreatePayloadKey] = priorityMetadata;
+      }
     } catch (e, st) {
       DatabaseService._log('ADD_PLAN_BUILD_BODY: $e');
       DatabaseService._log(st.toString());
       clearOptimisticPlanningForPlanRow(optimisticId);
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return false;
     }
@@ -661,12 +674,15 @@ extension PlanServiceExtension on DatabaseService {
       body, businessId: clientPlanId, tags: task.tags,
     );
     await offlineSync.refreshPendingCount();
-    if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
+    if (writeAheadReceipt == null) {
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
+      return _rejectUnstagedPlanCreate(optimisticId);
+    }
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
-      final record = await _pb
-          .collection(PbCollections.plans)
-          .create(body: body);
+      final record = priorityMetadata != null
+          ? await _submitExplicitPriorityCreate(body)
+          : await _pb.collection(PbCollections.plans).create(body: body);
       if (task.tags.isNotEmpty) {
         await _syncPlanTagsPocket(record.id, task.tags);
       }
@@ -693,6 +709,14 @@ extension PlanServiceExtension on DatabaseService {
       DatabaseService._log('ADD_PLAN_PB: $e');
       DatabaseService._log(st.toString());
       final code = e.statusCode;
+      if (priorityMetadata != null && (code == 409 || code == 400 || code == 422)) {
+        // A definitive transaction rejection is not an offline success.
+        await _acknowledgePlanMutation(writeAheadReceipt);
+        clearOptimisticPlanningForPlanRow(optimisticId);
+        _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
+        AppSnack.warning(t(currentLocale.value, 'plan_explicit_schedule_changed'));
+        return false;
+      }
       if (code == 401 || code == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $code');
         return true;
@@ -769,7 +793,7 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: cid,
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
-        preserveExplicitSchedule: preserveExplicitSchedule,
+        preserveExplicitSchedule: preserveExplicitSchedule || normalized.isTimeFixed,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');

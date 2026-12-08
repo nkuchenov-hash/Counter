@@ -128,6 +128,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         title: title,
         categoryId: categoryId,
         isDone: false,
+        isTimeFixed: explicitStartWall != null,
         dateKey: scheduledDateKey,
         initialDateKey: explicitStartWall == null ? taskDateKey : scheduledDateKey,
         isPostponed: rolledOver,
