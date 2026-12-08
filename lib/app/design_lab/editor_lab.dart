@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.11',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.12',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -230,7 +230,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   late NoteDocument _document;
   late String _savedSnapshot;
   String _snapshot() => <Object?>[_title.text, _categoryId, _start, _end, _linked,
-    _selected.map((tag) => tag.tagId).join(','), _noteTags.map((tag) => tag.name).join(','), _document.encode()].toString();
+    _selected.map((tag) => tag.tagId).join(','), _noteTags.map((tag) => tag.name).join(','), _repeat, _reminder, _parallelItems.join('\n'), _document.encode()].toString();
   bool get _hasChanges => _snapshot() != _savedSnapshot;
   void _documentChanged(NoteDocument value) {
     final wasDirty = _hasChanges;
@@ -247,6 +247,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   bool _closed = false, _bodyFocused = false, _keyboardExiting = false;
   late bool _creating;
   int _tab = 0;
+  String _repeat = 'Не повторять', _reminder = 'Нет';
+  final _parallelItems = <String>[];
+  final _parallelInput = TextEditingController();
   int? _categoryId;
   DateTime? _start, _end;
   final _selected = <Tag>[];
@@ -275,7 +278,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     _savedSnapshot = _snapshot();
   }
   @override
-  void dispose() { _title.dispose(); _reading.dispose(); _keyboard.dispose(); super.dispose(); }
+  void dispose() { _title.dispose(); _reading.dispose(); _keyboard.dispose(); _parallelInput.dispose(); super.dispose(); }
   void _close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() { _closed = true; _bodyFocused = false; _keyboardExiting = false; });
@@ -358,7 +361,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       : Rect.fromPoints(render.globalToLocal(anchor.topLeft),render.globalToLocal(anchor.bottomRight));
     final next = await showOmniDateTimePickerDialog(context, initial: initial,
       firstDate: DateTime(2020), lastDate: DateTime(2030, 12, 31),
-      heading: start ? 'Начало' : 'Окончание', sourceRect: rect, useRootNavigator: false);
+      heading: start ? 'Начало' : 'Окончание', sourceRect: rect, useRootNavigator: false, htmlParity:true);
     if (next == null || !mounted) return;
     setState(() { if (start) { _start = next; } else { _end = next; } });
   }
@@ -389,6 +392,46 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       SizedBox(height: 24 - 17*p),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
     ]));
+  Widget _extraPanel() {
+    final scheme = Theme.of(context).colorScheme;
+    final repeat = !_record && _tab == 1;
+    final title = repeat ? 'Повтор и напоминания' : _record ? 'Параллельные активности' : 'Параллельные планы';
+    final inputStyle = InputDecoration(
+      hintText:'Добавить элемент', isDense:true, contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:10),
+      enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(9),borderSide:BorderSide(color:scheme.outlineVariant)),
+      focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(9),borderSide:BorderSide(color:scheme.primary)),
+      border:OutlineInputBorder(borderRadius:BorderRadius.circular(9)));
+    Widget choice(String label,String current,List<String> items,ValueChanged<String> change) =>
+      Container(margin:const EdgeInsets.only(top:10),padding:const EdgeInsets.symmetric(horizontal:12),
+        decoration:BoxDecoration(border:Border.all(color:scheme.outlineVariant),borderRadius:BorderRadius.circular(9)),
+        child:Row(children:[Text(label,style:TextStyle(fontSize:14,color:scheme.onSurfaceVariant)),
+          const SizedBox(width:8),Expanded(child:DropdownButtonHideUnderline(child:DropdownButton<String>(
+            value:current,isExpanded:true,alignment:Alignment.centerRight,
+            items:items.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),
+            onChanged:(v){if(v!=null)change(v);}))) ]));
+    void addItem() {
+      final value=_parallelInput.text.trim();
+      if(value.isEmpty)return;
+      setState((){_parallelItems.add(value);_parallelInput.clear();});
+    }
+    return ListView(padding:const EdgeInsets.fromLTRB(24,18,24,110),children:[
+      Text(title,key:const ValueKey('lab-extra-heading'),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600)),
+      if(repeat)...[
+        choice('Повтор',_repeat,['Не повторять','Ежедневно','Еженедельно'],(v)=>setState(()=>_repeat=v)),
+        choice('Напоминание',_reminder,['Нет','За 15 минут','За час'],(v)=>setState(()=>_reminder=v)),
+      ] else ...[
+        const SizedBox(height:8),
+        if(_parallelItems.isEmpty) Text('Нет связанных элементов.',style:TextStyle(fontSize:15,color:scheme.onSurfaceVariant)),
+        for(final item in _parallelItems) Row(children:[
+          Expanded(child:Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(item))),
+          IconButton(tooltip:'Удалить элемент',onPressed:()=>setState(()=>_parallelItems.remove(item)),icon:const Icon(Icons.close_rounded,size:18)),
+        ]),
+        const SizedBox(height:12),
+        Row(children:[Expanded(child:TextField(controller:_parallelInput,decoration:inputStyle,onSubmitted:(_)=>addItem())),
+          const SizedBox(width:8),IconButton(tooltip:'Добавить элемент',onPressed:addItem,icon:const Icon(Icons.add_rounded))]),
+      ],
+    ]);
+  }
   Widget _plan() {
     final keyboardVisible = _writing && MediaQuery.widthOf(context) < 600 && kIsWeb && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(children: [
@@ -410,7 +453,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
           Offstage(offstage: _tab != 0 && !_writing, child: Focus(onFocusChange: _focusChanged,
             child: NotificationListener<ScrollNotification>(onNotification: _onScroll,
               child: _realEditor(inline: true)))),
-          if (_tab != 0 && !_writing) Center(child: Text(_record ? 'Параллельные активности · демонстрационный раздел' : _tab == 1 ? 'Повтор · демонстрационный раздел' : 'Параллельные планы · демонстрационный раздел')),
+          if (_tab != 0 && !_writing) _extraPanel(),
         ]),
         actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : _hasChanges ? 'Сохранить' : 'Закрыть',
           onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _hasChanges ? _saveAndClose : _close,

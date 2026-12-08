@@ -74,7 +74,10 @@ void main() {
             await tester.tap(tab);
             await tester.pumpAndSettle();
             if(label!='Заметки') {
-              expect(find.text('$label · демонстрационный раздел'),findsOneWidget);
+              expect(find.byKey(const ValueKey('lab-extra-heading')),findsOneWidget);
+              expect(find.descendant(of:find.byKey(const ValueKey('lab-extra-heading')),matching:find.text(label=='Повтор'?'Повтор и напоминания':label)),findsNothing);
+              if(label=='Повтор') { expect(find.text('Не повторять'),findsOneWidget); expect(find.text('Напоминание'),findsOneWidget); }
+              else { expect(find.text('Нет связанных элементов.'),findsOneWidget); }
             }
             expect(tester.takeException(),isNull);
           }
@@ -170,18 +173,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('—:—').first);
     await tester.pumpAndSettle();
-    expect(find.byType(CalendarDatePicker),findsOneWidget);
+    expect(find.byKey(const ValueKey('html-omni-calendar')),findsOneWidget);
     expect(find.text('Дата и время'),findsOneWidget);
     expect(tester.takeException(),isNull);
     await tester.tap(find.widgetWithText(FilledButton,'Сохранить'));
     await tester.pumpAndSettle();
     expect(find.descendant(of:find.byType(EditorV45TimeCard),matching:find.text('18:30')),findsOneWidget);
-    expect(find.byType(CalendarDatePicker),findsNothing);
+    expect(find.byKey(const ValueKey('html-omni-calendar')),findsNothing);
     await tester.tap(find.byKey(const ValueKey('lab-editor-plan')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('—:—').last);
     await tester.pumpAndSettle();
-    expect(find.byType(CalendarDatePicker),findsOneWidget);
+    expect(find.byKey(const ValueKey('html-omni-calendar')),findsOneWidget);
     expect(tester.takeException(),isNull);
   });
   testWidgets('HTML B1 defaults: both editors, empty times, tags, canonical close', (tester) async {
@@ -232,7 +235,7 @@ void main() {
     expect(find.byType(TagQuickPickStrip),findsOneWidget);
     final label=find.text('Силовая');
     expect(label,findsOneWidget);
-    final offset=find.ancestor(of:label,matching:find.byWidgetPredicate((w)=>w is Transform && w.transform.getTranslation().y == -1.0));
+    final offset=find.ancestor(of:label,matching:find.byWidgetPredicate((w)=>w is Transform && w.transform.getTranslation().y == -2.0));
     expect(offset,findsOneWidget);
     final card=find.byType(EditorV45TimeCard);
     final originalSize=tester.getSize(card);

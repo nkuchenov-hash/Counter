@@ -283,14 +283,14 @@ class CategoryChip extends StatelessWidget {
       child: Transform.translate(
         // Optical correction for Onest: the ink in the v45 editor pill
         // uses a small optical correction rather than shifting the entire line.
-        offset: Offset(0, editorInteraction ? -1.0 : 0),
+        offset: Offset(0, editorInteraction ? -2.0 : 0),
         transformHitTests: false,
         child: Text(
           displayLabel,
           textAlign: TextAlign.center,
-          strutStyle: _pillLabelStrut,
-          textHeightBehavior: _pillLabelHeightBehavior,
-          style: _pillLabelTextStyle(context, color: textColor),
+          strutStyle: editorInteraction ? const StrutStyle(fontSize:12,height:1.0,leading:0,forceStrutHeight:true) : _pillLabelStrut,
+          textHeightBehavior: editorInteraction ? const TextHeightBehavior() : _pillLabelHeightBehavior,
+          style: editorInteraction ? _pillLabelTextStyle(context,color:textColor)?.copyWith(fontSize:12,height:1.0) : _pillLabelTextStyle(context, color: textColor),
         ),
       ),
     );
@@ -677,7 +677,7 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
           splashFactory: NoSplash.splashFactory,
           borderRadius: BorderRadius.circular(100),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            constraints: BoxConstraints(minHeight:44,minWidth:widget.pill ? 0 : 44),
             child: Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1,
               child: IgnorePointer(
                 child: AnimatedScale(
@@ -688,7 +688,7 @@ class _EditorTagInteractionState extends State<_EditorTagInteraction> {
                     duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 130),
                     curve: const Cubic(.25,.1,.25,1),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(100),
-                      border: Border.all(width: 1.5, color: ring ? scheme.primary.withValues(alpha: .72) : _hover ? scheme.onSurface.withValues(alpha: .18) : scheme.primary.withValues(alpha: 0))),
+                      border: Border.all(width: 1.5, color: ring ? scheme.primary : _hover ? scheme.onSurface.withValues(alpha: .18) : scheme.primary.withValues(alpha: 0))),
                     child: Padding(padding: const EdgeInsets.all(3), child: widget.child),
                   ),
                 ),

@@ -974,7 +974,7 @@ class _NotesMetadataRow extends StatelessWidget {
           outlined:creating,onTap:onCategoryTap),
         for(final tag in tags) ...[const SizedBox(width:8),
           _NotesMetadataBadge(label:tag.label,color:tag.color ?? dim,outlined:creating)],
-        if(creating && onAddTag!=null) ...[const SizedBox(width:8),
+        if(onAddTag!=null) ...[const SizedBox(width:8),
           _NotesMetadataBadge(label:'+ Теги',color:dim,outlined:true,onTap:onAddTag)],
       ]));
   }
@@ -992,5 +992,6 @@ class _NotesMetadataBadge extends StatelessWidget {
       side:outlined ? BorderSide(color:NotesFigmaTokens.borderSubtle(context)) : BorderSide.none),
     clipBehavior:Clip.antiAlias,
     child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),
-      child:Center(child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:1.0,color:color),strutStyle:const StrutStyle(height:1.0,forceStrutHeight:true))))));
+      child:Center(child:Transform.translate(offset:const Offset(0,-2),transformHitTests:false,
+        child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:1.0,color:color),strutStyle:const StrutStyle(fontSize:13,height:1.0,leading:0,forceStrutHeight:true),textHeightBehavior:const TextHeightBehavior()))))));
 }

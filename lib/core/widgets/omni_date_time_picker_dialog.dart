@@ -21,12 +21,14 @@ Future<DateTime?> showOmniDateTimePickerDialog(
   Rect? sourceRect,
   String? heading,
   bool useRootNavigator = true,
+  bool htmlParity = false,
 }) {
   final picker = _OmniDateTimePickerDialog(
     initial: initial,
     firstDate: DateTime(firstDate.year, firstDate.month, firstDate.day),
     lastDate: DateTime(lastDate.year, lastDate.month, lastDate.day),
     heading: heading,
+    htmlParity:htmlParity,
   );
   if (sourceRect == null || MediaQuery.disableAnimationsOf(context)) {
     return showDialog<DateTime>(context: context, useRootNavigator: useRootNavigator, builder: (_) => picker);
@@ -90,12 +92,14 @@ class _OmniDateTimePickerDialog extends StatefulWidget {
     required this.firstDate,
     required this.lastDate,
     this.heading,
+    this.htmlParity=false,
   });
 
   final DateTime initial;
   final DateTime firstDate;
   final DateTime lastDate;
   final String? heading;
+  final bool htmlParity;
 
   @override
   State<_OmniDateTimePickerDialog> createState() =>
@@ -112,6 +116,8 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
   late TextEditingController _dateTextController;
 
   late DateTime _selectedDay;
+  late DateTime _calendarMonth;
+  int _wheelRevision=0;
   /// Fixed calendar date for the Cupertino time wheel (time-of-day only).
   late DateTime _wheelTime;
 
@@ -135,13 +141,14 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
 
   String _formatDateField(DateTime d) {
     final loc = currentLocale.value;
-    return DateFormat.yMd(loc).format(DateTime(d.year, d.month, d.day));
+    return (widget.htmlParity ? DateFormat('dd.MM.yyyy',loc) : DateFormat.yMd(loc)).format(DateTime(d.year, d.month, d.day));
   }
 
   DateTime? _tryParseDateField(String raw) {
     final s = raw.trim();
     if (s.isEmpty) return null;
     final loc = currentLocale.value;
+    if(widget.htmlParity){try{return DateFormat('dd.MM.yyyy',loc).parseStrict(s);}catch(_){return null;}}
     try {
       return DateFormat.yMd(loc).parseStrict(s);
     } catch (_) {
@@ -158,6 +165,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     super.initState();
     final i = widget.initial;
     _selectedDay = _clampDay(DateTime(i.year, i.month, i.day));
+    _calendarMonth=DateTime(_selectedDay.year,_selectedDay.month);
     _dateTextController = TextEditingController(text: _formatDateField(_selectedDay));
     _hourController = TextEditingController(
       text: i.hour.toString().padLeft(2, '0'),
@@ -189,6 +197,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     }
     setState(() {
       _selectedDay = next;
+      _calendarMonth=DateTime(next.year,next.month);
       _dateTextFromCalendar = true;
       _dateTextController.value = TextEditingValue(
         text: _formatDateField(next),
@@ -247,6 +256,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     _ignoreWheelCallback = true;
     setState(() {
       _wheelTime = DateTime(2000, 1, 1, ch, cm);
+      _wheelRevision++;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _ignoreWheelCallback = false;
@@ -300,6 +310,58 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     Navigator.of(context).pop(DateTime(d.year, d.month, d.day, h, m));
   }
 
+  Widget _htmlCalendar(BuildContext context) {
+    final scheme=Theme.of(context).colorScheme;
+    final y=_calendarMonth.year,m=_calendarMonth.month;
+    final first=DateTime(y,m,1);
+    final offset=first.weekday-1;
+    final days=DateTime(y,m+1,0).day;
+    final weeks=(offset+days+6)~/7;
+    void shift(int step)=>setState(()=>_calendarMonth=DateTime(y,m+step));
+    final prior=DateTime(y,m-1),next=DateTime(y,m+1);
+    final prevEnabled=!DateTime(prior.year,prior.month+1,0).isBefore(widget.firstDate);
+    final nextEnabled=!next.isAfter(widget.lastDate);
+    final raw=DateFormat.yMMMM(currentLocale.value).format(first);
+    final title=raw.isEmpty?raw:raw[0].toUpperCase()+raw.substring(1);
+    return Column(key:const ValueKey('html-omni-calendar'),mainAxisSize:MainAxisSize.min,children:[
+      Row(children:[
+        IconButton(tooltip:'Предыдущий месяц',onPressed:prevEnabled?()=>shift(-1):null,icon:const Icon(Icons.chevron_left_rounded),constraints:const BoxConstraints.tightFor(width:32,height:32),padding:EdgeInsets.zero),
+        Expanded(child:Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600))),
+        IconButton(tooltip:'Следующий месяц',onPressed:nextEnabled?()=>shift(1):null,icon:const Icon(Icons.chevron_right_rounded),constraints:const BoxConstraints.tightFor(width:32,height:32),padding:EdgeInsets.zero),
+      ]),
+      Row(children:[for(final day in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']) Expanded(child:SizedBox(height:22,child:Center(child:Text(day,style:TextStyle(fontSize:11,color:scheme.onSurfaceVariant)))))]),
+      for(var week=0;week<weeks;week++) Row(children:[
+        for(var col=0;col<7;col++) Expanded(child:Builder(builder:(context){
+          final day=week*7+col-offset+1;
+          if(day<1||day>days)return const SizedBox(height:36);
+          final date=DateTime(y,m,day);
+          final selected=date==_selectedDay;
+          final enabled=!date.isBefore(widget.firstDate)&&!date.isAfter(widget.lastDate);
+          return SizedBox(height:36,child:Center(child:Material(
+            color:selected?scheme.primary:Colors.transparent,shape:const CircleBorder(),
+            child:InkWell(customBorder:const CircleBorder(),onTap:enabled?()=>_onCalendarDateChanged(date):null,
+              child:SizedBox(width:34,height:34,child:Center(child:Text('$day',style:TextStyle(fontSize:14,
+                fontWeight:selected?FontWeight.w600:FontWeight.w400,
+                color:selected?scheme.onPrimary:enabled?scheme.onSurface:scheme.onSurfaceVariant.withValues(alpha:.4)))))))));
+        })),
+      ]),
+    ]);
+  }
+  Widget _htmlWheels(BuildContext context) {
+    final scheme=Theme.of(context).colorScheme;
+    return SizedBox(height:155,child:Stack(alignment:Alignment.center,children:[
+      Positioned(left:8,right:8,child:Container(height:31,decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(8)))),
+      Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+        for(final hours in [true,false]) ...[
+          if(!hours)const SizedBox(width:14),
+          SizedBox(width:72,height:155,child: _HtmlTimeWheel(
+            key:ValueKey('html-wheel-$hours-$_wheelRevision'),count:hours?24:60,
+            initial:hours?_wheelTime.hour:_wheelTime.minute,
+            onChanged:(value)=>_applyTimeFromWheel(DateTime(2000,1,1,hours?value:_wheelTime.hour,hours?_wheelTime.minute:value)))),
+        ],
+      ]),
+    ]));
+  }
   static const double _kDialogContentMaxWidth = 600;
   static const double _kDigitalFontSize = 24;
   static const double _kTimeBoxWidth = 76;
@@ -406,7 +468,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     }
 
     final screenW = MediaQuery.sizeOf(context).width;
-    final dialogW = screenW - 48 < _kDialogContentMaxWidth
+    final dialogW = widget.htmlParity ? (screenW - 24).clamp(0.0,660.0).toDouble() : screenW - 48 < _kDialogContentMaxWidth
         ? screenW - 48
         : _kDialogContentMaxWidth;
     final wide = screenW >= 560;
@@ -481,7 +543,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            mat.datePickerHelpText,
+            widget.htmlParity ? 'Выберите дату' : mat.datePickerHelpText,
             style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
@@ -490,14 +552,14 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
           const SizedBox(height: 8),
           AppTextField(
             controller: _dateTextController,
-            labelText: mat.dateInputLabel,
+            labelText: widget.htmlParity ? 'Дата' : mat.dateInputLabel,
             keyboardType: TextInputType.datetime,
             textInputAction: TextInputAction.next,
             onChanged: _onDateTextChanged,
             validator: _validateDateText,
           ),
           const SizedBox(height: 12),
-          CalendarDatePicker(
+          if(widget.htmlParity) _htmlCalendar(context) else CalendarDatePicker(
             initialDate: _selectedDay,
             firstDate: widget.firstDate,
             lastDate: widget.lastDate,
@@ -519,7 +581,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            mat.timePickerInputHelpText,
+            widget.htmlParity ? 'Введите время' : mat.timePickerInputHelpText,
             style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
@@ -561,7 +623,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
+          if(widget.htmlParity) _htmlWheels(context) else SizedBox(
             height: _kDrumHeight,
             child: CupertinoTheme(
               data: CupertinoThemeData(
@@ -617,8 +679,8 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
         width: dialogW,
         child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Padding(padding:const EdgeInsets.fromLTRB(18,18,18,10),
-            child:widget.heading == null ? Text(t(loc,'omni_picker_dialog_title'),style:theme.textTheme.titleLarge)
-              : omniPickerHeading(context,widget.heading!)),
+            child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:widget.heading == null ? Text(t(loc,'omni_picker_dialog_title'),style:theme.textTheme.titleLarge)
+              : omniPickerHeading(context,widget.heading!)),if(widget.htmlParity) IconButton(tooltip:'Закрыть',onPressed:()=>Navigator.of(context).pop(),icon:const Icon(Icons.close_rounded))])),
           Flexible(child:Form(key:_formKey,child:SingleChildScrollView(
             padding:const EdgeInsets.symmetric(horizontal:12),child:body))),
           Padding(padding:const EdgeInsets.fromLTRB(12,8,12,12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
@@ -629,5 +691,31 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
         ]),
       ),
     );
+  }
+}
+
+class _HtmlTimeWheel extends StatefulWidget {
+  const _HtmlTimeWheel({super.key,required this.count,required this.initial,required this.onChanged});
+  final int count,initial;
+  final ValueChanged<int> onChanged;
+  @override
+  State<_HtmlTimeWheel> createState()=>_HtmlTimeWheelState();
+}
+class _HtmlTimeWheelState extends State<_HtmlTimeWheel> {
+  late final FixedExtentScrollController _controller=FixedExtentScrollController(initialItem:widget.initial);
+  late int _selected=widget.initial;
+  @override
+  void dispose(){_controller.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context) {
+    final scheme=Theme.of(context).colorScheme;
+    return ListWheelScrollView.useDelegate(controller:_controller,itemExtent:31,
+      physics:const FixedExtentScrollPhysics(),diameterRatio:8,perspective:.0001,
+      onSelectedItemChanged:(i){setState(()=>_selected=i);widget.onChanged(i);},
+      childDelegate:ListWheelChildBuilderDelegate(childCount:widget.count,builder:(context,i)=>
+        GestureDetector(onTap:()=>_controller.animateToItem(i,duration:const Duration(milliseconds:150),curve:Curves.easeOut),
+          child:Center(child:Text(i.toString().padLeft(2,'0'),style:TextStyle(
+            fontSize:i==_selected?22:20,fontWeight:i==_selected?FontWeight.w600:FontWeight.w400,
+            color:i==_selected?scheme.onSurface:scheme.onSurfaceVariant.withValues(alpha:.65)))))));
   }
 }
