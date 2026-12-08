@@ -60,6 +60,8 @@ jobs:
           cp ../web/style.css /tmp/iw17-site/Lab/style.css
           find /tmp/iw17-site/IntraWeb -iname '*checkbox*' -o -iname '*editmulti*' -o -iname '*select*' -o -iname '*listbox*'
           python3 serve.py >/tmp/iw17-server.log 2>&1 &
+          echo '--- multiline control API ---'
+          grep -nE 'Lines|Text|aValue.map' /tmp/iw17/extension/IntraWeb/Controls/EditMulti.js | head -80
           node smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
