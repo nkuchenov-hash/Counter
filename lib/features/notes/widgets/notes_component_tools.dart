@@ -64,14 +64,14 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
         ? NotesFigmaTokens.nativeToolbarButtonSize
         : NotesFigmaTokens.toolbarButtonSize;
     final foreground = widget.selected
-        ? NotesFigmaTokens.selectedIcon(context)
+        ? Theme.of(context).colorScheme.onSurface
         : widget.enabled
         ? NotesFigmaTokens.textPrimary(context)
         : NotesFigmaTokens.iconSecondary(context).withValues(alpha: 0.35);
     final active=widget.enabled && (_hover||_pressed||_focus);
     final scheme=Theme.of(context).colorScheme;
     final background=widget.selected
-      ? NotesFigmaTokens.selectedSurface(context).withValues(alpha:active ? .86 : 1)
+      ? scheme.onSurface.withValues(alpha: .09)
       : _focus ? scheme.primary.withValues(alpha:.065) : Colors.transparent;
     final reduced=MediaQuery.disableAnimationsOf(context);
     return Tooltip(
@@ -98,12 +98,12 @@ class _NotesToolbarButtonState extends State<NotesToolbarButton> {
             ),
             child: SizedBox(width: buttonSize, height: phone && !native ? 44 : buttonSize,
               child: TweenAnimationBuilder<double>(
-                tween:Tween(end:!widget.enabled || reduced ? 1.0 : _pressed ? .91 : _hover ? .95 : 1.0),
-                duration:reduced ? Duration.zero : const Duration(milliseconds:180),
-                curve:const Cubic(.25,.1,.25,1),
+                tween:Tween(end:!widget.enabled || reduced ? 1.0 : _pressed ? .955 : _hover ? .98 : 1.0),
+                duration:reduced ? Duration.zero : const Duration(milliseconds:320),
+                curve:Curves.easeInOutCubic,
                 builder:(_,scale,child)=>Transform.scale(scale:scale,transformHitTests:false,child:child),
                 child:AnimatedContainer(
-                  duration:reduced ? Duration.zero : const Duration(milliseconds:150),
+                  duration:reduced ? Duration.zero : const Duration(milliseconds:320),
                   decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(NotesFigmaTokens.toolbarButtonRadius)),
                   child:widget.tool == NotesToolbarTool.text ? Center(child: Text('Aa',style:TextStyle(fontSize:18,color:foreground))) : Icon(
                 widget.icon,
@@ -449,7 +449,7 @@ class NotesEditorToolbar extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final compact = native || constraints.maxWidth < actions.length * NotesFigmaTokens.toolbarButtonSize + 2 * NotesFigmaTokens.toolbarHorizontalPadding;
+                  final compact = native || constraints.maxWidth < actions.length * (NotesFigmaTokens.toolbarButtonSize + 4) + 2 * NotesFigmaTokens.toolbarHorizontalPadding;
                   final row = Row(
                     mainAxisSize: compact
                         ? MainAxisSize.min
@@ -459,7 +459,7 @@ class NotesEditorToolbar extends StatelessWidget {
                         : MainAxisAlignment.spaceBetween,
                     children: [
                       for (final action in actions)
-                        if (action.menuItems.isEmpty)
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: action.menuItems.isEmpty
                           NotesToolbarButton(
                             tool: action.tool,
                             icon: action.icon,
@@ -468,8 +468,8 @@ class NotesEditorToolbar extends StatelessWidget {
                             selected: action.selected,
                             enabled: action.enabled,
                           )
-                        else
-                          _NotesToolbarMenuButton(action: action),
+                        : _NotesToolbarMenuButton(action: action)),
+
                     ],
                   );
                   final padded = Padding(

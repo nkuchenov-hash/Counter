@@ -26,6 +26,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('lab-editor-note')));
     await tester.pumpAndSettle();
+    expect(find.byTooltip('Ещё'),findsNothing);
+    await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Ещё'),findsOneWidget);
     await tester.tap(find.byTooltip('Ещё'));
     await tester.pumpAndSettle();
@@ -36,6 +39,8 @@ void main() {
     tester.state<NavigatorState>(noteNav).pop();
     await tester.pumpAndSettle();
     expect(find.text('Отменить'),findsNothing);
+    await tester.tap(find.byKey(const ValueKey('lab-mode-creating')));
+    await tester.pumpAndSettle();
     final hint=find.text('Начните писать…',findRichText:true);
     await tester.tap(hint);
     await tester.pumpAndSettle();

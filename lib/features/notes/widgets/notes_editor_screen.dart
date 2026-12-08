@@ -305,7 +305,7 @@ class _NotesEditorRail extends StatelessWidget {
         final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
         final scroll = readingScrollController;
         double progress() => collapseTitleForKeyboard || scroll == null || !scroll.hasClients
-            ? 0 : (scroll.offset / 112).clamp(0.0, 1.0).toDouble();
+            ? 0 : (scroll.offset / 80).clamp(0.0, 1.0).toDouble();
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -327,6 +327,7 @@ class _NotesEditorRail extends StatelessWidget {
                   onExitBulkSelection: onExitBulkSelection,
                   titleController: titleController,
                   showCompactTitle: collapseTitleForKeyboard,
+                  creating: creating,
                   readingProgress: progress(),
                   onFinishEditing: onFinishEditing,
                 )),
@@ -429,6 +430,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     required this.showCompactTitle,
     this.readingProgress = 0,
     this.onFinishEditing,
+    this.creating = false,
   });
 
   final bool embedded;
@@ -441,6 +443,7 @@ class _NotesNavigationHeader extends StatelessWidget {
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
   final bool showCompactTitle;
+  final bool creating;
   final double readingProgress;
   final VoidCallback? onFinishEditing;
 
@@ -452,7 +455,7 @@ class _NotesNavigationHeader extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: SizedBox(height: 48, child: Row(children: [
-          if (onFinishEditing == null) Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
+          if (!creating && onFinishEditing == null) Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? _notesLabel('Unpin','Открепить') : _notesLabel('Pin','Закрепить'), onPressed: onTogglePinned, compact: true),
             _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
@@ -463,8 +466,8 @@ class _NotesNavigationHeader extends StatelessWidget {
               child: ValueListenableBuilder<TextEditingValue>(valueListenable: titleController,
                 builder: (context, value, _) => Text(value.text, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium))))),
-          AppIconButton(icon: onFinishEditing == null ? Icons.close_rounded : Icons.check_rounded,
-            tooltip: onFinishEditing == null ? _notesLabel('Close','Закрыть') : _notesLabel('Done','Готово'), onPressed: onFinishEditing ?? onDone,
+          AppIconButton(icon: onFinishEditing == null ? Icons.close_rounded : creating ? Icons.check_rounded : Icons.arrow_back_rounded,
+            tooltip: onFinishEditing == null ? _notesLabel('Close','Закрыть') : creating ? _notesLabel('Done','Готово') : _notesLabel('Back','Назад'), onPressed: onFinishEditing ?? onDone,
             size: AppIconButtonSize.l, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.frosted),
         ])),
       );
@@ -986,6 +989,5 @@ class _NotesMetadataBadge extends StatelessWidget {
       side:outlined ? BorderSide(color:NotesFigmaTokens.borderSubtle(context)) : BorderSide.none),
     clipBehavior:Clip.antiAlias,
     child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:10),
-      child:Center(child:Transform.translate(offset:Offset.zero,transformHitTests:false,
-        child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:18/13,color:color)))))));
+      child:Center(child:Text(label,maxLines:1,textAlign:TextAlign.center,style:TextStyle(fontSize:13,height:1.0,color:color),strutStyle:const StrutStyle(height:1.0,forceStrutHeight:true))))));
 }

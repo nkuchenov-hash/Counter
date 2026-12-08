@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
@@ -73,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.5',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.6',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -288,12 +289,12 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       _bodyFocused = focused;
       _keyboardExiting = !focused && showPreviewKeyboard;
     });
-    if (!focused) _reading.value = 1;
+    if (!focused && _reading.value > 0) _reading.value = 1;
   }
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || _writing) return false;
     // Same 24/5px hysteresis as the approved HTML; interpolate below.
-    final value = n.metrics.pixels > 24 ? 1.0 : n.metrics.pixels < 5 ? 0.0 : _reading.value;
+    final value = n.metrics.pixels > 24 ? 1.0 : n.metrics.pixels < 2 ? 0.0 : _reading.value;
     if (value != _reading.value) WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_writing) _reading.value = value;
     });
@@ -362,10 +363,10 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       const SizedBox(height: 2),
       EditorV45TimeCard(start: _start, end: _end, fallbackDate: _fallback,
         onStart: (r) => _time(true, r), onEnd: (r) => _time(false, r), readingProgress: p),
-      SizedBox(height: 20 - 14*p),
+      SizedBox(height: 22 - 18*p),
       EditorV45CategoryRow(value: _categoryId, display: _category, readingProgress:p,
         onChanged: (id) => setState(() => _categoryId = id)),
-      if (_record) EditorV45MetadataRow(icon:Icons.link_rounded,label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
+      if (_record) EditorV45MetadataRow(icon:AppMenuIcons.icon(AppMenuIconRole.link),label:'Связь с планом',value:_linked,readingProgress:p,onTap:() async {
         final chosen=await showDialog<String>(context:context,useRootNavigator:false,builder:(ctx)=>SimpleDialog(title:const Text('Связь с планом'),children:[
           for(final v in ['Без связи','Тренировка в зале']) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,v),child:Text(v)),
         ]));
@@ -374,14 +375,14 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
       if (!_record) SizedBox(height: 48, child: TagQuickPickStrip(tags: _tags, selected: _selected,
         variant: CategoryChipVariant.largePicker, editorInteraction: true,
         onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } }))),
-      SizedBox(height: 22 - 12*p),
+      SizedBox(height: 24 - 17*p),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
     ]));
   Widget _plan() {
     final keyboardVisible = _writing && MediaQuery.widthOf(context) < 600 && kIsWeb && MediaQuery.viewInsetsOf(context).bottom == 0;
     return Column(children: [
       ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) => TweenAnimationBuilder<double>(
-        tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260), curve: Curves.easeOutCubic,
+        tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360), curve: Curves.easeInOutCubic,
         builder: (_, progress, __) => EditorV45Title(controller: _title, onChanged: (_) => setState(() {}), readingProgress: progress,
         onClose: () => _confirmClose(), creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
         contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)))), 
