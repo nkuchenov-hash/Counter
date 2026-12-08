@@ -40,6 +40,36 @@ void main() {
     expect(taps,1);
   });
 
+  testWidgets('Active line indicator appears only on a focused text block in all three editors', (tester) async {
+    tester.view.physicalSize=const Size(1440,1100);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-mode-creating')));
+    await tester.pumpAndSettle();
+    for(final kind in ['note','record','plan']) {
+      await tester.tap(find.byKey(ValueKey('lab-editor-$kind')));
+      await tester.pumpAndSettle();
+      final indicator=find.byKey(const ValueKey('notes-active-indicator'));
+      final field=find.byKey(const ValueKey('notes-block-field-empty'));
+      expect(indicator,findsNothing);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(indicator,findsOneWidget);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(indicator,findsNothing);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(indicator,findsOneWidget);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('New note, record and plan use the same title placeholder color', (tester) async {
     tester.view.physicalSize=const Size(1440,1100);
     tester.view.devicePixelRatio=1;

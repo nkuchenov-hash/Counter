@@ -336,7 +336,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         }
         final selection = _textControllers[block.id]?.selection;
         final activeChanged = _editor.selectBlock(block.id, selection);
-        if (_editingBlockId != block.id || activeChanged) {
+        if (widget.parityPreview || _editingBlockId != block.id || activeChanged) {
           setState(() => _editingBlockId = block.id);
         }
         _scheduleCaretReveal();
@@ -1556,7 +1556,10 @@ _editor.insertAfter(
     final block = blocks[index];
     final editable = NotesEditorDocumentController.isEditableText(block.type);
     final focusNode = editable ? _focusNodeFor(block) : null;
-    final active = !_blockSelectionMode && _editor.activeBlockId == block.id;
+    // The stored document selection is not a visible cursor. In the preview,
+    // display the text-line marker only while that exact field owns focus.
+    final active = !_blockSelectionMode && _editor.activeBlockId == block.id &&
+        (!widget.parityPreview || !editable || (focusNode?.hasFocus ?? false));
     Widget item = NotesEditorBlockItem(
       block: block,
       // A placeholder belongs to an empty document, never to every blank paragraph.
