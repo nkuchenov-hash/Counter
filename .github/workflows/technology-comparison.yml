@@ -20,7 +20,7 @@ jobs:
           node-version: '22'
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.41.6'
           cache: true
       - uses: actions/cache@v4
         with:
@@ -45,7 +45,7 @@ jobs:
           git fetch origin gh-pages --depth=1
           git archive FETCH_HEAD design-ideas/technology-lab/intraweb | tar -xf - -C /tmp
           cp -a /tmp/design-ideas/technology-lab/intraweb experiments/technology-lab/web/dist/
-          test "$(cat experiments/technology-lab/web/dist/intraweb/build.txt)" = b9c8260503a85e02e29d265920ea909770c40dee
+          test "$(cat experiments/technology-lab/web/dist/intraweb/build.txt)" = 7022c2fa6a37a618be24fb68980e5b48e2dd40c0
       - name: Prepare official bundled IntraWeb variant
         run: |
           curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage' -o /tmp/iw-mega.vsix
