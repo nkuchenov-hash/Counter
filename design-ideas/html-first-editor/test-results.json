@@ -1,0 +1,22 @@
+{
+  "revision": "f417d0b8ff6d8fa77725a78b45eb4e38099768f7",
+  "scenarios": {
+    "reference": {
+      "travel": 6414,
+      "totalCPU": 0.09403740828769246,
+      "p95": 16.799999999999272,
+      "max": 16.80000000000109,
+      "over50": 0,
+      "errors": []
+    },
+    "html-first": {
+      "travel": 6414,
+      "totalCPU": 0.09239074016401953,
+      "p95": 16.700000000000728,
+      "max": 16.80000000000109,
+      "over50": 0,
+      "errors": []
+    }
+  },
+  "localPersistence": true
+}
