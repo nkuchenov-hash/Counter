@@ -1078,6 +1078,9 @@ _deleteBlockFromMenu(block.id);
   // ScrollPosition viewport. Keep the insertion point above that dock, also
   // while the keyboard and host chrome are changing the available height.
   void _scheduleCaretReveal({bool viewportResized = false}) {
+    final activeId = _editor.activeBlockId;
+    if (!mounted || _blockSelectionMode || activeId == null ||
+        _focusNodes[activeId]?.hasFocus != true) return;
     _caretRevealForResize |= viewportResized;
     if (_caretRevealPending) return;
     _caretRevealPending = true;

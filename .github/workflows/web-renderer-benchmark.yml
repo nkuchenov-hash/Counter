@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/web-renderer-benchmark.yml'
       - 'scripts/web_renderer_benchmark.cjs'
+      - 'scripts/note_stress_benchmark.cjs'
       - 'lib/app/design_lab/wasm_bootstrap.js'
       - 'lib/app/design_lab/coi-worker.js'
   workflow_dispatch:
@@ -72,6 +73,7 @@ jobs:
           ThreadingHTTPServer(('127.0.0.1',8767), Handler).serve_forever()
           PY
           node scripts/web_renderer_benchmark.cjs
+          node scripts/note_stress_benchmark.cjs
       - name: Upload experiment and evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -79,6 +81,7 @@ jobs:
           name: renderer-comparison
           path: |
             renderer-comparison.json
+            note-stress.json
             build/web/
           if-no-files-found: warn
   publish-experiment:
@@ -102,6 +105,7 @@ jobs:
           test -f experiment/build/web/main.dart.wasm
           test -f experiment/renderer-comparison.json
           cp experiment/renderer-comparison.json experiment/build/web/renderer-comparison.json
+          cp experiment/note-stress.json experiment/build/web/note-stress.json
           python3 - <<'PY'
           import json
           r=json.load(open('experiment/renderer-comparison.json'))

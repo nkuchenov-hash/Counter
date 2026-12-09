@@ -31,8 +31,10 @@ class EditorDesignLab extends StatefulWidget {
 }
 
 class _EditorDesignLabState extends State<EditorDesignLab> {
-  final bool _benchmark = Uri.base.queryParameters['perf'] == '1';
-  late LabEditor _editor = _benchmark ? LabEditor.plan : LabEditor.all;
+  final String? _perfMode = Uri.base.queryParameters['perf'];
+  bool get _benchmark => _perfMode == '1' || _perfMode == 'note' || _perfMode == 'all';
+  late LabEditor _editor = _perfMode == 'note' ? LabEditor.note :
+      _perfMode == '1' ? LabEditor.plan : LabEditor.all;
   late LabMode _mode = _benchmark ? LabMode.existing : LabMode.creating;
   final Stopwatch _motionClock = Stopwatch();
   final List<List<num>> _motionSamples = [];
@@ -93,7 +95,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.27',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.28',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [

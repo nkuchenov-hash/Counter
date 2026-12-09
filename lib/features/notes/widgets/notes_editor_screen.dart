@@ -240,6 +240,54 @@ class NotesEditorScreen extends StatelessWidget {
   }
 }
 
+/// Avoid rebuilding collapsed editor chrome on every scroll tick. The document
+/// keeps its normal scroll physics; only changes in the bounded progress
+/// invalidate the header. Each instance owns and removes its subscription.
+class _NotesHeaderProgress extends StatefulWidget {
+  const _NotesHeaderProgress({required this.scroll, required this.disabled,
+    required this.builder, this.child});
+  final ScrollController? scroll;
+  final bool disabled;
+  final Widget Function(BuildContext, double, Widget?) builder;
+  final Widget? child;
+  @override
+  State<_NotesHeaderProgress> createState() => _NotesHeaderProgressState();
+}
+class _NotesHeaderProgressState extends State<_NotesHeaderProgress> {
+  double _progress = 0;
+  double _read() {
+    final scroll = widget.scroll;
+    if (widget.disabled || scroll == null || !scroll.hasClients) return 0;
+    return (scroll.offset / 80).clamp(0.0, 1.0).toDouble();
+  }
+  void _changed() {
+    final next = _read();
+    if (mounted && next != _progress) setState(() => _progress = next);
+  }
+  @override
+  void initState() {
+    super.initState();
+    _progress = _read();
+    widget.scroll?.addListener(_changed);
+  }
+  @override
+  void didUpdateWidget(covariant _NotesHeaderProgress oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scroll != widget.scroll) {
+      oldWidget.scroll?.removeListener(_changed);
+      widget.scroll?.addListener(_changed);
+    }
+    _progress = _read();
+  }
+  @override
+  void dispose() {
+    widget.scroll?.removeListener(_changed);
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _progress, widget.child);
+}
+
 class _NotesEditorRail extends StatelessWidget {
   const _NotesEditorRail({
     required this.embedded,
@@ -305,8 +353,6 @@ class _NotesEditorRail extends StatelessWidget {
         // Embedded record notes have no title header and do not use this path.
         final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
         final scroll = readingScrollController;
-        double progress() => collapseTitleForKeyboard || scroll == null || !scroll.hasClients
-            ? 0 : (scroll.offset / 80).clamp(0.0, 1.0).toDouble();
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -316,8 +362,8 @@ class _NotesEditorRail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AnimatedBuilder(animation: scroll ?? const AlwaysStoppedAnimation<double>(0),
-                  builder: (context, _) => _NotesNavigationHeader(
+                _NotesHeaderProgress(scroll: scroll, disabled: collapseTitleForKeyboard,
+                  builder: (context, progress, _) => _NotesNavigationHeader(
                   embedded: embedded,
                   onDone: onDone,
                   pinned: pinned,
@@ -329,12 +375,12 @@ class _NotesEditorRail extends StatelessWidget {
                   titleController: titleController,
                   showCompactTitle: collapseTitleForKeyboard,
                   creating: creating,
-                  readingProgress: progress(),
+                  readingProgress: progress,
                   onFinishEditing: onFinishEditing,
                 )),
-                AnimatedBuilder(animation: scroll ?? const AlwaysStoppedAnimation<double>(0),
-                  builder: (context, child) => ClipRect(child: Align(alignment: Alignment.topCenter,
-                    heightFactor: 1 - progress(), child: child)),
+                _NotesHeaderProgress(scroll: scroll, disabled: collapseTitleForKeyboard,
+                  builder: (context, progress, child) => ClipRect(child: Align(alignment: Alignment.topCenter,
+                    heightFactor: 1 - progress, child: child)),
                   child: _NotesTitleBlock(
                   controller: titleController,
                   onChanged: onTitleChanged,

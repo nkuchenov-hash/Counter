@@ -749,6 +749,12 @@ bool _isVisibleProductionBlock(NoteBlockType type) {
       type == NoteBlockType.audio;
 }
 
+// Bounded cache of compressed bytes. MemoryImage compares byte identity;
+// decoding the same data URI again would create a new image-cache key.
+final Map<String, Uint8List> _notesImageBytes = {};
+int _notesImageCacheBytes = 0;
+const int _notesImageCacheBudget = 8 * 1024 * 1024;
+
 Uint8List? _decodeImagePayload(String? raw) {
   final value = raw?.trim() ?? '';
   if (value.isEmpty) return null;
@@ -756,8 +762,24 @@ Uint8List? _decodeImagePayload(String? raw) {
   final encoded = value.startsWith('data:') && comma >= 0
       ? value.substring(comma + 1)
       : value;
+  final cached = _notesImageBytes.remove(value);
+  if (cached != null) {
+    _notesImageBytes[value] = cached;
+    return cached;
+  }
   try {
-    return base64Decode(encoded);
+    final bytes = base64Decode(encoded);
+    if (bytes.lengthInBytes <= _notesImageCacheBudget) {
+      while (_notesImageBytes.isNotEmpty &&
+          (_notesImageCacheBytes + bytes.lengthInBytes > _notesImageCacheBudget ||
+           _notesImageBytes.length >= 16)) {
+        final oldest = _notesImageBytes.keys.first;
+        _notesImageCacheBytes -= _notesImageBytes.remove(oldest)!.lengthInBytes;
+      }
+      _notesImageBytes[value] = bytes;
+      _notesImageCacheBytes += bytes.lengthInBytes;
+    }
+    return bytes;
   } on FormatException {
     return null;
   }
