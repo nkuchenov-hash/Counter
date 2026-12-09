@@ -17,7 +17,7 @@ app=change(app,'Демонстрационный HTML, не приложение
 // v3.20 category sheet: one root add action, one row-level child add;
 // retain named creation in an empty filtered list.
 app=change(app,'<button class="cat-tree-root-add cat-tree-top" data-cat-create="">\x27+catSvg(\x27plus\x27)+\x27Добавить категорию</button>','');
-app=change(app,"+'<button class=\"cat-tree-root-add cat-tree-inside\" data-cat-create=\"'+esc(path)+'\">'+catSvg('plus')+'Добавить в «'+esc(n.name)+'»</button>'","");
+app=change(app,"<button class=\"cat-tree-root-add cat-tree-inside\" data-cat-create=\"'+esc(path)+'\">'+catSvg('plus')+'Добавить в «'+esc(n.name)+'»</button>",'');
 app=change(app,'</script></body></html>','</script><script src="local-drafts.js"></script></body></html>');
 fs.writeFileSync('html-first-dist/index.html',app);
 for(const name of ['local-drafts.js','editor-refinements.css'])fs.copyFileSync('web-first/editor/'+name,'html-first-dist/'+name);
