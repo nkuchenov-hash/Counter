@@ -20,6 +20,26 @@ void main() {
     currentLocale.value = 'ru';
   });
 
+  testWidgets('Comparison stage stays fixed and fits a shorter browser window', (tester) async {
+    tester.view.physicalSize = const Size(1440, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    final stage = find.byKey(const ValueKey('lab-fixed-stage'));
+    expect(stage, findsOneWidget);
+    expect(find.ancestor(of: stage, matching: find.byType(Scrollable)), findsNothing);
+    final panes = find.descendant(of: stage, matching: find.byType(Navigator));
+    expect(panes, findsNWidgets(3));
+    final bounds = tester.getRect(stage);
+    for (final pane in [panes.at(0), panes.at(1), panes.at(2)]) {
+      expect(tester.getRect(pane).top, greaterThanOrEqualTo(bounds.top));
+      expect(tester.getRect(pane).bottom, lessThanOrEqualTo(bounds.bottom));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Coarse mouse wheel moves through intermediate offsets; trackpad stays direct', (tester) async {
     final controller = EditorWheelScrollController(smoothWheel: () => true);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListView.builder(

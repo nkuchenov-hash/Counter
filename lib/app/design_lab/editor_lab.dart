@@ -60,8 +60,6 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
     return EditorInteractionScope(child: Theme(data: theme, child: Builder(builder: (context) {
       final s = Theme.of(context).colorScheme;
       final size = MediaQuery.sizeOf(context);
-      final viewportHeight = size.height;
-      final frameHeight = math.min(850.0, math.max(580.0, viewportHeight - 135));
       final desiredWidth = _wide ? 760.0 : 390.0;
       final types = _editor == LabEditor.all ? [LabEditor.note, LabEditor.record, LabEditor.plan] : [_editor];
       final pad = size.width < 600 ? 10.0 : 28.0;
@@ -74,7 +72,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.22',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.23',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -96,12 +94,21 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 ])))),
           Expanded(child: LayoutBuilder(builder: (context, constraints) {
             final available = math.max(1.0, constraints.maxWidth - 2*pad);
-            final width = math.min(desiredWidth, types.length == 3 && !_wide && available >= 1124 ? (available - 44)/3 : available);
-            return SingleChildScrollView(padding: EdgeInsets.fromLTRB(pad, 0, pad, 18),
-              child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1700),
-                child: Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 22, children: [
-                  for (final kind in types)
-                    SizedBox(width: width, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            final width = math.min(desiredWidth, available);
+            // The lab is a stationary comparison stage, not another scroll
+            // viewport. Keep each simulated device's own scrollable intact.
+            // On smaller windows scale the entire row together; individual
+            // editor modes remain available at full usable width.
+            final frameHeight = math.min(850.0, math.max(580.0, constraints.maxHeight - 48));
+            return Padding(
+              key: const ValueKey('lab-fixed-stage'),
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
+              child: Align(alignment: Alignment.topCenter,
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter,
+                  child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final kind in types) ...[
+                    if (kind != types.first) const SizedBox(width: 22),
+                    SizedBox(width: width, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Padding(padding: const EdgeInsets.fromLTRB(3, 0, 3, 9), child: Row(children: [
                         Expanded(child: Text(_mode == LabMode.creating
                           ? (kind == LabEditor.note ? 'Новая заметка' : kind == LabEditor.record ? 'Новая запись' : 'Новый план')
@@ -129,6 +136,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                           ))),
                       ),
                     ])),
+                  ],
                 ]))));
           })),
           Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
