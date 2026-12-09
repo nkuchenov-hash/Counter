@@ -1,0 +1,113 @@
+name: Web renderer performance comparison
+
+on:
+  push:
+    branches: ['design/flutter-editor-lab']
+    paths:
+      - '.github/workflows/web-renderer-benchmark.yml'
+      - 'scripts/web_renderer_benchmark.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-web-renderer-benchmark
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Prepare isolated web build
+        run: |
+          mkdir -p lib/core/env
+          printf '%s\n' 'abstract final class Env {' "  static const String placeholder = '';" '}' > lib/core/env/env.dart
+          cp lib/app/design_lab/index.html web/index.html
+          cat > web/flutter_bootstrap.js <<'JS'
+          {{flutter_js}}
+          {{flutter_build_config}}
+          const renderer = new URLSearchParams(location.search).get('renderer');
+          const config = renderer ? {renderer} : {};
+          _flutter.loader.load({config});
+          JS
+          flutter pub get
+      - name: Build JS and WebAssembly targets
+        run: |
+          flutter build web --wasm --release --no-pub --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab-wasm/ --no-tree-shake-icons --pwa-strategy=none --no-web-resources-cdn
+          test -f build/web/main.dart.wasm
+          test -f build/web/main.dart.js
+          git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
+          mkdir -p build/web/reference
+          git show cfdd8e3a2ccd469cd82c236e497460ccbd30670d:design-ideas/notes-editors.html > build/web/reference/notes-editors.html
+          printf '%s\n' "$GITHUB_SHA" > build/web/lab-build.txt
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lab-browser" --no-save playwright
+          "$RUNNER_TEMP/lab-browser/node_modules/.bin/playwright" install chromium
+      - name: Benchmark HTML, CanvasKit and Skwasm under same input
+        run: |
+          mkdir -p "$RUNNER_TEMP/renderer-site/Counter/design-ideas"
+          ln -s "$GITHUB_WORKSPACE/build/web" "$RUNNER_TEMP/renderer-site/Counter/design-ideas/flutter-editor-lab-wasm"
+          export LAB_SERVER_ROOT="$RUNNER_TEMP/renderer-site"
+          python3 -u - <<'PY' > /tmp/renderer-server.log 2>&1 &
+          import os
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          os.chdir(os.environ['LAB_SERVER_ROOT'])
+          class Handler(SimpleHTTPRequestHandler):
+              def end_headers(self):
+                  if self.server.server_port == 8766:
+                      self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
+                      self.send_header('Cross-Origin-Embedder-Policy', 'require-corp')
+                  super().end_headers()
+          import threading
+          isolated = ThreadingHTTPServer(('127.0.0.1',8766), Handler)
+          threading.Thread(target=isolated.serve_forever,daemon=True).start()
+          ThreadingHTTPServer(('127.0.0.1',8767), Handler).serve_forever()
+          PY
+          node scripts/web_renderer_benchmark.cjs
+      - name: Upload experiment and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-comparison
+          path: |
+            renderer-comparison.json
+            build/web/
+          if-no-files-found: warn
+  publish-experiment:
+    needs: compare
+    if: github.ref == 'refs/heads/design/flutter-editor-lab'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: renderer-comparison
+          path: experiment
+      - name: Verify experimental bundle
+        run: |
+          test "$(cat experiment/build/web/lab-build.txt)" = "$GITHUB_SHA"
+          test -f experiment/build/web/main.dart.wasm
+          test -f experiment/renderer-comparison.json
+          cp experiment/renderer-comparison.json experiment/build/web/renderer-comparison.json
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: experiment/build/web
+          target-folder: design-ideas/flutter-editor-lab-wasm
+          clean: true
+          single-commit: false

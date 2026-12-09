@@ -1,11 +1,6 @@
 name: Native editor motion lab (isolated APK)
 
 on:
-  push:
-    branches: ['design/flutter-editor-lab']
-    paths:
-      - 'lib/app/design_lab/**'
-      - '.github/workflows/native-motion-lab.yml'
   workflow_dispatch:
 
 permissions:

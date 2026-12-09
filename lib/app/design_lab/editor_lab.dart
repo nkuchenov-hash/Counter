@@ -93,7 +93,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.25',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.26',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -598,12 +598,16 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
   }
   Widget _plan() {
     final keyboardVisible = _writing && MediaQuery.widthOf(context) < 600 && kIsWeb && MediaQuery.viewInsetsOf(context).bottom == 0;
+    // A scroll-driven tween must never serialize rich text/media or recompute
+    // formatted dates for each frame. Capture values once per parent build.
+    final dirty = _hasChanges;
+    final contextTime = editorV45Range(_start, _end);
     return Column(children: [
       ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) => TweenAnimationBuilder<double>(
         tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360), curve: Curves.easeInOutCubic,
         builder: (_, progress, __) => EditorV45Title(controller: _title, onChanged: (_) => setState(() {}), readingProgress: progress,
-        onClose: () => _confirmClose(), hasChanges: _hasChanges && (!_creating || _title.text.trim().isNotEmpty), onSave: _saveAndClose, creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
-        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: editorV45Range(_start,_end)))), 
+        onClose: () => _confirmClose(), hasChanges: dirty && (!_creating || _title.text.trim().isNotEmpty), onSave: _saveAndClose, creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
+        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: contextTime)))), 
       EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
           TweenAnimationBuilder<double>(
@@ -619,8 +623,8 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
               child: _realEditor(inline: true)))),
           if (_tab != 0 && !_writing) _extraPanel(),
         ]),
-        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : _hasChanges ? 'Сохранить' : 'Закрыть',
-          onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : _hasChanges ? _saveAndClose : _close,
+        actions: EditorV45Actions(bottomInsetOverride: 9, primaryLabel: _creating ? (_record ? 'Создать запись' : 'Создать план') : dirty ? 'Сохранить' : 'Закрыть',
+          onPrimary: _creating ? (_title.text.trim().isEmpty ? null : _finishCreation) : dirty ? _saveAndClose : _close,
           onCancel: _creating ? () => _confirmClose() : null,
           onDelete: _creating ? null : () => _confirmClose(delete: true)))),
       // Keyboard is preview chrome only. Its painted slide and opacity are
