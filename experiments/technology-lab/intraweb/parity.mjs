@@ -13,7 +13,7 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
  const before=await list.evaluate(e=>e.scrollTop);await list.hover();await p.mouse.wheel(0,600);await p.waitForTimeout(300);const after=await list.evaluate(e=>e.scrollTop);assert(after>before,'No real scroll movement');
  await p.screenshot({path:dir+'/'+name+'-'+viewport.width+'-scrolled.png'});
  if(!reference)reference=rects;
- const deviations=rects.map((r,i)=>({element:selectors[i],dx:r.x-reference[i].x,dy:r.y-reference[i].y,dw:r.w-reference[i].w,dh:r.h-reference[i].h,fontMatches:r.font===reference[i].font,sizeMatches:r.size===reference[i].size})).filter(x=>Math.max(...['dx','dy','dw','dh'].map(k=>Math.abs(x[k])))>2||!x.fontMatches||!x.sizeMatches);
+ const deviations=rects.map((r,i)=>({element:selectors[i],dx:r.x-reference[i].x,dy:r.y-reference[i].y,dw:r.w-reference[i].w,dh:r.h-reference[i].h,fontMatches:r.font===reference[i].font,sizeMatches:r.size===reference[i].size,actualFont:r.font,expectedFont:reference[i].font,actualSize:r.size,expectedSize:reference[i].size})).filter(x=>Math.max(...['dx','dy','dw','dh'].map(k=>Math.abs(x[k])))>2||!x.fontMatches||!x.sizeMatches);
  const passed=deviations.length===0;failure||=!passed;
  report.push({name,viewport,passed,scroll:{before,after},deviations,rects});
  }catch(e){failure=true;report.push({name,viewport,passed:false,error:String(e)});await p.screenshot({path:dir+'/'+name+'-'+viewport.width+'-error.png',fullPage:true}).catch(()=>{})}finally{await ctx.close()}}
