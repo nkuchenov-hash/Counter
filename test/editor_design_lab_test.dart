@@ -339,6 +339,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('html-omni-calendar')),findsOneWidget);
     expect(find.text('Дата и время'),findsOneWidget);
+    expect(find.byKey(const ValueKey('html-omni-compact')),findsOneWidget);
+    expect(find.text('Выберите дату'),findsNothing);
+    expect(find.text('Введите время'),findsNothing);
+    final wheels = find.byType(ListWheelScrollView);
+    expect(wheels,findsNWidgets(2));
+    final save = find.widgetWithText(FilledButton,'Сохранить');
+    for (final wheel in [wheels.first,wheels.last]) {
+      expect(tester.getRect(wheel).height,140);
+      expect(tester.getRect(wheel).bottom,lessThan(tester.getRect(save).top));
+    }
     expect(tester.takeException(),isNull);
     await tester.tap(find.widgetWithText(FilledButton,'Сохранить'));
     await tester.pumpAndSettle();

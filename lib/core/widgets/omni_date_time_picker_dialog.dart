@@ -31,7 +31,9 @@ Future<DateTime?> showOmniDateTimePickerDialog(
     htmlParity:htmlParity,
   );
   if (sourceRect == null || MediaQuery.disableAnimationsOf(context)) {
-    return showDialog<DateTime>(context: context, useRootNavigator: useRootNavigator, builder: (_) => picker);
+    return showDialog<DateTime>(context: context, useRootNavigator: useRootNavigator,
+      barrierColor: htmlParity ? const Color(0x45000000) : null,
+      builder: (_) => picker);
   }
   final themes = InheritedTheme.capture(from: context,
     to: Navigator.of(context, rootNavigator: useRootNavigator).context);
@@ -40,7 +42,8 @@ Future<DateTime?> showOmniDateTimePickerDialog(
     useRootNavigator: useRootNavigator,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .45),
+    barrierColor: htmlParity ? const Color(0x45000000)
+        : Theme.of(context).colorScheme.scrim.withValues(alpha: .45),
     transitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (ctx, _, _) => SafeArea(child: themes.wrap(picker)),
     transitionBuilder: (ctx, animation, _, child) =>
@@ -300,6 +303,12 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
       Navigator.of(context).pop(DateTime(2000, d.month, d.day));
       return;
     }
+    if (widget.htmlParity && MediaQuery.sizeOf(context).width < 560) {
+      final d = _selectedDay;
+      Navigator.of(context).pop(DateTime(d.year, d.month, d.day,
+          _wheelTime.hour, _wheelTime.minute));
+      return;
+    }
     final form = _formKey.currentState;
     if (form == null) return;
     if (!form.validate()) return;
@@ -312,6 +321,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
 
   Widget _htmlCalendar(BuildContext context) {
     final scheme=Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 560;
     final y=_calendarMonth.year,m=_calendarMonth.month;
     final first=DateTime(y,m,1);
     final offset=first.weekday-1;
@@ -325,19 +335,20 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     final title=raw.isEmpty?raw:raw[0].toUpperCase()+raw.substring(1);
     return Column(key:const ValueKey('html-omni-calendar'),mainAxisSize:MainAxisSize.min,children:[
       Row(children:[
-        IconButton(tooltip:'Предыдущий месяц',onPressed:prevEnabled?()=>shift(-1):null,icon:const Icon(Icons.chevron_left_rounded),constraints:const BoxConstraints.tightFor(width:32,height:32),padding:EdgeInsets.zero),
+        IconButton(tooltip:'Предыдущий месяц',onPressed:prevEnabled?()=>shift(-1):null,icon:const Icon(Icons.chevron_left_rounded),iconSize:18,constraints:BoxConstraints.tightFor(width:compact?36:32,height:compact?36:32),padding:EdgeInsets.zero),
         Expanded(child:Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600))),
-        IconButton(tooltip:'Следующий месяц',onPressed:nextEnabled?()=>shift(1):null,icon:const Icon(Icons.chevron_right_rounded),constraints:const BoxConstraints.tightFor(width:32,height:32),padding:EdgeInsets.zero),
+        IconButton(tooltip:'Следующий месяц',onPressed:nextEnabled?()=>shift(1):null,icon:const Icon(Icons.chevron_right_rounded),iconSize:18,constraints:BoxConstraints.tightFor(width:compact?36:32,height:compact?36:32),padding:EdgeInsets.zero),
       ]),
-      Row(children:[for(final day in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']) Expanded(child:SizedBox(height:22,child:Center(child:Text(day,style:TextStyle(fontSize:11,color:scheme.onSurfaceVariant)))))]),
+      SizedBox(height: compact ? 4 : 5),
+      Row(children:[for(final day in (currentLocale.value == 'ru' ? ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])) Expanded(child:SizedBox(height:compact?21:22,child:Center(child:Text(day,style:TextStyle(fontSize:11,color:scheme.onSurfaceVariant)))))]),
       for(var week=0;week<weeks;week++) Row(children:[
         for(var col=0;col<7;col++) Expanded(child:Builder(builder:(context){
           final day=week*7+col-offset+1;
-          if(day<1||day>days)return const SizedBox(height:36);
+          if(day<1||day>days)return SizedBox(height:compact?35:36);
           final date=DateTime(y,m,day);
           final selected=date==_selectedDay;
           final enabled=!date.isBefore(widget.firstDate)&&!date.isAfter(widget.lastDate);
-          return SizedBox(height:36,child:Center(child:Material(
+          return SizedBox(height:compact?35:36,child:Center(child:Material(
             color:selected?scheme.primary:Colors.transparent,shape:const CircleBorder(),
             child:InkWell(customBorder:const CircleBorder(),onTap:enabled?()=>_onCalendarDateChanged(date):null,
               child:SizedBox(width:34,height:34,child:Center(child:Text('$day',style:TextStyle(fontSize:14,
@@ -349,12 +360,16 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
   }
   Widget _htmlWheels(BuildContext context) {
     final scheme=Theme.of(context).colorScheme;
-    return SizedBox(height:155,child:Stack(alignment:Alignment.center,children:[
-      Positioned(left:8,right:8,child:Container(height:31,decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(8)))),
+    final compact = MediaQuery.sizeOf(context).width < 560;
+    final height = compact ? 140.0 : 216.0;
+    final extent = compact ? 28.0 : 36.0;
+    return SizedBox(height:height,child:Stack(alignment:Alignment.center,children:[
+      Positioned(left:8,right:8,child:Container(height:extent,decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(8)))),
       Row(mainAxisAlignment:MainAxisAlignment.center,children:[
         for(final hours in [true,false]) ...[
-          if(!hours)const SizedBox(width:14),
-          SizedBox(width:72,height:155,child: _HtmlTimeWheel(
+          if(!hours)SizedBox(width:compact?12:14),
+          SizedBox(width:compact?74:72,height:height,child: _HtmlTimeWheel(
+            itemExtent: extent,
             key:ValueKey('html-wheel-$hours-$_wheelRevision'),count:hours?24:60,
             initial:hours?_wheelTime.hour:_wheelTime.minute,
             onChanged:(value)=>_applyTimeFromWheel(DateTime(2000,1,1,hours?value:_wheelTime.hour,hours?_wheelTime.minute:value)))),
@@ -472,6 +487,7 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
         ? screenW - 48
         : _kDialogContentMaxWidth;
     final wide = screenW >= 560;
+    final compact = widget.htmlParity && !wide;
 
     final timeFill = scheme.surfaceContainerHighest.withValues(alpha: 0.65);
     final timeBorder = scheme.outlineVariant.withValues(alpha: 0.5);
@@ -649,7 +665,20 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
       ),
     );
 
-    final body = wide
+    final body = compact
+        ? Column(
+            key: const ValueKey('html-omni-compact'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _htmlCalendar(context),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: scheme.outlineVariant),
+              const SizedBox(height: 10),
+              _htmlWheels(context),
+            ],
+          )
+        : wide
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -672,21 +701,39 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
     // CalendarDatePicker and CupertinoDatePicker's viewport.
     // In a nested mobile preview that intrinsic pass could fail before paint.
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-      shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
+      insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: widget.htmlParity ? 12 : 18),
+      backgroundColor: widget.htmlParity && theme.brightness == Brightness.light ? Colors.white : null,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(compact?22:24)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: dialogW,
         child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Padding(padding:const EdgeInsets.fromLTRB(18,18,18,10),
+          Padding(padding:EdgeInsets.fromLTRB(compact?14:18,compact?14:18,compact?14:18,12),
             child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:widget.heading == null ? Text(t(loc,'omni_picker_dialog_title'),style:theme.textTheme.titleLarge)
-              : omniPickerHeading(context,widget.heading!)),if(widget.htmlParity) IconButton(tooltip:'Закрыть',onPressed:()=>Navigator.of(context).pop(),icon:const Icon(Icons.close_rounded))])),
+              : omniPickerHeading(context,widget.heading!)),if(widget.htmlParity) IconButton(tooltip:'Закрыть',onPressed:()=>Navigator.of(context).pop(),icon:const Icon(Icons.close_rounded),iconSize:20,padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:32,height:32))])),
           Flexible(child:Form(key:_formKey,child:SingleChildScrollView(
-            padding:const EdgeInsets.symmetric(horizontal:12),child:body))),
-          Padding(padding:const EdgeInsets.fromLTRB(12,8,12,12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
-            TextButton(onPressed:()=>Navigator.of(context).pop(),child:Text(t(loc,'cancel'))),
+            padding:EdgeInsets.symmetric(horizontal:compact?14:12),child:body))),
+          if (widget.htmlParity) Padding(
+            padding: EdgeInsets.fromLTRB(compact?14:16,8,compact?14:16,0),
+            child: Divider(height:1,color:scheme.outlineVariant),
+          ),
+          Padding(padding:EdgeInsets.fromLTRB(compact?14:12,8,compact?14:12,compact?14:12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+            TextButton(
+              style: widget.htmlParity ? TextButton.styleFrom(
+                foregroundColor:scheme.primary, minimumSize:const Size(0,40),
+                padding:const EdgeInsets.symmetric(horizontal:14,vertical:9),
+                shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)),
+                textStyle:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)) : null,
+              onPressed:()=>Navigator.of(context).pop(),child:Text(t(loc,'cancel'))),
             const SizedBox(width:8),
-            FilledButton(onPressed:_submit,child:Text(t(loc,'save'))),
+            FilledButton(
+              style: widget.htmlParity ? FilledButton.styleFrom(
+                minimumSize:const Size(0,40),
+                padding:const EdgeInsets.symmetric(horizontal:14,vertical:9),
+                shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)),
+                textStyle:const TextStyle(fontSize:15,fontWeight:FontWeight.w600)) : null,
+              onPressed:_submit,child:Text(t(loc,'save'))),
           ])),
         ]),
       ),
@@ -695,8 +742,9 @@ class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
 }
 
 class _HtmlTimeWheel extends StatefulWidget {
-  const _HtmlTimeWheel({super.key,required this.count,required this.initial,required this.onChanged});
+  const _HtmlTimeWheel({super.key,required this.count,required this.initial,required this.onChanged,required this.itemExtent});
   final int count,initial;
+  final double itemExtent;
   final ValueChanged<int> onChanged;
   @override
   State<_HtmlTimeWheel> createState()=>_HtmlTimeWheelState();
@@ -709,7 +757,7 @@ class _HtmlTimeWheelState extends State<_HtmlTimeWheel> {
   @override
   Widget build(BuildContext context) {
     final scheme=Theme.of(context).colorScheme;
-    return ListWheelScrollView.useDelegate(controller:_controller,itemExtent:31,
+    return ListWheelScrollView.useDelegate(controller:_controller,itemExtent:widget.itemExtent,
       physics:const FixedExtentScrollPhysics(),diameterRatio:8,perspective:.0001,
       onSelectedItemChanged:(i){setState(()=>_selected=i);widget.onChanged(i);},
       childDelegate:ListWheelChildBuilderDelegate(childCount:widget.count,builder:(context,i)=>
