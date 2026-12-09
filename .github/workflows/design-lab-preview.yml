@@ -127,6 +127,8 @@ jobs:
             if (errors.length || unexpected.length || externalResponses.length) throw Error(JSON.stringify({errors,unexpected,externalResponses}));
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+      - name: Measure HTML and Flutter scroll motion
+        run: node scripts/design_lab_motion_benchmark.cjs
       - name: Stamp preview source
         run: printf '%s\n' "$GITHUB_SHA" > build/web/lab-build.txt
       - name: Package standalone lab
@@ -138,6 +140,7 @@ jobs:
             design-lab-preview.png
             design-lab-existing.png
             reference-*.png
+            lab-motion-benchmark.json
           if-no-files-found: error
 
   publish:

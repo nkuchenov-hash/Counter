@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:counter/core/theme.dart';
@@ -28,8 +29,26 @@ class EditorDesignLab extends StatefulWidget {
 }
 
 class _EditorDesignLabState extends State<EditorDesignLab> {
-  LabEditor _editor = LabEditor.all;
-  LabMode _mode = LabMode.creating;
+  final bool _benchmark = Uri.base.queryParameters['perf'] == '1';
+  late LabEditor _editor = _benchmark ? LabEditor.plan : LabEditor.all;
+  late LabMode _mode = _benchmark ? LabMode.existing : LabMode.creating;
+  final Stopwatch _motionClock = Stopwatch();
+  final List<List<num>> _motionSamples = [];
+  Timer? _motionIdle;
+  bool _observeMotion(ScrollNotification n) {
+    if (!_benchmark || n.metrics.axis != Axis.vertical ||
+        n is! ScrollUpdateNotification || n.scrollDelta == 0) return false;
+    if (!_motionClock.isRunning) _motionClock.start();
+    _motionSamples.add([_motionClock.elapsedMicroseconds / 1000, n.metrics.pixels]);
+    _motionIdle?.cancel();
+    _motionIdle = Timer(const Duration(milliseconds: 350), () {
+      // Print once per burst, never once per frame.
+      debugPrint('LAB_SCROLL_METRICS ${jsonEncode(_motionSamples)}', wrapWidth: 100000);
+      _motionSamples.clear();
+      _motionClock..stop()..reset();
+    });
+    return false;
+  }
   bool _wide = false, _dark = false, _android = false;
   int _revision = 0;
   late final _LabCategories _categories;
@@ -39,7 +58,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
     _categories = _LabCategories()..attach();
   }
   @override
-  void dispose() { _categories.dispose(); super.dispose(); }
+  void dispose() { _motionIdle?.cancel(); _categories.dispose(); super.dispose(); }
 
   Widget _group(List<Widget> children) => DecoratedBox(
     decoration: BoxDecoration(color: _dark ? const Color(0xff303642) : const Color(0xffdfe5ee),
@@ -72,7 +91,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.23',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.24',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -125,6 +144,8 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                         clipBehavior: Clip.antiAlias,
                         child: MediaQuery(data: MediaQuery.of(context).copyWith(
                           size: Size(width-2, frameHeight-2), padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero),
+                          child: RepaintBoundary(child: NotificationListener<ScrollNotification>(
+                          onNotification: _observeMotion,
                           child: Material(color: NotesFigmaTokens.surfaceCard(context), child: Navigator(
                             key: ValueKey('pane-${kind.name}-${_mode.name}-$_revision'),
                             onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => Column(children: [
@@ -133,7 +154,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                                 editor: kind, mode: _mode, wide: _wide)),
                               if (!_wide) const _LabHomeBar(),
                             ])),
-                          ))),
+                          ))))),
                       ),
                     ])),
                   ],

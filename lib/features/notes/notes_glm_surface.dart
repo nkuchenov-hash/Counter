@@ -350,7 +350,29 @@ class NotesBottomGlassFade extends StatelessWidget {
                   sideInset: apertureSideInset,
                   height: apertureHeight,
                 ),
-                child: ShaderMask(
+                // Without live blur, combine the two alpha gradients once.
+                // This preserves the feather and aperture without a saveLayer.
+                child: !enableBackdropBlur
+                    ? DecoratedBox(
+                        key: const ValueKey('notes-bottom-paper-gradient'),
+                        decoration: BoxDecoration(gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            paper.withValues(alpha: 0),
+                            paper.withValues(alpha: 0),
+                            paper.withValues(alpha: .013),
+                            paper.withValues(alpha: .12),
+                            paper.withValues(alpha: .361),
+                            paper.withValues(alpha: .404),
+                            paper.withValues(alpha: .65),
+                            paper.withValues(alpha: .98),
+                          ],
+                          stops: const [0, .22, .30, .50, .70, .73, .85, 1],
+                        )),
+                        child: const SizedBox.expand(),
+                      )
+                    : ShaderMask(
                   key: const ValueKey('notes-feathered-bottom-fade'),
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (bounds) => const LinearGradient(

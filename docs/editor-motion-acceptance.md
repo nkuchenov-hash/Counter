@@ -1,0 +1,3 @@
+# LIFE OS editor motion acceptance
+
+A functional test pass is not performance acceptance. Compare identical HTML and Flutter operations with a single editor first, then three simultaneous lab previews. On real 60 Hz devices target 16.7 ms per frame; on 120 Hz devices target 8.3 ms. Measure frame pacing, input latency, actual visual changes and scroll distance, not just average FPS. Check Android/iOS release builds on hardware separately from Web (CanvasKit). Browser headless results are diagnostic, not native certification. Record renderer/GPU and viewport/device pixel ratio. Do not remove functional features or design elements to hide jank; use equivalent lower-cost compositing where possible. No claim of parity until measured and visually accepted.

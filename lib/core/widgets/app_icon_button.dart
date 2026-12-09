@@ -182,11 +182,7 @@ class AppIconButton extends StatelessWidget {
     // A local shadow/glint previously produced an oversized halo around
     // Settings Back. A clipped backdrop is the complete glass boundary;
     // no blur, shadow or gradient may paint outside the 48dp circle.
-    final Widget painted = variant == AppIconButtonVariant.frosted
-        ? ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: DecoratedBox(
+    final Widget frostedSurface = DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: scheme.onSurface.withValues(
@@ -200,9 +196,16 @@ class AppIconButton extends StatelessWidget {
                   ),
                 ),
                 child: button,
-              ),
-            ),
-          )
+              );
+    // Editor chrome already sits on a paper surface. In the lab avoid
+    // sampling the entire moving backdrop for every small header control.
+    final Widget painted = variant == AppIconButtonVariant.frosted
+        ? EditorInteractionScope.enabledOf(context)
+            ? frostedSurface
+            : ClipOval(child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: frostedSurface,
+              ))
         : button;
     return Semantics(
       label: tooltip,
