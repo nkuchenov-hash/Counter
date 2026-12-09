@@ -1,5 +1,5 @@
 {
-  "revision": "e1957d851d9a2d37f1bfa616086fdeaa2a089355",
+  "revision": "27a3d1d6c30facb85e89aa8d917a33e5af3fcc75",
   "environment": "headless Chromium; browser callback cadence, not display FPS",
   "scenarios": {
     "html": {
@@ -21,8 +21,8 @@
             {
               "timing": {
                 "samples": 20,
-                "p50Ms": 66.64000000001397,
-                "p95Ms": 516.3699999999953,
+                "p50Ms": 66.64999999990687,
+                "p95Ms": 516.5750000000698,
                 "gapsOver33Ms": 19
               },
               "travel": 1520
@@ -40,8 +40,8 @@
             {
               "timing": {
                 "samples": 20,
-                "p50Ms": 66.67499999998836,
-                "p95Ms": 516.3150000000023,
+                "p50Ms": 66.67500000004657,
+                "p95Ms": 516.6049999999814,
                 "gapsOver33Ms": 19
               },
               "travel": 1520
@@ -59,8 +59,8 @@
             {
               "timing": {
                 "samples": 20,
-                "p50Ms": 66.65499999999884,
-                "p95Ms": 516.7799999999988,
+                "p50Ms": 66.66500000003725,
+                "p95Ms": 516.7950000000419,
                 "gapsOver33Ms": 19
               },
               "travel": 1520
@@ -81,35 +81,7 @@
       "rounds": [
         {
           "raf": {
-            "samples": 87,
-            "p50Ms": 50,
-            "p95Ms": 99.99499999999898,
-            "gapsOver33Ms": 68
-          },
-          "motion": [
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 212.125,
-                "p95Ms": 244.74999999999997,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            },
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 193.44000000000005,
-                "p95Ms": 202.39,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            }
-          ]
-        },
-        {
-          "raf": {
-            "samples": 82,
+            "samples": 92,
             "p50Ms": 50,
             "p95Ms": 99.9950000000008,
             "gapsOver33Ms": 63
@@ -118,8 +90,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 177.94000000000005,
-                "p95Ms": 235.42999999999995,
+                "p50Ms": 218.519,
+                "p95Ms": 249.736,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -127,8 +99,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 190.934,
-                "p95Ms": 192.27099999999996,
+                "p50Ms": 179.13,
+                "p95Ms": 292.855,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -138,16 +110,16 @@
         {
           "raf": {
             "samples": 87,
-            "p50Ms": 49.99499999999898,
-            "p95Ms": 83.33499999999913,
-            "gapsOver33Ms": 50
+            "p50Ms": 50,
+            "p95Ms": 99.9950000000008,
+            "gapsOver33Ms": 70
           },
           "motion": [
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 167.065,
-                "p95Ms": 236.15499999999997,
+                "p50Ms": 192.9659999999999,
+                "p95Ms": 261.685,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -155,8 +127,36 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 163.08999999999992,
-                "p95Ms": 199.96000000000004,
+                "p50Ms": 241.79600000000005,
+                "p95Ms": 256.29999999999995,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            }
+          ]
+        },
+        {
+          "raf": {
+            "samples": 90,
+            "p50Ms": 50,
+            "p95Ms": 99.99499999999898,
+            "gapsOver33Ms": 68
+          },
+          "motion": [
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 200.82599999999996,
+                "p95Ms": 260.865,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            },
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 212.64499999999998,
+                "p95Ms": 220.08400000000006,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -189,8 +189,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.27000000000001,
-                "p95Ms": 83.88000000000002,
+                "p50Ms": 84.68100000000004,
+                "p95Ms": 114.05399999999997,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -198,36 +198,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.29999999999995,
-                "p95Ms": 84.11,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            }
-          ]
-        },
-        {
-          "raf": {
-            "samples": 154,
-            "p50Ms": 16.664999999999964,
-            "p95Ms": 16.670000000000073,
-            "gapsOver33Ms": 0
-          },
-          "motion": [
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 83.53500000000003,
-                "p95Ms": 85.08000000000004,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            },
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 83.29000000000008,
-                "p95Ms": 85.76500000000001,
+                "p50Ms": 83.33400000000006,
+                "p95Ms": 88.204,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -237,6 +209,34 @@
         {
           "raf": {
             "samples": 155,
+            "p50Ms": 16.664999999999964,
+            "p95Ms": 16.670000000000073,
+            "gapsOver33Ms": 0
+          },
+          "motion": [
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 82.40400000000002,
+                "p95Ms": 86.774,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            },
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 83.351,
+                "p95Ms": 84.62,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            }
+          ]
+        },
+        {
+          "raf": {
+            "samples": 154,
             "p50Ms": 16.665000000000873,
             "p95Ms": 16.670000000000073,
             "gapsOver33Ms": 0
@@ -245,8 +245,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.25,
-                "p95Ms": 84.78999999999999,
+                "p50Ms": 82.90899999999999,
+                "p95Ms": 85.791,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -254,8 +254,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.31499999999994,
-                "p95Ms": 85.23500000000001,
+                "p50Ms": 83.37499999999997,
+                "p95Ms": 84.41499999999996,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -280,73 +280,45 @@
       "rounds": [
         {
           "raf": {
-            "samples": 119,
-            "p50Ms": 33.30000000000018,
+            "samples": 122,
+            "p50Ms": 33.29999999999927,
             "p95Ms": 50,
-            "gapsOver33Ms": 21
+            "gapsOver33Ms": 19
           },
           "motion": [
             {
               "timing": {
                 "samples": 10,
                 "p50Ms": 116.69899999999996,
-                "p95Ms": 164.2,
+                "p95Ms": 165.90000000000003,
                 "gapsOver33Ms": 9
               },
               "travel": 720
             },
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 116.69999999999999,
-                "p95Ms": 133,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            }
-          ]
-        },
-        {
-          "raf": {
-            "samples": 120,
-            "p50Ms": 33.29999999999927,
-            "p95Ms": 33.5,
-            "gapsOver33Ms": 8
-          },
-          "motion": [
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 116.601,
-                "p95Ms": 155.10000000000002,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            },
-            {
-              "timing": {
-                "samples": 10,
-                "p50Ms": 116.601,
-                "p95Ms": 117.00000000000011,
-                "gapsOver33Ms": 9
-              },
-              "travel": 720
-            }
-          ]
-        },
-        {
-          "raf": {
-            "samples": 120,
-            "p50Ms": 33.29999999999927,
-            "p95Ms": 33.5,
-            "gapsOver33Ms": 11
-          },
-          "motion": [
             {
               "timing": {
                 "samples": 10,
                 "p50Ms": 116.59900000000005,
-                "p95Ms": 154.5,
+                "p95Ms": 116.80000000000001,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            }
+          ]
+        },
+        {
+          "raf": {
+            "samples": 117,
+            "p50Ms": 33.29999999999927,
+            "p95Ms": 50,
+            "gapsOver33Ms": 15
+          },
+          "motion": [
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 102,
+                "p95Ms": 153.401,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -354,8 +326,36 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 116.69899999999996,
-                "p95Ms": 116.80000000000001,
+                "p50Ms": 116.5,
+                "p95Ms": 116.70000000000005,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            }
+          ]
+        },
+        {
+          "raf": {
+            "samples": 121,
+            "p50Ms": 33.29999999999927,
+            "p95Ms": 50,
+            "gapsOver33Ms": 12
+          },
+          "motion": [
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 114.5,
+                "p95Ms": 152.29900000000004,
+                "gapsOver33Ms": 9
+              },
+              "travel": 720
+            },
+            {
+              "timing": {
+                "samples": 10,
+                "p50Ms": 116.30100000000004,
+                "p95Ms": 116.80100000000004,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -389,8 +389,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.30399999999997,
-                "p95Ms": 85.22,
+                "p50Ms": 83.2700000000001,
+                "p95Ms": 85.54399999999998,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -398,8 +398,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.33500000000004,
-                "p95Ms": 83.35899999999998,
+                "p50Ms": 83.32499999999999,
+                "p95Ms": 83.555,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -417,8 +417,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.18100000000004,
-                "p95Ms": 87.56900000000002,
+                "p50Ms": 83.255,
+                "p95Ms": 85.12,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -426,8 +426,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.3549999999999,
-                "p95Ms": 83.72900000000004,
+                "p50Ms": 83.39999999999998,
+                "p95Ms": 83.65,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -445,8 +445,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.07899999999995,
-                "p95Ms": 85.85900000000001,
+                "p50Ms": 83.80000000000001,
+                "p95Ms": 85.35500000000002,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -454,8 +454,8 @@
             {
               "timing": {
                 "samples": 10,
-                "p50Ms": 83.34100000000001,
-                "p95Ms": 83.525,
+                "p50Ms": 83.375,
+                "p95Ms": 83.53099999999995,
                 "gapsOver33Ms": 9
               },
               "travel": 720
@@ -498,7 +498,7 @@
       "glWsVersion": "1.5 (ANGLE 2.1.29394 git hash: 29d18232e803)",
       "hardwareSupportsVulkan": false,
       "inProcessGpu": false,
-      "initializationTime": 0.012955,
+      "initializationTime": 0.018037,
       "isAsan": false,
       "isClangCoverage": false,
       "jpegDecodeAcceleratorSupported": false,
