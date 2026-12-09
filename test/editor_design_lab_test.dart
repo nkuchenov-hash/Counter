@@ -203,15 +203,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('lab-editor-record')));
     await tester.tap(find.byKey(const ValueKey('lab-mode-existing')));
     await tester.pumpAndSettle();
-    final card=tester.getRect(find.byType(EditorV45TimeCard));
+    // Preview fitting is an outer paint transform, not editor geometry.
+    // Compare in the simulated device's own logical coordinate space.
+    final pane = tester.renderObject<RenderBox>(find.byKey(
+      const ValueKey('pane-record-existing-0')));
+    Rect localRect(Finder finder) {
+      final box = tester.renderObject<RenderBox>(finder);
+      return box.localToGlobal(Offset.zero, ancestor: pane) & box.size;
+    }
+    final card=localRect(find.byType(EditorV45TimeCard));
     final rows=find.byType(EditorV45MetadataRow);
     expect(rows,findsNWidgets(2));
-    final category=tester.getRect(rows.at(0)), link=tester.getRect(rows.at(1));
+    final category=localRect(rows.at(0)), link=localRect(rows.at(1));
     expect(category.top-card.bottom,closeTo(18,.2));
     expect(category.height,closeTo(48,.2));
     expect(link.top-category.bottom,closeTo(0,.2));
     expect(link.height,closeTo(48,.2));
-    final tab=tester.getRect(find.byKey(const ValueKey('editor-tab-label-Заметки')));
+    final tab=localRect(find.byKey(const ValueKey('editor-tab-label-Заметки')));
     expect(tab.left,closeTo(card.left,.2));
     expect(tab.top-link.bottom,closeTo(27,1));
     expect(tester.takeException(),isNull);

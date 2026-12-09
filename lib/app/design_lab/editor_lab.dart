@@ -99,7 +99,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
             // viewport. Keep each simulated device's own scrollable intact.
             // On smaller windows scale the entire row together; individual
             // editor modes remain available at full usable width.
-            final frameHeight = math.min(850.0, math.max(580.0, constraints.maxHeight - 48));
+            final frameHeight = math.min(850.0, math.max(580.0, constraints.maxHeight - 72));
             return Padding(
               key: const ValueKey('lab-fixed-stage'),
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
