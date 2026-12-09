@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' show FrameTiming;
+import 'package:flutter/scheduler.dart';
 
 import 'package:counter/core/theme.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
@@ -166,6 +168,111 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
         ])));
     })));
   }
+}
+
+/// Physical-device test: no fake phone frame, no fake keyboard, no scaling,
+/// no production account, and no per-frame instrumentation UI updates.
+class NativeEditorMotionLab extends StatefulWidget {
+  const NativeEditorMotionLab({super.key});
+  @override
+  State<NativeEditorMotionLab> createState() => _NativeEditorMotionLabState();
+}
+
+class _NativeEditorMotionLabState extends State<NativeEditorMotionLab> {
+  late final _LabCategories _categories;
+  LabEditor _kind = LabEditor.plan;
+  LabMode _mode = LabMode.existing;
+  bool _measuring = false;
+  final List<FrameTiming> _frames = [];
+  int _revision = 0;
+  @override
+  void initState() {
+    super.initState();
+    _categories = _LabCategories()..attach();
+    SchedulerBinding.instance.addTimingsCallback(_onFrames);
+  }
+
+  void _onFrames(List<FrameTiming> timings) {
+    if (_measuring) _frames.addAll(timings);
+  }
+
+  @override
+  void dispose() {
+    SchedulerBinding.instance.removeTimingsCallback(_onFrames);
+    _categories.dispose();
+    super.dispose();
+  }
+
+  void _toggleMeasurement() {
+    if (!_measuring) {
+      _frames.clear();
+      setState(() => _measuring = true);
+      return;
+    }
+    setState(() => _measuring = false);
+    final frames = List<FrameTiming>.of(_frames);
+    double p95(Iterable<Duration> values) {
+      final sorted = values.map((v) => v.inMicroseconds / 1000).toList()..sort();
+      return sorted.isEmpty ? 0 : sorted[((sorted.length - 1) * .95).ceil()];
+    }
+    final build = p95(frames.map((f) => f.buildDuration));
+    final raster = p95(frames.map((f) => f.rasterDuration));
+    int over(double budget) => frames.where((f) =>
+      f.buildDuration.inMicroseconds / 1000 > budget ||
+      f.rasterDuration.inMicroseconds / 1000 > budget).length;
+    final report = 'Кадров: ${frames.length}\n'
+        'Build p95: ${build.toStringAsFixed(2)} мс\n'
+        'Raster p95: ${raster.toStringAsFixed(2)} мс\n'
+        'Build или raster > 16,7 мс: ${over(16.7)}\n'
+        'Build или raster > 8,3 мс: ${over(8.3)}\n\n'
+        'Это измерение работы движка, не точное число кадров на дисплее.';
+    debugPrint('NATIVE_EDITOR_MOTION $report');
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Производительность редактора'),
+      content: SelectableText(report),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Закрыть'))],
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) => EditorInteractionScope(
+    child: Scaffold(
+      body: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(children: [
+            Expanded(child: DropdownButton<LabEditor>(
+              value: _kind, isExpanded: true,
+              items: const [
+                DropdownMenuItem(value: LabEditor.note, child: Text('Заметка')),
+                DropdownMenuItem(value: LabEditor.record, child: Text('Запись')),
+                DropdownMenuItem(value: LabEditor.plan, child: Text('План')),
+              ],
+              onChanged: _measuring ? null : (kind) {
+                if (kind != null) setState(() => _kind = kind);
+              },
+            )),
+            IconButton(
+              tooltip: _mode == LabMode.existing ? 'Создать' : 'Редактировать',
+              onPressed: _measuring ? null : () => setState(() =>
+                _mode = _mode == LabMode.existing ? LabMode.creating : LabMode.existing),
+              icon: Icon(_mode == LabMode.existing ? Icons.add : Icons.edit_outlined),
+            ),
+            IconButton(tooltip: 'Сбросить', onPressed: _measuring ? null : () => setState(() => _revision++),
+              icon: const Icon(Icons.refresh)),
+            TextButton(onPressed: _toggleMeasurement,
+              child: Text(_measuring ? 'Стоп' : 'Замер')),
+          ]),
+        ),
+        Expanded(child: Navigator(
+          key: ValueKey('native-${_kind.name}-${_mode.name}-$_revision'),
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => _LabEditorSurface(editor: _kind, mode: _mode, wide: false),
+          ),
+        )),
+      ])),
+    ),
+  );
 }
 
 class _LabStatusBar extends StatelessWidget {
