@@ -7,6 +7,9 @@ on:
       - '.github/workflows/web-renderer-benchmark.yml'
       - 'scripts/web_renderer_benchmark.cjs'
       - 'scripts/note_stress_benchmark.cjs'
+      - 'scripts/dom_note_experiment.cjs'
+      - 'lib/app/design_lab/dom_note_surface_web.dart'
+      - 'lib/app/design_lab/dom_note_surface_stub.dart'
       - 'lib/app/design_lab/wasm_bootstrap.js'
       - 'lib/app/design_lab/coi-worker.js'
   workflow_dispatch:
@@ -74,6 +77,7 @@ jobs:
           PY
           node scripts/web_renderer_benchmark.cjs
           node scripts/note_stress_benchmark.cjs
+          node scripts/dom_note_experiment.cjs
       - name: Upload experiment and evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,6 +86,7 @@ jobs:
           path: |
             renderer-comparison.json
             note-stress.json
+            dom-note-experiment.json
             build/web/
           if-no-files-found: warn
   publish-experiment:
@@ -106,6 +111,7 @@ jobs:
           test -f experiment/renderer-comparison.json
           cp experiment/renderer-comparison.json experiment/build/web/renderer-comparison.json
           cp experiment/note-stress.json experiment/build/web/note-stress.json
+          cp experiment/dom-note-experiment.json experiment/build/web/dom-note-experiment.json
           python3 - <<'PY'
           import json
           r=json.load(open('experiment/renderer-comparison.json'))

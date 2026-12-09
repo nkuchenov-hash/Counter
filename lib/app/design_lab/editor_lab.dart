@@ -17,6 +17,8 @@ import 'package:counter/shared/categories/picker/category_picker_contracts.dart'
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dom_note_surface_stub.dart'
+    if (dart.library.js_interop) 'dom_note_surface_web.dart';
 import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 
 enum LabEditor { all, note, record, plan }
@@ -666,7 +668,10 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     ])) : TweenAnimationBuilder<double>(key: const ValueKey('lab-open'),
       tween: Tween(begin: 0,end: 1), duration: const Duration(milliseconds:320), curve: Curves.easeOutCubic,
       builder: (_, t, child) => Opacity(opacity:t, child:Transform.translate(offset:Offset(0,24*(1-t)),child:child)),
-      child: _note ? _realEditor(inline:false) : _plan()));
+      child: _note && kIsWeb && Uri.base.queryParameters['dom'] == '1'
+        ? DomNoteSurface(document: _document, title: _title.text,
+            onDocumentChanged: _documentChanged, onClose: _close)
+        : _note ? _realEditor(inline:false) : _plan()));
 }
 
 /// HTML B1 tabs: hover changes ink; press moves only the inner label by 1px.
