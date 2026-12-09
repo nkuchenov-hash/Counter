@@ -126,7 +126,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
             // of width. Only exceptionally small comparison windows need a
             // whole-stage fit fallback.
             final frameHeight = _wide
-                ? math.max(400.0, constraints.maxHeight - 40)
+                ? math.max(400.0, constraints.maxHeight - 52)
                 : math.min(850.0, math.max(580.0, constraints.maxHeight - 72));
             return Padding(
               key: const ValueKey('lab-fixed-stage'),

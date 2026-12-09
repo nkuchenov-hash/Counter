@@ -36,6 +36,15 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          # The isolated app has no integration test runner. Exclude its
+          # dev-only Android plugin before regenerating native registration.
+          # This modifies only the disposable CI checkout, never production.
+          pubspec = Path('pubspec.yaml')
+          p = pubspec.read_text()
+          import re
+          p, count = re.subn(r'(?m)^  integration_test:\s*\n    sdk: flutter[^\S\n]*\n', '', p)
+          assert count == 1, 'Expected one integration_test dev dependency'
+          pubspec.write_text(p)
           gradle = Path('android/app/build.gradle.kts')
           s = gradle.read_text()
           old = 'applicationId = "com.example.counter"'
@@ -54,7 +63,7 @@ jobs:
           LIFE_OS_ALLOW_DEBUG_RELEASE_FOR_CI: 'true'
         run: |
           grep -F 'applicationId = "com.example.counter.motionlab"' android/app/build.gradle.kts
-          flutter build apk --release --no-pub --no-tree-shake-icons --target-platform android-arm64 --target lib/app/design_lab/native_main.dart
+          flutter build apk --release --no-tree-shake-icons --target-platform android-arm64 --target lib/app/design_lab/native_main.dart
           mkdir -p motion-artifact
           cp build/app/outputs/flutter-apk/app-release.apk motion-artifact/LIFE-OS-Motion-Lab.apk
           printf '%s\n' "$GITHUB_SHA" > motion-artifact/revision.txt
