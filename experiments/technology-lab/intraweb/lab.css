@@ -31,3 +31,7 @@ html,body{margin:0!important;padding:0!important;background:#f6f7f9!important;co
 #Lab .lab-heading{margin:0 0 12px!important}
 #Lab .entry>*{display:block!important;height:auto!important;line-height:1.45!important}
 #Lab .tag{display:inline-flex!important;align-items:center!important;width:auto!important;height:auto!important}
+
+/* SimpleStack wraps each native Text in a CellSimpleStack. Normalize the actual text line box. */
+#Lab .entry [data-iw^="Text:Entry"]{display:block!important;height:21.75px!important;line-height:21.75px!important;margin:0!important;padding:0!important}
+#Lab .entry>[data-iw="CellSimpleStack"]{display:block!important;height:21.75px!important;margin:0!important;padding:0!important}
