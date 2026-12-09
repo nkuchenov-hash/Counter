@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.21',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.22',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -309,13 +309,25 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     });
     if (!focused && _reading.value > 0) _reading.value = 1;
   }
+  double? _pendingReading;
+  bool _readingFrameScheduled = false;
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || _writing) return false;
     // Same 24/5px hysteresis as the approved HTML; interpolate below.
-    final value = n.metrics.pixels > 24 ? 1.0 : n.metrics.pixels < 2 ? 0.0 : _reading.value;
-    if (value != _reading.value) WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_writing) _reading.value = value;
-    });
+    final value = n.metrics.pixels > 24 ? 1.0 : n.metrics.pixels < 5 ? 0.0 : (_pendingReading ?? _reading.value);
+    _pendingReading = value;
+    if (!_readingFrameScheduled && value != _reading.value) {
+      _readingFrameScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _readingFrameScheduled = false;
+        final next = _pendingReading;
+        _pendingReading = null;
+        if (mounted && !_writing && next != null && next != _reading.value) {
+          _reading.value = next;
+        }
+      });
+    }
     return false;
   }
   void _key(String key) { _keyboard.value = null; _keyboard.value = key; }

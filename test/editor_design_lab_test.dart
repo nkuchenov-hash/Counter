@@ -7,6 +7,7 @@ import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/core/widgets/editor_pointer_feedback.dart';
+import 'package:counter/core/widgets/editor_wheel_scroll_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
 import 'dart:ui' show PointerDeviceKind;
@@ -17,6 +18,26 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('ru');
     currentLocale.value = 'ru';
+  });
+
+  testWidgets('Coarse mouse wheel moves through intermediate offsets; trackpad stays direct', (tester) async {
+    final controller = EditorWheelScrollController(smoothWheel: () => true);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListView.builder(
+      controller: controller, itemCount: 100, itemExtent: 50,
+      itemBuilder: (_, i) => Text('Row $i'),
+    ))));
+    controller.position.pointerScroll(120);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 32));
+    expect(controller.offset, greaterThan(0));
+    expect(controller.offset, lessThan(120));
+    controller.position.pointerScroll(120);
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(240, .1));
+    controller.position.pointerScroll(8);
+    expect(controller.offset, closeTo(248, .1));
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
   });
 
   testWidgets('Editor hover has no depression; touch presses and releases', (tester) async {

@@ -395,7 +395,9 @@ class EditorV45Actions extends StatelessWidget {
     return SafeArea(top: false, minimum: EdgeInsets.fromLTRB(24, 4, 24, bottomInsetOverride ?? _v45ActionBottomInset(context)),
       child: Align(alignment: Alignment.bottomCenter, child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: nativePhone ? pill : ClipRRect(borderRadius: BorderRadius.circular(29),
+        child: nativePhone || EditorInteractionScope.enabledOf(context)
+          ? RepaintBoundary(child: pill)
+          : ClipRRect(borderRadius: BorderRadius.circular(29),
           child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9), child: pill)),
       )),
     );

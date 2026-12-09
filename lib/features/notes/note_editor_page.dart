@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/editor_wheel_scroll_controller.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/drawing_canvas_page.dart';
@@ -140,7 +141,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   String? _editingBlockId;
   bool _blockSelectionMode = false;
   final Set<String> _selectedBlockIds = <String>{};
-  final ScrollController _blockScrollController = ScrollController();
+  late final ScrollController _blockScrollController = widget.parityPreview
+      ? EditorWheelScrollController(
+          smoothWheel: () => mounted && !MediaQuery.disableAnimationsOf(context),
+        )
+      : ScrollController();
   bool _caretRevealPending = false;
   bool _caretRevealForResize = false;
   final Map<String, GlobalKey> _blockItemKeys = <String, GlobalKey>{};

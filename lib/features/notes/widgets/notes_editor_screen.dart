@@ -42,7 +42,7 @@ class NotesEditorBody extends StatelessWidget {
         // Scroll the document under the independent feathered dock. A
         // scroll-end inset belongs to the document, not this viewport: a
         // shortened viewport produced the opaque empty strip reported in UX.
-        Positioned.fill(child: content),
+        Positioned.fill(child: RepaintBoundary(child: content)),
         if (showToolbar) Positioned(
           left: 0,
           right: 0,
@@ -52,7 +52,7 @@ class NotesEditorBody extends StatelessWidget {
             toolbarBottomInset: native ? 14 : embedded ? 14 : 8,
             // Preserve the feather gradient, but avoid a GPU blur behind
             // the moving text on every Android keystroke (both note modes).
-            enableBackdropBlur: !native,
+            enableBackdropBlur: !native && !EditorInteractionScope.enabledOf(context),
             child: RepaintBoundary(
               child: Align(
                 alignment: Alignment.bottomCenter,
