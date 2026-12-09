@@ -1,6 +1,6 @@
 {
   "scope": "Web only; synthetic data; 100 visible rows of 10000; not native comparison",
-  "totalWebBundleBytes": 259459,
+  "totalWebBundleBytes": 260044,
   "results": [
     {
       "tech": "vanilla",
@@ -9,47 +9,47 @@
         {
           "readyMs": 57,
           "jsBytes": 5268,
-          "transferBytes": 8029,
-          "heapBytes": 4267792,
+          "transferBytes": 8614,
+          "heapBytes": 4266228,
+          "localPersistence": true,
+          "pocketbaseSync": true
+        },
+        {
+          "readyMs": 35,
+          "jsBytes": 5268,
+          "transferBytes": 8614,
+          "heapBytes": 4267440,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
           "readyMs": 33,
           "jsBytes": 5268,
-          "transferBytes": 8029,
-          "heapBytes": 4269116,
+          "transferBytes": 8614,
+          "heapBytes": 4272460,
+          "localPersistence": true,
+          "pocketbaseSync": true
+        },
+        {
+          "readyMs": 33,
+          "jsBytes": 5268,
+          "transferBytes": 8614,
+          "heapBytes": 4276360,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
           "readyMs": 31,
           "jsBytes": 5268,
-          "transferBytes": 8029,
-          "heapBytes": 4272400,
-          "localPersistence": true,
-          "pocketbaseSync": true
-        },
-        {
-          "readyMs": 33,
-          "jsBytes": 5268,
-          "transferBytes": 8029,
-          "heapBytes": 4247468,
-          "localPersistence": true,
-          "pocketbaseSync": true
-        },
-        {
-          "readyMs": 32,
-          "jsBytes": 5268,
-          "transferBytes": 8029,
-          "heapBytes": 4268104,
+          "transferBytes": 8614,
+          "heapBytes": 4264652,
           "localPersistence": true,
           "pocketbaseSync": true
         }
       ],
       "medianReadyMs": 33,
       "medianJsBytes": 5268,
-      "medianHeapBytes": 4268104,
+      "medianHeapBytes": 4267440,
       "error": null
     },
     {
@@ -57,49 +57,49 @@
       "passed": true,
       "runs": [
         {
-          "readyMs": 45,
+          "readyMs": 50,
           "jsBytes": 191715,
-          "transferBytes": 194476,
-          "heapBytes": 5644108,
-          "localPersistence": true,
-          "pocketbaseSync": true
-        },
-        {
-          "readyMs": 45,
-          "jsBytes": 191715,
-          "transferBytes": 194476,
-          "heapBytes": 5623876,
+          "transferBytes": 195061,
+          "heapBytes": 5585996,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
           "readyMs": 50,
           "jsBytes": 191715,
-          "transferBytes": 194476,
-          "heapBytes": 5617532,
+          "transferBytes": 195061,
+          "heapBytes": 5586816,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
-          "readyMs": 48,
+          "readyMs": 50,
           "jsBytes": 191715,
-          "transferBytes": 194476,
-          "heapBytes": 5622560,
+          "transferBytes": 195061,
+          "heapBytes": 5619496,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
-          "readyMs": 48,
+          "readyMs": 49,
           "jsBytes": 191715,
-          "transferBytes": 194476,
-          "heapBytes": 5699816,
+          "transferBytes": 195061,
+          "heapBytes": 5616928,
+          "localPersistence": true,
+          "pocketbaseSync": true
+        },
+        {
+          "readyMs": 49,
+          "jsBytes": 191715,
+          "transferBytes": 195061,
+          "heapBytes": 5619952,
           "localPersistence": true,
           "pocketbaseSync": true
         }
       ],
-      "medianReadyMs": 48,
+      "medianReadyMs": 50,
       "medianJsBytes": 191715,
-      "medianHeapBytes": 5623876,
+      "medianHeapBytes": 5616928,
       "error": null
     },
     {
@@ -107,49 +107,49 @@
       "passed": true,
       "runs": [
         {
-          "readyMs": 37,
+          "readyMs": 41,
           "jsBytes": 64484,
-          "transferBytes": 67245,
-          "heapBytes": 4446912,
-          "localPersistence": true,
-          "pocketbaseSync": true
-        },
-        {
-          "readyMs": 37,
-          "jsBytes": 64484,
-          "transferBytes": 67245,
-          "heapBytes": 4456632,
-          "localPersistence": true,
-          "pocketbaseSync": true
-        },
-        {
-          "readyMs": 37,
-          "jsBytes": 64484,
-          "transferBytes": 67245,
-          "heapBytes": 4448560,
+          "transferBytes": 67830,
+          "heapBytes": 4485768,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
           "readyMs": 39,
           "jsBytes": 64484,
-          "transferBytes": 67245,
-          "heapBytes": 4454140,
+          "transferBytes": 67830,
+          "heapBytes": 4485596,
+          "localPersistence": true,
+          "pocketbaseSync": true
+        },
+        {
+          "readyMs": 40,
+          "jsBytes": 64484,
+          "transferBytes": 67830,
+          "heapBytes": 4448216,
+          "localPersistence": true,
+          "pocketbaseSync": true
+        },
+        {
+          "readyMs": 42,
+          "jsBytes": 64484,
+          "transferBytes": 67830,
+          "heapBytes": 4454660,
           "localPersistence": true,
           "pocketbaseSync": true
         },
         {
           "readyMs": 39,
           "jsBytes": 64484,
-          "transferBytes": 67245,
-          "heapBytes": 4456356,
+          "transferBytes": 67830,
+          "heapBytes": 4428612,
           "localPersistence": true,
           "pocketbaseSync": true
         }
       ],
-      "medianReadyMs": 37,
+      "medianReadyMs": 40,
       "medianJsBytes": 64484,
-      "medianHeapBytes": 4454140,
+      "medianHeapBytes": 4454660,
       "error": null
     }
   ]
