@@ -2,132 +2,333 @@ ACORN 1.0 IWML 1.0
 LifeLab.Index
   Title: LIFE OS
   SimpleStack:Lab
-    Text:Header LIFE OS
-    Text:Edition IntraWeb 17 FE
+    SimpleStack:HeaderRow
+      Text:Header LIFE OS
+      Text:Edition Technology Lab
     SimpleStack:NotePanel
       Text:NoteHeading Заметка
-      Text Название
+      Text:TitleLabel Название
       Edit:TitleEdit Тренировка в зале
-      Text Текст
+      Text:BodyLabel Текст
       EditMulti:BodyEdit
-        Height: 110
-      Text Категория
-      Text:CategoryText Спорт
-      Button:SportButton Спорт
-      Button:WorkButton Работа
-      Button:RestButton Отдых
-      Button:SaveButton Сохранить
-      Text:StatusText Локально
+      Text:CategoryLabel Категория
+      ListBox:CategoryEdit
+        RowCount: 1
+      SimpleStack:SaveRow
+        Text:StatusText Локально
+        Button:SaveButton Сохранить
     SimpleStack:TimerPanel
       Text:TimerHeading Таймер
       Text:ClockText 00:00:00
-      Text Спорт
-      Button:TimerButton Начать
+      SimpleStack:TimerRow
+        Text:TimerCategory Спорт
+        Button:TimerButton Начать
     SimpleStack:PlanPanel
       Text:PlanHeading План
-      Text Тренировка
-      Button:PlanButton Выполнить
+      SimpleStack:PlanRow
+        Text:PlanName Тренировка
+        Button:PlanButton Выполнить
     SimpleStack:TimelinePanel
       Text:TimelineHeading Хронология · 10 000 записей
       SimpleStack:Timeline
-        Text Спорт · 15 мин
-        Text Работа · 16 мин
-        Text Отдых · 17 мин
-        Text Спорт · 18 мин
-        Text Работа · 19 мин
-        Text Отдых · 20 мин
-        Text Спорт · 21 мин
-        Text Работа · 22 мин
-        Text Отдых · 23 мин
-        Text Спорт · 24 мин
-        Text Работа · 25 мин
-        Text Отдых · 26 мин
-        Text Спорт · 27 мин
-        Text Работа · 28 мин
-        Text Отдых · 29 мин
-        Text Спорт · 30 мин
-        Text Работа · 31 мин
-        Text Отдых · 32 мин
-        Text Спорт · 33 мин
-        Text Работа · 34 мин
-        Text Отдых · 35 мин
-        Text Спорт · 36 мин
-        Text Работа · 37 мин
-        Text Отдых · 38 мин
-        Text Спорт · 39 мин
-        Text Работа · 40 мин
-        Text Отдых · 41 мин
-        Text Спорт · 42 мин
-        Text Работа · 43 мин
-        Text Отдых · 44 мин
-        Text Спорт · 45 мин
-        Text Работа · 46 мин
-        Text Отдых · 47 мин
-        Text Спорт · 48 мин
-        Text Работа · 49 мин
-        Text Отдых · 50 мин
-        Text Спорт · 51 мин
-        Text Работа · 52 мин
-        Text Отдых · 53 мин
-        Text Спорт · 54 мин
-        Text Работа · 55 мин
-        Text Отдых · 56 мин
-        Text Спорт · 57 мин
-        Text Работа · 58 мин
-        Text Отдых · 59 мин
-        Text Спорт · 60 мин
-        Text Работа · 15 мин
-        Text Отдых · 16 мин
-        Text Спорт · 17 мин
-        Text Работа · 18 мин
-        Text Отдых · 19 мин
-        Text Спорт · 20 мин
-        Text Работа · 21 мин
-        Text Отдых · 22 мин
-        Text Спорт · 23 мин
-        Text Работа · 24 мин
-        Text Отдых · 25 мин
-        Text Спорт · 26 мин
-        Text Работа · 27 мин
-        Text Отдых · 28 мин
-        Text Спорт · 29 мин
-        Text Работа · 30 мин
-        Text Отдых · 31 мин
-        Text Спорт · 32 мин
-        Text Работа · 33 мин
-        Text Отдых · 34 мин
-        Text Спорт · 35 мин
-        Text Работа · 36 мин
-        Text Отдых · 37 мин
-        Text Спорт · 38 мин
-        Text Работа · 39 мин
-        Text Отдых · 40 мин
-        Text Спорт · 41 мин
-        Text Работа · 42 мин
-        Text Отдых · 43 мин
-        Text Спорт · 44 мин
-        Text Работа · 45 мин
-        Text Отдых · 46 мин
-        Text Спорт · 47 мин
-        Text Работа · 48 мин
-        Text Отдых · 49 мин
-        Text Спорт · 50 мин
-        Text Работа · 51 мин
-        Text Отдых · 52 мин
-        Text Спорт · 53 мин
-        Text Работа · 54 мин
-        Text Отдых · 55 мин
-        Text Спорт · 56 мин
-        Text Работа · 57 мин
-        Text Отдых · 58 мин
-        Text Спорт · 59 мин
-        Text Работа · 60 мин
-        Text Отдых · 15 мин
-        Text Спорт · 16 мин
-        Text Работа · 17 мин
-        Text Отдых · 18 мин
-        Text Спорт · 19 мин
-        Text Работа · 20 мин
-        Text Отдых · 21 мин
-        Text Спорт · 22 мин
+        SimpleStack:Entry0
+          Text:EntryName0 Спорт
+          Text:EntryTime0 15 мин
+        SimpleStack:Entry1
+          Text:EntryName1 Работа
+          Text:EntryTime1 16 мин
+        SimpleStack:Entry2
+          Text:EntryName2 Отдых
+          Text:EntryTime2 17 мин
+        SimpleStack:Entry3
+          Text:EntryName3 Спорт
+          Text:EntryTime3 18 мин
+        SimpleStack:Entry4
+          Text:EntryName4 Работа
+          Text:EntryTime4 19 мин
+        SimpleStack:Entry5
+          Text:EntryName5 Отдых
+          Text:EntryTime5 20 мин
+        SimpleStack:Entry6
+          Text:EntryName6 Спорт
+          Text:EntryTime6 21 мин
+        SimpleStack:Entry7
+          Text:EntryName7 Работа
+          Text:EntryTime7 22 мин
+        SimpleStack:Entry8
+          Text:EntryName8 Отдых
+          Text:EntryTime8 23 мин
+        SimpleStack:Entry9
+          Text:EntryName9 Спорт
+          Text:EntryTime9 24 мин
+        SimpleStack:Entry10
+          Text:EntryName10 Работа
+          Text:EntryTime10 25 мин
+        SimpleStack:Entry11
+          Text:EntryName11 Отдых
+          Text:EntryTime11 26 мин
+        SimpleStack:Entry12
+          Text:EntryName12 Спорт
+          Text:EntryTime12 27 мин
+        SimpleStack:Entry13
+          Text:EntryName13 Работа
+          Text:EntryTime13 28 мин
+        SimpleStack:Entry14
+          Text:EntryName14 Отдых
+          Text:EntryTime14 29 мин
+        SimpleStack:Entry15
+          Text:EntryName15 Спорт
+          Text:EntryTime15 30 мин
+        SimpleStack:Entry16
+          Text:EntryName16 Работа
+          Text:EntryTime16 31 мин
+        SimpleStack:Entry17
+          Text:EntryName17 Отдых
+          Text:EntryTime17 32 мин
+        SimpleStack:Entry18
+          Text:EntryName18 Спорт
+          Text:EntryTime18 33 мин
+        SimpleStack:Entry19
+          Text:EntryName19 Работа
+          Text:EntryTime19 34 мин
+        SimpleStack:Entry20
+          Text:EntryName20 Отдых
+          Text:EntryTime20 35 мин
+        SimpleStack:Entry21
+          Text:EntryName21 Спорт
+          Text:EntryTime21 36 мин
+        SimpleStack:Entry22
+          Text:EntryName22 Работа
+          Text:EntryTime22 37 мин
+        SimpleStack:Entry23
+          Text:EntryName23 Отдых
+          Text:EntryTime23 38 мин
+        SimpleStack:Entry24
+          Text:EntryName24 Спорт
+          Text:EntryTime24 39 мин
+        SimpleStack:Entry25
+          Text:EntryName25 Работа
+          Text:EntryTime25 40 мин
+        SimpleStack:Entry26
+          Text:EntryName26 Отдых
+          Text:EntryTime26 41 мин
+        SimpleStack:Entry27
+          Text:EntryName27 Спорт
+          Text:EntryTime27 42 мин
+        SimpleStack:Entry28
+          Text:EntryName28 Работа
+          Text:EntryTime28 43 мин
+        SimpleStack:Entry29
+          Text:EntryName29 Отдых
+          Text:EntryTime29 44 мин
+        SimpleStack:Entry30
+          Text:EntryName30 Спорт
+          Text:EntryTime30 45 мин
+        SimpleStack:Entry31
+          Text:EntryName31 Работа
+          Text:EntryTime31 46 мин
+        SimpleStack:Entry32
+          Text:EntryName32 Отдых
+          Text:EntryTime32 47 мин
+        SimpleStack:Entry33
+          Text:EntryName33 Спорт
+          Text:EntryTime33 48 мин
+        SimpleStack:Entry34
+          Text:EntryName34 Работа
+          Text:EntryTime34 49 мин
+        SimpleStack:Entry35
+          Text:EntryName35 Отдых
+          Text:EntryTime35 50 мин
+        SimpleStack:Entry36
+          Text:EntryName36 Спорт
+          Text:EntryTime36 51 мин
+        SimpleStack:Entry37
+          Text:EntryName37 Работа
+          Text:EntryTime37 52 мин
+        SimpleStack:Entry38
+          Text:EntryName38 Отдых
+          Text:EntryTime38 53 мин
+        SimpleStack:Entry39
+          Text:EntryName39 Спорт
+          Text:EntryTime39 54 мин
+        SimpleStack:Entry40
+          Text:EntryName40 Работа
+          Text:EntryTime40 55 мин
+        SimpleStack:Entry41
+          Text:EntryName41 Отдых
+          Text:EntryTime41 56 мин
+        SimpleStack:Entry42
+          Text:EntryName42 Спорт
+          Text:EntryTime42 57 мин
+        SimpleStack:Entry43
+          Text:EntryName43 Работа
+          Text:EntryTime43 58 мин
+        SimpleStack:Entry44
+          Text:EntryName44 Отдых
+          Text:EntryTime44 59 мин
+        SimpleStack:Entry45
+          Text:EntryName45 Спорт
+          Text:EntryTime45 60 мин
+        SimpleStack:Entry46
+          Text:EntryName46 Работа
+          Text:EntryTime46 15 мин
+        SimpleStack:Entry47
+          Text:EntryName47 Отдых
+          Text:EntryTime47 16 мин
+        SimpleStack:Entry48
+          Text:EntryName48 Спорт
+          Text:EntryTime48 17 мин
+        SimpleStack:Entry49
+          Text:EntryName49 Работа
+          Text:EntryTime49 18 мин
+        SimpleStack:Entry50
+          Text:EntryName50 Отдых
+          Text:EntryTime50 19 мин
+        SimpleStack:Entry51
+          Text:EntryName51 Спорт
+          Text:EntryTime51 20 мин
+        SimpleStack:Entry52
+          Text:EntryName52 Работа
+          Text:EntryTime52 21 мин
+        SimpleStack:Entry53
+          Text:EntryName53 Отдых
+          Text:EntryTime53 22 мин
+        SimpleStack:Entry54
+          Text:EntryName54 Спорт
+          Text:EntryTime54 23 мин
+        SimpleStack:Entry55
+          Text:EntryName55 Работа
+          Text:EntryTime55 24 мин
+        SimpleStack:Entry56
+          Text:EntryName56 Отдых
+          Text:EntryTime56 25 мин
+        SimpleStack:Entry57
+          Text:EntryName57 Спорт
+          Text:EntryTime57 26 мин
+        SimpleStack:Entry58
+          Text:EntryName58 Работа
+          Text:EntryTime58 27 мин
+        SimpleStack:Entry59
+          Text:EntryName59 Отдых
+          Text:EntryTime59 28 мин
+        SimpleStack:Entry60
+          Text:EntryName60 Спорт
+          Text:EntryTime60 29 мин
+        SimpleStack:Entry61
+          Text:EntryName61 Работа
+          Text:EntryTime61 30 мин
+        SimpleStack:Entry62
+          Text:EntryName62 Отдых
+          Text:EntryTime62 31 мин
+        SimpleStack:Entry63
+          Text:EntryName63 Спорт
+          Text:EntryTime63 32 мин
+        SimpleStack:Entry64
+          Text:EntryName64 Работа
+          Text:EntryTime64 33 мин
+        SimpleStack:Entry65
+          Text:EntryName65 Отдых
+          Text:EntryTime65 34 мин
+        SimpleStack:Entry66
+          Text:EntryName66 Спорт
+          Text:EntryTime66 35 мин
+        SimpleStack:Entry67
+          Text:EntryName67 Работа
+          Text:EntryTime67 36 мин
+        SimpleStack:Entry68
+          Text:EntryName68 Отдых
+          Text:EntryTime68 37 мин
+        SimpleStack:Entry69
+          Text:EntryName69 Спорт
+          Text:EntryTime69 38 мин
+        SimpleStack:Entry70
+          Text:EntryName70 Работа
+          Text:EntryTime70 39 мин
+        SimpleStack:Entry71
+          Text:EntryName71 Отдых
+          Text:EntryTime71 40 мин
+        SimpleStack:Entry72
+          Text:EntryName72 Спорт
+          Text:EntryTime72 41 мин
+        SimpleStack:Entry73
+          Text:EntryName73 Работа
+          Text:EntryTime73 42 мин
+        SimpleStack:Entry74
+          Text:EntryName74 Отдых
+          Text:EntryTime74 43 мин
+        SimpleStack:Entry75
+          Text:EntryName75 Спорт
+          Text:EntryTime75 44 мин
+        SimpleStack:Entry76
+          Text:EntryName76 Работа
+          Text:EntryTime76 45 мин
+        SimpleStack:Entry77
+          Text:EntryName77 Отдых
+          Text:EntryTime77 46 мин
+        SimpleStack:Entry78
+          Text:EntryName78 Спорт
+          Text:EntryTime78 47 мин
+        SimpleStack:Entry79
+          Text:EntryName79 Работа
+          Text:EntryTime79 48 мин
+        SimpleStack:Entry80
+          Text:EntryName80 Отдых
+          Text:EntryTime80 49 мин
+        SimpleStack:Entry81
+          Text:EntryName81 Спорт
+          Text:EntryTime81 50 мин
+        SimpleStack:Entry82
+          Text:EntryName82 Работа
+          Text:EntryTime82 51 мин
+        SimpleStack:Entry83
+          Text:EntryName83 Отдых
+          Text:EntryTime83 52 мин
+        SimpleStack:Entry84
+          Text:EntryName84 Спорт
+          Text:EntryTime84 53 мин
+        SimpleStack:Entry85
+          Text:EntryName85 Работа
+          Text:EntryTime85 54 мин
+        SimpleStack:Entry86
+          Text:EntryName86 Отдых
+          Text:EntryTime86 55 мин
+        SimpleStack:Entry87
+          Text:EntryName87 Спорт
+          Text:EntryTime87 56 мин
+        SimpleStack:Entry88
+          Text:EntryName88 Работа
+          Text:EntryTime88 57 мин
+        SimpleStack:Entry89
+          Text:EntryName89 Отдых
+          Text:EntryTime89 58 мин
+        SimpleStack:Entry90
+          Text:EntryName90 Спорт
+          Text:EntryTime90 59 мин
+        SimpleStack:Entry91
+          Text:EntryName91 Работа
+          Text:EntryTime91 60 мин
+        SimpleStack:Entry92
+          Text:EntryName92 Отдых
+          Text:EntryTime92 15 мин
+        SimpleStack:Entry93
+          Text:EntryName93 Спорт
+          Text:EntryTime93 16 мин
+        SimpleStack:Entry94
+          Text:EntryName94 Работа
+          Text:EntryTime94 17 мин
+        SimpleStack:Entry95
+          Text:EntryName95 Отдых
+          Text:EntryTime95 18 мин
+        SimpleStack:Entry96
+          Text:EntryName96 Спорт
+          Text:EntryTime96 19 мин
+        SimpleStack:Entry97
+          Text:EntryName97 Работа
+          Text:EntryTime97 20 мин
+        SimpleStack:Entry98
+          Text:EntryName98 Отдых
+          Text:EntryTime98 21 мин
+        SimpleStack:Entry99
+          Text:EntryName99 Спорт
+          Text:EntryTime99 22 мин
     Button:SyncButton Синхронизировать

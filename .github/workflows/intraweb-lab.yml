@@ -27,7 +27,7 @@ jobs:
           key: iw17-chromium-1.56.1-ubuntu24
       - name: Fetch genuine Atozed SDK
         run: |
-          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage' -o /tmp/iw17.vsix
+          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage' -o /tmp/iw17.vsix
           python3 - <<'PY'
           import gzip, zipfile
           p='/tmp/iw17.vsix'
@@ -62,6 +62,7 @@ jobs:
           cp Index.gen.js /tmp/iw17-site/Lab/index.gen.js
           cp ../web/core.mjs /tmp/iw17-site/Lab/core.mjs
           cp lab.css /tmp/iw17-site/Lab/lab.css
+          cp ../web/style.css /tmp/iw17-site/Lab/reference.css
           find /tmp/iw17-site/IntraWeb -iname '*checkbox*' -o -iname '*editmulti*' -o -iname '*select*' -o -iname '*listbox*'
           python3 serve.py >/tmp/iw17-server.log 2>&1 &
           echo '--- multiline control API ---'
@@ -77,6 +78,12 @@ jobs:
           # Verify the exact static package with normal case-sensitive HTTP hosting.
           python3 -m http.server 4181 --bind 127.0.0.1 --directory /tmp/iw17-public >/tmp/iw17-static.log 2>&1 &
           IW_LAB_URL=http://127.0.0.1:4181/Lab/index.html node smoke.mjs
+          cd ../web
+          npm install --no-audit --no-fund
+          npm run build
+          python3 -m http.server 4182 --bind 127.0.0.1 --directory dist >/tmp/reference-http.log 2>&1 &
+          cp ../intraweb/parity.mjs .
+          node parity.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,6 +92,7 @@ jobs:
             /tmp/iw17-smoke.json
             /tmp/iw17-screenshot.png
             /tmp/iw17-server.log
+            /tmp/parity/
       - uses: actions/upload-artifact@v4
         with:
           name: intraweb-public
