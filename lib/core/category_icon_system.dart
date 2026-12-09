@@ -520,12 +520,15 @@ class CategoryIconStore extends ChangeNotifier {
     if (cp == Icons.star_outline_rounded.codePoint) return 'star';
     final n = rule.name.toLowerCase();
     if (n.contains('работ') || n.contains('work') || n.contains('office')) return 'briefcase';
+    if (n.contains('спорт') || n.contains('sport') || n.contains('трениров') || n.contains('workout')) return 'dumbbell';
+    if (n.contains('личн') || n.contains('personal')) return 'person';
+    if (n.contains('путешеств') || n.contains('travel')) return 'airplane';
     if (n.contains('дом') || n.contains('home')) return 'home';
     if (n.contains('сон') || n.contains('sleep')) return 'moon';
     if (n.contains('здоров') || n.contains('health') ||
         n.contains('жизн') || n.contains('life')) return 'heart';
     if (n.contains('еда') || n.contains('food')) return 'cake';
-    if (n.contains('учеб') || n.contains('книг') || n.contains('school')) return 'book';
+    if (n.contains('учеб') || n.contains('учёб') || n.contains('книг') || n.contains('school') || n.contains('study')) return 'book';
     if (n.contains('финанс') || n.contains('покуп') || n.contains('money')) return 'cart';
     if (n.contains('время') || n.contains('time')) return 'clock';
     return 'folder';
@@ -534,11 +537,13 @@ class CategoryIconStore extends ChangeNotifier {
 
 class CategorySvgIcon extends StatelessWidget {
   const CategorySvgIcon({super.key, required this.selection,
-    this.size = 24, this.color, this.semanticLabel});
+    this.size = 24, this.color, this.semanticLabel,
+    this.reinforceOutline = true});
   final CategoryIconSelection selection;
   final double size;
   final Color? color;
   final String? semanticLabel;
+  final bool reinforceOutline;
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +560,7 @@ class CategorySvgIcon extends StatelessWidget {
         : artwork.fluentOutline;
     final icon = Icon(glyph, size: size, color: tint,
         semanticLabel: semanticLabel);
-    if (selection.filled) return icon;
+    if (selection.filled || !reinforceOutline) return icon;
 
     // Fluent icons are font glyphs, not SVGs with an adjustable strokeWidth.
     // Reinforce every outline by the SAME proportional amount, regardless
@@ -594,11 +599,13 @@ class CategorySvgIcon extends StatelessWidget {
 
 class CategoryGlyph extends StatelessWidget {
   const CategoryGlyph({super.key, required this.category,
-    this.size = 24, this.color, this.selected = false});
+    this.size = 24, this.color, this.selected = false,
+    this.reinforceOutline = true});
   final CategoryRule category;
   final double size;
   final Color? color;
   final bool selected;
+  final bool reinforceOutline;
   @override
   Widget build(BuildContext context) {
     final store = CategoryIconStore.instance;
@@ -612,6 +619,7 @@ class CategoryGlyph extends StatelessWidget {
         return CategorySvgIcon(
           selection: choice,
           size: size, color: color, semanticLabel: category.name,
+          reinforceOutline: reinforceOutline,
         );
       },
     );

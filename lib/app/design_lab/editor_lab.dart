@@ -74,7 +74,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.19',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.20',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -118,15 +118,15 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                         clipBehavior: Clip.antiAlias,
                         child: MediaQuery(data: MediaQuery.of(context).copyWith(
                           size: Size(width-2, frameHeight-2), padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero),
-                          child: Material(color: NotesFigmaTokens.surfaceCard(context), child: Column(children: [
-                            if (!_wide) const _LabStatusBar(),
-                            Expanded(child: Navigator(
-                              key: ValueKey('pane-${kind.name}-${_mode.name}-$_revision'),
-                              onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _LabEditorSurface(
+                          child: Material(color: NotesFigmaTokens.surfaceCard(context), child: Navigator(
+                            key: ValueKey('pane-${kind.name}-${_mode.name}-$_revision'),
+                            onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => Column(children: [
+                              if (!_wide) const _LabStatusBar(),
+                              Expanded(child: _LabEditorSurface(
                                 editor: kind, mode: _mode, wide: _wide)),
-                            )),
-                            if (!_wide) const _LabHomeBar(),
-                          ]))),
+                              if (!_wide) const _LabHomeBar(),
+                            ])),
+                          ))),
                       ),
                     ])),
                 ]))));

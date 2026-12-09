@@ -226,7 +226,7 @@ class _CategoryTreeNode extends StatelessWidget {
                 ),
               )
             else
-              const SizedBox(width: 12),
+              SizedBox(width: showPickerCreateChrome ? 40 : 12),
             if (checkedCategoryIds != null)
               SizedBox(
                 width: 40,
@@ -247,7 +247,12 @@ class _CategoryTreeNode extends StatelessWidget {
                       const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                   child: Row(
                     children: [
-                      CategoryGlyph(category: rule, color: color, size: 22),
+                      CategoryGlyph(
+                        category: rule,
+                        color: color,
+                        size: 24,
+                        reinforceOutline: !showPickerCreateChrome,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -258,7 +263,7 @@ class _CategoryTreeNode extends StatelessWidget {
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: isSelected
                                         ? FontWeight.w800
-                                        : FontWeight.w600,
+                                        : FontWeight.w500,
                                     color: isSelected ? scheme.primary : color,
                                   ),
                         ),
@@ -303,19 +308,7 @@ class _CategoryTreeNode extends StatelessWidget {
       ),
     );
 
-    Widget? folderScopedAddRow;
-    if (showRowAdd && expanded) {
-      folderScopedAddRow = Padding(
-        padding: EdgeInsetsDirectional.only(start: 20 + depth * 12.0),
-        child: categoryPickerCreateListTile(
-          key: categoryPickerFolderAddKey(rule.id),
-          label: categoryPickerAddInsideLabel(loc, label),
-          onTap: () => onPickerAddChild!(rule),
-        ),
-      );
-    }
-
-    return Column(
+     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row,
@@ -342,7 +335,6 @@ class _CategoryTreeNode extends StatelessWidget {
                     onAppearanceTap: onAppearanceTap,
                     onAddChild: onAddChild,
                   ),
-                if (folderScopedAddRow != null) folderScopedAddRow,
               ],
             ),
           ),

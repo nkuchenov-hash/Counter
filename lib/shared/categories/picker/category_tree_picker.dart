@@ -45,7 +45,11 @@ Future<CategoryTreeSheetResult?> showCategoryTreeSheet(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+    barrierColor: Colors.black.withValues(alpha: 0.22),
+    backgroundColor: Theme.of(context).brightness == Brightness.light
+        ? Colors.white
+        : Theme.of(context).bottomSheetTheme.backgroundColor,
+    elevation: 0,
     builder: (ctx) {
       final sheetHeight =
           (MediaQuery.sizeOf(ctx).height * 0.82).clamp(320.0, 720.0);
@@ -180,13 +184,7 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
               textCapitalization: TextCapitalization.sentences,
             ),
           ),
-          categoryPickerCreateListTile(
-            key: categoryPickerTopAddKey,
-            label: t(loc, 'category_picker_add_root'),
-            subtitle: offlineHint,
-            onTap: _canCreate ? _onRootAddCategory : null,
-          ),
-          const Divider(height: 1),
+          const SizedBox(height: 8),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
@@ -240,13 +238,19 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
               ],
             ),
           ),
-          const Divider(height: 1),
-          categoryPickerCreateListTile(
-            key: categoryPickerBottomAddKey,
-            label: t(loc, 'category_picker_add_root'),
-            subtitle: offlineHint,
-            onTap: _canCreate ? _onRootAddCategory : null,
-          ),
+          if (!showNamedCreate) ...[
+            const Divider(height: 1),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 8),
+              child: categoryPickerCreateListTile(
+                key: categoryPickerBottomAddKey,
+                label: t(loc, 'category_picker_add_root'),
+                subtitle: offlineHint,
+                onTap: _canCreate ? _onRootAddCategory : null,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -262,7 +266,11 @@ Future<Set<int>?> showCategoryTreeMultiPicker(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+    barrierColor: Colors.black.withValues(alpha: 0.22),
+    backgroundColor: Theme.of(context).brightness == Brightness.light
+        ? Colors.white
+        : Theme.of(context).bottomSheetTheme.backgroundColor,
+    elevation: 0,
     builder: (ctx) {
       final sheetHeight =
           (MediaQuery.sizeOf(ctx).height * 0.82).clamp(320.0, 720.0);
