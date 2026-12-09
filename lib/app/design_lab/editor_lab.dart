@@ -93,7 +93,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.26',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.27',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -527,7 +527,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         onTap: () { FocusManager.instance.primaryFocus?.unfocus(); setState(() => _tab = i); },
       )),
   ]);
-  Widget _details(double p) => Padding(padding: EdgeInsets.symmetric(horizontal: widget.wide ? 28 : 24),
+  Widget _details(double p, Widget tags, Widget tabs) => Padding(padding: EdgeInsets.symmetric(horizontal: widget.wide ? 28 : 24),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 2),
       EditorV45TimeCard(start: _start, end: _end, fallbackDate: _fallback,
@@ -541,11 +541,9 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         options:_creating ? const ['Без связи','Тренировка в зале'] : const ['Тренировка в зале','Без связи'],
         onChanged:(chosen)=>setState(()=>_linked=chosen),
       ),
-      if (!_record) Padding(padding:const EdgeInsets.only(top:2),child:SizedBox(height:43, child: TagQuickPickStrip(tags: _tags, selected: _selected,
-        variant: CategoryChipVariant.largePicker, editorInteraction: true,
-        onToggle: (tag) => setState(() { if (_selected.contains(tag)) { _selected.remove(tag); } else { _selected.add(tag); } })))),
+      tags,
       SizedBox(height: 16 - 9*p),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs()),
+      tabs,
     ]));
   Widget _extraPanel() {
     final scheme = Theme.of(context).colorScheme;
@@ -602,6 +600,18 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
     // formatted dates for each frame. Capture values once per parent build.
     final dirty = _hasChanges;
     final contextTime = editorV45Range(_start, _end);
+    final tags = _record ? const SizedBox.shrink() : Padding(
+      padding: const EdgeInsets.only(top:2),
+      child: SizedBox(height:43, child: TagQuickPickStrip(
+        tags: _tags, selected: _selected,
+        variant: CategoryChipVariant.largePicker, editorInteraction: true,
+        onToggle: (tag) => setState(() {
+          if (_selected.contains(tag)) { _selected.remove(tag); }
+          else { _selected.add(tag); }
+        }),
+      )),
+    );
+    final tabs = SingleChildScrollView(scrollDirection: Axis.horizontal, child: _tabs());
     return Column(children: [
       ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) => TweenAnimationBuilder<double>(
         tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360), curve: Curves.easeInOutCubic,
@@ -614,7 +624,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
             tween:Tween(end:p),
             duration:MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds:360),
             curve:Curves.easeInOutCubic,
-            builder:(_,value,__)=>_details(value),
+            builder:(_,value,__)=>_details(value, tags, tabs),
           ))),
       Expanded(child: EditorV45ActionOverlay(visible: !_writing && !_keyboardExiting,
         content: Stack(children: [

@@ -185,7 +185,7 @@ class _DurationLine extends StatelessWidget {
 }
 // HTML v45 B1: interaction is painted inside a fixed hit target.
 // The date, time and chevron react together; no nested hover card.
-class _EditorTimePoint extends StatelessWidget {
+class _EditorTimePoint extends StatefulWidget {
   const _EditorTimePoint({required this.label, this.value, this.fallbackDate, this.onTap, this.end = false, this.running = false, this.compact = false, this.readingProgress});
   final String label;
   final DateTime? value, fallbackDate;
@@ -193,22 +193,43 @@ class _EditorTimePoint extends StatelessWidget {
   final bool end, running, compact;
   final double? readingProgress;
   @override
+  State<_EditorTimePoint> createState() => _EditorTimePointState();
+}
+
+class _EditorTimePointState extends State<_EditorTimePoint> {
+  final _timeKey = GlobalKey();
+  DateTime? _formattedDate;
+  String? _formattedLocale;
+  String _dateLabel = '—';
+
+  @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final date = value ?? fallbackDate;
-    final timeKey = GlobalKey();
-    final p = readingProgress ?? (compact ? 1.0 : 0.0);
+    final date = widget.value ?? widget.fallbackDate;
+    final locale = currentLocale.value;
+    if (date != _formattedDate || locale != _formattedLocale) {
+      _dateLabel = date == null ? '—' : editorV45Date(context, date);
+      _formattedDate = date;
+      _formattedLocale = locale;
+    }
+    final value = widget.value;
+    final running = widget.running;
+    final end = widget.end;
+    final onTap = widget.onTap;
+    final label = widget.label;
+    final timeLabel = running ? t(locale, 'running_label') : editorV45Time(value);
+    final p = widget.readingProgress ?? (widget.compact ? 1.0 : 0.0);
     return _EditorFlatInteraction(
       pressScale: .97,
       onTap: onTap == null ? null : () {
-        final render = timeKey.currentContext?.findRenderObject();
+        final render = _timeKey.currentContext?.findRenderObject();
         final rect = render is RenderBox && render.hasSize ? render.localToGlobal(Offset.zero) & render.size : null;
         onTap!(rect);
       },
       builder: (context, amount) {
         final dim = Color.lerp(s.onSurfaceVariant,s.primary,amount)!;
         final ink = Color.lerp(value == null && !running ? s.onSurfaceVariant : s.onSurface,s.primary,amount)!;
-        final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key:timeKey,
+        final time = Text(timeLabel, key:_timeKey,
           maxLines:1, style:TextStyle(fontSize:running ? 16 : 32-10*p, height:1.13,
           fontWeight:value == null && !running ? FontWeight.w500 : FontWeight.w700,color:ink));
         final chevron = Icon(Icons.expand_more_rounded,size:17,color:dim);
@@ -220,7 +241,7 @@ class _EditorTimePoint extends StatelessWidget {
               if(end && onTap != null) chevron,time,if(!end && onTap != null) chevron,
             ])),
           SizedBox(height:4-3*p),
-          Text(date == null ? '—' : editorV45Date(context,date),maxLines:1,overflow:TextOverflow.ellipsis,
+          Text(_dateLabel,maxLines:1,overflow:TextOverflow.ellipsis,
             style:TextStyle(fontSize:14-2*p,color:dim)),
         ]);
       });

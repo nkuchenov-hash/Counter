@@ -31,7 +31,7 @@ function stats(t){
     if(b)point={x:b.x+b.width/2,y:b.y+b.height*.45};
    }else await page.locator('flutter-view').waitFor({timeout:60000});
    await sleep(1800);
-   const environment=await page.evaluate(()=>({isolated:crossOriginIsolated,devicePixelRatio,hardwareConcurrency,wasmGC:typeof WebAssembly==='object'}));
+   const environment=await page.evaluate(()=>({isolated:window.crossOriginIsolated,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,wasmGC:typeof WebAssembly==='object'}));
    if(renderer==='skwasm'&&!requests.some(u=>/skwasm[^/]*\.wasm/.test(u)))throw Error('Skwasm renderer not loaded: '+JSON.stringify(requests));
    if(renderer==='canvaskit'&&!requests.some(u=>/canvaskit[^/]*\.wasm/.test(u)))throw Error('CanvasKit renderer not loaded');
    await page.mouse.move(point.x,point.y);
