@@ -1,4 +1,4 @@
-// No screen recording during the primary timing test: capture itself can
+// Renderer comparison: no screen recording during the primary timing test; capture itself can
 // change renderer performance. Identical scroll input, warmed single plan.
 const {chromium}=require(process.env.RUNNER_TEMP+'/lab-browser/node_modules/playwright');
 const fs=require('node:fs');

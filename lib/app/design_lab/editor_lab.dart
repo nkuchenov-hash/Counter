@@ -607,7 +607,7 @@ class _LabEditorSurfaceState extends State<_LabEditorSurface> {
         tween: Tween(end: p), duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 360), curve: Curves.easeInOutCubic,
         builder: (_, progress, __) => EditorV45Title(controller: _title, onChanged: (_) => setState(() {}), readingProgress: progress,
         onClose: () => _confirmClose(), hasChanges: dirty && (!_creating || _title.text.trim().isNotEmpty), onSave: _saveAndClose, creating: _creating, writing: _writing, titleHint:_record ? 'Название записи' : 'Название плана',
-        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: contextTime)))), 
+        contextLabel: _record ? 'Заметка записи' : 'Заметка плана', contextTime: contextTime))), 
       EditorV45Collapsible(collapsed: _writing && MediaQuery.widthOf(context)<600,
         child: ValueListenableBuilder<double>(valueListenable: _reading, builder: (context, p, _) =>
           TweenAnimationBuilder<double>(
