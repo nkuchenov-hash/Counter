@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/web-renderer-benchmark.yml'
       - 'scripts/web_renderer_benchmark.cjs'
+      - 'lib/app/design_lab/wasm_bootstrap.js'
+      - 'lib/app/design_lab/coi-worker.js'
   workflow_dispatch:
 
 permissions:
@@ -32,19 +34,15 @@ jobs:
           mkdir -p lib/core/env
           printf '%s\n' 'abstract final class Env {' "  static const String placeholder = '';" '}' > lib/core/env/env.dart
           cp lib/app/design_lab/index.html web/index.html
-          cat > web/flutter_bootstrap.js <<'JS'
-          {{flutter_js}}
-          {{flutter_build_config}}
-          const renderer = new URLSearchParams(location.search).get('renderer');
-          const config = renderer ? {renderer} : {};
-          _flutter.loader.load({config});
-          JS
+          cp lib/app/design_lab/wasm_bootstrap.js web/flutter_bootstrap.js
+          cp lib/app/design_lab/coi-worker.js web/coi-worker.js
           flutter pub get
       - name: Build JS and WebAssembly targets
         run: |
           flutter build web --wasm --release --no-pub --target=lib/app/design_lab/main.dart --base-href=/Counter/design-ideas/flutter-editor-lab-wasm/ --no-tree-shake-icons --pwa-strategy=none --no-web-resources-cdn
           test -f build/web/main.dart.wasm
           test -f build/web/main.dart.js
+          test -f build/web/coi-worker.js
           git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
           mkdir -p build/web/reference
           git show cfdd8e3a2ccd469cd82c236e497460ccbd30670d:design-ideas/notes-editors.html > build/web/reference/notes-editors.html
@@ -104,6 +102,13 @@ jobs:
           test -f experiment/build/web/main.dart.wasm
           test -f experiment/renderer-comparison.json
           cp experiment/renderer-comparison.json experiment/build/web/renderer-comparison.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('experiment/renderer-comparison.json'))
+          s=r['scenarios']['skwasm-pages-worker']
+          assert s['environment']['isolated'], 'Static-host isolation failed'
+          assert all(x['motion'] and sum(b['travel'] for b in x['motion']) > 500 for x in s['rounds']), 'Scroll did not actually move'
+          PY
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
@@ -111,3 +116,46 @@ jobs:
           target-folder: design-ideas/flutter-editor-lab-wasm
           clean: true
           single-commit: false
+
+  verify-public-experiment:
+    needs: publish-experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lab-browser" --no-save playwright
+          "$RUNNER_TEMP/lab-browser/node_modules/.bin/playwright" install chromium
+      - name: Verify the deployed lab activates scoped isolation and Skwasm
+        run: |
+          node <<'JS'
+          const {chromium}=require(process.env.RUNNER_TEMP+'/lab-browser/node_modules/playwright');
+          const base='https://nkuchenov-hash.github.io/Counter/design-ideas/flutter-editor-lab-wasm/';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const deadline=Date.now()+240000;
+              while(true){
+                const page=await browser.newPage();
+                try{
+                  const marker=await page.request.get(base+'lab-build.txt?v='+process.env.GITHUB_SHA);
+                  if((await marker.text()).trim()!==process.env.GITHUB_SHA)throw Error('Stale deployment');
+                  await page.goto(base+'?renderer=skwasm&perf=1&v='+process.env.GITHUB_SHA);
+                  await page.waitForFunction(()=>crossOriginIsolated,{timeout:25000});
+                  await page.locator('flutter-view').waitFor({timeout:30000});
+                  const state=await page.evaluate(()=>({
+                    isolated:crossOriginIsolated,
+                    controller:navigator.serviceWorker.controller?.scriptURL,
+                    loader:performance.getEntriesByType('resource').map(e=>e.name)
+                  }));
+                  if(!state.controller?.endsWith('/flutter-editor-lab-wasm/coi-worker.js'))throw Error('Wrong worker');
+                  if(!state.loader.some(x=>x.includes('skwasm')&&x.includes('.wasm')))throw Error('Skwasm not confirmed');
+                  console.log('PUBLIC VERIFIED',JSON.stringify(state));
+                  break;
+                }catch(e){if(Date.now()>deadline)throw e;console.log(String(e));await sleep(5000);}
+                finally{await page.close();}
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS

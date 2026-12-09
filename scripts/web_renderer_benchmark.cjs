@@ -13,7 +13,7 @@ function stats(t){
  try{
   const cdp=await browser.newBrowserCDPSession();
   try{const info=await cdp.send('SystemInfo.getInfo');results.gpu=info.gpu;}catch{}
-  for(const [name,port,renderer] of [['html',8766,null],['canvaskit',8766,'canvaskit'],['skwasm-isolated',8766,'skwasm'],['skwasm-pages-like',8767,'skwasm']]){
+  for(const [name,port,renderer] of [['html',8766,null],['canvaskit',8766,'canvaskit'],['skwasm-isolated',8766,'skwasm'],['skwasm-pages-like',8767,'skwasm'],['skwasm-pages-worker',8767,'skwasm']]){
    const page=await browser.newPage({viewport:{width:1280,height:1100},deviceScaleFactor:1});
    const requests=[],scroll=[],errors=[];
    const base='http://127.0.0.1:'+port+'/Counter/design-ideas/flutter-editor-lab-wasm/';
@@ -21,7 +21,8 @@ function stats(t){
    page.on('pageerror',e=>errors.push(e.message));
    page.on('console',m=>{const s=m.text();if(s.startsWith('LAB_SCROLL_METRICS ')){try{scroll.push(JSON.parse(s.slice(19)));}catch{}}});
    await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:'+port+'/')||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
-   await page.goto(base+(renderer?'?perf=1&renderer='+renderer:'reference/notes-editors.html'));
+   await page.goto(base+(renderer?'?perf=1&renderer='+renderer+(name==='skwasm-pages-like'?'&isolation=off':''):'reference/notes-editors.html'));
+   if(name==='skwasm-pages-worker')await page.waitForFunction(()=>crossOriginIsolated,undefined,{timeout:30000});
    let point={x:640,y:690};
    if(!renderer){
     await page.locator('#view [data-view="plan"]').click();
@@ -32,6 +33,8 @@ function stats(t){
    }else await page.locator('flutter-view').waitFor({timeout:60000});
    await sleep(1800);
    const environment=await page.evaluate(()=>({isolated:window.crossOriginIsolated,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,wasmGC:typeof WebAssembly==='object'}));
+   if(name==='skwasm-pages-worker'&&!environment.isolated)throw Error('Scoped static-host isolation not active');
+   if(name==='skwasm-pages-like'&&environment.isolated)throw Error('Invalid non-isolated control');
    if(renderer==='skwasm'&&!requests.some(u=>/skwasm[^/]*\.wasm/.test(u)))throw Error('Skwasm renderer not loaded: '+JSON.stringify(requests));
    if(renderer==='canvaskit'&&!requests.some(u=>/canvaskit[^/]*\.wasm/.test(u)))throw Error('CanvasKit renderer not loaded');
    await page.mouse.move(point.x,point.y);
