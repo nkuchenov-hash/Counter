@@ -3,6 +3,7 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:counter/core/widgets/editor_pointer_feedback.dart';
 import 'package:counter/l10n/dictionary.dart';
 
@@ -352,7 +353,9 @@ class _NotesEditorRail extends StatelessWidget {
         // writing space without changing block geometry between keystrokes.
         // Embedded record notes have no title header and do not use this path.
         final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
-        final scroll = readingScrollController;
+        final fixedHeader = kIsWeb && EditorInteractionScope.enabledOf(context) &&
+            Uri.base.queryParameters['header'] == 'fixed';
+        final scroll = fixedHeader ? null : readingScrollController;
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
