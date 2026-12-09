@@ -93,7 +93,7 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('LIFE OS · редакторы', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: s.onSurface)),
-                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.24',
+                    Text('B1 · HTML v45 / Flutter · тестовая версия v3.25',
                       style: TextStyle(fontSize: 13, color: s.onSurfaceVariant)),
                   ]),
                   Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -115,12 +115,19 @@ class _EditorDesignLabState extends State<EditorDesignLab> {
                 ])))),
           Expanded(child: LayoutBuilder(builder: (context, constraints) {
             final available = math.max(1.0, constraints.maxWidth - 2*pad);
-            final width = math.min(desiredWidth, available);
-            // The lab is a stationary comparison stage, not another scroll
-            // viewport. Keep each simulated device's own scrollable intact.
-            // On smaller windows scale the entire row together; individual
-            // editor modes remain available at full usable width.
-            final frameHeight = math.min(850.0, math.max(580.0, constraints.maxHeight - 72));
+            // Desktop windows resize their layout, not their typography.
+            // Three full 760px windows cannot fit a 1600px viewport; use
+            // actual responsive pane widths rather than scaling their paint.
+            final desktopColumnWidth = (available - 22 * (types.length - 1)) / types.length;
+            final width = _wide
+                ? math.min(desiredWidth, math.max(340.0, desktopColumnWidth))
+                : math.min(desiredWidth, available);
+            // Keep the stage fixed and use its available height independently
+            // of width. Only exceptionally small comparison windows need a
+            // whole-stage fit fallback.
+            final frameHeight = _wide
+                ? math.max(400.0, constraints.maxHeight - 40)
+                : math.min(850.0, math.max(580.0, constraints.maxHeight - 72));
             return Padding(
               key: const ValueKey('lab-fixed-stage'),
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),

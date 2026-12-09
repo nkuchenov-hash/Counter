@@ -40,6 +40,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Desktop comparison uses real pane widths and fills the stage without shrinking text', (tester) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const EditorDesignLabApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lab-device-desktop')));
+    await tester.pumpAndSettle();
+    final stage = find.byKey(const ValueKey('lab-fixed-stage'));
+    final panes = find.descendant(of: stage, matching: find.byType(Navigator));
+    expect(panes, findsNWidgets(3));
+    final bounds = tester.getRect(stage);
+    for (var index = 0; index < 3; index++) {
+      final pane = panes.at(index);
+      final rect = tester.getRect(pane);
+      final render = tester.renderObject<RenderBox>(pane);
+      // A fitted row used to shrink desktop text and leave hundreds of px empty.
+      expect(rect.width, closeTo(render.size.width, .5));
+      expect(rect.height, closeTo(render.size.height, .5));
+      expect(rect.height, greaterThan(bounds.height - 70));
+      expect(rect.bottom, lessThanOrEqualTo(bounds.bottom));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Coarse mouse wheel moves through intermediate offsets; trackpad stays direct', (tester) async {
     final controller = EditorWheelScrollController(smoothWheel: () => true);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListView.builder(
