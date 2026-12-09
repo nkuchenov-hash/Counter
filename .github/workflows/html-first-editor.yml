@@ -1,0 +1,61 @@
+name: HTML-first editor
+on:
+  push:
+    branches: ['design/html-first-editor']
+    paths: ['web-first/**', '.github/workflows/html-first-editor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: html-first-editor
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git fetch --depth=1 origin cfdd8e3a2ccd469cd82c236e497460ccbd30670d
+      - run: node web-first/editor/build.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/html-first-browser" --no-save playwright
+          "$RUNNER_TEMP/html-first-browser/node_modules/.bin/playwright" install chromium
+      - name: Test native browser scrolling and reload persistence
+        run: |
+          python3 -m http.server 8782 --directory html-first-dist >/tmp/html-first.log 2>&1 &
+          node web-first/editor/test.cjs
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-first-evidence
+          path: html-first-results.json
+      - run: cp html-first-results.json html-first-dist/test-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-first-site
+          path: html-first-dist
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: html-first-site
+          path: html-first-dist
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: html-first-dist
+          target-folder: design-ideas/html-first-editor
+          clean: true
+          single-commit: false
