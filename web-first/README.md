@@ -16,3 +16,10 @@ Use the approved HTML source at cfdd8e3a2ccd469cd82c236e497460ccbd30670d as the 
 - Prototype retains approved demo layout and demo entities. Do not use for real production data; local drafts are not backups and some metadata/actions are still demonstration-only.
 
 Existing Flutter clients remain unchanged. No main-branch migration or production deployment is authorized by this experiment.
+
+## HTML 2 visual refinements
+- Port responsive desktop widths from Flutter v3.25: three actual columns, maximum 760 px per editor, unchanged CSS typography; small screens wrap instead of scaling.
+- Bundle the repository Onest asset in both app and reference paths, preserve the original font licence.
+- Port v3.20 category sheet lighter scrim and single root/child actions. Original HTML already contains the compact 140 px time wheels and v3.19 tag interaction.
+- Thin native scrollbars, stable tags and nonwrapping tabs. 
+- Browser tests verify Onest load and desktop geometry. Remaining visual differences are not considered resolved by this increment (Fluent category glyphs, focused line marker and keyboard/caret behavior need separate parity review).

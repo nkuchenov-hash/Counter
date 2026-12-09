@@ -13,6 +13,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const page=await context.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+path);
+  await page.evaluate(()=>document.fonts.ready);
+  const loaded=await page.evaluate(()=>[...document.fonts].some(f=>f.family==='Onest'&&f.status==='loaded'));
+  if(!loaded)throw Error('Bundled Onest did not load: '+name);
+  if(name==='html-first'){
+    await page.locator('#device [data-device="wide"]').click();
+    const boxes=await page.locator('.screen').evaluateAll(nodes=>nodes.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,font:getComputedStyle(e.querySelector('.doc')).fontSize}}));
+    if(boxes.length!==3||Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y))>2||boxes.some(b=>b.w<340||b.w>760||b.x+b.w>1440))throw Error('Responsive desktop geometry: '+JSON.stringify(boxes));
+    await page.locator('#view [data-view="note"]').click();
+    const single=await page.locator('.screen').boundingBox();
+    if(Math.abs(single.width-760)>2)throw Error('Single desktop width: '+single.width);
+    await page.locator('#view [data-view="all"]').click();
+    await page.locator('#device [data-device="mobile"]').click();
+    results.geometry={desktop:boxes,singleDesktopWidth:single.width,fontLoaded:true};
+  }
+
   if(name==='html-first')await page.locator('html[data-local-save="saved"]').waitFor();
   await page.locator('#view [data-view="note"]').click();
   await page.locator('#mode [data-mode="existing"]').click();
