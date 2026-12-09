@@ -14,14 +14,14 @@ function summarize(t){
  const cpu=async()=>Object.fromEntries((await sys.send('SystemInfo.getProcessInfo')).processInfo.map(p=>[p.id,{type:p.type,time:p.cpuTime}]));
  const delta=(a,b,wall)=>{const byType={};for(const [id,p] of Object.entries(b)){const diff=Math.max(0,p.time-(a[id]?.time??0));byType[p.type]=(byType[p.type]??0)+diff/wall;}return byType;};
  try{
- for(const [name,mode,html] of [['html-note','note',true],['skwasm-note','note',false],['html-all','all',true],['skwasm-all','all',false]]){
+ for(const [name,mode,html,smooth] of [['html-note','note',true,false],['skwasm-note','note',false,false],['skwasm-note-smooth','note',false,true],['html-all','all',true,false],['skwasm-all','all',false,false],['skwasm-all-smooth','all',false,true]]){
    const context=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1});
    const page=await context.newPage();
    const errors=[],bursts=[];
    page.on('pageerror',e=>errors.push(e.message));
    page.on('console',m=>{const s=m.text();if(s.startsWith('LAB_SCROLL_METRICS ')){try{bursts.push(JSON.parse(s.slice(19)));}catch{}}});
    await page.route('**/*',r=>r.request().url().startsWith(root)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
-   await page.goto(root+(html?'reference/notes-editors.html':'?renderer=skwasm&perf='+mode));
+   await page.goto(root+(html?'reference/notes-editors.html':'?renderer=skwasm&perf='+mode+(smooth?'&wheel=smooth':'')));
    let point={x:mode==='all'?310:720,y:620};
    if(html){
      await page.locator('#view [data-view="'+mode+'"]').click();
@@ -63,7 +63,7 @@ function summarize(t){
    const data=await page.evaluate(()=>{window.stressOn=false;window.stressObserver?.disconnect();return window.stress;});
    const motion=html?{samples:data.scroll.length,travel:data.scroll.slice(1).reduce((a,v,i)=>a+Math.abs(v-data.scroll[i]),0)}:
      {samples:bursts.reduce((a,b)=>a+b.length,0),travel:bursts.reduce((a,b)=>a+b.slice(1).reduce((s,v,i)=>s+Math.abs(v[1]-b[i][1]),0),0)};
-   const result={point,idleCPU,activeCPU,frames:summarize(data.frames),longTasks:data.tasks.map(t=>t.duration),maxInputDispatchMs:Math.max(...inputMs),motion,errors};
+   const result={point,wheelPolicy:html?'browser':smooth?'animated':'direct',idleCPU,activeCPU,totalActiveCPU:Object.values(activeCPU).reduce((a,b)=>a+b,0),frames:summarize(data.frames),longTasks:data.tasks.map(t=>t.duration),maxInputDispatchMs:Math.max(...inputMs),motion,errors};
    results.scenarios[name]=result;
    fs.writeFileSync('note-stress.json',JSON.stringify(results,null,2));
    console.log('NOTE_STRESS',name,JSON.stringify(result));

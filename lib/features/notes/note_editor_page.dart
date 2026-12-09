@@ -21,6 +21,7 @@ import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:counter/features/notes/widgets/notes_editor_tools.dart';
 import 'package:counter/features/shared/edit_sheet/sheet_autosave_gate.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -143,7 +144,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   final Set<String> _selectedBlockIds = <String>{};
   late final ScrollController _blockScrollController = widget.parityPreview
       ? EditorWheelScrollController(
-          smoothWheel: () => mounted && !MediaQuery.disableAnimationsOf(context),
+          // Browser wheel events are already delivered by the OS/browser.
+          // Avoid creating 140ms animation jobs for each discrete event.
+          // Retain the old policy as an explicit A/B test in the web lab.
+          smoothWheel: () => mounted && !MediaQuery.disableAnimationsOf(context) &&
+              (!kIsWeb || Uri.base.queryParameters['wheel'] == 'smooth'),
         )
       : ScrollController();
   bool _caretRevealPending = false;
