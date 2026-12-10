@@ -1,0 +1,3 @@
+# LIFE OS Notes — IntraWeb preview
+
+Isolated technology preview of the Notes library and editor. IWML/IWCL own the page shell, header, search and actions; the document workspace is a custom browser-rendered component. No production PocketBase connections, authentication changes or Flutter changes. Demo data and browser localStorage only. Not a complete parity port: native references, synchronization, media cropping, transcription, structured clipboard, lossless inline v2 wire serialization, mobile keyboard testing and exact visual comparison still need work. The sample note data is fictional.

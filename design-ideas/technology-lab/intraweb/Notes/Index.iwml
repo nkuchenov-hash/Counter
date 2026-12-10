@@ -1,0 +1,12 @@
+ACORN 1.0 IWML 1.0
+NotesLab.Index
+  Title: LIFE OS — Заметки
+  SimpleStack:NotesRoot
+    SimpleStack:Top
+      Text:Brand LIFE OS
+      Text:Heading Заметки
+      Edit:Search
+      Button:NewNote + Заметка
+      Button:Theme ◐
+      Text:Status Локальная версия · IntraWeb
+    SimpleStack:Workspace
