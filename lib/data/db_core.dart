@@ -766,6 +766,41 @@ extension DbCoreExtension on DatabaseService {
     }
   }
 
+  /// Recover a write-paused queue independently of incoming realtime.
+  /// A locally valid token is not proof of server authentication.
+  Future<void> retryAuthPausedOutgoingSync() async {
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        !offlineSync.authPaused || offlineSync.pendingCount <= 0 ||
+        _pbHttpBackoffActive) {
+      return;
+    }
+    final owner = (_pb.authStore.record?.id ?? '').trim();
+    if (owner.isEmpty) return;
+    try {
+      await _pb.collection(PbCollections.profiles).authRefresh()
+          .timeout(const Duration(seconds: 3));
+    } on ClientException catch (e) {
+      if ((_pb.authStore.record?.id ?? '').trim() != owner) return;
+      if (isPocketBaseSessionRejected(e.statusCode)) {
+        final handler = onSessionInvalid;
+        if (handler != null) await handler();
+      } else {
+        _maybeOpenPbCircuitFromListFailure(e, 'outgoingAuthRecovery');
+      }
+      return;
+    } catch (e) {
+      _maybeOpenPbCircuitFromListFailure(e, 'outgoingAuthRecovery');
+      return;
+    }
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        (_pb.authStore.record?.id ?? '').trim() != owner ||
+        !offlineSync.authPaused) {
+      return;
+    }
+    offlineSync.resumeAfterAuthIfNeeded();
+    await flushPendingLocalMutations();
+  }
+
   /// Drains all local PocketBase mutation outboxes (records + plans/lists).
   Future<void> flushPendingLocalMutations() async {
     if (_hasAuthenticatedUserId) {
