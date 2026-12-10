@@ -643,6 +643,26 @@ void main() {
     expect(manager, isNot(contains('Timer.periodic(')));
   });
 
+  test('write-paused queue revalidates server auth without app resume', () {
+    final manager =
+        File('lib/data/local_sync/sync_manager.dart').readAsStringSync();
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final begin = core.indexOf('Future<void> retryAuthPausedOutgoingSync()');
+    final end = core.indexOf('Future<void> flushPendingLocalMutations()', begin);
+    final recovery = core.substring(begin, end);
+    expect(manager, contains('await db.retryAuthPausedOutgoingSync()'));
+    expect(manager, contains('final stalled = sync.authPaused ||'));
+    expect(manager, contains('_schedulePendingDrain(delay: const Duration(seconds: 5))'));
+    expect(recovery, contains('authRefresh()'));
+    expect(recovery, contains('isPocketBaseSessionRejected(e.statusCode)'));
+    expect(recovery, contains("(_pb.authStore.record?.id ?? '').trim() != owner"));
+    expect(recovery.indexOf('authRefresh()'),
+        lessThan(recovery.indexOf('offlineSync.resumeAfterAuthIfNeeded()')));
+    expect(recovery, contains('await flushPendingLocalMutations()'));
+    expect(recovery, isNot(contains('refreshForegroundData()')));
+    expect(recovery, isNot(contains('clearLocalStateOnSignOut()')));
+  });
+
   test('realtime events paint immediately and recover malformed payloads', () {
     final plans =
         File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
