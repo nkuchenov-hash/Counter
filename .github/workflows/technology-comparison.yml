@@ -39,14 +39,6 @@ jobs:
           flutter pub get
           flutter test
           flutter build web --release --base-href /flutter/ --no-web-resources-cdn
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('build/web/flutter_bootstrap.js')
-          s=p.read_text()
-          assert '_flutter.loader.load();' in s
-          p.write_text(s.replace('_flutter.loader.load();','_flutter.loader.load({config:{canvasKitBaseUrl:"canvaskit/"}});',1))
-          assert (p.parent/'canvaskit').is_dir()
-          PY
           cp -a build/web ../web/dist/flutter
       - name: Use verified original IntraWeb package
         run: |

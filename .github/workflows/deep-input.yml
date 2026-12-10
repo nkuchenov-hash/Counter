@@ -1,0 +1,57 @@
+name: LIFE OS deep input diagnosis
+on:
+  push:
+    branches: [experiment/technology-lab]
+    paths: ['experiments/technology-lab/comparison/deep-input.mjs', '.github/workflows/deep-input.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: iw17-chromium-1.56.1-ubuntu24
+      - name: Build web candidates
+        working-directory: experiments/technology-lab/web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx playwright install chromium
+          cp ../comparison/deep-input.mjs .
+      - name: Stage verified IntraWeb SDK and Mega
+        run: |
+          git fetch origin gh-pages --depth=1
+          git archive FETCH_HEAD design-ideas/technology-lab/intraweb | tar -xf - -C /tmp
+          cp -a /tmp/design-ideas/technology-lab/intraweb experiments/technology-lab/web/dist/
+          test "$(cat experiments/technology-lab/web/dist/intraweb/build.txt)" = 7022c2fa6a37a618be24fb68980e5b48e2dd40c0
+          curl --compressed -fL --retry 2 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage' -o /tmp/iw-mega.vsix
+          python3 - <<'PY'
+          import gzip,zipfile
+          p='/tmp/iw-mega.vsix'
+          data=open(p,'rb').read()
+          if data[:2]==bytes([31,139]):open(p,'wb').write(gzip.decompress(data))
+          assert zipfile.is_zipfile(p)
+          PY
+          unzip -q /tmp/iw-mega.vsix -d /tmp/iw-mega
+          test "$(node -p "require('/tmp/iw-mega/extension/package.json').version")" = 17.0.52
+          python3 experiments/technology-lab/comparison/prepare-mega.py
+      - name: Measure native input and controlled/uncontrolled A/B
+        working-directory: experiments/technology-lab/web
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/deep-http.log 2>&1 &
+          node deep-input.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-input-report
+          path: |
+            experiments/technology-lab/web/dist/deep-input/
+            /tmp/deep-http.log
