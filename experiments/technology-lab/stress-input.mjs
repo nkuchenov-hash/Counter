@@ -32,7 +32,7 @@ for(let round=0;round<3;round++)for(let offset=0;offset<targets.length;offset++)
    try{new PerformanceObserver(l=>{if(p.active)p.events.push(...l.getEntries().map(e=>({name:e.name,interactionId:e.interactionId,duration:e.duration,inputDelay:e.processingStart-e.startTime,processing:e.processingEnd-e.processingStart,start:e.startTime}))) }).observe({type:'event',durationThreshold:16})}catch{}
    try{new PerformanceObserver(l=>{if(p.active)p.tasks.push(...l.getEntries().map(e=>e.duration))}).observe({type:'longtask'})}catch{}
   },selector);
-  await field.fill(initial);await timer.click();await field.focus();await page.keyboard.press('Control+End');
+  await timer.click();await field.fill(initial);await field.focus();await page.keyboard.press('Control+End');
   await page.waitForTimeout(300);
   const clockBefore=await clock.innerText(),before=await measure(),renders=await page.evaluate(()=>window.labRenderCount??null);
   await page.evaluate(()=>{const p=window.stressProbe;Object.assign(p,{active:true,records:[],frames:[],events:[],tasks:[],mutations:0})});
