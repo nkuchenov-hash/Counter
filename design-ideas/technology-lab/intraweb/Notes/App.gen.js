@@ -1,1 +1,0 @@
-"use strict";var NotesLab;(function(ns){class MyPages{static Index=new IntraWeb.PageLoader("Index");}ns.MyPages=MyPages;IntraWeb.App.UserPages=MyPages;})(NotesLab||(NotesLab={}));

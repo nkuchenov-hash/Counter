@@ -1,1 +1,0 @@
-"use strict";var NotesLab;(function(ns){class IndexGen extends IntraWeb.Code {NotesRoot;Top;Brand;Heading;Search;NewNote;Theme;Status;Workspace;}ns.IndexGen=IndexGen;})(NotesLab||(NotesLab={}));
