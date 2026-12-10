@@ -361,6 +361,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final payload = Map<String, dynamic>.from(wrapped);
       final failureCode = await _runRecordCreateServerPhase(payload);
       if (failureCode == null) return true;
+      // Do not hide a blocked outgoing queue behind a working incoming stream.
+      // Log only operation metadata; never dump event content or auth tokens.
+      DatabaseService.logSyncFlushFailure(
+        collection: PbCollections.records,
+        operation: RecordMutationOutbox.kindRecordCreate,
+        businessId: _bizKey(item),
+        httpStatus: failureCode,
+        message: 'durable_create_retained',
+      );
       if (failureCode == 401 || failureCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $failureCode');
         return false;
