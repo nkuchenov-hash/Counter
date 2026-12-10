@@ -64,12 +64,21 @@ class SyncManager {
 
   void _onSyncStateChanged() {
     final sync = DatabaseService.instance.offlineSync;
-    if (sync.pendingCount <= 0 || sync.authPaused) {
+    if (sync.pendingCount <= 0) {
       _pendingDrainTimer?.cancel();
       _pendingDrainTimer = null;
       _offlineRecoveryTimer?.cancel();
       _offlineRecoveryTimer = null;
-      if (sync.pendingCount <= 0) _offlineRecoveryAttempts = 0;
+      _offlineRecoveryAttempts = 0;
+      _stalledDrainAttempts = 0;
+      return;
+    }
+    if (sync.authPaused) {
+      _offlineRecoveryTimer?.cancel();
+      _offlineRecoveryTimer = null;
+      // A write can be paused while reads/realtime continue to work. Verify
+      // the session on the server and recover without requiring app resume.
+      _schedulePendingDrain(delay: const Duration(seconds: 5));
       return;
     }
     if (sync.isOffline) {
@@ -133,12 +142,16 @@ class SyncManager {
     if (_drainInFlight) return;
     final db = DatabaseService.instance;
     final sync = db.offlineSync;
-    if (sync.pendingCount <= 0 || sync.isOffline || sync.authPaused) return;
+    if (sync.pendingCount <= 0 || (sync.isOffline && !sync.authPaused)) return;
 
     final countBefore = sync.pendingCount;
     _drainInFlight = true;
     try {
-      await db.flushPendingLocalMutations();
+      if (sync.authPaused) {
+        await db.retryAuthPausedOutgoingSync();
+      } else {
+        await db.flushPendingLocalMutations();
+      }
     } catch (_) {
       // The durable outboxes keep failed mutations for the next automatic try.
     } finally {
@@ -151,13 +164,12 @@ class SyncManager {
       return;
     }
     if (sync.pendingCount < countBefore) _offlineRecoveryAttempts = 0;
-    if (sync.isOffline) {
+    if (sync.isOffline && !sync.authPaused) {
       _scheduleOfflineRecovery();
       return;
     }
-    if (sync.authPaused) return;
-    final stalled = sync.pendingCount >= countBefore &&
-        (sync.lastError?.isNotEmpty ?? false);
+    final stalled = sync.authPaused || (sync.pendingCount >= countBefore &&
+        (sync.lastError?.isNotEmpty ?? false));
     _stalledDrainAttempts = stalled
         ? (_stalledDrainAttempts < 8 ? _stalledDrainAttempts + 1 : 8)
         : 0;
