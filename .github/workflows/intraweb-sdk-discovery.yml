@@ -13,10 +13,13 @@ jobs:
     steps:
       - name: Fetch official extension for inspection (not redistribution)
         run: |
-          curl --fail --location --retry 2 --max-time 90 --output "$RUNNER_TEMP/iw17.vsix" 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage'
+          curl --compressed --fail --location --retry 2 --max-time 90 --output "$RUNNER_TEMP/iw17.vsix" 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage'
           python3 - <<'PY'
-          import zipfile,json
-          with zipfile.ZipFile(__import__('os').environ['RUNNER_TEMP']+'/iw17.vsix') as z:
+          import zipfile,json,gzip,io,os
+          raw=open(os.environ['RUNNER_TEMP']+'/iw17.vsix','rb').read()
+          if raw[:2]==b'\x1f\x8b': raw=gzip.decompress(raw)
+          print('Package bytes:',len(raw),'signature:',raw[:4].hex())
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
               p=json.loads(z.read('extension/package.json'))
               print(json.dumps({k:p.get(k) for k in ['name','publisher','version','engines','main','activationEvents']},indent=2))
               print('Official contributed commands:',json.dumps(p.get('contributes',{}).get('commands',[]),indent=2))
