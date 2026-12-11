@@ -873,3 +873,10 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 ### Shared record and plan editor chrome
 
 `lib/features/shared/edit_sheet/editor_v45_chrome.dart` — shared B1 time card, inline title using canonical `AppTextField`, category metadata, contextual note chrome and feathered actions; host sheets retain domain mutations.
+
+### Owner data export
+
+| File | Role |
+| :--- | :--- |
+| `lib/data/ai/viktor_data_export.dart` | Owner-scoped, paginated server read, date and category scope, export serialization and explicit command parser. |
+| `lib/features/viktor/viktor_export_page.dart` | Shared Settings and Viktor export review, progress, summary and save screen. |

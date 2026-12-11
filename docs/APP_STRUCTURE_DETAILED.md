@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `ae14ffda` on 2026-12-03.**
+**Generated from input HEAD `16a1d3ca` on 2026-12-11.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1049 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,9 +26,9 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 206 |
-| `test` | 153 |
-| `Brain/data` | 121 |
+| `production UI` | 207 |
+| `test` | 154 |
+| `Brain/data` | 122 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
+| `PROVEN_REQUIRED` | 573 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 958 |
+| `HIGH` | 961 |
 | `MEDIUM` | 88 |
 
 ---
@@ -14824,6 +14824,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`
 
 
+### `lib/data/ai/viktor_data_export.dart`
+
+EN:
+
+- **Human purpose:** Brain helper for data/sync — Owner-scoped, paginated server read, date and category scope, export serialization and explicit command parser.. Shared PocketBase/auth/parse logic used by multiple tabs.
+- **What this is:** Brain helper for data/sync — Owner-scoped, paginated server read, date and category scope, export serialization and explicit command parser..
+- **Why needed:** Shared PocketBase/auth/parse logic used by multiple tabs.
+- **Contents:** Dart helpers and types (`ViktorDataExport`, `ViktorExportIntent`).
+- **Key code names:** `ViktorDataExport`, `ViktorExportIntent`
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/viktor/viktor_chat_page.dart`, `lib/features/viktor/viktor_export_page.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** Owner-scoped, paginated server read, date and category scope, export serialization and explicit command parser.
+- **When to open:** When behavior tied to `viktor_data_export.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; APP_STRUCTURE role: Owner-scoped, paginated server read, date and category scope, export serialization and explicit command parser.
+
+RU:
+
+- **Зачем файл человеку:** Вспомогательный модуль данных — viktor_data_export. Общая логика PocketBase и auth для нескольких вкладок.
+- **Что это:** Вспомогательный модуль данных — viktor_data_export.
+- **Зачем:** Общая логика PocketBase и auth для нескольких вкладок.
+- **Содержимое:** Dart-хелперы и типы (logic in `viktor_data_export`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/features/viktor/viktor_chat_page.dart`, `lib/features/viktor/viktor_export_page.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Поддерживает операции данных в `viktor_data_export`.
+- **Когда открывать:** Когда ломается поведение, связанное с `viktor_data_export.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`
+
+
 ### `lib/data/ai/viktor_date_scope.dart`
 
 EN:
@@ -17184,7 +17222,7 @@ EN:
 - **Contents:** Dart helpers and types (`PbAppApiRoutes`, `PbCollections`, `PbOauthProviderNames`).
 - **Key code names:** `PbAppApiRoutes`, `PbCollections`, `PbOauthProviderNames`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`, `lib/data/ai/viktor_atomic_record_gateway.dart`, `lib/data/ai/viktor_gateway.dart`, `lib/data/ai/viktor_record_note_tools.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`, `lib/data/ai/viktor_atomic_record_gateway.dart`, `lib/data/ai/viktor_data_export.dart`, `lib/data/ai/viktor_gateway.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -17201,7 +17239,7 @@ RU:
 - **Зачем:** Общая логика PocketBase и auth для нескольких вкладок.
 - **Содержимое:** Dart-хелперы и типы (logic in `pb_config`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`, `lib/data/ai/viktor_atomic_record_gateway.dart`, `lib/data/ai/viktor_gateway.dart`, `lib/data/ai/viktor_record_note_tools.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`, `lib/data/ai/viktor_atomic_record_gateway.dart`, `lib/data/ai/viktor_data_export.dart`, `lib/data/ai/viktor_gateway.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -23473,8 +23511,8 @@ EN:
 - **Human purpose:** `life_os_menu_page.dart` on More → Profile and settings — life os menu page. Users see `life_os_menu_page.dart` when using More → Profile and settings.
 - **What this is:** `life_os_menu_page.dart` on More → Profile and settings — life os menu page.
 - **Why needed:** Users see `life_os_menu_page.dart` when using More → Profile and settings.
-- **Contents:** Primary symbols: `LifeOsMenuAction`, `LifeOsMenuPage`, `_LifeOsMenuRow`, `_LifeOsMenuGroup`, `_LifeOsMenuSection`, `_LifeOsMenuPageState`.
-- **Key code names:** `LifeOsMenuAction`, `LifeOsMenuPage`, `_LifeOsMenuRow`, `_LifeOsMenuGroup`, `_LifeOsMenuSection`, `_LifeOsMenuPageState`
+- **Contents:** Primary symbols: `LifeOsMenuAction`, `LifeOsMenuPage`, `_LifeOsMenuRow`, `_LifeOsMenuGroup`, `_LifeOsMenuSection`.
+- **Key code names:** `LifeOsMenuAction`, `LifeOsMenuPage`, `_LifeOsMenuRow`, `_LifeOsMenuGroup`, `_LifeOsMenuSection`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -26336,6 +26374,44 @@ RU:
 - **Владелец / слой:** корень репозитория
 - **Обязанности:** Пользователь открывает sheet/dialog из entry `viktor_duration_review_dialog`.
 - **Когда открывать:** Когда ломается поведение, связанное с `viktor_duration_review_dialog.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/viktor/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/viktor/viktor_export_page.dart`
+
+EN:
+
+- **Human purpose:** `viktor_export_page.dart` on viktor area — Shared Settings and Viktor export review, progress, summary and save screen.. Users see `viktor_export_page.dart` when using viktor area.
+- **What this is:** `viktor_export_page.dart` on viktor area — Shared Settings and Viktor export review, progress, summary and save screen..
+- **Why needed:** Users see `viktor_export_page.dart` when using viktor area.
+- **Contents:** Primary symbols: `ViktorExportPage`, `_ViktorExportPageState`.
+- **Key code names:** `ViktorExportPage`, `_ViktorExportPageState`
+- **Repository role:** production UI
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/viktor/viktor_chat_page.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** repository root
+- **Responsibilities:** Shared Settings and Viktor export review, progress, summary and save screen.
+- **When to open:** When behavior tied to `viktor_export_page.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: Shared Settings and Viktor export review, progress, summary and save screen.
+
+RU:
+
+- **Зачем файл человеку:** `viktor_export_page.dart` на viktor — Отвечает за видимый UI, собранный в `viktor_export_page.dart`.. Пользователь видит UI из `viktor_export_page.dart` на viktor.
+- **Что это:** `viktor_export_page.dart` на viktor — Отвечает за видимый UI, собранный в `viktor_export_page.dart`..
+- **Зачем:** Пользователь видит UI из `viktor_export_page.dart` на viktor.
+- **Содержимое:** Компоновка экрана и state в `viktor_export_page.dart`.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/features/viktor/viktor_chat_page.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** корень репозитория
+- **Обязанности:** Отвечает за видимый UI, собранный в `viktor_export_page.dart`.
+- **Когда открывать:** Когда ломается поведение, связанное с `viktor_export_page.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/viktor/`, `docs/APP_STRUCTURE.md`
 
@@ -42063,6 +42139,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `viktor_conversation_store`.
 - **Когда открывать:** Падение CI или правка кода рядом с `viktor_conversation_store`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/viktor_data_export_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `viktor_data_export_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `viktor_data_export_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** (1) Flutter test file; exercised via `flutter test test/viktor_data_export_test.dart` / CI when enabled. (2) Namesake production subject: `lib/data/ai/viktor_data_export.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `viktor_data_export_test` scenario.
+- **When to open:** CI failure or changing code near `viktor_data_export`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `viktor_data_export`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `viktor_data_export` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `viktor_data_export` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `viktor_data_export`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** (1) Файл теста Flutter; запускается через `flutter test test/viktor_data_export_test.dart`. (2) Парный production-файл: `lib/data/ai/viktor_data_export.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `viktor_data_export`.
+- **Когда открывать:** Падение CI или правка кода рядом с `viktor_data_export`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

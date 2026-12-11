@@ -30,6 +30,7 @@ enum LifeOsMenuAction {
   notesCategoryBar,
   notesSettings,
   calendars,
+  dataExport,
   notifications,
   contextAwareness,
   morning,
@@ -218,6 +219,12 @@ const _sections = <_LifeOsMenuSection>[
   ]),
   _LifeOsMenuSection('connections', 'Подключения и данные',
       'Connections & data', AppMenuIconRole.connections, [
+    _LifeOsMenuGroup('ДАННЫЕ', 'DATA', [
+      _LifeOsMenuRow('dataExport', 'Выгрузка данных', 'Data export',
+          AppMenuIconRole.list, LifeOsMenuAction.dataExport,
+          helpRu: 'История из PocketBase за любой период',
+          helpEn: 'Export server history for any period'),
+    ]),
     _LifeOsMenuGroup('ИНТЕГРАЦИИ', 'INTEGRATIONS', [
       _LifeOsMenuRow('calendars', 'Календари', 'Connected calendars',
           AppMenuIconRole.calendar, LifeOsMenuAction.calendars,
