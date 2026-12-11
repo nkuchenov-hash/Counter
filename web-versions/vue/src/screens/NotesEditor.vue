@@ -12,8 +12,9 @@ function add(type){
  const id=crypto.randomUUID();run(()=>insertBlock(props.note,type,selection.value,id));selection.value=id;menu.value=false;
  nextTick(()=>document.querySelector('[data-block-id="'+id+'"] textarea')?.focus());
 }
+function deleteSelected(){if(selection.value&&window.confirm('Удалить блок?')){run(()=>removeBlock(props.note,selection.value));selection.value=null;}}
 function resize(e){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px';}
-const autoHeight={mounted(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'},updated(el){if(document.activeElement!==el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}}};
+const vAutoHeight={mounted(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'},updated(el){if(document.activeElement!==el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}}};
 </script>
 <template>
   <article class="editor">
@@ -34,7 +35,7 @@ const autoHeight={mounted(el){el.style.height='auto';el.style.height=el.scrollHe
       <button v-if="!note.document.blocks.length" class="empty" @click="add('paragraph')">Начните писать…</button>
     </article></div>
     <div class="dock"><div v-if="menu" class="menu"><button v-for="[type,title] in types" :key="type" @click="add(type)">{{title}}</button></div>
-      <div class="toolbar"><button @click="menu=!menu" aria-label="Добавить блок">+</button><button @click="add('heading')" aria-label="Заголовок">H</button><button @click="add('checklist')" aria-label="Чек-лист">☑</button><button @click="add('table')" aria-label="Таблица">▦</button><button :disabled="!selection" @click="run(()=>moveBlock(note,selection,-1))" aria-label="Выше">↑</button><button :disabled="!selection" @click="run(()=>moveBlock(note,selection,1))" aria-label="Ниже">↓</button><button :disabled="!selection" @click="()=>{if(confirm('Удалить блок?')){run(()=>removeBlock(note,selection));selection=null}}" aria-label="Удалить блок">×</button></div>
+      <div class="toolbar"><button @click="menu=!menu" aria-label="Добавить блок">+</button><button @click="add('heading')" aria-label="Заголовок">H</button><button @click="add('checklist')" aria-label="Чек-лист">☑</button><button @click="add('table')" aria-label="Таблица">▦</button><button :disabled="!selection" @click="run(()=>moveBlock(note,selection,-1))" aria-label="Выше">↑</button><button :disabled="!selection" @click="run(()=>moveBlock(note,selection,1))" aria-label="Ниже">↓</button><button :disabled="!selection" @click="deleteSelected" aria-label="Удалить блок">×</button></div>
     </div>
     <footer role="status">{{error||status}}</footer>
   </article>
