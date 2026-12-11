@@ -1,0 +1,39 @@
+ACORN 1.0 IWML 1.0
+
+LifeOS.Index
+
+ SimpleStack
+
+  Text [b]LIFE OS — IntraWeb 17 FE
+
+  Text Локальная тестовая версия. Без подключения к PocketBase.
+
+  Gap 15
+
+  Text Название заметки
+
+  Edit:TitleEdit
+
+  Text Заголовок
+
+  Edit:HeadingEdit
+
+  Text Текст заметки
+
+  EditMulti:BodyEdit
+
+  Text Задача
+
+  Edit:ChecklistEdit
+
+  Button:CheckButton Изменить отметку выполнения
+
+  Text:CheckState
+
+  Gap 15
+
+  Button:LoadButton Открыть локальную заметку
+
+  Button:SaveButton Сохранить
+
+  Text:StatusText
