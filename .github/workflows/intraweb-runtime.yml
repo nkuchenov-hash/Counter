@@ -1,0 +1,48 @@
+name: IntraWeb runtime browser test
+on:
+  push:
+    branches: ['architecture/parallel-web-clients']
+    paths: ['web-versions/intraweb/**','.github/workflows/intraweb-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node web-versions/intraweb/prepare.mjs
+      - name: Fetch pinned official runtime into ephemeral test server
+        run: |
+          curl --compressed -fsSL --retry 2 --max-time 90 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage' -o "$RUNNER_TEMP/iw17.vsix"
+          python3 - <<'PY'
+          import zipfile,gzip,io,os,pathlib
+          root=pathlib.Path('web-versions/intraweb/IW17')
+          raw=pathlib.Path(os.environ['RUNNER_TEMP'],'iw17.vsix').read_bytes()
+          if raw[:2]==b'\x1f\x8b': raw=gzip.decompress(raw)
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              for n in z.namelist():
+                  if n.startswith('extension/IntraWeb/') and not n.endswith('/'):
+                      p=root/n.removeprefix('extension/')
+                      p.parent.mkdir(parents=True,exist_ok=True)
+                      p.write_bytes(z.read(n))
+          PY
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/iw-browser" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/iw-browser/node_modules/.bin/playwright" install chromium
+      - name: Load genuine IWML runtime and verify persistence
+        run: |
+          python3 -m http.server 8796 --directory web-versions/intraweb >"$RUNNER_TEMP/iw-server.log" 2>&1 &
+          node web-versions/intraweb/runtime-test.cjs
+      - name: Server diagnostics
+        if: always()
+        run: cat "$RUNNER_TEMP/iw-server.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intraweb-runtime-screenshot
+          path: iw-runtime.png

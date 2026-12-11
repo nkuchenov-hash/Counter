@@ -2,8 +2,9 @@
 // Runtime and control property compatibility must be verified with IW17 FE.
 var LifeOS;
 (function(LifeOS){
- class Index extends IntraWeb.Code {
-  async model(){return import(new URL('domain/notes.mjs',document.baseURI).href);}
+ class Index extends LifeOS.IndexGen {
+  async model(){return import(new URL('domain/notes.mjs',window.location.href).href);}
+  async WhenPageLoaded(){await this.WhenLoadButtonClicked();}
   status(text){this.StatusText.Text.Value=text;}
   show(note){
    this.TitleEdit.Text.Value=note.title;

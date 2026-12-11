@@ -20,7 +20,7 @@ LifeOS.Index
 
   Text Текст заметки
 
-  EditMulti:BodyEdit
+  Edit:BodyEdit
 
   Text Задача
 
