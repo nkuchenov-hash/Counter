@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: web-versions/vue
@@ -21,6 +21,17 @@ jobs:
       - run: node --test src/domain/*.test.mjs
       - run: npm install
       - run: npm run build
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/vue-browser" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/vue-browser/node_modules/.bin/playwright" install chromium
+      - run: |
+          python3 -m http.server 8797 --directory dist &
+          node browser-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vue-editor-browser
+          path: web-versions/vue/vue-editor.png
       - uses: actions/upload-artifact@v4
         with:
           name: vue-prototype

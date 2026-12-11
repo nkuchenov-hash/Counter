@@ -56,28 +56,28 @@
       "title": "Библиотека заметок",
       "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
       "sourceExists": true,
-      "status": "not-started"
+      "status": "local-crud-prototype"
     },
     {
       "id": "note-editor",
       "title": "Редактор заметки",
       "source": "lib/features/notes/note_editor_page.dart",
       "sourceExists": true,
-      "status": "prototype"
+      "status": "local-block-editor-partial"
     },
     {
       "id": "record-editor",
       "title": "Редактор записи",
       "source": "lib/features/shared/shared_widgets.dart",
       "sourceExists": true,
-      "status": "not-started"
+      "status": "local-note-body-only-no-metadata-parity"
     },
     {
       "id": "plan-editor",
       "title": "Редактор плана",
       "source": "lib/features/planning/planning_page.dart",
       "sourceExists": true,
-      "status": "not-started"
+      "status": "local-note-body-only-no-metadata-parity"
     },
     {
       "id": "drawing",
