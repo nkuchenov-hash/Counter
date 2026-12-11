@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Fetch official extension for inspection (not redistribution)
         run: |
-          curl --compressed --fail --location --retry 2 --max-time 90 --output "$RUNNER_TEMP/iw17.vsix" 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage'
+          curl --compressed --fail --location --retry 2 --max-time 90 --output "$RUNNER_TEMP/iw17.vsix" 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/17.0.52/vspackage'
           python3 - <<'PY'
           import zipfile,json,gzip,io,os
           raw=open(os.environ['RUNNER_TEMP']+'/iw17.vsix','rb').read()
@@ -25,8 +25,11 @@ jobs:
               print('Official contributed commands:',json.dumps(p.get('contributes',{}).get('commands',[]),indent=2))
               print('Runtime/build/template candidates:')
               for f in z.namelist():
-                  if any(x in f.lower() for x in ['intrawebmega','intraweb.js','loader.js','app.gen','index.gen','template','iwmlrunner','compiler','deploy']):
+                  if f.startswith('extension/Source/JavaScript/NewProject/') or f.startswith('extension/Source/JavaScript/Demos/Guess/') or (f.startswith('extension/IntraWeb/') and f.count('/')==2):
                       print(f)
+              for f in z.namelist():
+                  if (f.startswith('extension/Source/JavaScript/NewProject/') or f.startswith('extension/Source/JavaScript/Demos/Guess/')) and f.endswith(('.iwml','.gen.js','Index.js','App.js','IntraWeb.json','index.html','Index.html')) and z.getinfo(f).file_size<14000:
+                      print('---',f,'---');print(z.read(f).decode('utf-8-sig',errors='replace'))
           PY
       - name: Scope
         run: echo 'SDK package inspection only; no licensed files redistributed, no successful IW runtime claim.'
