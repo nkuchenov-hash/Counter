@@ -1,0 +1,29 @@
+name: IntraWeb official SDK discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: ['architecture/parallel-web-clients']
+    paths: ['.github/workflows/intraweb-sdk-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch official extension for inspection (not redistribution)
+        run: |
+          curl --fail --location --retry 2 --max-time 90 --output "$RUNNER_TEMP/iw17.vsix" 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/AtozedSoftware/vsextensions/intraweb/latest/vspackage'
+          python3 - <<'PY'
+          import zipfile,json
+          with zipfile.ZipFile(__import__('os').environ['RUNNER_TEMP']+'/iw17.vsix') as z:
+              p=json.loads(z.read('extension/package.json'))
+              print(json.dumps({k:p.get(k) for k in ['name','publisher','version','engines','main','activationEvents']},indent=2))
+              print('Official contributed commands:',json.dumps(p.get('contributes',{}).get('commands',[]),indent=2))
+              print('Runtime/build/template candidates:')
+              for f in z.namelist():
+                  if any(x in f.lower() for x in ['intrawebmega','intraweb.js','loader.js','app.gen','index.gen','template','iwmlrunner','compiler','deploy']):
+                      print(f)
+          PY
+      - name: Scope
+        run: echo 'SDK package inspection only; no licensed files redistributed, no successful IW runtime claim.'

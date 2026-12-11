@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node prepare.mjs
-      - run: node --test src/domain/notes.test.mjs
+      - run: node --test src/domain/*.test.mjs
       - run: npm install
       - run: npm run build
       - uses: actions/upload-artifact@v4

@@ -18,6 +18,6 @@ jobs:
         with:
           node-version: '22'
       - run: node prepare.mjs
-      - run: node --test domain/notes.test.mjs
+      - run: node --test domain/*.test.mjs
       - run: node --check Index.js
       - run: echo 'Official IW17 FE SDK not installed. Source checks only; no runtime/build acceptance.'

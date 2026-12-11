@@ -1,6 +1,6 @@
 # LIFE OS: separate parallel web implementations
 
-Owner decision 2026-12-11: Vue and IntraWeb are NON-INTERSECTING implementations. Each owns its own domain models, state, business logic, CSS, components, tests, local storage, dependencies and build. No shared source package, runtime import, cross-client dependency or shared build preparation. They can diverge internally to use each platform's natural architecture.
+Owner decision 2026-12-11: Flutter, Vue and IntraWeb are permanent equal clients with identical user-visible design and functionality, using one PocketBase database. Vue and IntraWeb are NON-INTERSECTING implementations. See PARITY.md. Each owns its own domain models, state, business logic, CSS, components, tests, local storage, dependencies and build. No shared source package, runtime import, cross-client dependency or shared build preparation. They can diverge internally to use each platform's natural architecture.
 
 - vue/ — self-contained Vue client.
 - intraweb/ — self-contained IntraWeb 17 FE client (IWML + own JS/TS and official IWCL runtime).
