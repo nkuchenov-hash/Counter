@@ -227,7 +227,7 @@ class ViktorExportIntent {
       'records': RegExp(r'records?|запис[иейь]|работ[ауе]|статистик'),
       'plans': RegExp(r'plans?|план[ыов]?|задач'),
       'categories': RegExp(r'categories|категори'),
-      'tags': RegExp(r'tags?|тег'),
+      'tags': RegExp(r'(?:^|[^a-zа-яё0-9])(?:tags?|тег[а-яё]*)(?=$|[^a-zа-яё0-9])'),
       'paths': RegExp(r'paths?|пут[иь]'),
       'people': RegExp(r'people|людей|люди'),
       'viktor_turns': RegExp(r'истори[юя]\s+(?:виктора|чатов)|chat history'),
