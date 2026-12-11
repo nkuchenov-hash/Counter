@@ -155,6 +155,10 @@ mixin ShellMoreMenu on ShellVoiceIntegration {
             },
           )));
         break;
+      case LifeOsMenuAction.dataExport:
+        Navigator.of(context).push<void>(MaterialPageRoute<void>(
+          builder: (_) => const ViktorExportPage()));
+        break;
       case LifeOsMenuAction.calendars:
         _openProfileDestination(ProfileSettingsDestination.calendars);
         break;

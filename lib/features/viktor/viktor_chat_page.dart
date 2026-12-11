@@ -6,6 +6,8 @@ import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/data/ai/viktor_action_contract.dart';
 import 'package:counter/data/ai/viktor_executor.dart';
+import 'package:counter/data/ai/viktor_data_export.dart';
+import 'package:counter/features/viktor/viktor_export_page.dart';
 import 'package:counter/data/ai/viktor_historical_records.dart';
 import 'package:counter/data/ai/viktor_gateway.dart';
 import 'package:counter/data/ai/viktor_schedule_planner.dart';
@@ -85,6 +87,22 @@ class _ViktorChatPageState extends State<ViktorChatPage>
     if (input.isEmpty) return;
     final db = DatabaseService.instance;
     final profileToday = db.getProjectedToday();
+    if (ViktorExportIntent.matches(input)) {
+      if (_listening || _transcribing || _startingMic || !mounted) return;
+      _controller.clear();
+      _push(input, mine: true);
+      setState(() => _busy = true);
+      try {
+        final receipt = await Navigator.of(context).push<String>(
+          MaterialPageRoute<String>(builder: (_) => ViktorExportPage(
+            intent: ViktorExportIntent.parse(input, profileToday),
+          )));
+        if (mounted) _push(receipt ?? 'Выгрузка закрыта. Данные не изменены.');
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
     final independentPlan =
         ViktorDateScope.independentDateOnlyPlan(input, profileToday);
     final requestId = 'viktor_${DateTime.now().microsecondsSinceEpoch}';

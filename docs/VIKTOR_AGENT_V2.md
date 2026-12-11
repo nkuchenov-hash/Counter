@@ -120,3 +120,7 @@ Concrete acceptance scenarios:
 - Regression suite: timezone, recurrence, owner isolation, offline retry,
   sync, conflict cascades, cache and responsiveness. Verify other application
   features still work. No self-awarded readiness on a green CI build.
+
+## Read-only historical data export (2026-12-11)
+
+Settings → Connections & data → Data export and explicit Viktor export commands share the same owner-scoped PocketBase reader. The review screen supports arbitrary dates, all history, selected collections, category descendants and CSV/JSON; no model provider receives the exported rows. Unrecognized date or category scope requires review. This exports stored recurring plan templates, not virtual occurrences, and does not include locked server-only vaults. File saving and real-account browser/device acceptance must be verified before release.
