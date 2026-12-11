@@ -1,6 +1,6 @@
 <script setup>
 import {ref,onBeforeUnmount} from 'vue';
-import {freshNote,readDraft,writeDraft,changeText,toggleCheck} from '../../../shared/notes.mjs';
+import {freshNote,readDraft,writeDraft,changeText,toggleCheck} from '../domain/notes.mjs';
 const note=ref(freshNote()),status=ref('Локальный черновик'),failed=ref(false);
 try{note.value=readDraft(localStorage,'vue')}catch(e){status.value='Не удалось прочитать черновик: '+e.message;failed.value=true}
 let timer;

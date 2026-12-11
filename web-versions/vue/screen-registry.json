@@ -7,232 +7,203 @@
       "title": "Авторизация",
       "source": "lib/features/auth/auth_screen.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "timeline",
       "title": "Хронология",
       "source": "lib/features/timeline/timeline_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "timeline-day",
       "title": "День / записи",
       "source": "lib/features/timeline/timeline_day_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "planning",
       "title": "Планы",
       "source": "lib/features/planning/planning_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "time-view",
       "title": "Time View",
       "source": "lib/features/planning/time_view/planning_time_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "calendar",
       "title": "Календарь",
       "source": "lib/features/calendar/calendar_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "lists",
       "title": "Списки",
       "source": "lib/features/lists/lists_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "notes-library",
       "title": "Библиотека заметок",
       "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "note-editor",
       "title": "Редактор заметки",
       "source": "lib/features/notes/note_editor_page.dart",
       "sourceExists": true,
-      "vue": "prototype",
-      "intraweb": "source-unverified"
+      "status": "prototype"
     },
     {
       "id": "record-editor",
       "title": "Редактор записи",
       "source": "lib/features/shared/shared_widgets.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "plan-editor",
       "title": "Редактор плана",
       "source": "lib/features/planning/planning_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "drawing",
       "title": "Рисунок",
       "source": "lib/features/notes/drawing_canvas_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "stats",
       "title": "Статистика",
       "source": "lib/features/stats/stats_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "stats-visual",
       "title": "Визуальная статистика",
       "source": "lib/features/stats/stats_visual_overview.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "paths",
       "title": "Пути",
       "source": "lib/features/paths/paths_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "viktor",
       "title": "Виктор",
       "source": "lib/features/viktor/viktor_chat_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "menu",
       "title": "Меню",
       "source": "lib/features/profile/menu/life_os_menu_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "profile",
       "title": "Профиль",
       "source": "lib/features/profile/profile_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "settings",
       "title": "Настройки",
       "source": "lib/features/profile/menu/life_os_settings_tabs_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "notes-settings",
       "title": "Настройки заметок",
       "source": "lib/features/profile/menu/life_os_notes_settings_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "planning-settings",
       "title": "Настройки планов",
       "source": "lib/features/profile/menu/life_os_planning_settings_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "sync-status",
       "title": "Синхронизация",
       "source": "lib/features/profile/menu/life_os_sync_status_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "categories",
       "title": "Категории",
       "source": "lib/features/settings/categories/category_list_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "people",
       "title": "Люди",
       "source": "lib/features/settings/people/people_settings_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "tags",
       "title": "Теги",
       "source": "lib/features/profile/tag_manager_page.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "tag-style",
       "title": "Стиль тегов",
       "source": "lib/features/profile/tag_settings_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "tag-duration",
       "title": "Длительность тегов",
       "source": "lib/features/profile/tag_default_duration_settings_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "component-lab",
       "title": "Component Lab",
       "source": "lib/features/dev/component_lab_view.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     },
     {
       "id": "wear",
       "title": "Wear OS",
       "source": "lib/features/wear/wear_timer_screen.dart",
       "sourceExists": true,
-      "vue": "not-started",
-      "intraweb": "not-started"
+      "status": "not-started"
     }
   ],
   "additionalCandidates": [

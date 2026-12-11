@@ -8,7 +8,7 @@ test('same data contract; stable ids and unrelated blocks preserved',()=>{
  assert.deepEqual(changed.document.blocks[2],original.document.blocks[2]);
  assert.equal(toggleCheck(changed,'demo-check').document.blocks[2].checked,true);
 });
-test('isolated local drafts and reload',()=>{
+test('Vue local drafts and reload',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  const note=changeText(freshNote(),'demo-body','Vue test');
  writeDraft(storage,'vue',note);assert.deepEqual(readDraft(storage,'vue'),note);

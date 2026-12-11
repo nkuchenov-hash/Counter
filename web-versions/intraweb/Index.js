@@ -3,7 +3,7 @@
 var LifeOS;
 (function(LifeOS){
  class Index extends IntraWeb.Code {
-  async model(){return import(new URL('shared/notes.mjs',document.baseURI).href);}
+  async model(){return import(new URL('domain/notes.mjs',document.baseURI).href);}
   status(text){this.StatusText.Text.Value=text;}
   show(note){
    this.TitleEdit.Text.Value=note.title;

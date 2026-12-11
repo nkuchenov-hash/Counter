@@ -1,0 +1,23 @@
+name: IntraWeb web client source checks
+on:
+  push:
+    branches: ['architecture/parallel-web-clients']
+    paths: ['web-versions/intraweb/**','.github/workflows/intraweb-web-client.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-versions/intraweb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node prepare.mjs
+      - run: node --test domain/notes.test.mjs
+      - run: node --check Index.js
+      - run: echo 'Official IW17 FE SDK not installed. Source checks only; no runtime/build acceptance.'

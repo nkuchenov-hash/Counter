@@ -1,5 +1,5 @@
 // Prototype only; never reads/writes PocketBase or production credentials.
-// Both clients use the same note format and deterministic initial fixture.
+// Vue client owns this implementation; the server wire format is an external contract.
 export const FORMAT = 'lifeos_notes_blocks_v2';
 export function freshNote(){
   return {title:'Поездка в Петербург',document:{format:FORMAT,version:2,meta:{pinned:false},blocks:[

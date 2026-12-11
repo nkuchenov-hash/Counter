@@ -1,4 +1,4 @@
-/* Provisional shared tokens from approved HTML B1, not final production parity. */
+/* Provisional Vue tokens from approved HTML B1, not final production parity. */
 @font-face{font-family:Onest;src:url('./Onest-Variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
 :root{font-family:Onest,Arial,sans-serif;color:#111827;background:#eef2f7;font-size:16px;--paper:#fff;--line:#e5e7eb;--dim:#6b7280;--accent:#111}
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #80aaff;outline-offset:2px}
