@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: vue-web-preview
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -55,13 +58,13 @@ jobs:
         with:
           branch: gh-pages
           folder: vue-dist
-          target-folder: web-versions/vue
+          target-folder: design-ideas/vue-client
           clean: true
           single-commit: false
       - name: Confirm published revision
         run: |
           for i in $(seq 1 36); do
-            actual=$(curl -fsSL "https://nkuchenov-hash.github.io/Counter/web-versions/vue/build.txt?v=$GITHUB_SHA" || true)
+            actual=$(curl -fsSL "https://nkuchenov-hash.github.io/Counter/design-ideas/vue-client/build.txt?v=$GITHUB_SHA" || true)
             if [ "$actual" = "$GITHUB_SHA" ]; then exit 0; fi
             sleep 5
           done
