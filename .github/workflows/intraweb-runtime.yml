@@ -36,7 +36,7 @@ jobs:
           "$RUNNER_TEMP/iw-browser/node_modules/.bin/playwright" install chromium
       - name: Load genuine IWML runtime and verify persistence
         run: |
-          python3 -m http.server 8796 --directory web-versions/intraweb >"$RUNNER_TEMP/iw-server.log" 2>&1 &
+          python3 web-versions/intraweb/runtime-server.py >"$RUNNER_TEMP/iw-server.log" 2>&1 &
           node web-versions/intraweb/runtime-test.cjs
       - name: Server diagnostics
         if: always()

@@ -32,7 +32,38 @@ jobs:
         with:
           name: vue-editor-browser
           path: web-versions/vue/vue-editor.png
+      - run: printf '%s' "$GITHUB_SHA" > dist/build.txt
       - uses: actions/upload-artifact@v4
         with:
           name: vue-prototype
           path: web-versions/vue/dist/
+  publish-preview:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: life-os-web-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vue-prototype
+          path: vue-dist
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: vue-dist
+          target-folder: web-versions/vue
+          clean: true
+          single-commit: false
+      - name: Confirm published revision
+        run: |
+          for i in $(seq 1 36); do
+            actual=$(curl -fsSL "https://nkuchenov-hash.github.io/Counter/web-versions/vue/build.txt?v=$GITHUB_SHA" || true)
+            if [ "$actual" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Published revision not verified" >&2
+          exit 1
