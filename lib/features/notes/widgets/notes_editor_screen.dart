@@ -3,6 +3,8 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:counter/l10n/dictionary.dart';
 
 class NotesEditorMetadataTag {
   const NotesEditorMetadataTag({required this.label, this.color});
@@ -118,6 +120,8 @@ class NotesEditorScreen extends StatelessWidget {
     this.timestampLabel,
     this.bodyOnly = false,
     this.showInlineToolbar = true,
+    this.documentEditing = false,
+    this.onFinishWriting,
   });
 
   final TextEditingController titleController;
@@ -137,6 +141,8 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final bool documentEditing;
+  final VoidCallback? onFinishWriting;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +190,8 @@ class NotesEditorScreen extends StatelessWidget {
             embedded: embedded,
             child: _NotesEditorRail(
               embedded: embedded,
+              documentEditing: documentEditing,
+              onFinishWriting: onFinishWriting,
               onDone: embeddedScope?.onClose ?? onDone,
               pinned: pinned,
               onTogglePinned: onTogglePinned,
@@ -224,9 +232,11 @@ class NotesEditorScreen extends StatelessWidget {
   }
 }
 
-class _NotesEditorRail extends StatelessWidget {
+class _NotesEditorRail extends StatefulWidget {
   const _NotesEditorRail({
     required this.embedded,
+    required this.documentEditing,
+    this.onFinishWriting,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -246,6 +256,8 @@ class _NotesEditorRail extends StatelessWidget {
   });
 
   final bool embedded;
+  final bool documentEditing;
+  final VoidCallback? onFinishWriting;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
@@ -263,10 +275,56 @@ class _NotesEditorRail extends StatelessWidget {
   final Widget toolbar;
 
   @override
+  State<_NotesEditorRail> createState() => _NotesEditorRailState();
+}
+
+class _NotesEditorRailState extends State<_NotesEditorRail> {
+  final ValueNotifier<double> _readingProgress = ValueNotifier<double>(0);
+  bool _userScrolling = false;
+  double _pendingProgress = 0;
+  bool _updateScheduled = false;
+
+  bool _onReadingScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is UserScrollNotification) {
+      _userScrolling = n.direction != ScrollDirection.idle;
+    }
+    // Never let IME caret scrolling resize the header while the user types.
+    if (widget.documentEditing || MediaQuery.viewInsetsOf(context).bottom > 0) return false;
+    if (n is ScrollUpdateNotification && (_userScrolling || n.dragDetails != null)) {
+      _pendingProgress = (n.metrics.pixels / 110).clamp(0.0, 1.0).toDouble();
+      if (!_updateScheduled) {
+        _updateScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _updateScheduled = false;
+          if (mounted && !widget.documentEditing) _readingProgress.value = _pendingProgress;
+        });
+      }
+    }
+    return false;
+  }
+
+  @override
+  void didUpdateWidget(covariant _NotesEditorRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.documentEditing && !oldWidget.documentEditing) {
+      _userScrolling = false;
+      _pendingProgress = 0;
+      _readingProgress.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _readingProgress.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     Widget rail = LayoutBuilder(
       builder: (context, constraints) {
-        final horizontalPadding = embedded
+        final horizontalPadding = widget.embedded
             ? (constraints.maxWidth >= NotesFigmaTokens.editorSurfaceMaxWidth
                   ? 40.0
                   : 24.0)
@@ -278,7 +336,7 @@ class _NotesEditorRail extends StatelessWidget {
         // viewports (e.g. after the keyboard opens). This recovers enough
         // writing space without changing block geometry between keystrokes.
         // Embedded record notes have no title header and do not use this path.
-        final collapseTitleForKeyboard = !embedded && constraints.maxHeight < 570;
+        final collapseTitleForKeyboard = !widget.embedded && constraints.maxHeight < 570;
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
@@ -289,32 +347,48 @@ class _NotesEditorRail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _NotesNavigationHeader(
-                  embedded: embedded,
-                  onDone: onDone,
-                  pinned: pinned,
-                  onTogglePinned: onTogglePinned,
-                  onDelete: onDelete,
-                  onUndo: onUndo,
-                  bulkSelectionMode: bulkSelectionMode,
-                  onExitBulkSelection: onExitBulkSelection,
-                  titleController: titleController,
+                  embedded: widget.embedded,
+                  onDone: widget.onDone,
+                  pinned: widget.pinned,
+                  onTogglePinned: widget.onTogglePinned,
+                  onDelete: widget.onDelete,
+                  onUndo: widget.onUndo,
+                  bulkSelectionMode: widget.bulkSelectionMode,
+                  onExitBulkSelection: widget.onExitBulkSelection,
+                  titleController: widget.titleController,
                   showCompactTitle: collapseTitleForKeyboard,
+                  onFinishWriting: widget.onFinishWriting,
                 ),
-                _NotesTitleBlock(
-                  controller: titleController,
-                  onChanged: onTitleChanged,
-                  categoryLabel: categoryLabel,
-                  categoryColor: categoryColor,
-                  tags: tags,
-                  hintText: titleHint,
-                  timestampLabel: timestampLabel,
+                ValueListenableBuilder<double>(
+                  valueListenable: _readingProgress,
+                  builder: (context, progress, child) {
+                    final fraction = collapseTitleForKeyboard || widget.documentEditing ? 1.0 : 1.0 - progress;
+                    return ClipRect(child: Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: fraction,
+                      child: IgnorePointer(ignoring: fraction < .05,
+                        child: Opacity(opacity: fraction, child: child)),
+                    ));
+                  },
+                  child: _NotesTitleBlock(
+                  controller: widget.titleController,
+                  onChanged: widget.onTitleChanged,
+                  categoryLabel: widget.categoryLabel,
+                  categoryColor: widget.categoryColor,
+                  tags: widget.tags,
+                  hintText: widget.titleHint,
+                  timestampLabel: widget.timestampLabel,
                   collapseForKeyboard: collapseTitleForKeyboard,
+                ),
                 ),
                 Expanded(
                   child: NotesEditorBody(
-                    content: content,
-                    toolbar: toolbar,
-                    embedded: embedded,
+                    content: NotificationListener<ScrollNotification>(
+                      onNotification: _onReadingScroll,
+                      child: widget.content,
+                    ),
+                    toolbar: widget.toolbar,
+                    embedded: widget.embedded,
                   ),
                 ),
               ],
@@ -324,7 +398,7 @@ class _NotesEditorRail extends StatelessWidget {
       },
     );
 
-    if (!embedded) rail = SafeArea(child: rail);
+    if (!widget.embedded) rail = SafeArea(child: rail);
     return rail;
   }
 }
@@ -393,6 +467,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     required this.onExitBulkSelection,
     required this.titleController,
     required this.showCompactTitle,
+    this.onFinishWriting,
   });
 
   final bool embedded;
@@ -405,6 +480,7 @@ class _NotesNavigationHeader extends StatelessWidget {
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
   final bool showCompactTitle;
+  final VoidCallback? onFinishWriting;
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +489,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     if (!embedded && !showCompactTitle && !bulkSelectionMode) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: SizedBox(height: 46, child: Row(children: [
+        child: SizedBox(height: 56, child: Row(children: [
           Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
@@ -421,8 +497,15 @@ class _NotesNavigationHeader extends StatelessWidget {
               onDelete: onDelete, onUndo: onUndo, compact: true),
           ]),
           const Spacer(),
-          AppIconButton(icon: Icons.close_rounded, tooltip: 'Done', onPressed: onDone,
-            size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled),
+          AppIconButton(
+            key: const ValueKey('notes-close'),
+            icon: Icons.close_rounded,
+            tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close',
+            onPressed: onDone,
+            size: AppIconButtonSize.l,
+            shape: AppIconButtonShape.circular,
+            variant: AppIconButtonVariant.frosted,
+          ),
         ])),
       );
     }
@@ -499,18 +582,21 @@ class _NotesNavigationHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (native) ...[
+                if (native || showCompactTitle) ...[
                   const SizedBox(width: 10),
-                  Material(
-                    color: scheme.surfaceContainerHigh,
-                    shape: CircleBorder(
-                      side: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    child: _NotesHeaderAction(
-                      icon: Icons.check_rounded,
-                      tooltip: 'Done',
-                      onPressed: onDone,
-                    ),
+                  AppIconButton(
+                    key: const ValueKey('notes-finish-writing'),
+                    icon: Icons.check_rounded,
+                    tooltip: currentLocale.value == 'ru' ? 'Готово' : 'Done',
+                    onPressed: showCompactTitle
+                        ? () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          onFinishWriting?.call();
+                        }
+                        : onDone,
+                    size: AppIconButtonSize.l,
+                    shape: AppIconButtonShape.circular,
+                    variant: AppIconButtonVariant.frosted,
                   ),
                 ],
               ],

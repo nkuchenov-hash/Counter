@@ -96,6 +96,16 @@ These abstractions stay free of Brain imports in the UI layer; `main.dart` and c
 
 **Shell destinations:** 0 Timeline · 1 Plans · 2 Calendar · 3 Lists · 4 Categories · 5 Profile · 6 Paths. Phone/tablet bottom navigation keeps four primary tabs + More; More → Paths selects the same shell-owned index 6 used by desktop side navigation.
 
+### 3.1.0 `lib/app/design_lab/` — isolated Flutter editor review
+
+| File | Role |
+| :--- | :--- |
+| `app/design_lab/main.dart` | Separate Flutter entrypoint, no auth or application bootstrap |
+| `app/design_lab/editor_lab.dart` | Real Notes editor and shared Plan editor chrome with local document fixtures |
+| `app/design_lab/index.html` | Network-restricted preview shell |
+
+No production data or deployment changes are permitted from the lab. Browser tests and the independent review artifact are produced by `design-lab-preview.yml`.
+
 ### 3.1.1 `lib/app/shell/` — form-factor app shell (Phase 1)
 
 Product sections own section-specific code later; this phase only separates shell chrome by form factor.

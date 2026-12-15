@@ -250,7 +250,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Android standalone Notes header has working capsule and Done action', (tester) async {
+  testWidgets('Android standalone Notes header has working capsule and close action', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -273,7 +273,9 @@ void main() {
       ),
     ));
     expect(find.byKey(const ValueKey('notes-header-action-capsule')), findsOneWidget);
-    await tester.tap(find.byTooltip('Done'));
+    final close = find.byKey(const ValueKey('notes-close'));
+    expect(tester.getSize(close), const Size(48, 48));
+    await tester.tap(close);
     expect(done, 1);
     expect(tester.takeException(), isNull);
   });
