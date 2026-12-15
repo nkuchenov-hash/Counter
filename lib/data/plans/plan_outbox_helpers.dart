@@ -176,6 +176,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
     List<Tag>? tags,
     String? planInitialDateKey,
     bool? planIsPostponed,
+    bool? planIsTimeFixed,
     bool patchPlanAlarmRecurrence = false,
     String? planRrule,
     int? planReminderOffset,
@@ -204,6 +205,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         tags: tags,
         initialDateKey: planInitialDateKey,
         isPostponed: planIsPostponed,
+        isTimeFixed: planIsTimeFixed,
         rrule: patchPlanAlarmRecurrence ? planRrule : null,
         exceptionDates: patchPlanAlarmRecurrence ? planExceptionDates : null,
         reminderOffset: patchPlanAlarmRecurrence ? planReminderOffset : null,
@@ -468,7 +470,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
       body['user_id'] = _pidForPbFilter;
       try {
         final existingId = await _fetchPbPlanSysIdByPlanIdField(businessId);
-        if (existingId == null || existingId.isEmpty) {
+        final explicitPriority = body.containsKey(_priorityCreatePayloadKey);
+        if (explicitPriority || existingId == null || existingId.isEmpty) {
           final category = await resolveQueuedPlanCreateCategory(
             body['category_id'],
           );
@@ -478,9 +481,11 @@ extension PlanOutboxSyncExtension on DatabaseService {
           }
           body['category_id'] = category;
         }
-        var record = existingId != null && existingId.isNotEmpty
-            ? await _pb.collection(PbCollections.plans).getOne(existingId)
-            : await _pb.collection(PbCollections.plans).create(body: body);
+        var record = explicitPriority
+            ? await _submitExplicitPriorityCreate(body)
+            : existingId != null && existingId.isNotEmpty
+                ? await _pb.collection(PbCollections.plans).getOne(existingId)
+                : await _pb.collection(PbCollections.plans).create(body: body);
         final replayTags = _planTagsFromSnapshot(tagsSnapshot);
         if (replayTags.isNotEmpty || tagsSnapshot is List) {
           await _syncPlanTagsPocket(record.id, replayTags);
@@ -499,6 +504,18 @@ extension PlanOutboxSyncExtension on DatabaseService {
         clearOptimisticPlanningForPlanRow('optimistic-$businessId');
         notifyPlanningRefresh(scheduleNetworkRefresh: false);
         return true;
+      } on _ExplicitPriorityCreateRejected catch (rejection) {
+        // Keep the queued intent for explicit recovery; never split it into
+        // independent writes when the authoritative schedule has changed.
+        offlineSync.setLastError(t(currentLocale.value, 'plan_explicit_schedule_changed'));
+        DatabaseService.logSyncFlushFailure(
+          collection: PbCollections.plans,
+          operation: PlanMutationOutbox.kindPlanCreate,
+          businessId: businessId,
+          httpStatus: rejection.cause.statusCode,
+          message: rejection.cause.response['error']?.toString(),
+        );
+        return false;
       } on ClientException catch (e) {
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(

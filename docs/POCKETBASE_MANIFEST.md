@@ -105,6 +105,7 @@ Password reset is app-owned through `POST /api/auth/request-password-reset`; do 
 | `title`, `is_done`, `order`, times, `checklist`, `notes_delta`, `notes_plain`, `tags` | — | See **`docs/DATA_MAP.md`**. |
 | `initial_date_key` | text | Wall day `YYYY-MM-DD` of original plan commitment; **does not change** when the task is postponed to a future day. |
 | `is_postponed` | bool | `true` when the scheduled wall day is after `initial_date_key` (bulk/single move ahead). |
+| `is_time_fixed` | bool | Explicit schedule anchor, protected from automatic cascade. Migration precedes release of the dependent client. |
 | `rrule` | text | RFC 5545 recurrence rule for a stored series template. Empty/null = non-recurring. |
 | `exception_dates` | json | `YYYY-MM-DD` dates suppressed from normal JIT series expansion. Default `[]`. |
 | `parent_plan_id` | relation | Optional self-relation → `plans.id`. For a materialized recurring occurrence, points to its recurrence series row. |
@@ -231,6 +232,8 @@ PocketBase Admin should enforce **multi-tenant isolation** and **plan integrity*
 - **Reject** cross-tenant links with **403**; the app treats **401/ 403** on record create/update as user-visible errors.
 
 ### 5.3 `plans`
+
+- `POST /api/plans/insert-explicit`: authenticated owner-scoped creation of an exact-clock plan and its affected flexible moves in one transaction. Validate category/tag/plan ownership, before intervals, durations, protected anchors and final overlaps before any write. The existing business UUID provides idempotent retry; committed moves are never replayed. Implemented in `pb_hooks/plans.explicit_insertion.pb.js`.
 
 - **Create / Update / Delete:** **`plans.user_id = @request.auth.id`** (same isolation as records).
 

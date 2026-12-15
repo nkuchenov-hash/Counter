@@ -371,6 +371,7 @@ extension PlanServiceExtension on DatabaseService {
       'category_id': d['category_id'],
       'isDone': d['is_done'],
       'is_done': d['is_done'],
+      'is_time_fixed': d['is_time_fixed'],
       'dateKey': derivedDateKey,
       'endDateKey': derivedEndDateKey,
       'order': d['order'] is num ? (d['order'] as num).toInt() : 0,
@@ -527,6 +528,7 @@ extension PlanServiceExtension on DatabaseService {
       'category_id': categoryFieldForPlan.toString(),
       'title': titleTrimmed,
       'is_done': task.isDone,
+      if (task.isTimeFixed) 'is_time_fixed': true,
       'checklist': task.checklist.isNotEmpty
           ? List<dynamic>.from(task.checklist)
           : <dynamic>[],
@@ -596,6 +598,9 @@ extension PlanServiceExtension on DatabaseService {
     required bool preserveExplicitSchedule,
   }) async {
     var createTask = task;
+    Map<String, dynamic>? priorityMetadata;
+    var priorityBefore = <PlanningTask>[];
+    var priorityShifted = <PlanningTask>[];
     final requestedStart = task.startTime;
     if (requestedStart != null) {
       final wallDay = DateTime(
@@ -610,13 +615,25 @@ extension PlanServiceExtension on DatabaseService {
           )
           .toList(growable: false);
       if (preserveExplicitSchedule) {
-        final instants = _planUtcInstants(task);
-        if (instants == null || instants.endUtc == null ||
-            exactPlanIntervalConflicts(
-              instants.startUtc, instants.endUtc!, freshestDayPlans,
-              excludedBusinessId: clientPlanId,
-            )) {
-          return false;
+        final fixedTags = await TimeViewFixedTagPrefs.load();
+        final requested = _planUtcInstants(task);
+        if (requested == null) return false;
+        createTask = _reprojectPlanningTaskWallTimes(task.copyWith(
+          isTimeFixed: true,
+          startUtcInstant: requested.startUtc,
+          endUtcInstant: requested.endUtc ?? requested.startUtc.add(Duration(
+            minutes: resolvePlanDurationMinutesFromTags(task.tags),
+          )),
+        ));
+        final priority = _prepareExplicitPriorityCreate(
+          createTask, clientPlanId, fixedTags,
+        );
+        if (priority == null) return false;
+        priorityMetadata = priority.metadata;
+        priorityBefore = priority.before;
+        priorityShifted = priority.shifted;
+        for (final shifted in priorityShifted) {
+          applyOptimisticPlanningTask(shifted);
         }
       } else {
         createTask = resolvePlanningCreateCollision(
@@ -634,7 +651,7 @@ extension PlanServiceExtension on DatabaseService {
         isSynced: false,
       ),
     );
-    // Only move the new plan; notify live Planning before any network I/O.
+    // One local update shows the exact anchor and its affected cascade.
     notifyPlanningRefresh(
       scheduleNetworkRefresh: false,
       immediateLocal: true,
@@ -647,10 +664,14 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: clientPlanId,
         categoryFieldForPlan: categoryFieldForPlan,
       );
+      if (priorityMetadata != null) {
+        body[_priorityCreatePayloadKey] = priorityMetadata;
+      }
     } catch (e, st) {
       DatabaseService._log('ADD_PLAN_BUILD_BODY: $e');
       DatabaseService._log(st.toString());
       clearOptimisticPlanningForPlanRow(optimisticId);
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return false;
     }
@@ -661,12 +682,15 @@ extension PlanServiceExtension on DatabaseService {
       body, businessId: clientPlanId, tags: task.tags,
     );
     await offlineSync.refreshPendingCount();
-    if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
+    if (writeAheadReceipt == null) {
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
+      return _rejectUnstagedPlanCreate(optimisticId);
+    }
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
-      final record = await _pb
-          .collection(PbCollections.plans)
-          .create(body: body);
+      final record = priorityMetadata != null
+          ? await _submitExplicitPriorityCreate(body)
+          : await _pb.collection(PbCollections.plans).create(body: body);
       if (task.tags.isNotEmpty) {
         await _syncPlanTagsPocket(record.id, task.tags);
       }
@@ -689,6 +713,12 @@ extension PlanServiceExtension on DatabaseService {
       }
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return true;
+    } on _ExplicitPriorityCreateRejected {
+      await _acknowledgePlanMutation(writeAheadReceipt);
+      clearOptimisticPlanningForPlanRow(optimisticId);
+      _rollbackExplicitPriorityMoves(priorityBefore, priorityShifted);
+      AppSnack.warning(t(currentLocale.value, 'plan_explicit_schedule_changed'));
+      return false;
     } on ClientException catch (e, st) {
       DatabaseService._log('ADD_PLAN_PB: $e');
       DatabaseService._log(st.toString());
@@ -769,7 +799,7 @@ extension PlanServiceExtension on DatabaseService {
         clientPlanId: cid,
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
-        preserveExplicitSchedule: preserveExplicitSchedule,
+        preserveExplicitSchedule: preserveExplicitSchedule || normalized.isTimeFixed,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');
@@ -794,6 +824,7 @@ extension PlanServiceExtension on DatabaseService {
     bool clearEnd = false,
     String? planInitialDateKey,
     bool? planIsPostponed,
+    bool? planIsTimeFixed,
     bool patchPlanAlarmRecurrence = false,
     String? planRrule,
     int? planReminderOffset,
@@ -808,6 +839,7 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     if (isDone != null) fields['is_done'] = isDone;
+    if (planIsTimeFixed != null) fields['is_time_fixed'] = planIsTimeFixed;
     if (notesPlain != null) {
       final nt = notesPlain.trim();
       fields['notes_plain'] = nt.isEmpty ? null : nt;
@@ -903,6 +935,7 @@ extension PlanServiceExtension on DatabaseService {
     List<Tag>? tags,
     String? planInitialDateKey,
     bool? planIsPostponed,
+    bool? planIsTimeFixed,
     bool patchPlanAlarmRecurrence = false,
     String? planRrule,
     int? planReminderOffset,
@@ -1038,6 +1071,7 @@ extension PlanServiceExtension on DatabaseService {
       clearEnd: clearEnd,
       planInitialDateKey: planInitialDateKey,
       planIsPostponed: planIsPostponed,
+      planIsTimeFixed: planIsTimeFixed,
       patchPlanAlarmRecurrence: patchPlanAlarmRecurrence,
       planRrule: planRrule,
       planReminderOffset: planReminderOffset,
@@ -1064,6 +1098,7 @@ extension PlanServiceExtension on DatabaseService {
       tags: tags,
       planInitialDateKey: planInitialDateKey,
       planIsPostponed: planIsPostponed,
+      planIsTimeFixed: planIsTimeFixed,
       patchPlanAlarmRecurrence: patchPlanAlarmRecurrence,
       planRrule: planRrule,
       planReminderOffset: planReminderOffset,

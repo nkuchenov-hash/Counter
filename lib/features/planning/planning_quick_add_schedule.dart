@@ -30,6 +30,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     required String rawInput,
     required String dateKey,
     required List<Tag> tags,
+    bool showFailure = true,
   }) {
     if (!mounted) return;
     setState(() {
@@ -46,7 +47,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         }
       }
     });
-    AppSnack.failed();
+    if (showFailure) AppSnack.failed();
   }
 
   Future<void> _addTaskImpl() async {
@@ -128,6 +129,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         title: title,
         categoryId: categoryId,
         isDone: false,
+        isTimeFixed: explicitStartWall != null,
         dateKey: scheduledDateKey,
         initialDateKey: explicitStartWall == null ? taskDateKey : scheduledDateKey,
         isPostponed: rolledOver,
@@ -180,6 +182,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
               rawInput: raw,
               dateKey: taskDateKey,
               tags: tagsForCreate,
+              showFailure: explicitStartWall == null,
             );
             return;
           }

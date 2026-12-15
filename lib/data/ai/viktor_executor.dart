@@ -251,6 +251,7 @@ class ViktorExecutor {
       '${d.day.toString().padLeft(2, '0')}';
 
   bool _fixed(PlanningTask p) =>
+      p.isTimeFixed ||
       (db.getCategoryRuleById(p.categoryId)?.defaultPlanTime ?? '')
           .trim().isNotEmpty;
 

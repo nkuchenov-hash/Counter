@@ -1,6 +1,8 @@
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'plan_explicit_time_priority_test.dart' as exact_priority;
+import 'plan_category_text_clock_regression_test.dart' as exact_clock;
 
 PlanningTask _task(
   String id,
@@ -27,6 +29,10 @@ PlanningTask _task(
 }
 
 void main() {
+  // The existing planning verification workflow exercises the exact-time path.
+  group('Explicit time priority', exact_priority.main);
+  group('Explicit source clock regression', exact_clock.main);
+
   final db = DatabaseService.instance;
   final day = DateTime(2026, 9, 21);
 

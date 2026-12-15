@@ -102,7 +102,7 @@ void main() {
     expect(toWallClockForLabel(schedule.startUtcInstant!, 3, 'Moscow').day, 1);
   });
 
-  test('explicit MSK overrides category and exact conflicts do not shift', () {
+  test('explicit MSK overrides category and occupied slots preserve exact intent', () {
     final input = SmartInputParser.extractExplicitClockZone(
       '11:00 MSK LS Screening call',
     );
@@ -126,7 +126,7 @@ void main() {
       ],
       explicitStartWall: parsed.wallDateTimeOn(day),
       explicitInputTimezoneIana: input.timezoneIana, exactExplicitInput: true,
-    ), isNull);
+    )?.startUtcInstant, DateTime.utc(2026, 11, 30, 8));
     final range = SmartInputParser.extractExplicitClockZone(
       '13:00–14:00 NY Meeting',
     );
