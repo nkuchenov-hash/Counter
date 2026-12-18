@@ -6,6 +6,45 @@ part of '../database_service.dart';
 final Map<String, Future<void>> _recordPatchNetworkTails =
     <String, Future<void>>{};
 
+/// All known aliases must remain ordered, including legacy REST ids.
+@visibleForTesting
+Set<String> recordOutboxIdentityKeys(Map<String, dynamic> item) => {
+  for (final field in ['businessId', 'pocketBaseId', 'originalQueryId'])
+    if ((item[field] ?? '').toString().trim().isNotEmpty)
+      (item[field] ?? '').toString().trim(),
+};
+
+/// Preliminary eligibility; server ownership and child status still need proof.
+@visibleForTesting
+bool recordOutboxCanBypassBlockedEntries(
+  Map<String, dynamic> item,
+  Set<String> deferredKeys,
+) {
+  if (item['kind'] != RecordMutationOutbox.kindRecordUpdate) return false;
+  final businessId = (item['businessId'] ?? '').toString().trim();
+  final pbId = (item['pocketBaseId'] ?? '').toString().trim();
+  if (businessId.isEmpty || DatabaseService.pocketRelationIdOrNull(pbId) != pbId ||
+      pbId.isEmpty) return false;
+  if (recordOutboxIdentityKeys(item).any(deferredKeys.contains)) return false;
+  final payload = item['payload'];
+  const metadataFields = {'title', 'note', 'notes_delta', 'checklist'};
+  return payload is Map && payload.isNotEmpty &&
+      payload.keys.every(metadataFields.contains);
+}
+
+/// Only classified local/validation failures may be isolated.
+@visibleForTesting
+bool recordOutboxFailureAllowsIndependentReplay(String error) {
+  return const {
+    'record_create_waiting_for_category',
+    'record_stop_waiting_for_create',
+    'resolve_failed:records/update',
+    'resolve_failed:records/delete',
+  }.contains(error) ||
+      RegExp(r'^record_(create|start|stop|update|delete) HTTP (400|404|422)$')
+          .hasMatch(error);
+}
+
 extension RecordOutboxSyncExtension on DatabaseService {
   Future<bool> _patchRecordUpdateNetworkPhase({
     required String originalInput,
@@ -36,7 +75,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
       released.complete();
     }
   }
-
 
 
   void _appendPendingRecordCreateShadow(Map<String, dynamic> fields) {
@@ -310,6 +348,39 @@ extension RecordOutboxSyncExtension on DatabaseService {
     } catch (_) {}
     return null;
   }
+  // Even metadata PATCHes on primary records invoke interval hooks.
+  Future<bool?> _canReplayIndependentChildEdit(
+    Map<String, dynamic> item,
+    Set<String> deferredKeys,
+    String ownerId,
+  ) async {
+    if (!recordOutboxCanBypassBlockedEntries(item, deferredKeys)) return false;
+    final id = (item['pocketBaseId'] ?? '').toString().trim();
+    try {
+      final row = await _pb.collection(PbCollections.records).getOne(id);
+      final parent = (row.data['parent_id'] ?? '').toString().trim();
+      return _pb.authStore.isValid &&
+          _pb.authStore.record?.id == ownerId &&
+          row.id == id &&
+          row.data['user_id'] == ownerId &&
+          row.data['record_id'] == _bizKey(item) &&
+          DatabaseService.pocketRelationIdOrNull(parent) == parent &&
+          parent.isNotEmpty &&
+          !deferredKeys.contains(parent);
+    } on ClientException catch (e) {
+      if (e.statusCode == 404) return false;
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        offlineSync.setAuthPaused(true, message: 'HTTP ${e.statusCode}');
+      } else {
+        offlineSync.setLastError('record_bypass_probe HTTP ${e.statusCode}');
+      }
+      return null;
+    } catch (_) {
+      offlineSync.setLastError('record_bypass_probe_failed');
+      return null;
+    }
+  }
+
   Future<void> flushPendingRecordMutations() async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return;
     if (_recordMutationOutboxFlushInFlight || offlineSync.authPaused) return;
@@ -322,22 +393,77 @@ extension RecordOutboxSyncExtension on DatabaseService {
       // Snapshot for iteration only. Never replace the whole queue afterwards:
       // new user writes can arrive while a PocketBase request is in flight.
       final pending = await RecordMutationOutbox.load(prefs);
+      final ownerId = _pb.authStore.record?.id ?? '';
+      if (ownerId.isEmpty || !_pb.authStore.isValid) return;
+      if (pending.isNotEmpty && offlineSync.pendingCount == 0) {
+        await offlineSync.refreshPendingCount();
+      }
+      final deferredKeys = <String>{};
+      var blocked = false;
+      var bypassChecksRemaining = 8;
       for (final item in pending) {
-        final operationId = (item['operationId'] ?? '').toString().trim();
-        if (operationId.isEmpty) {
-          offlineSync.setLastError('record_outbox_missing_operation_id');
+        if (offlineSync.authPaused || _pbHttpBackoffActive ||
+            !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
           break;
         }
-        final ok = await _flushOneRecordOutboxEntry(item);
+        final operationId = (item['operationId'] ?? '').toString().trim();
+        final keys = recordOutboxIdentityKeys(item);
+        if (operationId.isEmpty || keys.isEmpty) {
+          offlineSync.setLastError(operationId.isEmpty
+              ? 'record_outbox_missing_operation_id'
+              : 'record_outbox_missing_identity');
+          break;
+        }
+        if (blocked) {
+          if (bypassChecksRemaining <= 0) break;
+          if (!recordOutboxCanBypassBlockedEntries(item, deferredKeys)) {
+            deferredKeys.addAll(keys);
+            continue;
+          }
+          bypassChecksRemaining--;
+          final independent = await _canReplayIndependentChildEdit(
+            item, deferredKeys, ownerId,
+          );
+          if (offlineSync.authPaused || _pbHttpBackoffActive ||
+              !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
+            break;
+          }
+          if (independent == null) break;
+          if (!independent) {
+            deferredKeys.addAll(keys);
+            continue;
+          }
+          // Do not send an edit superseded during the proof read.
+          final current = await RecordMutationOutbox.load(prefs);
+          if (!current.any((entry) => entry['operationId'] == operationId)) {
+            deferredKeys.addAll(keys);
+            continue;
+          }
+        }
+        if (offlineSync.authPaused || _pbHttpBackoffActive ||
+            !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
+          break;
+        }
+        final ok = await _flushOneRecordOutboxEntry(
+          item,
+          allowIdentityRecovery: !blocked,
+        );
+        if (_pb.authStore.record?.id != ownerId) break;
         if (ok) {
           await RecordMutationOutbox.acknowledge(prefs, operationId);
         } else {
+          final error = offlineSync.lastError ?? 'sync_failed';
           await RecordMutationOutbox.markFailure(
             prefs,
             operationId,
-            error: offlineSync.lastError ?? 'sync_failed',
+            error: error,
           );
-          break;
+          blocked = true;
+          deferredKeys.addAll(keys);
+          if (offlineSync.authPaused || _pbHttpBackoffActive ||
+              !recordOutboxFailureAllowsIndependentReplay(error)) {
+            break;
+          }
         }
       }
       if ((await RecordMutationOutbox.load(prefs)).isEmpty) {
@@ -350,7 +476,46 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
   }
 
-  Future<bool> _flushOneRecordOutboxEntry(Map<String, dynamic> item) async {
+  // Resolve a stale REST id by user-scoped business UUID.
+  Future<int> _replayRecordPatchWithBusinessIdRecovery({
+    required String businessId,
+    required String originalInput,
+    required String pbId,
+    required Map<String, dynamic> fields,
+    required bool allowIdentityRecovery,
+  }) async {
+    final ownerId = _pb.authStore.record?.id;
+    final code = await _patchRecordsRowWith404Recovery(
+      originalQueryId: originalInput,
+      restId: pbId,
+      fields: fields,
+    );
+    if (code != 404 || !allowIdentityRecovery || businessId.isEmpty) return code;
+    if (!_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) return 401;
+    try {
+      final existing = await _existingRecordForCreate(businessId);
+      if (existing == null || existing.id == pbId ||
+          !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
+        return code;
+      }
+      _upsertFlatRecordFromPbModel(existing);
+      // Never pass the old dead-letter alias to the new row.
+      return await _patchRecordsRowWith404Recovery(
+        originalQueryId: existing.id,
+        restId: existing.id,
+        fields: fields,
+      );
+    } on ClientException catch (e) {
+      return e.statusCode;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<bool> _flushOneRecordOutboxEntry(
+    Map<String, dynamic> item, {
+    bool allowIdentityRecovery = true,
+  }) async {
     final kind = (item['kind'] ?? '').toString();
     if (kind == RecordMutationOutbox.kindRecordCreate) {
       final wrapped = item['payload'];
@@ -379,7 +544,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
     if (kind == RecordMutationOutbox.kindHighlanderStart) {
       final wrapped = item['payload'];
-      if (wrapped is! Map) return true;
+      if (wrapped is! Map) {
+        offlineSync.setLastError('record_start_missing_payload');
+        return false;
+      }
       final payload = Map<String, dynamic>.from(wrapped);
       final businessId = (item['businessId'] ?? payload['record_id'] ?? '')
           .toString()
@@ -408,6 +576,26 @@ extension RecordOutboxSyncExtension on DatabaseService {
           payload,
           logBusinessId: businessId.isEmpty ? null : businessId,
         )) {
+          // Lost response: an already committed UUID can be acknowledged.
+          try {
+            if (businessId.isNotEmpty) {
+              final existing = await _existingRecordForCreate(businessId);
+              if (existing != null) {
+                _upsertFlatRecordFromPbModel(existing);
+                return true;
+              }
+            }
+          } on ClientException catch (e) {
+            if (e.statusCode == 401 || e.statusCode == 403) {
+              offlineSync.setAuthPaused(true, message: 'HTTP ${e.statusCode}');
+            } else {
+              offlineSync.setLastError('record_start HTTP ${e.statusCode}');
+            }
+            return false;
+          } catch (_) {
+            offlineSync.setLastError('record_start HTTP 0');
+            return false;
+          }
           offlineSync.setLastError('record_create_waiting_for_category');
           return false; // Keep the original durable outbox item.
         }
@@ -470,16 +658,13 @@ extension RecordOutboxSyncExtension on DatabaseService {
         'end_time': stopIso,
         'status': 'stopped',
       });
-      final stopCode = await _patchRecordsRowWith404Recovery(
-        originalQueryId: originalInput,
-        restId: pbId,
+      final stopCode = await _replayRecordPatchWithBusinessIdRecovery(
+        businessId: businessId,
+        originalInput: originalInput,
+        pbId: pbId,
         fields: stopFields,
+        allowIdentityRecovery: allowIdentityRecovery,
       );
-      if (stopCode == 404) {
-        _purgeGhostRecordById(pbId);
-        _clearOptimisticStopKeysForRecord(originalInput);
-        return true;
-      }
       if (stopCode >= 200 && stopCode < 300) {
         _clearOptimisticStopKeysForRecord(originalInput);
         try {
@@ -492,26 +677,23 @@ extension RecordOutboxSyncExtension on DatabaseService {
         offlineSync.setAuthPaused(true, message: 'HTTP $stopCode');
         return false;
       }
-      if (_recordMutationRetriableHttpCode(stopCode)) {
-        offlineSync.setLastError('HTTP $stopCode');
-        DatabaseService.logSyncFlushFailure(
-          collection: PbCollections.records,
-          operation: RecordMutationOutbox.kindStopPatch,
-          businessId: originalInput,
-          pocketBaseId: pbId,
-          httpStatus: stopCode,
-        );
-        return false;
-      }
-      _clearOptimisticStopKeysForRecord(originalInput);
-      _notifyTimelineAfterRecordCacheMutation();
-      return true;
+      offlineSync.setLastError('record_stop HTTP $stopCode');
+      DatabaseService.logSyncFlushFailure(
+        collection: PbCollections.records,
+        operation: RecordMutationOutbox.kindStopPatch,
+        businessId: businessId,
+        pocketBaseId: pbId,
+        httpStatus: stopCode,
+      );
+      return false;
     }
     if (kind == RecordMutationOutbox.kindRecordUpdate) {
       final wrapped = item['payload'];
-      if (wrapped is! Map) return true;
+      if (wrapped is! Map || wrapped.isEmpty) {
+        offlineSync.setLastError('record_update_missing_payload');
+        return false;
+      }
       final updates = Map<String, dynamic>.from(wrapped);
-      if (updates.isEmpty) return true;
       final businessId = _bizKey(item);
       final originalInput = (item['originalQueryId'] ?? businessId)
           .toString()
@@ -521,16 +703,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
         pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
       );
       if (pbId == null || pbId.isEmpty) {
-        final cached = _tryResolveRecordIdFromCacheOnly(businessId);
-        if (cached == null || cached.isEmpty) {
-          DatabaseService.logSyncFlushFailure(
-            collection: PbCollections.records,
-            operation: RecordMutationOutbox.kindRecordUpdate,
-            businessId: businessId,
-            message: 'dropped_stale_no_cache',
-          );
-          return true;
-        }
         offlineSync.setLastError('resolve_failed:records/update');
         DatabaseService.logSyncFlushFailure(
           collection: PbCollections.records,
@@ -540,15 +712,13 @@ extension RecordOutboxSyncExtension on DatabaseService {
         );
         return false;
       }
-      final patchCode = await _patchRecordsRowWith404Recovery(
-        originalQueryId: originalInput,
-        restId: pbId,
+      final patchCode = await _replayRecordPatchWithBusinessIdRecovery(
+        businessId: businessId,
+        originalInput: originalInput,
+        pbId: pbId,
         fields: _nocoFieldsForPatch(updates),
+        allowIdentityRecovery: allowIdentityRecovery,
       );
-      if (patchCode == 404) {
-        _purgeGhostRecordById(pbId);
-        return true;
-      }
       if (patchCode >= 200 && patchCode < 300) {
         try {
           await _fetchRecordsIntoCache(forceNetwork: true);
@@ -560,18 +730,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
         offlineSync.setAuthPaused(true, message: 'HTTP $patchCode');
         return false;
       }
-      if (_recordMutationRetriableHttpCode(patchCode)) {
-        offlineSync.setLastError('HTTP $patchCode');
-        DatabaseService.logSyncFlushFailure(
-          collection: PbCollections.records,
-          operation: RecordMutationOutbox.kindRecordUpdate,
-          businessId: businessId,
-          pocketBaseId: pbId,
-          httpStatus: patchCode,
-        );
-        return false;
-      }
-      return true;
+      offlineSync.setLastError('record_update HTTP $patchCode');
+      DatabaseService.logSyncFlushFailure(
+        collection: PbCollections.records,
+        operation: RecordMutationOutbox.kindRecordUpdate,
+        businessId: businessId,
+        pocketBaseId: pbId,
+        httpStatus: patchCode,
+      );
+      return false;
     }
     if (kind == RecordMutationOutbox.kindRecordDelete) {
       final businessId = _bizKey(item);
@@ -583,7 +750,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
         pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
       );
       if (pbId == null || pbId.isEmpty) {
-        return true;
+        offlineSync.setLastError('resolve_failed:records/delete');
+        return false;
       }
       final delCode = await _deleteRecordsRowWithFallback(
         originalQueryId: originalInput,
@@ -604,20 +772,18 @@ extension RecordOutboxSyncExtension on DatabaseService {
         offlineSync.setAuthPaused(true, message: 'HTTP $delCode');
         return false;
       }
-      if (_recordMutationRetriableHttpCode(delCode)) {
-        offlineSync.setLastError('HTTP $delCode');
-        DatabaseService.logSyncFlushFailure(
-          collection: PbCollections.records,
-          operation: RecordMutationOutbox.kindRecordDelete,
-          businessId: businessId,
-          pocketBaseId: pbId,
-          httpStatus: delCode,
-        );
-        return false;
-      }
-      return true;
+      offlineSync.setLastError('record_delete HTTP $delCode');
+      DatabaseService.logSyncFlushFailure(
+        collection: PbCollections.records,
+        operation: RecordMutationOutbox.kindRecordDelete,
+        businessId: businessId,
+        pocketBaseId: pbId,
+        httpStatus: delCode,
+      );
+      return false;
     }
-    return true;
+    offlineSync.setLastError('record_outbox_unknown_kind');
+    return false;
   }
 
   String _bizKey(Map<String, dynamic> item) =>

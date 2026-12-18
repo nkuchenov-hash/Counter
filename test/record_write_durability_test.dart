@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,78 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  test('only disjoint metadata edits qualify for child proof after a failure', () {
+    final blocked = create('blocked-uuid');
+    final keys = recordOutboxIdentityKeys(blocked);
+    final edit = RecordMutationOutbox.newRecordUpdateItem(
+      businessId: 'independent-uuid',
+      pocketBaseId: 'abc123456789012',
+      originalQueryId: 'independent-uuid',
+      patchFields: {'note': 'Offline note'},
+    );
+    expect(recordOutboxCanBypassBlockedEntries(edit, keys), isTrue);
+    expect(recordOutboxCanBypassBlockedEntries(create('next-start'), keys), isFalse);
+    expect(recordOutboxCanBypassBlockedEntries({
+      ...edit, 'originalQueryId': 'blocked-uuid',
+    }, keys), isFalse);
+    expect(recordOutboxCanBypassBlockedEntries({
+      ...edit, 'payload': {'end_time': '2026-12-18T10:00:00Z'},
+    }, keys), isFalse);
+    expect(recordOutboxCanBypassBlockedEntries({
+      ...edit, 'payload': {'parent_id': 'abc123456789013'},
+    }, keys), isFalse);
+    expect(recordOutboxCanBypassBlockedEntries({
+      ...edit, 'pocketBaseId': '',
+    }, keys), isFalse);
+  });
+
+  test('only classified item failures allow independent replay', () {
+    for (final error in [
+      'record_create_waiting_for_category',
+      'record_update HTTP 400',
+      'record_stop HTTP 404',
+    ]) {
+      expect(recordOutboxFailureAllowsIndependentReplay(error), isTrue);
+    }
+    for (final error in [
+      'HTTP 401', 'HTTP 403', 'record_start HTTP 0', 'record_update HTTP 429',
+      'record_create HTTP 503', 'record_outbox_unknown_kind', 'sync_failed',
+    ]) {
+      expect(recordOutboxFailureAllowsIndependentReplay(error), isFalse);
+    }
+  });
+
+  test('independent acknowledgement preserves blocked start and stop', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final start = create('blocked-uuid');
+    final stop = RecordMutationOutbox.newStopPatchItem(
+      businessId: 'blocked-uuid',
+      pocketBaseId: '',
+      originalQueryId: 'blocked-uuid',
+      endTimeIso: '2026-12-18T10:00:00Z',
+    );
+    final edit = RecordMutationOutbox.newRecordUpdateItem(
+      businessId: 'child-uuid',
+      pocketBaseId: 'abc123456789012',
+      originalQueryId: 'child-uuid',
+      patchFields: {'note': 'Independent edit'},
+    );
+    await RecordMutationOutbox.enqueueAll(prefs, [start, stop, edit]);
+    await RecordMutationOutbox.markFailure(
+      prefs, start['operationId'] as String,
+      error: 'record_create_waiting_for_category',
+    );
+    expect(await RecordMutationOutbox.acknowledge(
+      prefs, edit['operationId'] as String,
+    ), isTrue);
+    final remaining = await RecordMutationOutbox.load(prefs);
+    expect(remaining.map((item) => item['operationId']),
+      [start['operationId'], stop['operationId']]);
+    expect(remaining.first['payload'], start['payload']);
+    expect(remaining.last['payload'], stop['payload']);
+    expect(remaining.first['retryCount'], 1);
+  });
 
   test('rapid consecutive record creates retain every distinct entry', () async {
     final prefs = await SharedPreferences.getInstance();
