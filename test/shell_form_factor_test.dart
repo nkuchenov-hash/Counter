@@ -7,6 +7,9 @@ import 'dart:io';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
@@ -53,6 +56,68 @@ void main() {
       expect(find.text('Export options'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Export uses the read-only category tree and clears its filter',
+      (tester) async {
+    final locale = currentLocale.value;
+    final children = CategoryTreeSource.getChildrenOf;
+    final stream = CategoryTreeSource.categoryStream;
+    final label = CategoryTreeSource.getCategoryPath;
+    final path = CategoryTreeSource.pathFromRootToLocalId;
+    currentLocale.value = 'en';
+    const categoryId = 'exportfixture1a';
+    final rule = CategoryRule(id: 47, name: 'Client work');
+    CategoryTreeSource.getChildrenOf = (parent) => parent == null ? [rule] : [];
+    CategoryTreeSource.categoryStream = () => const Stream<List<CategoryRule>>.empty();
+    CategoryTreeSource.getCategoryPath = (_) => 'Client work';
+    CategoryTreeSource.pathFromRootToLocalId = (_) => [47];
+    addTearDown(() {
+      currentLocale.value = locale;
+      CategoryTreeSource.getChildrenOf = children;
+      CategoryTreeSource.categoryStream = stream;
+      CategoryTreeSource.getCategoryPath = label;
+      CategoryTreeSource.pathFromRootToLocalId = path;
+    });
+
+    final filters = <String?>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: LifeOsDataExportSection(
+            ownerId: () => 'export-owner',
+            categoryRelationId: (localId) => localId == 47 ? categoryId : null,
+            load: ({fromDay, throughDay, categoryId, required collections}) async {
+              filters.add(categoryId);
+              return <String, Object?>{'counts': {'records': 0}};
+            },
+          ),
+        ),
+      ),
+    ));
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    final category = find.widgetWithText(AppSettingsNavigationRow, 'Category');
+    final prepare = find.widgetWithText(AppButton, 'Prepare export');
+    await tap(category);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byKey(categoryPickerTopAddKey), findsNothing);
+    expect(find.byKey(categoryPickerBottomAddKey), findsNothing);
+    expect(filters, isEmpty);
+    await tap(find.text('Client work'));
+    expect(find.byType(BottomSheet), findsNothing);
+    await tap(prepare);
+    expect(filters, [categoryId]);
+
+    await tap(category);
+    await tap(find.text(t('en', 'lists_filter_all')).hitTestable());
+    await tap(prepare);
+    expect(filters, [categoryId, null]);
   });
 
   testWidgets('Export will not save a result prepared by a different owner',

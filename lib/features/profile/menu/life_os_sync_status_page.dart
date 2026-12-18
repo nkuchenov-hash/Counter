@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:counter/core/widgets/app_button.dart';
-import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -102,11 +103,13 @@ class LifeOsDataExportSection extends StatefulWidget {
     this.load,
     this.save,
     this.ownerId,
+    this.categoryRelationId,
   });
 
   final LifeOsExportLoader? load;
   final LifeOsExportSaver? save;
   final String? Function()? ownerId;
+  final String? Function(int localId)? categoryRelationId;
 
   @override
   State<LifeOsDataExportSection> createState() =>
@@ -116,7 +119,9 @@ class LifeOsDataExportSection extends StatefulWidget {
 class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
   final Set<String> _collections = {'records', 'categories', 'tags'};
   DateTime? _from, _through;
-  String? _categoryId, _categoryName, _error, _preparedOwner, _saved;
+  int? _categoryLocalId;
+  String? _categoryId, _categoryName, _categoryOwner;
+  String? _error, _preparedOwner, _saved;
   Map<String, Object?>? _result;
   bool _busy = false;
 
@@ -164,41 +169,40 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
   }
 
   Future<void> _pickCategory() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
     final owner = _owner();
-    try {
-      final result = await _load(collections: {'categories'});
-      if (!mounted) return;
-      if (owner == null || owner != _owner())
-        throw StateError('account changed');
-      final paths = Map<String, String>.from(result['category_paths']! as Map);
-      final chosen = await showDialog<String>(
-        context: context,
-        builder: (_) => _ExportCategoryDialog(
-          paths: paths,
-          selected: _categoryId,
-          russian: _ru,
-        ),
-      );
-      if (!mounted || chosen == null) return;
-      if (owner != _owner()) throw StateError('account changed');
+    if (owner == null || owner.isEmpty) return;
+    final chosen = await showCategoryTreeSheet(
+      context,
+      initialCategoryId: _categoryOwner == owner ? _categoryLocalId : null,
+      showAllCategoriesRow: true,
+      allowCreate: false,
+    );
+    if (!mounted || chosen == null || owner != _owner()) return;
+    if (chosen is CategoryTreeSheetAll) {
       _edit(() {
-        _categoryId = chosen.isEmpty ? null : chosen;
-        _categoryName = paths[chosen];
+        _categoryLocalId = null;
+        _categoryId = _categoryName = _categoryOwner = null;
       });
-    } catch (_) {
-      if (mounted)
+    } else if (chosen is CategoryTreeSheetPicked) {
+      final resolve = widget.categoryRelationId ??
+          DatabaseService.instance.categoryRelationIdForPlanCreate;
+      final relationId = resolve(chosen.id);
+      if (relationId == null) {
         setState(() {
           _error = _tr(
-            'Не удалось загрузить категории. Попробуйте ещё раз.',
-            'Could not load categories. Try again.',
+            'Категория ещё недоступна на сервере. Синхронизируйте данные и повторите.',
+            'This category is not available on the server yet. Sync and try again.',
           );
         });
-    } finally {
-      if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final path = CategoryTreeSource.pathLabel(chosen.id);
+      _edit(() {
+        _categoryLocalId = chosen.id;
+        _categoryId = relationId;
+        _categoryName = path;
+        _categoryOwner = owner;
+      });
     }
   }
 
@@ -215,7 +219,7 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
       final result = await _load(
         fromDay: _from,
         throughDay: _through,
-        categoryId: _categoryId,
+        categoryId: _categoryOwner == owner ? _categoryId : null,
         collections: Set<String>.of(_collections),
       );
       if (!mounted) return;
@@ -337,7 +341,8 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
                   AppSettingsNavigationRow(
                     title: _tr('Категория', 'Category'),
                     value:
-                        _categoryName ?? _tr('Все категории', 'All categories'),
+                        (_categoryOwner == _owner() ? _categoryName : null) ??
+                        _tr('Все категории', 'All categories'),
                     subtitle: _tr(
                       'Записи и планы, включая подкатегории',
                       'Records and plans, including subcategories',
@@ -453,89 +458,6 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ExportCategoryDialog extends StatefulWidget {
-  const _ExportCategoryDialog({
-    required this.paths,
-    required this.selected,
-    required this.russian,
-  });
-  final Map<String, String> paths;
-  final String? selected;
-  final bool russian;
-
-  @override
-  State<_ExportCategoryDialog> createState() => _ExportCategoryDialogState();
-}
-
-class _ExportCategoryDialogState extends State<_ExportCategoryDialog> {
-  final _search = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final options =
-        [
-              MapEntry('', widget.russian ? 'Все категории' : 'All categories'),
-              ...(widget.paths.entries.toList()..sort(
-                (a, b) =>
-                    a.value.toLowerCase().compareTo(b.value.toLowerCase()),
-              )),
-            ]
-            .where(
-              (entry) =>
-                  entry.key.isEmpty ||
-                  entry.value.toLowerCase().contains(_query),
-            )
-            .toList();
-    return AlertDialog(
-      title: Text(widget.russian ? 'Категория' : 'Category'),
-      content: SizedBox(
-        width: 440,
-        height: 330,
-        child: Column(
-          children: [
-            AppTextField(
-              controller: _search,
-              variant: AppTextFieldVariant.search,
-              hintText: widget.russian
-                  ? 'Поиск категорий'
-                  : 'Search categories',
-              onChanged: (value) =>
-                  setState(() => _query = value.trim().toLowerCase()),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView.builder(
-                itemCount: options.length,
-                itemBuilder: (context, index) {
-                  final row = options[index];
-                  return AppSettingsSelectionRow(
-                    title: row.value,
-                    selected: (widget.selected ?? '') == row.key,
-                    onTap: () => Navigator.of(context).pop(row.key),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        AppButton.ghost(
-          label: widget.russian ? 'Отмена' : 'Cancel',
-          onPressed: () => Navigator.of(context).pop(),
         ),
       ],
     );
