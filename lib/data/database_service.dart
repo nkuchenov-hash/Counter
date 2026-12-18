@@ -300,7 +300,36 @@ class DatabaseService {
     return null;
   }
 
-  String? currentProfileId;
+  String? _currentProfileId;
+  String? get currentProfileId => _currentProfileId;
+  set currentProfileId(String? value) {
+    if (_currentProfileId == value) return;
+    _currentProfileId = value;
+    if (_androidSyncDiagnostics) syncDiagnostics.resetSession();
+  }
+
+  final syncDiagnostics = SyncDiagnostics();
+
+  bool get _androidSyncDiagnostics =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  bool get canViewAndroidSyncDiagnostics {
+    if (!_androidSyncDiagnostics || !_profileHydratedFromPb) return false;
+    final owner = _pocketBase?.authStore.record?.id;
+    return owner != null && owner.isNotEmpty &&
+        _settings.isAdmin && _settings.userId == owner;
+  }
+
+  static void _ignoreSyncFailure(SyncDiagnosticOperation _, [int? __]) {}
+
+  SyncFailureReporter _captureSyncFailure() {
+    if (!_androidSyncDiagnostics) return _ignoreSyncFailure;
+    final owner = _pocketBase?.authStore.record?.id;
+    if (owner == null || owner.isEmpty) return _ignoreSyncFailure;
+    return syncDiagnostics.reporter(
+      () => _pocketBase?.authStore.record?.id == owner,
+    );
+  }
 
   PocketBase? _pocketBase;
 

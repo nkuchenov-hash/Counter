@@ -162,6 +162,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
       String dayKey) async {
     final owner = _userIdForWhere;
     if (owner == null || owner.isEmpty || dayKey.length != 10) return [];
+    final report = _captureSyncFailure();
     try {
       final uid = _escapeForPbFilter(owner);
       final day = _escapeForPbFilter(dayKey);
@@ -180,6 +181,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
       for (final task in fetched) _upsertPlanInUserCache(task);
       return fetched;
     } catch (e) {
+      report(SyncDiagnosticOperation.plansDayRead, e is ClientException ? e.statusCode : null);
       DatabaseService._log('PLANS_DAY_SCOPED_FETCH: $e');
       offlineSync.setLastError(
         'Не удалось проверить планы за $dayKey на сервере.');
@@ -286,6 +288,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return [];
     final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
     if (ownerFilter == null || ownerFilter.isEmpty) return [];
+    final report = _captureSyncFailure();
     final fetchProfileId = currentProfileId;
     final ownerId = _userIdForWhere;
     if (_plansVerifiedOwnerId != ownerId) {
@@ -363,6 +366,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
       _plansLastCompleteCatalogOwnerId = fetchProfileId;
       return _allPlansUserCache;
     } catch (e) {
+      report(SyncDiagnosticOperation.plansRead, e is ClientException ? e.statusCode : null);
       DatabaseService._log('PLANS_FULL_LIST_FETCH: $e');
       offlineSync.setLastError('Не удалось обновить список планов с сервера.');
       return _allPlansUserCache;

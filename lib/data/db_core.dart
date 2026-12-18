@@ -144,6 +144,7 @@ extension DbCoreExtension on DatabaseService {
         now.difference(lastProbe) < DatabaseService._kMinGapHealthWhenOk) {
       return;
     }
+    final report = _captureSyncFailure();
     try {
       await _pb.health.check().timeout(const Duration(seconds: 3));
       _clearPocketBaseConnectivityBackoff();
@@ -154,6 +155,7 @@ extension DbCoreExtension on DatabaseService {
         debugPrint('[PB] /api/health OK — $kPocketBaseUrl');
       }
     } catch (e) {
+      report(SyncDiagnosticOperation.serverCheck, e is ClientException ? e.statusCode : null);
       _registerPocketBaseUnreachable(e);
     }
   }
@@ -162,6 +164,7 @@ extension DbCoreExtension on DatabaseService {
     _pbNextAllowedNetworkAt = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbNextAllowedNetworkAt);
     _pbLastHealthProbeAt = DateTime.now();
     final wasOk = _pbLastHealthOk;
     _pbLastHealthOk = false;
@@ -174,6 +177,7 @@ extension DbCoreExtension on DatabaseService {
 
   void _clearPocketBaseConnectivityBackoff() {
     _pbNextAllowedNetworkAt = null;
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
   }
 
   bool _isPbCircuitWorthyFailure(Object e) {
@@ -206,6 +210,7 @@ extension DbCoreExtension on DatabaseService {
     _pbNextAllowedNetworkAt = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbNextAllowedNetworkAt);
     if (kDebugMode) {
       debugPrint(
         '[PB] $reason — circuit ${DatabaseService._pbCircuitCooldownSeconds}s (404/connection): $e',

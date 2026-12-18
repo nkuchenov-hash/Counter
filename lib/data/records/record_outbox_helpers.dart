@@ -514,12 +514,14 @@ extension RecordOutboxSyncExtension on DatabaseService {
     required String pbId,
     required Map<String, dynamic> fields,
     required bool allowIdentityRecovery,
+    ValueChanged<int>? onHttpFailure,
   }) async {
     final ownerId = _pb.authStore.record?.id;
     final code = await _patchRecordsRowWith404Recovery(
       originalQueryId: originalInput,
       restId: pbId,
       fields: fields,
+      onHttpFailure: onHttpFailure,
     );
     if (code != 404 || !allowIdentityRecovery || businessId.isEmpty) return code;
     if (!_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) return 401;
@@ -535,8 +537,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
         originalQueryId: existing.id,
         restId: existing.id,
         fields: fields,
+      onHttpFailure: onHttpFailure,
       );
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       return e.statusCode;
     } catch (_) {
       return 0;
@@ -547,6 +551,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
     Map<String, dynamic> item, {
     bool allowIdentityRecovery = true,
   }) async {
+    final report = _captureSyncFailure();
+    final http = _androidSyncDiagnostics ? SyncHttpFailureCapture() : null;
     final kind = (item['kind'] ?? '').toString();
     if (kind == RecordMutationOutbox.kindRecordCreate) {
       final wrapped = item['payload'];
@@ -617,6 +623,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
               }
             }
           } on ClientException catch (e) {
+            report(SyncDiagnosticOperation.recordStart, e.statusCode);
             if (e.statusCode == 401 || e.statusCode == 403) {
               offlineSync.setAuthPaused(true, message: 'HTTP ${e.statusCode}');
             } else {
@@ -627,15 +634,22 @@ extension RecordOutboxSyncExtension on DatabaseService {
             offlineSync.setLastError('record_start HTTP 0');
             return false;
           }
+          report(SyncDiagnosticOperation.recordCategoryResolve);
           offlineSync.setLastError('record_create_waiting_for_category');
           return false; // Keep the original durable outbox item.
         }
       }
+      final priorFailure = syncDiagnostics.latest;
       final failureCode = await _runHighlanderStartServerPhase(
         payload,
         refreshAfterCreate: false,
+        onHttpFailure: http?.observe,
       );
       if (failureCode == null) return true;
+      if (!_pbHttpBackoffActive &&
+          identical(priorFailure, syncDiagnostics.latest)) {
+        report(SyncDiagnosticOperation.recordStart, http?.forOutcome(failureCode));
+      }
       if (failureCode == 401 || failureCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $failureCode');
         return false;
@@ -698,6 +712,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         pbId: pbId,
         fields: stopFields,
         allowIdentityRecovery: allowIdentityRecovery,
+        onHttpFailure: http?.observe,
       );
       if (stopCode >= 200 && stopCode < 300) {
         _clearOptimisticStopKeysForRecord(originalInput);
@@ -706,6 +721,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
         } catch (_) {}
         _notifyTimelineAfterRecordCacheMutation();
         return true;
+      }
+      if (!_pbHttpBackoffActive) {
+        report(SyncDiagnosticOperation.recordStop, http?.forOutcome(stopCode));
       }
       if (stopCode == 401 || stopCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $stopCode');
@@ -752,6 +770,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         pbId: pbId,
         fields: _nocoFieldsForPatch(updates),
         allowIdentityRecovery: allowIdentityRecovery,
+        onHttpFailure: http?.observe,
       );
       if (patchCode >= 200 && patchCode < 300) {
         try {
@@ -759,6 +778,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
         } catch (_) {}
         _notifyTimelineAfterRecordCacheMutation();
         return true;
+      }
+      if (!_pbHttpBackoffActive) {
+        report(SyncDiagnosticOperation.recordUpdate, http?.forOutcome(patchCode));
       }
       if (patchCode == 401 || patchCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $patchCode');
@@ -790,6 +812,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final delCode = await _deleteRecordsRowWithFallback(
         originalQueryId: originalInput,
         restId: pbId,
+        onHttpFailure: http?.observe,
       );
       if (delCode == 404) {
         _purgeGhostRecordById(pbId);
@@ -801,6 +824,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
         } catch (_) {}
         _notifyTimelineAfterRecordCacheMutation();
         return true;
+      }
+      if (!_pbHttpBackoffActive) {
+        report(SyncDiagnosticOperation.recordDelete, http?.forOutcome(delCode));
       }
       if (delCode == 401 || delCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $delCode');
@@ -884,6 +910,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
   Future<int?> _runHighlanderStartServerPhase(
     Map<String, dynamic> runningFields, {
     bool refreshAfterCreate = true,
+    ValueChanged<int>? onHttpFailure,
   }) async {
     try {
       final sp = runningFields['source_plan_id'];
@@ -950,6 +977,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
             originalQueryId: oq.isNotEmpty ? oq : rid,
             restId: rid,
             fields: stopFields,
+            onHttpFailure: onHttpFailure,
           );
           if (code == 404) {
             _purgeGhostRecordById(rid);
@@ -978,6 +1006,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         _recordCacheTimelineNotifyBatchDepth--;
       }
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       return e.statusCode;
     } catch (e) {
       DatabaseService._log('HIGHLANDER server phase failed: $e');

@@ -232,3 +232,82 @@ class OfflineSyncController extends ChangeNotifier {
     print(line);
   }
 }
+
+
+/// Typed, memory-only diagnostic: no raw exception, user or record fields.
+enum SyncDiagnosticOperation {
+  serverCheck(true),
+  recordsRead(true),
+  plansRead(true),
+  plansDayRead(true),
+  recordCreate(false),
+  recordCategoryResolve(false),
+  recordParentResolve(false),
+  recordStart(false),
+  recordStop(false),
+  recordUpdate(false),
+  recordDelete(false),
+  planCreate(false),
+  planUpdate(false),
+  planDelete(false);
+
+  const SyncDiagnosticOperation(this.isRead);
+  final bool isRead;
+}
+
+typedef SyncFailureReporter =
+    void Function(SyncDiagnosticOperation operation, [int? httpStatus]);
+
+/// Some existing replay helpers return synthetic HTTP-style integers. Only
+/// surface a code here if the transport actually reported it for this attempt.
+class SyncHttpFailureCapture {
+  int? _status;
+  void observe(int status) => _status = status;
+  int? forOutcome(int outcome) => _status == outcome ? _status : null;
+}
+
+class SyncDiagnosticFailure {
+  const SyncDiagnosticFailure(this.operation, this.at, this.httpStatus);
+
+  final SyncDiagnosticOperation operation;
+  final DateTime at;
+  final int? httpStatus;
+}
+
+class SyncDiagnostics extends ChangeNotifier {
+  SyncDiagnostics({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+  int _epoch = 0;
+  SyncDiagnosticFailure? _latest;
+  DateTime? _cooldownUntil;
+  SyncDiagnosticFailure? get latest => _latest;
+  Duration get remainingCooldown =>
+      _cooldownUntil?.difference(_clock()) ?? Duration.zero;
+
+  SyncFailureReporter reporter(bool Function() isStillOwner) {
+    final epoch = _epoch;
+    return (operation, [httpStatus]) {
+      if (_epoch != epoch || !isStillOwner()) return;
+      final status = httpStatus != null && httpStatus >= 100 && httpStatus <= 599
+          ? httpStatus
+          : null;
+      _latest = SyncDiagnosticFailure(operation, _clock(), status);
+      notifyListeners();
+    };
+  }
+
+  void updateCooldown(DateTime? until) {
+    if (_cooldownUntil == until) return;
+    _cooldownUntil = until;
+    notifyListeners();
+  }
+
+  void resetSession() {
+    _epoch++;
+    final changed = _latest != null || _cooldownUntil != null;
+    _latest = null;
+    _cooldownUntil = null;
+    if (changed) notifyListeners();
+  }
+}

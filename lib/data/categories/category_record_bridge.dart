@@ -394,6 +394,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required String restId,
     required Map<String, dynamic> fields,
     bool debugPbClientException = false,
+    ValueChanged<int>? onHttpFailure,
   }) async {
     _lastRecordsPatchSkippedDeadLetter = false;
     final rid = restId.trim();
@@ -432,6 +433,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true);
       return 200;
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       if (debugPbClientException) {
         final patchFallbackUrl = () {
           try {
@@ -466,6 +468,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   Future<int> _deleteRecordsRowWithFallback({
     required String originalQueryId,
     required String restId,
+    ValueChanged<int>? onHttpFailure,
   }) async {
     final rid = restId.trim();
     if (rid.isEmpty) return 400;
@@ -482,6 +485,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       await _pb.collection(PbCollections.records).delete(rid);
       return 204;
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       return e.statusCode;
     } catch (_) {
       return 500;
@@ -490,6 +494,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
 
   Future<String?> _createRecordPb(Map<String, dynamic> rawFields) async {
     _lastRecordCreateFailureHttpCode = 0;
+    final report = _captureSyncFailure();
     try {
       await ensurePocketBaseReady(verifyReachability: false);
       // DATA_MAP: identity is pb.authStore.model.id — in SDK 0.21 [model] aliases [record].
@@ -515,6 +520,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       )) {
         _lastRecordCreateFailureHttpCode = 400;
         // A synthetic 400 never reaches PocketBase.
+        report(SyncDiagnosticOperation.recordCategoryResolve);
         final key =
             (rawFields['category_id'] ?? rawFields['category_link'] ?? '')
                 .toString()
@@ -596,6 +602,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
         final parentId = parent?.id ?? '';
         if (!DatabaseService._isLikelyPocketBaseRowId(parentId) ||
             parent?.getStringValue('record_id') == businessId) {
+          report(SyncDiagnosticOperation.recordParentResolve);
           _lastRecordCreateFailureHttpCode = 400;
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.records,
@@ -623,6 +630,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       );
       return created.id;
     } on ClientException catch (e) {
+      report(SyncDiagnosticOperation.recordCreate, e.statusCode);
       _lastRecordCreateFailureHttpCode = e.statusCode;
       // Only fixed schema fields and machine validation codes, not values,
       // raw responses, personal data or auth information.
@@ -681,6 +689,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       }
       return null;
     } catch (e, st) {
+      report(SyncDiagnosticOperation.recordCreate);
       DatabaseService._log('RECORDS_PB create failed: $e');
       DatabaseService._log(st.toString());
       if (e is AuthenticatedUserIdRequiredException) {
