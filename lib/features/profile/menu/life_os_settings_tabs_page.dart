@@ -22,6 +22,7 @@ import 'package:counter/features/planning/planning_day_start_prefs.dart';
 import 'package:counter/features/planning/settings/default_plan_times_settings_block.dart';
 import 'package:counter/features/profile/menu/life_os_menu_page.dart';
 import 'package:counter/features/profile/menu/life_os_locale_timezone_section.dart';
+import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
 import 'package:counter/features/profile/profile_view.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/services/notification_service.dart';
@@ -67,6 +68,7 @@ const _tabs = <_SettingsTab>[
   _SettingsTab('categories', 'Организация', 'Organization', AppMenuIconRole.categories, kNordicErrands),
   _SettingsTab('notifications', 'Уведомления', 'Notifications', AppMenuIconRole.notifications, kNordicEntertainment),
   _SettingsTab('data', 'Интеграции', 'Integrations', AppMenuIconRole.connections, kNordicTransport),
+  _SettingsTab('export', 'Экспорт данных', 'Export data', AppMenuIconRole.folder, kCategoryNeutral),
   _SettingsTab('appearance', 'Общие', 'General', AppMenuIconRole.appearance, kCategoryBlack),
   _SettingsTab('about', 'О приложении', 'About', AppMenuIconRole.about, kCategoryNeutral),
 ];
@@ -631,7 +633,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
       _mobileMenuGroup('ОРГАНИЗАЦИЯ', 'ORGANIZATION',
         ['planning', 'notes', 'categories', 'notifications']),
       _mobileMenuGroup('ПРИЛОЖЕНИЕ', 'APPLICATION',
-        ['data', 'appearance', 'about']),
+        ['data', 'export', 'appearance', 'about']),
     ],
   );
 
@@ -773,6 +775,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
     'categories' => _categories(),
     'notifications' => _notifications(),
     'data' => _data(),
+    'export' => const LifeOsDataExportSection(),
     'appearance' => _appearance(),
     'about' => _about(),
     _ => _profile(),

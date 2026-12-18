@@ -2,9 +2,115 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:counter/data/pb_config.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _exportOwner = 'export-owner';
+
+RecordModel _owned(String id, [Map<String, Object?> fields = const {}]) =>
+    RecordModel({'id': id, 'user_id': _exportOwner, ...fields});
+
+ResultList<RecordModel> _exportPage(
+  List<RecordModel> rows, {
+  int page = 1,
+  int totalPages = 1,
+  int? totalItems,
+  int perPage = 200,
+}) => ResultList<RecordModel>(
+  page: page, perPage: perPage, totalPages: totalPages,
+  totalItems: totalItems ?? rows.length, items: rows,
+);
+
+Future<Map<String, Object?>> _exportFixture(
+  Future<ResultList<RecordModel>> Function(
+    String, int, String, Map<String, dynamic>,
+  ) fetchPage, {
+  DateTime? from,
+  DateTime? through,
+  DateTime Function(DateTime)? wallToUtc,
+  String? category,
+  Set<String> collections = const {'categories'},
+  void Function()? requireOwner,
+}) => assembleOwnDataExport(
+  owner: _exportOwner, collections: collections,
+  fromDay: from, throughDay: through, categoryId: category,
+  timezone: 'Europe/Moscow', now: DateTime.utc(2026, 12, 18),
+  wallToUtc: wallToUtc ?? (wall) => wall.subtract(const Duration(hours: 3)),
+  requireCurrentOwner: requireOwner ?? () {},
+  fetchPage: fetchPage,
+);
+
 void main() {
+  group('Owner data export', () {
+    test('inclusive profile-wall dates and category descendants', () async {
+      final calls = <String, (String, Map<String, dynamic>)>{};
+      final result = await _exportFixture((name, page, filter, values) async {
+        calls[name] = (filter, values);
+        expect(values['owner'], _exportOwner);
+        return _exportPage(switch (name) {
+          'categories' => [
+            _owned('root', {'name': 'Work'}),
+            _owned('child', {'name': 'Clients', 'parent_id': 'root'}),
+            _owned('other', {'name': 'Personal'}),
+          ],
+          'records' => [
+            _owned('record', {'category_link': 'child', 'expand': {'user_id': {'email': 'must not copy'}}}),
+            _owned('personal', {'category_id': 'other'}),
+          ],
+          'plans' => [_owned('plan', {'category_id': 'root'})],
+          _ => [_owned('tag')],
+        });
+      }, from: DateTime.utc(2026, 12, 17, 23), through: DateTime.utc(2026, 12, 17),
+         category: 'root', collections: {'records', 'plans', 'tags'});
+      expect(calls.keys, containsAll(['categories', 'records', 'plans', 'tags']));
+      expect(calls['records']!.$1, contains('end_time > {:lower}'));
+      expect(calls['records']!.$1, contains('start_time < {:upper}'));
+      expect(calls['records']!.$2['lower'], '2026-12-16 21:00:00.000Z');
+      expect(calls['records']!.$2['upper'], '2026-12-17 21:00:00.000Z');
+      expect(calls['plans']!.$1, contains('start_time >= {:lower}'));
+      expect(calls['tags']!.$2.keys, ['owner']);
+      expect(result['counts'], {'records': 1, 'plans': 1, 'tags': 1});
+      expect((result['category_paths'] as Map)['child'], 'Work / Clients');
+      final rows = (result['collections'] as Map)['records'] as List;
+      expect(rows.single, isNot(contains('expand')));
+    });
+
+    test('reads every category page and fails closed for wrong owner, duplicates, or changing totals', () async {
+      final result = await _exportFixture((name, page, filter, values) async =>
+          _exportPage([_owned('item$page')], page: page, perPage: 1,
+              totalPages: 2, totalItems: 2));
+      expect(result['counts'], {'categories': 2});
+      for (final mode in ['owner', 'duplicate', 'changed']) {
+        await expectLater(_exportFixture((name, page, filter, values) async {
+          final total = mode == 'changed' && page == 2 ? 3 : 2;
+          final row = _owned(
+            mode == 'duplicate' ? 'same' : 'item$page',
+            mode == 'owner' && page == 2 ? {'user_id': 'another-owner'} : {},
+          );
+          return _exportPage([row], page: page, perPage: 1,
+              totalPages: total, totalItems: total);
+        }), throwsStateError, reason: mode);
+      }
+    });
+
+    test('account switch after a page cannot return data', () async {
+      var active = true;
+      await expectLater(_exportFixture((name, page, filter, values) async {
+        active = false;
+        return _exportPage([_owned('category')]);
+      }, requireOwner: () {
+        if (!active) throw StateError('owner changed');
+      }), throwsStateError);
+    });
+
+    test('rejects unsupported collections before issuing a request', () async {
+      await expectLater(_exportFixture((name, page, filter, values) async {
+        fail('Unsupported collection must not hit the network.');
+      }, collections: {'profiles'}), throwsArgumentError);
+    });
+  });
+
   test('Android and Web production use the same restored PocketBase', () {
     expect(kPocketBaseProductionUrl, kPocketBaseRecoveredWebUrl);
     expect(kPocketBaseProductionUrl, 'https://137-22-146-109.sslip.io');

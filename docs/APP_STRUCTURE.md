@@ -210,7 +210,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `categories/category_stats.dart` | Category-scoped stats aggregation, duration rollups *(part)* |
 | `categories/category_record_bridge.dart` | Record/category relation repair, REST id resolution, ghost purge *(part)* |
 | `categories/category_default_time.dart` | `default_plan_time` read/write, inherited schedule lookup *(part)* |
-| `profile_service.dart` | Profile coordinator: shared Brain state, display label resolver *(part)* |
+| `profile_service.dart` | Profile coordinator: shared Brain state, display label resolver, and owner-scoped read-only export *(part)* |
 | `profile/profile_hydration.dart` | Profile fetch/hydration lifecycle, PB map apply, retry *(part)* |
 | `profile/profile_settings.dart` | Profile PATCH/save, diff fields, locale sync *(part)* |
 | `profile/profile_timezone.dart` | Timezone normalize/offset, projected today, TZ writes *(part)* |
@@ -844,7 +844,7 @@ One-off Pass 3/Pass 2 extraction scripts (`scripts/pass3_*`, `scripts/extract_*`
 - `lib/features/profile/menu/life_os_locale_timezone_section.dart` — inline searchable app language and auto/manual timezone controls; favorite timezones for the header picker, device-local preferences, profile Brain saves.
 
 - `lib/features/profile/menu/life_os_planning_settings_page.dart` — full Planning preference screen sharing Time View preference storage and existing controls.
-- `lib/features/profile/menu/life_os_sync_status_page.dart` — live PocketBase outbox status and retry screen.
+- `lib/features/profile/menu/life_os_sync_status_page.dart` — live PocketBase outbox status and retry screen; also hosts the Settings export controls and local file generation.
 
 - `lib/features/lists/notes_library_preferences.dart` — canonical Notes library view preference and in-memory change notification shared between settings and Notes.
 - `lib/features/profile/menu/life_os_notes_settings_page.dart` — real Notes/List settings, backed by the existing preferences and profile fields.

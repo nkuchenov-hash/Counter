@@ -6,8 +6,13 @@ import 'dart:io';
 
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/theme.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
+import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
 import 'package:counter/features/profile/tag_settings_hub.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/features/timeline/timeline_header_controls.dart';
 import 'package:counter/features/timeline/timeline_day_page.dart';
@@ -16,8 +21,91 @@ import 'package:flutter/gestures.dart';
 import 'package:counter/app/shell/shared/shell_form_factor.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Export is a Settings destination on phone and desktop',
+      (tester) async {
+    final previous = currentLocale.value;
+    currentLocale.value = 'en';
+    addTearDown(() => currentLocale.value = previous);
+    SharedPreferences.setMockInitialValues({});
+    await DatabaseService.instance.ensurePocketBaseReady(
+      verifyReachability: false,
+    );
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final width in [390.0, 1440.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(width),
+        home: Scaffold(body: LifeOsSettingsTabsPage(onAction: (_) {})),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final entry = find.text('Export data');
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry, warnIfMissed: true);
+      await tester.pumpAndSettle();
+      expect(find.byType(LifeOsDataExportSection), findsOneWidget);
+      expect(find.text('Export options'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Export will not save a result prepared by a different owner',
+      (tester) async {
+    final previous = currentLocale.value;
+    currentLocale.value = 'en';
+    addTearDown(() => currentLocale.value = previous);
+    var owner = 'owner-one';
+    var saves = 0;
+    Set<String>? requested;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: SingleChildScrollView(child: LifeOsDataExportSection(
+        ownerId: () => owner,
+        load: ({fromDay, throughDay, categoryId, required collections}) async {
+          requested = collections;
+          return {
+            'category_paths': <String, String>{},
+            'collections': {'records': [{'title': 'Fixture'}]},
+            'counts': {'records': 1},
+          };
+        },
+        save: (extension, bytes) async { saves++; return true; },
+      )),
+    )));
+    final prepare = find.widgetWithText(AppButton, 'Prepare export');
+    final csv = find.widgetWithText(AppButton, 'Download CSV');
+    expect(tester.widget<AppButton>(csv).onPressed, isNull);
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+    expect(requested, {'records', 'categories', 'tags'});
+    expect(find.text('Records: 1'), findsOneWidget);
+    expect(tester.widget<AppButton>(csv).onPressed, isNotNull);
+    owner = 'owner-two';
+    await tester.ensureVisible(csv);
+    await tester.tap(csv);
+    await tester.pumpAndSettle();
+    expect(saves, 0);
+    expect(tester.widget<AppButton>(csv).onPressed, isNull);
+  });
+
+  test('CSV preserves category paths and neutralizes spreadsheet formulas', () {
+    final csv = lifeOsOwnDataCsv({
+      'category_paths': {'id': 'Work / Price Reporter'},
+      'collections': {'records': [
+        {'category_link': 'id', 'title': '=1+2', 'note': 'First, second'},
+      ]},
+    });
+    expect(csv, startsWith('\uFEFF"collection","category_path"'));
+    expect(csv, contains('"Work / Price Reporter"'));
+    expect(csv, contains("'=1+2"));
+    expect(csv, contains('"First, second"'));
+  });
   group('shellFormFactorForWidth', () {
     test('phone below calendar-pill compact band', () {
       expect(shellFormFactorForWidth(390), ShellFormFactor.phone);
