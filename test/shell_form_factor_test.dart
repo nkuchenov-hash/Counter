@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/theme.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
@@ -20,6 +21,7 @@ import 'package:flutter/gestures.dart';
 import 'package:counter/app/shell/shared/shell_form_factor.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('Export is a Settings destination on phone and desktop',
@@ -27,6 +29,10 @@ void main() {
     final previous = currentLocale.value;
     currentLocale.value = 'en';
     addTearDown(() => currentLocale.value = previous);
+    SharedPreferences.setMockInitialValues({});
+    await DatabaseService.instance.ensurePocketBaseReady(
+      verifyReachability: false,
+    );
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
@@ -37,9 +43,11 @@ void main() {
         home: Scaffold(body: LifeOsSettingsTabsPage(onAction: (_) {})),
       ));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       final entry = find.text('Export data');
       await tester.ensureVisible(entry);
-      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry, warnIfMissed: true);
       await tester.pumpAndSettle();
       expect(find.byType(LifeOsDataExportSection), findsOneWidget);
       expect(find.text('Export options'), findsOneWidget);
