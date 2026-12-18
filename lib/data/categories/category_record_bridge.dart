@@ -491,7 +491,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   Future<String?> _createRecordPb(Map<String, dynamic> rawFields) async {
     _lastRecordCreateFailureHttpCode = 0;
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       // DATA_MAP: identity is pb.authStore.model.id — in SDK 0.21 [model] aliases [record].
       final authRec = _pb.authStore.record;
       final authRowId = (authRec?.id ?? '').trim();

@@ -387,8 +387,20 @@ extension RecordOutboxSyncExtension on DatabaseService {
     _recordMutationOutboxFlushInFlight = true;
     offlineSync.setSyncing(true);
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
+      // A slow /api/health preflight must not prevent an authenticated
+      // durable write from ever reaching PocketBase. Honor an existing
+      // circuit cooldown; the SyncManager will retry the retained queue.
+      await ensurePocketBaseReady(verifyReachability: false);
+      if (_pbHttpBackoffActive) {
+        if (offlineSync.pendingCount > 0) {
+          DatabaseService.logSyncFlushFailure(
+            collection: PbCollections.records,
+            operation: 'record_drain',
+            message: 'deferred_existing_backoff',
+          );
+        }
+        return;
+      }
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       // Snapshot for iteration only. Never replace the whole queue afterwards:
       // new user writes can arrive while a PocketBase request is in flight.
@@ -810,7 +822,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
     Map<String, dynamic> payload,
   ) async {
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) return 0;
       final businessId = (payload['record_id'] ?? '').toString().trim();
       if (businessId.isEmpty) return 400;
@@ -873,7 +885,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
           }
         }
       }
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) return 0;
       final businessId = (runningFields['record_id'] ?? '').toString().trim();
       if (businessId.isEmpty) return 400;

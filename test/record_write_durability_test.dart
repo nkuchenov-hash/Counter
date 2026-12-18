@@ -20,6 +20,33 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
+  test('durable record dispatch does not depend on a health preflight', () {
+    final outbox = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final bridge = File('lib/data/categories/category_record_bridge.dart')
+        .readAsStringSync();
+    for (final (source, signature) in [
+      (outbox, 'Future<void> flushPendingRecordMutations('),
+      (outbox, 'Future<int?> _runRecordCreateServerPhase('),
+      (outbox, 'Future<int?> _runHighlanderStartServerPhase('),
+      (bridge, 'Future<String?> _createRecordPb('),
+    ]) {
+      final start = source.indexOf(signature);
+      expect(start, greaterThanOrEqualTo(0));
+      final body = source.substring(start);
+      final ready = body.indexOf('await ensurePocketBaseReady');
+      expect(ready, greaterThanOrEqualTo(0));
+      expect(
+        body.substring(ready, body.indexOf(';', ready) + 1),
+        'await ensurePocketBaseReady(verifyReachability: false);',
+      );
+      if (source == outbox) {
+        expect(body.substring(ready, ready + 450),
+            contains('if (_pbHttpBackoffActive)'));
+      }
+    }
+  });
+
   test('release record-create logs distinguish local and server rejection', () {
     final source = File('lib/data/categories/category_record_bridge.dart')
         .readAsStringSync();
