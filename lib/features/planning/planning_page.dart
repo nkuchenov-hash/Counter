@@ -42,7 +42,6 @@ import 'package:counter/features/planning/widgets/planning_day_swipe_region.dart
 import 'package:counter/features/planning/widgets/planning_frozen_day_list.dart';
 
 part 'planning_quick_add_schedule.dart';
-part 'planning_plan_identity.dart';
 part 'planning_bulk_edit_actions.dart';
 
 class PlanningPage extends StatefulWidget {
