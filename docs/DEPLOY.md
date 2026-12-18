@@ -142,6 +142,8 @@ Do not add a direct/manual Web deployment bypass around the server-before-client
 
 ## Android signed release and update compatibility
 
+When the owner requests a browser-only release, add `[web-only]` to the **main squash commit title**. Android verification, signed compilation, and staged digest checks still run; only APK publication and its related reporting are skipped. An ordinary push or manual Android dispatch is unchanged. The regular PocketBase-before-Pages validation and owner approval gates still apply.
+
 The Android workflow runs its full Flutter test/analyze suite in five parallel verification lanes (native, browser focus, browser storage, analyzer and regression) alongside APK compilation. All five lanes must pass before publication. The final `build-apk` check requires both jobs to succeed; only then does the main-branch release job retrieve the staging artifact, verify its SHA-256 against the signed build output and publish the immutable release. PR APKs remain non-distributable. Flutter SDK caching reduces repeated toolchain setup. No test or signing gate is removed.
 
 Routine Android source-only pushes restore Gradle caches without saving a new cache after every build. Android toolchain/dependency/workflow changes and manually dispatched main builds refresh the cache. If a previous revision cannot be fetched, the workflow refreshes the cache conservatively. The compilation job fetches the exact protected baseline required by the release guard rather than the entire repository history. Flutter retains its normal release plugin registration and dependency resolution. Manual cache refresh may take longer; all release verification and signing gates remain unchanged.
