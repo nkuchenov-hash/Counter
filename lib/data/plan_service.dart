@@ -628,24 +628,13 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     final optimisticId = 'optimistic-$clientPlanId';
-    // Quick-add can already have staged a visible drag overlay while
-    // category resolution was pending. Do not replace it with the draft time.
-    final existingOptimistic = _planningOptimisticByDateKey.values
-        .any((plans) => plans.containsKey(optimisticId));
-    if (!existingOptimistic) {
-      applyOptimisticPlanningTask(
-        createTask.copyWith(
-          pocketRecordId: optimisticId,
-          planRowId: clientPlanId,
-          isSynced: false,
-        ),
-      );
+    // Keep any drag overlay created while category resolution was pending.
+    if (!_planningOptimisticByDateKey.values.any((day) => day.containsKey(optimisticId))) {
+      applyOptimisticPlanningTask(createTask.copyWith(
+        pocketRecordId: optimisticId, planRowId: clientPlanId, isSynced: false,
+      ));
     }
-    // Only move the new plan; notify live Planning before any network I/O.
-    notifyPlanningRefresh(
-      scheduleNetworkRefresh: false,
-      immediateLocal: true,
-    );
+    notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
     late final Map<String, dynamic> body;
     try {
       body = await _buildPocketPlanCreateBody(
