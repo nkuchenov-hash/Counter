@@ -10,7 +10,7 @@ extension PlanningBulkEditActions on _PlanningPageState {
     // Use the visible source order, never the order in which checkboxes were
     // clicked (which is how the Set of keys is ordered).
     final selected = tasks
-        .where((t) => _selectedPlanKeys.contains(_PlanningPageState._planKey(t)))
+        .where((t) => _selectedPlanKeys.contains(_planKey(t)))
         .where((t) {
           final pbId = t.pocketRecordId?.trim() ?? '';
           return pbId.isNotEmpty &&
