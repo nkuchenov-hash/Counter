@@ -26,7 +26,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final read = StreamController<List<PlanningTask>>();
+    // StreamBuilder subscribes in the mounted widget. Synchronous fixture
+    // delivery makes the final transition independent of browser microtasks.
+    final read = StreamController<List<PlanningTask>>(sync: true);
     final layout = ShellLayoutController();
     addTearDown(layout.dispose);
     final day = DateTime(2026, 6, 20);
@@ -73,8 +75,13 @@ void main() {
     expect(find.text('Selected day fixture'), findsWidgets);
     expect(find.byType(AppErrorState), findsNothing);
 
-    read.add(const []);
+    read.add(const <PlanningTask>[]);
     await tester.pump();
+    // Inspect the consumed snapshot before checking the visual tree: this
+    // separates a stale stream/body state from deferred viewport paint.
+    final dynamic planningState = tester.state(find.byType(PlanningPage));
+    expect(planningState.latestPlanningDayTasksSnapshot(), isEmpty);
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Selected day fixture'), findsNothing);
     expect(find.byType(PlanningDayEmptyState), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
