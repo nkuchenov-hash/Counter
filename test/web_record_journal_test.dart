@@ -85,7 +85,9 @@ void main() {
     expect(find.text('Selected day fixture'), findsNothing);
     expect(find.byType(PlanningDayEmptyState), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-    await read.close();
+    // Disposing the widget has already canceled its subscription. Do not
+    // await the controller's completion inside the browser test's fake clock.
+    unawaited(read.close());
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
   });
