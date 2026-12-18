@@ -140,6 +140,8 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
       schedule,
     );
     final createGeneration = ++_planQuickAddCreateGeneration;
+    final staged = Completer<bool>();
+    _quickAddDurability[clientPlanId] = staged;
     final localOptimistic = localPlan.copyWith(
       planRowId: clientPlanId,
       pocketRecordId: 'optimistic-$clientPlanId',
@@ -172,6 +174,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             localPlan,
             clientPlanId: clientPlanId,
             preserveExplicitSchedule: explicitStartWall != null,
+            onCreateStaged: () => staged.complete(true),
           );
           if (!ok) {
             _rollbackFailedQuickAdd(
@@ -208,6 +211,9 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             dateKey: taskDateKey,
             tags: tagsForCreate,
           );
+        } finally {
+          if (!staged.isCompleted) staged.complete(false);
+          _quickAddDurability.remove(clientPlanId);
         }
       }());
     });

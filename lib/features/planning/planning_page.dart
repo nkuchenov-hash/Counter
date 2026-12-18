@@ -107,6 +107,7 @@ class _PlanningPageState extends State<PlanningPage>
   final _dayPagerKey = GlobalKey<PlanningDaySwipeRegionState>();
   final Set<String> _selectedPlanKeys = {};
   final List<PlanningTask> _optimisticTasks = [];
+  final Map<String, Completer<bool>> _quickAddDurability = {};
   bool _planQuickAddInFlight = false;
   int _planQuickAddCreateGeneration = 0;
   /// Last server list for this day from [planningStream] (avoids `nextPlanningOrderForDate` network on quick-add).
@@ -152,6 +153,11 @@ class _PlanningPageState extends State<PlanningPage>
   /// multiple rows before sync, which duplicates [ValueKey]s and crashes the Time grid.
   static String _planKey(PlanningTask t) {
     final p = t.planRowIdForBackend.trim();
+    final biz = t.planRowId?.trim() ?? '';
+    if (biz.isNotEmpty && !p.startsWith('virt-') &&
+        !biz.startsWith('optimistic-') && t.recurrenceInstanceDateKey == null) {
+      return biz;
+    }
     if (p.isNotEmpty) return p;
     return 'plan-fallback-${t.id}-${t.order}-${t.dateKey}-${t.categoryId}-${t.title}';
   }
@@ -232,6 +238,10 @@ class _PlanningPageState extends State<PlanningPage>
   }
   @override
   String planKey(PlanningTask task) => _planKey(task);
+
+  @override
+  Future<bool>? pendingTimelineCreate(PlanningTask task) =>
+      _quickAddDurability[task.planRowId]?.future;
   @override
   int taskSortCmp(PlanningTask a, PlanningTask b) =>
       planningTaskSortCmp(a, b, sortTreatAsDone: _sortTreatAsDone);

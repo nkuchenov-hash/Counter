@@ -511,10 +511,23 @@ extension PlanningTimeViewTimeViewDragController on PlanningTimeViewCoordinator 
     required int rangeEnd,
     required List<PlanningTask> scheduledInRange,
   }) {
-    final task = timelineVerticalDragTask;
     final planKey = timelineVerticalDragPlanKey;
+    final capturedTask = timelineVerticalDragTask;
+    final task = planKey == null
+        ? capturedTask
+        : scheduledInRange.where((t) => host.planKey(t) == planKey)
+            .firstOrNull ?? capturedTask;
     final bulkDragIds = Set<String>.from(timelineBulkDragPlanIds);
     final bulkOffsets = Map<String, int>.from(timelineBulkDragRelativeOffsetMin);
+    if (capturedTask != null && task != null) {
+      final oldId = capturedTask.planRowIdForBackend;
+      final newId = task.planRowIdForBackend;
+      if (oldId != newId && bulkDragIds.remove(oldId)) {
+        bulkDragIds.add(newId);
+        final offset = bulkOffsets.remove(oldId);
+        if (offset != null) bulkOffsets[newId] = offset;
+      }
+    }
     // Read the FINAL scroll offset even if the mouse was stationary during
     // edge autoscroll; stale target intent cannot override final cursor Y.
     if (timelinePendingScrollCompensationPx.abs() > 0.001) {

@@ -284,7 +284,10 @@ class TimeViewInsertionIntent {
 /// Whether a plan may be vertically dragged on the Time View canvas.
 bool isPlanTimelineVerticallyDraggable(PlanningTask task) {
   if (task.startTime == null) return false;
-  if (task.planRowIdForBackend.startsWith('optimistic-')) return false;
+  final row = task.planRowIdForBackend;
+  final business = task.planRowId?.trim() ?? '';
+  if (row.startsWith('optimistic-') &&
+      (business.isEmpty || row != 'optimistic-$business')) return false;
   final rrule = task.rrule?.trim() ?? '';
   if (rrule.isNotEmpty) return false;
   final inst = task.recurrenceInstanceDateKey?.trim() ?? '';

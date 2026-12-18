@@ -594,6 +594,7 @@ extension PlanServiceExtension on DatabaseService {
     required Object categoryFieldForPlan,
     required bool categoryRelationReady,
     required bool preserveExplicitSchedule,
+    void Function()? onCreateStaged,
   }) async {
     var createTask = task;
     final requestedStart = task.startTime;
@@ -627,13 +628,19 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     final optimisticId = 'optimistic-$clientPlanId';
-    applyOptimisticPlanningTask(
-      createTask.copyWith(
-        pocketRecordId: optimisticId,
-        planRowId: clientPlanId,
-        isSynced: false,
-      ),
-    );
+    // Quick-add can already have staged a visible drag overlay while
+    // category resolution was pending. Do not replace it with the draft time.
+    final existingOptimistic = _planningOptimisticByDateKey.values
+        .any((plans) => plans.containsKey(optimisticId));
+    if (!existingOptimistic) {
+      applyOptimisticPlanningTask(
+        createTask.copyWith(
+          pocketRecordId: optimisticId,
+          planRowId: clientPlanId,
+          isSynced: false,
+        ),
+      );
+    }
     // Only move the new plan; notify live Planning before any network I/O.
     notifyPlanningRefresh(
       scheduleNetworkRefresh: false,
@@ -660,8 +667,9 @@ extension PlanServiceExtension on DatabaseService {
     final writeAheadReceipt = await _enqueuePlanCreateMutation(
       body, businessId: clientPlanId, tags: task.tags,
     );
-    await offlineSync.refreshPendingCount();
     if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
+    onCreateStaged?.call();
+    await offlineSync.refreshPendingCount();
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
       final record = await _pb
@@ -685,7 +693,8 @@ extension PlanServiceExtension on DatabaseService {
       _allPlansUserCacheFetchedAt = DateTime.now();
       await _acknowledgePlanMutation(writeAheadReceipt);
       if (!_hasPendingPlanMutationForBusinessId(clientPlanId)) {
-        clearOptimisticPlanningForPlanRow(optimisticId);
+        clearOptimisticPlanningForPlanRow(clientPlanId);
+        _purgeOptimisticPlanRowsFromUserCache(clientPlanId);
       }
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return true;
@@ -721,6 +730,7 @@ extension PlanServiceExtension on DatabaseService {
     String? clientPlanId,
     bool allowDeferredCategoryRelation = false,
     bool preserveExplicitSchedule = false,
+    void Function()? onCreateStaged,
   }) async {
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
       return false;
@@ -770,6 +780,7 @@ extension PlanServiceExtension on DatabaseService {
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
         preserveExplicitSchedule: preserveExplicitSchedule,
+        onCreateStaged: onCreateStaged,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');
