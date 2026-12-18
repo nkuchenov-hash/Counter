@@ -11,6 +11,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('boot records cache survives web reload without crossing accounts', () async {
+    const accountA = 'cache_records_flat_v1_test-account-a';
+    const accountB = 'cache_records_flat_v1_test-account-b';
+    const snapshot = '[{"record_id":"cached-only-fixture"}]';
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    expect(await WebRecordJournal.writeRecordsSnapshot(accountA, snapshot), isTrue);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(accountA), isNull);
+    expect(await WebRecordJournal.readRecordsSnapshot(accountA), snapshot);
+    expect(await WebRecordJournal.readRecordsSnapshot(accountB), isNull);
+  });
+
   test('plans migrate to IndexedDB and save without localStorage writes', () async {
     final legacy = PlanMutationOutbox.newPlanCreateItem(
       businessId: 'viktor-migrated-plan',

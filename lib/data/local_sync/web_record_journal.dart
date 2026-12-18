@@ -14,6 +14,30 @@ abstract final class WebRecordJournal {
   static Future<Database> _database() =>
       _opening ??= databaseFactoryWeb.openDatabase('lifeos_record_journal_v1');
 
+  // A read cache, deliberately separate from the durable mutation queues.
+  static final _recordsSnapshotStore =
+      stringMapStoreFactory.store('records_read_snapshot');
+
+  static Future<String?> readRecordsSnapshot(String scopedKey) async {
+    try {
+      final db = await _database();
+      final row = await _recordsSnapshotStore.record(scopedKey).get(db);
+      return row?['json'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> writeRecordsSnapshot(String scopedKey, String json) async {
+    try {
+      final db = await _database();
+      await _recordsSnapshotStore.record(scopedKey).put(db, {'json': json});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<String?> readRaw() async {
     final db = await _database();
     final row = await _store.record('queue').get(db);
