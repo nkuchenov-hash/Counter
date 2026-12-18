@@ -27,67 +27,6 @@ void main() {
     expect(await WebRecordJournal.readRecordsSnapshot(accountB), isNull);
   });
 
-  testWidgets('timeline paints the restored owner snapshot before network reply',
-      (tester) async {
-    const owner = 'visual-reload-fixture';
-    const title = 'Saved timeline entry';
-    final day = DateTime(2026, 12, 18);
-    final start = DateTime(2026, 12, 18, 12).toUtc();
-    final pendingRead = Completer<void>();
-    final db = DatabaseService.instance;
-    final focus = FocusNode();
-    addTearDown(() {
-      focus.dispose();
-      if (!pendingRead.isCompleted) pendingRead.complete();
-      db.debugResetRecordBrainTestHarness();
-    });
-
-    await tester.runAsync(() async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final raw = jsonEncode([{
-        'id': 'reloadrow000001',
-        'record_id': 'reload-record-visible',
-        'user_id': owner,
-        'title': title,
-        'start_time': start.toIso8601String(),
-        'end_time': start.add(const Duration(minutes: 15)).toIso8601String(),
-        'status': 'completed',
-      }]);
-      expect(await WebRecordJournal.writeRecordsSnapshot(
-        'cache_records_flat_v1_$owner', raw,
-      ), isTrue);
-      db.debugResetRecordBrainTestHarness();
-      db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
-      unawaited(lifeOsPrioritizeForegroundSnapshot(
-        connectRealtime: () async {},
-        pullSnapshot: () => pendingRead.future,
-        drainOutbox: () async {},
-      ));
-      await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
-    });
-
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: TimelineDayCardList(
-          date: day,
-          dateKey: '2026-12-18',
-          isFutureDate: false,
-          isActive: true,
-          showStatsView: false,
-          rules: const [],
-          onStop: (_) async {},
-          onDelete: (_) async {},
-          onEdit: (_) {},
-          titleFocus: focus,
-        ),
-      ),
-    ));
-    await tester.pump();
-    expect(pendingRead.isCompleted, isFalse);
-    expect(find.text(title), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   test('plans migrate to IndexedDB and save without localStorage writes', () async {
     final legacy = PlanMutationOutbox.newPlanCreateItem(
       businessId: 'viktor-migrated-plan',
@@ -188,6 +127,67 @@ void main() {
     expect(await WebRecordJournal.writeDraft(draftKey, ''), isTrue);
     expect(await WebRecordJournal.readDraft(draftKey), isNull);
   });
+  testWidgets('timeline paints the restored owner snapshot before network reply',
+      (tester) async {
+    const owner = 'visual-reload-fixture';
+    const title = 'Saved timeline entry';
+    final day = DateTime(2026, 12, 18);
+    final start = DateTime(2026, 12, 18, 12).toUtc();
+    final pendingRead = Completer<void>();
+    final db = DatabaseService.instance;
+    final focus = FocusNode();
+    addTearDown(() {
+      focus.dispose();
+      if (!pendingRead.isCompleted) pendingRead.complete();
+      db.debugResetRecordBrainTestHarness();
+    });
+
+    await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final raw = jsonEncode([{
+        'id': 'reloadrow000001',
+        'record_id': 'reload-record-visible',
+        'user_id': owner,
+        'title': title,
+        'start_time': start.toIso8601String(),
+        'end_time': start.add(const Duration(minutes: 15)).toIso8601String(),
+        'status': 'completed',
+      }]);
+      expect(await WebRecordJournal.writeRecordsSnapshot(
+        'cache_records_flat_v1_$owner', raw,
+      ), isTrue);
+      db.debugResetRecordBrainTestHarness();
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+      unawaited(lifeOsPrioritizeForegroundSnapshot(
+        connectRealtime: () async {},
+        pullSnapshot: () => pendingRead.future,
+        drainOutbox: () async {},
+      ));
+      await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+    });
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: TimelineDayCardList(
+          date: day,
+          dateKey: '2026-12-18',
+          isFutureDate: false,
+          isActive: true,
+          showStatsView: false,
+          rules: const [],
+          onStop: (_) async {},
+          onDelete: (_) async {},
+          onEdit: (_) {},
+          titleFocus: focus,
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(pendingRead.isCompleted, isFalse);
+    expect(find.text(title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('morning check-in OFF persists in IndexedDB without localStorage writes', () async {
     final key = MorningStartPreference.deviceKey;
     await WebRecordJournal.writePreferenceBool(key, null);
