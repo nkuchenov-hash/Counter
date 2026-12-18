@@ -145,7 +145,8 @@ jobs:
           retention-days: 30
 
       - name: Publish installer to LIFE OS release
-        if: github.event_name != 'pull_request'
+        # Windows distribution is frozen by owner request; keep CI validation.
+        if: ${{ false }}
         uses: ncipollo/release-action@v1
         with:
           tag: life-os-windows-${{ github.run_number }}-${{ github.sha }}
