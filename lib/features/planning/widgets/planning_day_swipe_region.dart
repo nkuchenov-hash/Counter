@@ -274,6 +274,7 @@ class PlanningDaySwipeRegionState extends State<PlanningDaySwipeRegion> {
               onNotification: _onPagerNotification,
               child: PageView.builder(
                 controller: _controller,
+                pageSnapping: false,
                 // Native viewport cache prepares both complete neighboring
                 // pages while idle; the finger then moves already-rendered
                 // PlanCards rather than constructing a whole Time View mid-drag.

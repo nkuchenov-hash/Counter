@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 /// Lighter horizontal day pager: ~25% viewport drag commits next/prev day;
 /// medium fling uses standard velocity rules. Ignores micro-movements below
@@ -36,7 +37,6 @@ class LightDateSwipePhysics extends PageScrollPhysics {
   @override
   double get minFlingVelocity => 80.0;
 
-  @override
   double getTargetPixels(
     ScrollMetrics position, Tolerance tolerance, double velocity,
   ) {
@@ -59,6 +59,20 @@ class LightDateSwipePhysics extends PageScrollPhysics {
     return (target * viewport)
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
+  }
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    final target = getTargetPixels(position, tolerance, velocity);
+    if (target == position.pixels) return null;
+    return ScrollSpringSimulation(
+      spring, position.pixels, target, velocity, tolerance: tolerance,
+    );
   }
 }
 

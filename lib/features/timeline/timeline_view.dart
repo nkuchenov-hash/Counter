@@ -379,6 +379,7 @@ class _TimelineSwipeWrapperState extends State<TimelineSwipeWrapper> {
           },
           child: PageView.builder(
             controller: _controller,
+            pageSnapping: false,
             physics: FeatherDateSwipePhysics(
               gestureOriginPage: () => _gestureStartPage,
             ),
