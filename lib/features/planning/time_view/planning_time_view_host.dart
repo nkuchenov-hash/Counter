@@ -26,6 +26,7 @@ abstract class PlanningTimeViewHost {
   void applyNoTagsChipSettings(bool visible, String colorHex);
 
   String planKey(PlanningTask task);
+  Future<bool>? pendingTimelineCreate(PlanningTask task);
   int taskSortCmp(PlanningTask a, PlanningTask b);
   Widget planCardRow({
     required BuildContext context,

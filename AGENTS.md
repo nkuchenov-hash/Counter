@@ -283,3 +283,10 @@ End work with a concise report covering:
 - merge commit / PR state and production deployment result;
 - whether production code, tests, hooks, build scripts, schema, generated files, or UI were touched;
 - any known limitations or follow-up risks.
+
+## Windows desktop freeze
+
+Windows desktop is on hold until the owner explicitly lifts the freeze. Do not
+start Windows-specific work or publish Windows installers/releases. Keep existing
+CI validation intact for shared code; a Windows CI build is not permission to
+publish. Continue Web and Android development and releases normally.

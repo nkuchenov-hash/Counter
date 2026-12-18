@@ -583,7 +583,8 @@ extension PlanningTimeViewPlanningTimeView on PlanningTimeViewCoordinator {
 
   bool planIsTimelineScheduledDraggable(PlanningTask task) {
     if (task.startTime == null) return false;
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return false;
+    if (task.planRowIdForBackend.startsWith('optimistic-') &&
+        host.pendingTimelineCreate(task) == null) return false;
     final rrule = task.rrule?.trim() ?? '';
     if (rrule.isNotEmpty) return false;
     final inst = task.recurrenceInstanceDateKey?.trim() ?? '';
@@ -756,17 +757,22 @@ extension PlanningTimeViewPlanningTimeView on PlanningTimeViewCoordinator {
         clearEndUtc: true,
       );
       DatabaseService.instance.applyOptimisticPlanningTask(optimisticTask);
-      unawaited(
-        DatabaseService.instance.updatePlanningTask(
-          task.planRowIdForBackend,
+      final pendingCreate = host.pendingTimelineCreate(task);
+      unawaited(() async {
+        if (pendingCreate != null && !await pendingCreate) return;
+        final row = task.planRowIdForBackend;
+        // Do not pass the placeholder to successful update cleanup: that
+        // path means rollback/cancel all mutations for this business ID.
+        await DatabaseService.instance.updatePlanningTask(
+          row.startsWith('optimistic-') ? task.planRowId! : row,
           planBusinessId: task.planRowId,
           startTimeDisplay: task.startTime,
           endDateTimeDisplay: task.endDateTime,
           clearEnd: task.endDateTime == null,
           suppressAppSnack: true,
           recurrenceInstanceDateKey: task.recurrenceInstanceDateKey,
-        ),
-      );
+        );
+      }());
       if (kDebugMode) {
         debugPrint('[TIME_VIEW_NETWORK_PATCH_ENQUEUED_OR_SENT]');
       }

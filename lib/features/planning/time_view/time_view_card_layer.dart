@@ -80,6 +80,7 @@ extension PlanningTimeViewTimeViewCardLayer on PlanningTimeViewCoordinator {
         (isRecurring && !host.planSelectMode);
     final canResize =
         (planIsTimelineScheduledDraggable(layout.task) || isRecurring) &&
+        !layout.task.planRowIdForBackend.startsWith('optimistic-') &&
         !host.planSelectMode;
     final durMin = timelineBlockDurationMinutes(layout.task);
     final hadEnd = layout.task.endDateTime != null;

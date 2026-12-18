@@ -35,7 +35,20 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         final ok = await _flushOnePlanOutboxEntry(item, prefs);
         if (ok) {
-          await _acknowledgePlanMutation(receipt);
+          final removed = await _acknowledgePlanMutation(receipt);
+          if (removed && receipt != null &&
+              (receipt.kind == PlanMutationOutbox.kindPlanCreate ||
+               receipt.kind == PlanMutationOutbox.kindPlanUpdate)) {
+            if (!_hasPendingPlanMutationForBusinessId(receipt.businessId)) {
+              clearOptimisticPlanningForPlanRow(receipt.businessId);
+              _purgeOptimisticPlanRowsFromUserCache(receipt.businessId);
+              final row = (item['pocketBaseId'] ?? '').toString().trim();
+              if (row.isNotEmpty && !row.startsWith('optimistic-')) {
+                clearOptimisticPlanningForPlanRow(row);
+              }
+            }
+            notifyPlanningRefresh(scheduleNetworkRefresh: false);
+          }
           continue;
         }
         allSynced = false;
@@ -315,10 +328,21 @@ extension PlanOutboxSyncExtension on DatabaseService {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final removed = await PlanMutationOutbox.acknowledge(prefs, receipt);
-      if (removed &&
-          _pendingPlanMutationRevisionByBusinessId[receipt.businessId] ==
-              receipt.revision) {
-        _pendingPlanMutationRevisionByBusinessId.remove(receipt.businessId);
+      if (removed) {
+        // Revisions are per operation, not per business ID: both create
+        // and update can independently have revision 1.
+        final queue = await PlanMutationOutbox.load(prefs);
+        final remaining = queue
+            .where((item) => item['businessId'] == receipt.businessId)
+            .map(PlanMutationOutbox.receiptForItem)
+            .whereType<PlanMutationReceipt>()
+            .lastOrNull;
+        if (remaining != null) {
+          _rememberPendingPlanMutation(remaining);
+        } else if (_pendingPlanMutationRevisionByBusinessId[receipt.businessId] ==
+            receipt.revision) {
+          _pendingPlanMutationRevisionByBusinessId.remove(receipt.businessId);
+        }
       }
       await offlineSync.refreshPendingCount();
       return removed;
@@ -496,8 +520,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
         );
         _upsertPlanInUserCache(fromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
-        clearOptimisticPlanningForPlanRow('optimistic-$businessId');
-        notifyPlanningRefresh(scheduleNetworkRefresh: false);
+        // The journal receipt is still pending here. The caller clears
+        // display-only state after acknowledgement, without canceling updates.
         return true;
       } on ClientException catch (e) {
         final code = e.statusCode;
@@ -613,9 +637,6 @@ extension PlanOutboxSyncExtension on DatabaseService {
         );
         _upsertPlanInUserCache(taskFromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
-        clearOptimisticPlanningForPlanRow(originalInput);
-        clearOptimisticPlanningForPlanRow(pbId);
-        notifyPlanningRefresh(scheduleNetworkRefresh: false);
         return true;
       } on ClientException catch (e) {
         final code = e.statusCode;

@@ -31,6 +31,17 @@ PlanningTask _task({
 }
 
 void main() {
+  test('fresh scheduled plan is draggable with its durable business identity', () {
+    final plan = _task(
+      id: 'client-plan', order: 0, startH: 9, startM: 0, endH: 9, endM: 30,
+    );
+    expect(isPlanTimelineVerticallyDraggable(
+      plan.copyWith(pocketRecordId: 'optimistic-client-plan'),
+    ), isTrue);
+    expect(isPlanTimelineVerticallyDraggable(
+      plan.copyWith(pocketRecordId: 'optimistic-other-plan'),
+    ), isFalse);
+  });
   group('cascadeScheduledPlansForTimeViewDay', () {
     test('normalizes existing overlap A 19:40–20:25, B 20:05–20:50', () {
       final a = _task(

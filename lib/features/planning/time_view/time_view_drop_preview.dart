@@ -384,7 +384,8 @@ extension PlanningTimeViewTimeViewDropPreview on PlanningTimeViewCoordinator {
             .where(
               (p) =>
                   !timelineDragExcludedPlanIds
-                      .contains(p.task.planRowIdForBackend),
+                      .contains(p.task.planRowIdForBackend) &&
+                  host.planKey(p.task) != timelineVerticalDragPlanKey,
             )
             .toList(growable: false);
     return timelineBlockLayouts(
