@@ -23,10 +23,12 @@ void main() {
     final body = source.substring(
       source.indexOf('Future<void> _refreshForegroundDataBody()'),
     );
-    final subscribe = body.indexOf('await Future.wait<void>');
+    final subscribe = body.indexOf('_startRecordsRealtimeSubscription()');
     final outbox = body.indexOf('await offlineSync.bootstrapFromOutboxes');
     expect(subscribe, greaterThanOrEqualTo(0));
-    expect(outbox, greaterThan(subscribe));
+    final pull = body.indexOf('_fetchRecordsIntoCache(forceNetwork: true)');
+    expect(pull, greaterThan(subscribe));
+    expect(outbox, greaterThan(pull));
     expect(source, isNot(contains('Timer.periodic')));
   });
 }

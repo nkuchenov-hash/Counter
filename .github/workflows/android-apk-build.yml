@@ -443,6 +443,8 @@ jobs:
     if: ${{ always() }}
     environment: production
     timeout-minutes: 10
+    env:
+      WEB_ONLY_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[web-only]') }}
     steps:
       - name: Require successful verification and compilation
         env:
@@ -469,8 +471,12 @@ jobs:
           [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
           echo "$EXPECTED_SHA256  LIFE-OS-Android-arm64.apk" | sha256sum --check
 
+      - name: Record browser-only publication choice
+        if: env.WEB_ONLY_RELEASE == 'true'
+        run: echo 'Browser-only release; Android verification and signing ran, but no APK will be published.' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish immutable LIFE OS Android release
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.WEB_ONLY_RELEASE != 'true'
         uses: ncipollo/release-action@v1
         with:
           tag: life-os-android-${{ github.run_number }}-${{ github.sha }}
@@ -482,7 +488,7 @@ jobs:
           prerelease: false
 
       - name: Measure published release latency against 120-second target
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && env.WEB_ONLY_RELEASE != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -508,7 +514,7 @@ jobs:
           fi
 
       - name: Report canonical signed Android build outcome
-        if: ${{ github.event_name != 'pull_request' && always() }}
+        if: ${{ github.event_name != 'pull_request' && env.WEB_ONLY_RELEASE != 'true' && always() }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

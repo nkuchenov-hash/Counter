@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/pb_config.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('foreground read bypasses a stalled handshake and write queue', () async {
+    final handshake = Completer<void>();
+    final pendingWrites = Completer<void>();
+    final events = <String>[];
+    await lifeOsPrioritizeForegroundSnapshot(
+      realtimeGrace: Duration.zero,
+      connectRealtime: () {
+        events.add('realtime');
+        return handshake.future;
+      },
+      pullSnapshot: () async => events.add('snapshot'),
+      drainOutbox: () {
+        events.add('outbox');
+        return pendingWrites.future;
+      },
+    );
+    expect(events, ['realtime', 'snapshot', 'outbox']);
+    expect(handshake.isCompleted, isFalse);
+    expect(pendingWrites.isCompleted, isFalse);
+    handshake.complete();
+    pendingWrites.complete();
+  });
+
+  test('foreground snapshot failure does not discard the outgoing queue', () async {
+    var drainStarted = false;
+    await expectLater(lifeOsPrioritizeForegroundSnapshot(
+      connectRealtime: () async {},
+      pullSnapshot: () async => throw StateError('read offline'),
+      drainOutbox: () async { drainStarted = true; },
+    ), throwsStateError);
+    expect(drainStarted, isTrue);
+  });
 
   test('stale acknowledgement cannot delete a newer plan edit', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});

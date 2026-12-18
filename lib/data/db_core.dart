@@ -4,6 +4,27 @@ part of 'database_service.dart';
 Future<void>? _foregroundDataRefreshFuture;
 Timer? _appOpenSyncRetryTimer;
 
+/// Start realtime first, but never let a slow handshake or write queue gate
+/// the initial authenticated snapshot. Realtime keeps connecting in parallel.
+@visibleForTesting
+Future<void> lifeOsPrioritizeForegroundSnapshot({
+  required Future<void> Function() connectRealtime,
+  required Future<void> Function() pullSnapshot,
+  required Future<void> Function() drainOutbox,
+  Duration realtimeGrace = const Duration(seconds: 1),
+}) async {
+  try {
+    await connectRealtime().timeout(realtimeGrace);
+  } catch (_) {
+    // The subscriptions handle their own retries.
+  }
+  try {
+    await pullSnapshot();
+  } finally {
+    unawaited(drainOutbox().catchError((Object _, StackTrace _) {}));
+  }
+}
+
 /// Bootstrap, PocketBase init/health, lifecycle observer, realtime reconnect,
 /// loadInitialData, clearLocalStateOnSignOut.
 extension DbCoreExtension on DatabaseService {
@@ -247,11 +268,17 @@ extension DbCoreExtension on DatabaseService {
   Future<void> _hydrateRecordsCacheFromPrefsIfEmpty() async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final owner = currentProfileId;
+      if (owner == null || owner.isEmpty) return;
       if (_cachedFlatRecords.isEmpty) {
-        final raw = prefs.getString(
-          _scopedDataCacheKey(DatabaseService._cacheRecordsFlatKey),
-        );
-        if (raw != null && raw.trim().isNotEmpty) {
+        final key = _scopedDataCacheKey(DatabaseService._cacheRecordsFlatKey);
+        final durable = kIsWeb
+            ? await WebRecordJournal.readRecordsSnapshot(key)
+                .timeout(const Duration(milliseconds: 180), onTimeout: () => null)
+            : null;
+        if (currentProfileId != owner) return;
+        final raw = durable ?? prefs.getString(key);
+        if (_cachedFlatRecords.isEmpty && raw != null && raw.isNotEmpty) {
           final decoded = jsonDecode(raw);
           if (decoded is List) {
             _cachedFlatRecords = [
@@ -266,6 +293,18 @@ extension DbCoreExtension on DatabaseService {
     } catch (e) {
       DatabaseService._log('record cache hydration failed: $e');
     }
+  }
+
+  Future<void> _persistRecordsBootCache(String key, String json) async {
+    if (kIsWeb) {
+      // Keep the legacy cache as a fallback; large histories can exceed
+      // localStorage quota, which must not make the next reload a cold start.
+      if (await WebRecordJournal.writeRecordsSnapshot(key, json)) return;
+    }
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      await prefs.setString(key, json);
+    } catch (_) {}
   }
 
   // ---------------------------------------------------------------------------
@@ -683,6 +722,15 @@ extension DbCoreExtension on DatabaseService {
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
 
+    final foregroundOwner = currentProfileId;
+    final authenticatedOwner = _pb.authStore.record?.id ?? '';
+    bool sameOwner() => _isInitialized &&
+        _pb.authStore.isValid &&
+        authenticatedOwner.isNotEmpty &&
+        currentProfileId == foregroundOwner &&
+        _pb.authStore.record?.id == authenticatedOwner;
+    if (authenticatedOwner.isEmpty) return;
+
     // Never let an expired/revoked server token turn protected collections
     // into authoritative empty caches. PocketBase list rules intentionally
     // return 200 with zero visible rows for an unauthenticated request.
@@ -712,58 +760,63 @@ extension DbCoreExtension on DatabaseService {
       return;
     }
 
-    // Push-first: register realtime topics before any outbox work or catch-up
-    // request. Once registered, keep them alive; the PocketBase SDK owns
-    // transport reconnect and resubmits the same topics after PB_CONNECT.
-    final realtimeBridgesRegistered =
-        _recordsRealtimeUnsubscribe != null &&
-        _plansRealtimeUnsubscribe != null &&
-        _categoriesRealtimeUnsubscribe != null &&
-        _tagsRealtimeUnsubscribe != null &&
-        _profileRealtimeUnsubscribe != null;
-    if (!realtimeBridgesRegistered) {
-      try {
-        await Future.wait<void>([
-          _startRecordsRealtimeSubscription(),
-          _startPlansRealtimeSubscription(),
-          _startCatalogRealtimeSubscriptions(),
-        ]);
-      } catch (_) {}
-    }
+    if (!sameOwner()) return;
 
-    // Local pending work must not prevent incoming remote data from appearing.
-    try {
-      await offlineSync.bootstrapFromOutboxes(
-        pbBackoffActive: _pbHttpBackoffActive,
-      );
-      await flushPendingLocalMutations();
-    } catch (_) {}
-    if (_pbHttpBackoffActive) {
-      _scheduleAppOpenSyncRetry();
-      return;
-    }
-
-    unawaited(refreshTagCatalog());
-
-    // Exactly one pull on open/resume to recover events missed while suspended.
-    try {
-      _lastSuccessfulRecordsNetworkFetchAt = null;
-      await _fetchRecordsIntoCache(forceNetwork: true);
-      await _reconcileDuplicatePrimaryRunningRecords();
-      await _ensureAllPlansUserCacheFresh(force: true);
-      await _loadPlanningTasksForToday();
-      unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
-      notifyPlanningRefresh(
-        scheduleNetworkRefresh: false,
-        pumpNetworkNow: true,
-      );
-      persistPlansWarmSnapshotsToDisk();
-      persistTimelineWarmSnapshotsToDisk();
-    } catch (_) {
-      if (_pbHttpBackoffActive) {
-        _scheduleAppOpenSyncRetry();
-      }
-    }
+    var startedPull = false;
+    await lifeOsPrioritizeForegroundSnapshot(
+      connectRealtime: () async {
+        final realtimeBridgesRegistered =
+            _recordsRealtimeUnsubscribe != null &&
+            _plansRealtimeUnsubscribe != null &&
+            _categoriesRealtimeUnsubscribe != null &&
+            _tagsRealtimeUnsubscribe != null &&
+            _profileRealtimeUnsubscribe != null;
+        if (!realtimeBridgesRegistered) {
+          await Future.wait<void>([
+            _startRecordsRealtimeSubscription(),
+            _startPlansRealtimeSubscription(),
+            _startCatalogRealtimeSubscriptions(),
+          ]);
+          // A handshake that finished after the read began might have
+          // missed events between the snapshot and topic registration.
+          if (startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
+            _realtimeTransportGapDetected = true;
+            _scheduleRealtimeGapCatchUp();
+          }
+        }
+      },
+      pullSnapshot: () async {
+        if (!sameOwner()) return;
+        startedPull = true;
+        if (_pbHttpBackoffActive) {
+          _scheduleAppOpenSyncRetry();
+          return;
+        }
+        unawaited(refreshTagCatalog());
+        try {
+          _lastSuccessfulRecordsNetworkFetchAt = null;
+          await _fetchRecordsIntoCache(forceNetwork: true);
+          if (!sameOwner()) return;
+          await _ensureAllPlansUserCacheFresh(force: true);
+          if (!sameOwner()) return;
+          await _loadPlanningTasksForToday();
+          if (!sameOwner()) return;
+          unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+          notifyPlanningRefresh(scheduleNetworkRefresh: false, pumpNetworkNow: true);
+          persistPlansWarmSnapshotsToDisk();
+          persistTimelineWarmSnapshotsToDisk();
+        } catch (_) {
+          if (sameOwner() && _pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
+        }
+      },
+      drainOutbox: () async {
+        if (!sameOwner() || _pbHttpBackoffActive) return;
+        await offlineSync.bootstrapFromOutboxes(pbBackoffActive: false);
+        if (!sameOwner()) return;
+        await flushPendingLocalMutations();
+        if (sameOwner()) await _reconcileDuplicatePrimaryRunningRecords();
+      },
+    );
   }
 
   /// Recover a write-paused queue independently of incoming realtime.

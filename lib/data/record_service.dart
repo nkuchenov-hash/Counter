@@ -421,12 +421,10 @@ extension RecordServiceExtension on DatabaseService {
       );
       final keptJson = await compute(
           _encodeRecordsFlatForPrefs, _cachedFlatRecords);
-      unawaited(() async {
-        try {
-          final prefs = _prefs ?? await SharedPreferences.getInstance();
-          await prefs.setString(cacheKey, keptJson);
-        } catch (_) {}
-      }());
+      if (currentProfileId == pid &&
+          requestSequence == _recordsLastAppliedFetchSequence) {
+        unawaited(_persistRecordsBootCache(cacheKey, keptJson));
+      }
       return _cachedFlatRecords;
     } catch (e) {
       _maybeOpenPbCircuitFromListFailure(e, 'fetchRecords');
