@@ -130,6 +130,19 @@ double titlePlanLinkScore(String a, String b) {
     return max(lev, max(word, contain));
   }
 
+/// A half-open range ending at the next profile-wall midnight, including
+/// the last fractional second and wall days that span 23 or 25 UTC hours.
+@visibleForTesting
+(DateTime, DateTime) planningDayUtcReadBounds(
+  DateTime day, int offset, String zone,
+) {
+  final nextWallDay = DateTime(day.year, day.month, day.day + 1);
+  return (
+    wall_clock.utcWallClockDayBoundsUtc(day, offset, zone).$1,
+    wall_clock.utcWallClockDayBoundsUtc(nextWallDay, offset, zone).$1,
+  );
+}
+
 extension PlanCacheProjectionExtension on DatabaseService {
   void _rememberVerifiedPlanUntilListed(PlanningTask task) {
     final owner = _userIdForWhere;
@@ -196,7 +209,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
     }
 
     final dayKey = _dateKeyFromDate(day);
-    final (start, end) = wall_clock.utcWallClockDayBoundsUtc(day, offset, zone);
+    final (start, end) = planningDayUtcReadBounds(day, offset, zone);
     String format(DateTime utc) =>
         utc.toUtc().toIso8601String().replaceFirst('T', ' ');
     final dayFilter = pb.filter(
