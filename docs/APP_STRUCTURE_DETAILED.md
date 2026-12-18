@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `ae14ffda` on 2026-12-03.**
+**Generated from input HEAD `2162de49` on 2026-12-18.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -18470,17 +18470,17 @@ EN:
 - **What this is:** Main coordinator for profile, timezone, and tags inside the brain.
 - **Why needed:** UI calls one profile entry point; this file delegates to focused modules in the subfolder.
 - **Contents:** Coordinator extensions plus links to `part` files under `profiles/` or `profile/`.
-- **Key code names:** `_ProfileFetchFailedException`, `ProfileServiceExtension`
+- **Key code names:** `_ProfileFetchFailedException`, `ProfileServiceExtension`, `ProfileOwnDataExport`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Profile
-- **Responsibilities:** Profile coordinator: shared Brain state, display label resolver
+- **Responsibilities:** Profile coordinator: shared Brain state, display label resolver, and owner-scoped read-only export
 - **When to open:** When behavior tied to `profile_service.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Profile, tag manager, header timezone; APP_STRUCTURE role: Profile coordinator: shared Brain state, display label resolver
+- **Connected to:** UI calls via `DatabaseService.instance`; Profile, tag manager, header timezone; APP_STRUCTURE role: Profile coordinator: shared Brain state, display label resolver, and owner-scoped read-only export
 
 RU:
 
@@ -18494,7 +18494,7 @@ RU:
 - **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
 - **Уверенность:** HIGH
 - **Владелец / слой:** Brain — профиль
-- **Обязанности:** Координатор домена: Profile coordinator: shared Brain state, display label resolver.
+- **Обязанности:** Координатор домена: Profile coordinator: shared Brain state, display label resolver, and owner-scoped read-only export.
 - **Когда открывать:** Когда ломается поведение, связанное с `profile_service.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`; Profile, tag manager, timezone в header
@@ -23625,10 +23625,10 @@ EN:
 - **Human purpose:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page. Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
 - **What this is:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page.
 - **Why needed:** Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
-- **Contents:** Primary symbols: `LifeOsSyncStatusPage`.
-- **Key code names:** `LifeOsSyncStatusPage`
+- **Contents:** Primary symbols: `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`.
+- **Key code names:** `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`
 - **Repository role:** production UI
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -23645,7 +23645,7 @@ RU:
 - **Зачем:** Пользователь видит UI из `life_os_sync_status_page.dart` на More → Profile и настройки.
 - **Содержимое:** Компоновка экрана и state в `life_os_sync_status_page.dart`.
 - **Роль в репозитории:** production UI
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
