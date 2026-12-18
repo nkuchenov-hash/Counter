@@ -453,7 +453,8 @@ class AppSettingsNavigationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final grouped = _AppSettingsRowPosition.maybeOf(context) != null;
+    final position = _AppSettingsRowPosition.maybeOf(context);
+    final grouped = position != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -461,7 +462,7 @@ class AppSettingsNavigationRow extends StatelessWidget {
           // Explicit group height: default ListTile density made adjacent icons
           // nearly touch. Card-edge breathing room belongs to the group below.
           contentPadding: grouped
-              ? const EdgeInsets.symmetric(horizontal: 24)
+              ? EdgeInsets.symmetric(horizontal: position?.horizontalInset ?? 24)
               : const EdgeInsets.fromLTRB(24, 10, 24, 10),
           minTileHeight: grouped ? (compact ? 56 : 74) : null,
           minVerticalPadding: 8,
@@ -552,8 +553,12 @@ class AppSettingsControlRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final position = _AppSettingsRowPosition.maybeOf(context);
     return SwitchListTile.adaptive(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: position?.horizontalInset ?? 24,
+        vertical: 5,
+      ),
       secondary: leading,
       title: Text(
         title,
@@ -621,15 +626,18 @@ class _AppSettingsRowPosition extends InheritedWidget {
   const _AppSettingsRowPosition({
     required this.first,
     required this.last,
+    required this.horizontalInset,
     required super.child,
   });
   final bool first;
   final bool last;
+  final double horizontalInset;
   static _AppSettingsRowPosition? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_AppSettingsRowPosition>();
   @override
   bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
-      first != oldWidget.first || last != oldWidget.last;
+      first != oldWidget.first || last != oldWidget.last ||
+      horizontalInset != oldWidget.horizontalInset;
 }
 /// Borderless white group with independently hoverable full-width rows.
 ///
@@ -640,8 +648,11 @@ class AppSettingsNavigationGroup extends StatefulWidget {
     super.key,
     required this.children,
     this.header,
+    this.alignWithSectionContent = false,
   });
   final List<Widget> children;
+  /// Text-only rows can share their enclosing section's content edge.
+  final bool alignWithSectionContent;
   /// Noninteractive controls remain outside row hover handling.
   final Widget? header;
   @override
@@ -664,8 +675,12 @@ class _AppSettingsNavigationGroupState
         ? AppColors.darkSettingsDivider
         : AppColors.settingsDivider;
 
+    final flush = widget.alignWithSectionContent;
+    final dividerInsets = flush
+        ? EdgeInsets.zero
+        : const EdgeInsets.only(left: 78, right: 20);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: flush ? 0 : 8),
       child: Material(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(20),
@@ -679,7 +694,7 @@ class _AppSettingsNavigationGroupState
               if (widget.children.isNotEmpty)
                 SizedBox(width: double.infinity, height: 1,
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 78, right: 20),
+                    padding: dividerInsets,
                     child: ColoredBox(color: dividerFill),
                   ),
                 ),
@@ -709,6 +724,7 @@ class _AppSettingsNavigationGroupState
                     child: _AppSettingsRowPosition(
                       first: index == 0,
                       last: index == widget.children.length - 1,
+                      horizontalInset: flush ? 0 : 24,
                       child: widget.children[index],
                     ),
                   ),
@@ -723,7 +739,7 @@ class _AppSettingsNavigationGroupState
                   width: double.infinity,
                   height: 1,
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 78, right: 20),
+                    padding: dividerInsets,
                     child: ColoredBox(
                       key: ValueKey('settings-divider-line-$index'),
                       color: dividerFill,

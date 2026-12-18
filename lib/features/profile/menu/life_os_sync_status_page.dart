@@ -325,6 +325,7 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
               ),
               const SizedBox(height: 8),
               AppSettingsNavigationGroup(
+                alignWithSectionContent: true,
                 children: [
                   AppSettingsNavigationRow(
                     title: _tr('С даты', 'From date'),
@@ -367,10 +368,10 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
         AppSettingsSectionCard(
           title: _tr('Типы данных', 'Data types'),
           child: AppSettingsNavigationGroup(
+            alignWithSectionContent: true,
             children: [
               for (final entry in labels.entries)
                 AppSettingsControlRow(
@@ -389,7 +390,6 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
         AppSettingsSectionCard(
           title: _tr('Скачать файл', 'Download file'),
           child: Column(

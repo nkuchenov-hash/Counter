@@ -54,6 +54,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LifeOsDataExportSection), findsOneWidget);
       expect(find.text('Export options'), findsOneWidget);
+      final exportSection = find.byType(LifeOsDataExportSection);
+      final groups = find.descendant(
+        of: exportSection,
+        matching: find.byType(AppSettingsNavigationGroup),
+      );
+      expect(groups, findsNWidgets(2));
+      for (final (index, heading, label) in [
+        (0, 'Export options', 'From date'),
+        (1, 'Data types', 'Records'),
+      ]) {
+        final titleX = tester.getTopLeft(find.text(heading)).dx;
+        final rowX = tester.getTopLeft(find.text(label)).dx;
+        final dividerX = tester.getTopLeft(find.descendant(
+          of: groups.at(index),
+          matching: find.byKey(const ValueKey('settings-divider-line-0')),
+        )).dx;
+        expect(rowX, closeTo(titleX, 0.1));
+        expect(dividerX, closeTo(titleX, 0.1));
+      }
       expect(tester.takeException(), isNull);
     }
   });
