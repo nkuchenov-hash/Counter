@@ -6,8 +6,48 @@ import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/pb_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
 
 void main() {
+  test('browser Plans read can finish while Timeline history is held', () async {
+    final records = Completer<void>();
+    final shown = Completer<void>();
+    final run = lifeOsReadForegroundRecordsAndPlans(
+      readRecords: () => records.future,
+      readPlans: () async { shown.complete(); },
+    );
+    await shown.future.timeout(const Duration(seconds: 1));
+    expect(records.isCompleted, isFalse);
+    records.complete();
+    await run;
+  });
+
+  test('selected-day bounds include 23:59:59.500 even across a DST change', () {
+    tz_data.initializeTimeZones();
+    for (final (day, hours) in [(8, 23), (1, 25)]) {
+      final month = hours == 23 ? 3 : 11;
+      final (from, through) = planningDayUtcReadBounds(
+        DateTime(2026, month, day), -5, 'America/New_York',
+      );
+      expect(through.difference(from).inHours, hours);
+      final finalHalfSecond = DateTime.utc(2026, month, day + 1, hours == 23 ? 3 : 4, 59, 59, 500);
+      expect(finalHalfSecond.isBefore(through), isTrue);
+      expect(through.difference(finalHalfSecond), const Duration(milliseconds: 500));
+    }
+  });
+
+  test('browser day distinguishes unknown, cached and verified empty', () {
+    List<String>? visible(List<String>? result, List<String> warm) =>
+        planningBrowserDayDisplay(
+          scoped: result, canonical: const <String>[], warm: warm,
+          fullVerified: false,
+        );
+    expect(visible(null, []), isNull); // cold day, stalled or failed GET
+    expect(visible(null, ['stored today']), ['stored today']); // warm/error
+    expect(visible(['confirmed today'], []), ['confirmed today']);
+    expect(visible([], ['deleted remotely']), isEmpty); // authoritative zero
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('foreground read bypasses a stalled handshake and write queue', () async {

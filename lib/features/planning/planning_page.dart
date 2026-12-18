@@ -65,9 +65,11 @@ class PlanningPage extends StatefulWidget {
     this.onDatePicked,
     this.onDateChanged,
     this.onAdjacentDayRequested,
+    this.planningDayStream,
     this.onDatePagerLockChanged,
   });
 
+  final Stream<List<PlanningTask>> Function(DateTime)? planningDayStream;
   final String selectedDateString;
   final DateTime? selectedDate;
 
@@ -170,16 +172,11 @@ class _PlanningPageState extends State<PlanningPage>
   Stream<List<PlanningTask>> _planningStreamForCurrentDay() {
     final day = widget.selectedDate ?? _today;
     final listen = widget.isActivePlanningDay && widget.shellTabActive;
-    final key =
-        '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}|$listen';
-    if (_planningStreamKey == key && _planningStream != null) {
-      return _planningStream!;
-    }
+    final key = '${_dateKeyFromDate(day)}|$listen';
+    if (_planningStreamKey == key && _planningStream != null) return _planningStream!;
     _planningStreamKey = key;
-    _planningStream = DatabaseService.instance.planningStream(
-      day,
-      listenToGlobalPlanningRefresh: listen,
-    );
+    _planningStream = widget.planningDayStream?.call(day) ??
+        DatabaseService.instance.planningStream(day, listenToGlobalPlanningRefresh: listen);
     return _planningStream!;
   }
   @override
@@ -1241,12 +1238,12 @@ class _PlanningPageState extends State<PlanningPage>
                   ),
                 );
           }
-          if (snapshot.hasError &&
-              snapshot.connectionState != ConnectionState.waiting &&
-              _latestPlanningDayTasks.isEmpty) {
-            body = AppErrorState(
-              message: t(currentLocale.value, 'no_data_found'),
-            );
+          final pending = planningDaySyncPlaceholder(
+            hasData: snapshot.hasData || _latestPlanningDayTasks.isNotEmpty,
+            hasError: snapshot.hasError,
+          );
+          if (pending != null) {
+            body = pending;
           } else {
             final server = snapshot.hasData &&
                     snapshot.connectionState != ConnectionState.waiting

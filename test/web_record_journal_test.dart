@@ -6,6 +6,12 @@ import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/core/shell_layout_state.dart';
+import 'package:counter/core/widgets/app_loading.dart';
+import 'package:counter/core/widgets/app_state_views.dart';
+import 'package:counter/features/planning/planning_view.dart';
+import 'package:counter/features/planning/widgets/planning_empty_states.dart';
 import 'package:counter/features/timeline/timeline_day_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +19,78 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('real Planning page keeps its rows on read failure and confirms empty only on data', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // StreamBuilder subscribes in the mounted widget. Synchronous fixture
+    // delivery makes the final transition independent of browser microtasks.
+    final read = StreamController<List<PlanningTask>>(sync: true);
+    final layout = ShellLayoutController();
+    addTearDown(layout.dispose);
+    final day = DateTime(2026, 6, 20);
+    const dayKey = '2026-06-20';
+    layout.applyShellFrame(1);
+    await tester.pumpWidget(MaterialApp(
+      home: ShellLayoutScope(
+        controller: layout,
+        child: PlanningPage(
+          selectedDateString: dayKey,
+          selectedDate: day,
+          isActivePlanningDay: true,
+          selectedCategoryId: null,
+          onCategoryChanged: (_) {},
+          onStartRecordFromTask:
+              (_, __, ___, {String? sourcePlanPocketRecordId}) async {},
+          onEditTask: (_) {},
+          planningDayStream: (selected) {
+            expect(selected, day);
+            return read.stream;
+          },
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(find.byType(AppLoading), findsOneWidget);
+    expect(find.byType(PlanningDayEmptyState), findsNothing);
+    read.addError(StateError('synthetic cold GET failure'));
+    await tester.pump();
+    expect(find.byType(AppErrorState), findsOneWidget);
+    expect(find.byType(PlanningDayEmptyState), findsNothing);
+
+    read.add([PlanningTask(
+      id: 71, title: 'Selected day fixture', categoryId: 1, isDone: false,
+      dateKey: dayKey, order: 0, planRowId: 'web-planning-read-fixture',
+      pocketRecordId: 'abcdefghijklmno',
+      startTime: DateTime(2026, 6, 20, 10),
+      endDateTime: DateTime(2026, 6, 20, 11),
+    )]);
+    await tester.pump();
+    expect(find.text('Selected day fixture'), findsWidgets);
+    read.addError(StateError('synthetic warm GET failure'));
+    await tester.pump();
+    expect(find.text('Selected day fixture'), findsWidgets);
+    expect(find.byType(AppErrorState), findsNothing);
+
+    read.add(const <PlanningTask>[]);
+    await tester.pump();
+    // Inspect the consumed snapshot before checking the visual tree: this
+    // separates a stale stream/body state from deferred viewport paint.
+    final dynamic planningState = tester.state(find.byType(PlanningPage));
+    expect(planningState.latestPlanningDayTasksSnapshot(), isEmpty);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Selected day fixture'), findsNothing);
+    expect(find.byType(PlanningDayEmptyState), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    // Disposing the widget has already canceled its subscription. Do not
+    // await the controller's completion inside the browser test's fake clock.
+    unawaited(read.close());
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+  });
 
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';

@@ -252,7 +252,7 @@ extension PlanServiceExtension on DatabaseService {
                 _allPlansUserCache, selectedDate);
             }
             final merged = _mergePlanningOptimistic(targetDayStr, plans);
-            await _persistPlanningTasksDayCache(targetDayStr, merged);
+            if (!kIsWeb || merged.isNotEmpty || _plansLastCompleteCatalogOwnerId == currentProfileId && _plansLastCompleteCatalogFetchAt != null) await _persistPlanningTasksDayCache(targetDayStr, merged);
             return merged;
           } catch (_) {
             final cached = await _loadPlanningTasksDayCache(targetDayStr);

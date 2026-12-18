@@ -130,6 +130,19 @@ double titlePlanLinkScore(String a, String b) {
     return max(lev, max(word, contain));
   }
 
+/// A half-open range ending at the next profile-wall midnight, including
+/// the last fractional second and wall days that span 23 or 25 UTC hours.
+@visibleForTesting
+(DateTime, DateTime) planningDayUtcReadBounds(
+  DateTime day, int offset, String zone,
+) {
+  final nextWallDay = DateTime(day.year, day.month, day.day + 1);
+  return (
+    wall_clock.utcWallClockDayBoundsUtc(day, offset, zone).$1,
+    wall_clock.utcWallClockDayBoundsUtc(nextWallDay, offset, zone).$1,
+  );
+}
+
 extension PlanCacheProjectionExtension on DatabaseService {
   void _rememberVerifiedPlanUntilListed(PlanningTask task) {
     final owner = _userIdForWhere;
@@ -171,6 +184,100 @@ extension PlanCacheProjectionExtension on DatabaseService {
       offlineSync.setLastError(
         'Не удалось проверить планы за $dayKey на сервере.');
       return [];
+    }
+  }
+
+  /// Read the selected wall day without waiting for the all-history catalog.
+  /// The covered rows include recurrence templates and moved overrides whose
+  /// original instance day must suppress a virtual occurrence.
+  Future<List<PlanningTask>> _fetchOwnedPlanningDaySources(DateTime day) async {
+    final pb = _pb;
+    final auth = pb.authStore;
+    final id = auth.record?.id;
+    final owner = currentProfileId;
+    final offset = _settings.timezoneOffsetHours;
+    final zone = _settings.preferredTimeZone;
+    final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
+    bool validSession() => _isInitialized && identical(_pocketBase, pb) &&
+        id != null && id.isNotEmpty && owner != null && owner.isNotEmpty &&
+        owner == currentProfileId &&
+        auth.isValid && id == auth.record?.id &&
+        offset == _settings.timezoneOffsetHours &&
+        zone == _settings.preferredTimeZone;
+    if (!_isPlansTableConfigured || !validSession() || ownerFilter == null) {
+      throw StateError('Planning day read requires an authenticated owner.');
+    }
+
+    final dayKey = _dateKeyFromDate(day);
+    final (start, end) = planningDayUtcReadBounds(day, offset, zone);
+    String format(DateTime utc) =>
+        utc.toUtc().toIso8601String().replaceFirst('T', ' ');
+    final dayFilter = pb.filter(
+      '((start_time >= {:lo} && start_time < {:hi}) || '
+      '(start_time = "" && ((end_time >= {:lo} && end_time < {:hi}) || '
+      '(end_time = "" && initial_date_key = {:day} && is_postponed = false))) || '
+      'rrule != "" || recurrence_instance_date_key = {:day})',
+      {'lo': format(start), 'hi': format(end), 'day': dayKey},
+    );
+    final acceptedOwnerIds = _recordRowOwnerIdMatchSet();
+    _plansFullFetchesInFlight++;
+    try {
+      final rows = <String, PlanningTask>{};
+      int? count, pages, pageSize;
+      for (var page = 1; ; page++) {
+        if (!validSession()) throw StateError('Planning session changed.');
+        final batch = await pb.collection(PbCollections.plans).getList(
+          page: page,
+          perPage: 100,
+          sort: 'id',
+          filter: '$ownerFilter && $dayFilter',
+          expand: kPbPlanTagsExpand,
+        ).timeout(const Duration(seconds: 15));
+        if (!validSession()) throw StateError('Planning session changed.');
+        count ??= batch.totalItems;
+        pages ??= batch.totalPages;
+        pageSize ??= batch.perPage;
+        final pageCount = pageSize > 0 ? (count + pageSize - 1) ~/ pageSize : -1;
+        if (count < 0 || pageSize <= 0 ||
+            batch.page != page || batch.totalItems != count ||
+            batch.totalPages != pages || batch.perPage != pageSize ||
+            (pages != pageCount && !(count == 0 && pages == 1)) ||
+            batch.items.length != min(pageSize, count - rows.length)) {
+          throw StateError('Incomplete planning day response.');
+        }
+        for (final row in batch.items) {
+          final rowOwner = row.data['user_id'];
+          if (rowOwner is! String ||
+              !acceptedOwnerIds.contains(rowOwner.trim().toLowerCase()) ||
+              row.id.isEmpty || rows.containsKey(row.id)) {
+            throw StateError('Unexpected row in planning day response.');
+          }
+          rows[row.id] = _planningTaskFromPocketRecord(
+            row, pocketTagCatalog: _userTagsCatalogCache,
+          );
+        }
+        if (page >= pages) break;
+      }
+      // Use the same deltas as the complete catalog to prevent in-flight
+      // server reads from resurrecting deleted or replacing edited rows.
+      for (final e in _plansRealtimeDuringFullFetch.entries) {
+        final task = e.value;
+        if (task == null) {
+          rows.remove(e.key);
+        } else {
+          rows[e.key] = task;
+        }
+      }
+      for (final task in _plansLocalCommitsDuringFullFetch.values) {
+        rows[task.planRowIdForBackend] = task;
+      }
+      return rows.values.toList(growable: false);
+    } finally {
+      _plansFullFetchesInFlight--;
+      if (_plansFullFetchesInFlight == 0) {
+        _plansRealtimeDuringFullFetch.clear();
+        _plansLocalCommitsDuringFullFetch.clear();
+      }
     }
   }
 
@@ -784,10 +891,12 @@ extension PlanCacheProjectionExtension on DatabaseService {
 
   Future<void> _persistPlanningTasksDayCache(
     String targetDayStr,
-    List<PlanningTask> plans,
-  ) async {
+    List<PlanningTask> plans, {
+    String? expectedOwner,
+  }) async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
+      if (expectedOwner != null && currentProfileId != expectedOwner) return;
       final scrubbed = scrubPlanningTasksForLocalCache(plans);
       final payload = scrubbed
           .map(_planningTaskToDayCacheMap)
