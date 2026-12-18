@@ -495,7 +495,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       // DATA_MAP: identity is pb.authStore.model.id — in SDK 0.21 [model] aliases [record].
       final authRec = _pb.authStore.record;
       final authRowId = (authRec?.id ?? '').trim();
-      if (authRowId.isEmpty) {
+      if (authRowId.isEmpty || !_pb.authStore.isValid) {
         throw AuthenticatedUserIdRequiredException();
       }
       final businessId = (rawFields['record_id'] ?? '').toString().trim();
@@ -545,6 +545,71 @@ extension CategoryRecordBridgeExtension on DatabaseService {
           'rawCategory=${rawFields['category_id']}',
           );
         }
+        return null;
+      }
+      final parentKey = (merged['parent_id'] ?? '').toString().trim();
+      if (parentKey.isNotEmpty) {
+        final records = _pb.collection(PbCollections.records);
+        final owner = _escapeForPbFilter(authRowId);
+        Future<RecordModel?> findParent(String field, String key) async {
+          final result = await records.getList(
+            page: 1,
+            perPage: 2,
+            fields: 'id,record_id,user_id',
+            filter:
+                'user_id = "$owner" && '
+                '$field = "${_escapeForPbFilter(key)}"',
+          );
+          if (result.items.length != 1) return null;
+          final candidate = result.items.single;
+          final candidateKey = field == 'id'
+              ? candidate.id
+              : candidate.getStringValue('record_id');
+          if (candidateKey != key ||
+              DatabaseService._pbRecordRowUserIdString(candidate) !=
+                  authRowId) {
+            return null;
+          }
+          return candidate;
+        }
+
+        final isSystemId = DatabaseService._isLikelyPocketBaseRowId(parentKey);
+        final legacyId = RegExp(r'^\d+$').hasMatch(parentKey) && !isSystemId;
+        // A legacy local row number is not a business ID. Recover it only
+        // through an exact cached identity, then prove it on the server.
+        var parent = legacyId
+            ? null
+            : await findParent(isSystemId ? 'id' : 'record_id', parentKey);
+        if (parent == null && (isSystemId || legacyId)) {
+          final cachedBusinessIds = <String>{
+            for (final row in _cachedFlatRecords)
+              if (CategoryServiceExtension.recordsTablePk(row) == parentKey)
+                (row['record_id'] ?? '').toString().trim(),
+          };
+          if (cachedBusinessIds.length == 1) {
+            final cachedBusinessId = cachedBusinessIds.single;
+            if (cachedBusinessId.isNotEmpty && cachedBusinessId != parentKey) {
+              parent = await findParent('record_id', cachedBusinessId);
+            }
+          }
+        }
+        final parentId = parent?.id ?? '';
+        if (!DatabaseService._isLikelyPocketBaseRowId(parentId) ||
+            parent?.getStringValue('record_id') == businessId) {
+          _lastRecordCreateFailureHttpCode = 400;
+          DatabaseService.logSyncFlushFailure(
+            collection: PbCollections.records,
+            operation: 'record_create_detail',
+            httpStatus: 400,
+            message: 'local_parent_relation_unresolved',
+          );
+          // Keep the original child and parent reference in the durable outbox.
+          return null;
+        }
+        merged['parent_id'] = parentId;
+      }
+      if (!_pb.authStore.isValid || _pb.authStore.record?.id != authRowId) {
+        _lastRecordCreateFailureHttpCode = 401;
         return null;
       }
       merged['user_id'] = authRowId;

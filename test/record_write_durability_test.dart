@@ -63,6 +63,59 @@ void main() {
         greaterThan(body.indexOf('on ClientException catch (e)')));
   });
 
+  test('child POST requires a verified owner-scoped parent relation', () {
+    final source = File(
+      'lib/data/categories/category_record_bridge.dart',
+    ).readAsStringSync();
+    final start = source.indexOf('Future<String?> _createRecordPb(');
+    final end = source.indexOf('bool _rowStartWallDayIsProjectedToday(', start);
+    final body = source.substring(start, end);
+    final post = body.indexOf('.create(body: merged)');
+    expect(body, contains('perPage: 2'));
+    expect(body, contains('result.items.length != 1'));
+    expect(
+      body,
+      contains('DatabaseService._pbRecordRowUserIdString(candidate)'),
+    );
+    expect(body, contains("isSystemId ? 'id' : 'record_id'"));
+    expect(body, contains("findParent('record_id', cachedBusinessId)"));
+    expect(body, contains('local_parent_relation_unresolved'));
+    expect(body, contains("merged['parent_id'] = parentId"));
+    expect(body.indexOf("merged['parent_id'] = parentId"), lessThan(post));
+    expect(
+      body.indexOf('_pb.authStore.record?.id != authRowId'),
+      lessThan(post),
+    );
+    expect(body, isNot(contains("merged.remove('parent_id')")));
+  });
+
+  test(
+    'a rejected child retains its parent identity across queue reload',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      const parentKey = '413df6dc-fb1b-47b6-bf60-29860bdb9df8';
+      const childKey = '66fb8a73-e139-45ec-8d35-6684dc08f3dc';
+      final child = RecordMutationOutbox.newRecordCreateItem(
+        businessId: childKey,
+        fields: <String, dynamic>{
+          'record_id': childKey,
+          'parent_id': parentKey,
+          'title': 'Offline child',
+          'status': 'completed',
+        },
+      );
+      await RecordMutationOutbox.enqueue(prefs, child);
+      await RecordMutationOutbox.markFailure(
+        prefs,
+        child['operationId'] as String,
+        error: 'record_create HTTP 400',
+      );
+      final retained = (await RecordMutationOutbox.load(prefs)).single;
+      expect(retained['operationId'], child['operationId']);
+      expect(retained['payload'], child['payload']);
+    },
+  );
+
   test('only disjoint metadata edits qualify for child proof after a failure', () {
     final blocked = create('blocked-uuid');
     final keys = recordOutboxIdentityKeys(blocked);
