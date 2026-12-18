@@ -8,6 +8,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('browser Plans read can finish while Timeline history is held', () async {
+    final records = Completer<void>();
+    final shown = Completer<void>();
+    final run = lifeOsReadForegroundRecordsAndPlans(
+      readRecords: () => records.future,
+      readPlans: () async { shown.complete(); },
+    );
+    await shown.future.timeout(const Duration(seconds: 1));
+    expect(records.isCompleted, isFalse);
+    records.complete();
+    await run;
+  });
+
+  test('browser day distinguishes unknown, cached and verified empty', () {
+    List<String>? visible(List<String>? result, List<String> warm) =>
+        planningBrowserDayDisplay(
+          scoped: result, canonical: const <String>[], warm: warm,
+          fullVerified: false,
+        );
+    expect(visible(null, []), isNull); // cold day, stalled or failed GET
+    expect(visible(null, ['stored today']), ['stored today']); // warm/error
+    expect(visible(['confirmed today'], []), ['confirmed today']);
+    expect(visible([], ['deleted remotely']), isEmpty); // authoritative zero
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('foreground read bypasses a stalled handshake and write queue', () async {

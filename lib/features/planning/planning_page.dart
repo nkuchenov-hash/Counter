@@ -1241,12 +1241,12 @@ class _PlanningPageState extends State<PlanningPage>
                   ),
                 );
           }
-          if (snapshot.hasError &&
-              snapshot.connectionState != ConnectionState.waiting &&
-              _latestPlanningDayTasks.isEmpty) {
-            body = AppErrorState(
-              message: t(currentLocale.value, 'no_data_found'),
-            );
+          final pending = planningDaySyncPlaceholder(
+            hasData: snapshot.hasData || _latestPlanningDayTasks.isNotEmpty,
+            hasError: snapshot.hasError,
+          );
+          if (pending != null) {
+            body = pending;
           } else {
             final server = snapshot.hasData &&
                     snapshot.connectionState != ConnectionState.waiting

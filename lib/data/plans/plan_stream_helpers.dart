@@ -21,6 +21,19 @@ int _planningStreamIdSeq = 0;
 
 final Map<String, _PlanningDayStreamHub> _planningStreamHubs = {};
 
+/// A null browser day means unknown/failed, not confirmed empty.
+@visibleForTesting
+List<T>? planningBrowserDayDisplay<T>({
+  required List<T>? scoped,
+  required List<T> canonical,
+  required List<T> warm,
+  required bool fullVerified,
+}) {
+  if (scoped != null) return scoped;
+  if (canonical.isNotEmpty || fullVerified) return canonical;
+  return warm.isNotEmpty ? warm : null;
+}
+
 /// Shared planning day stream — one hub per (day, global-listen) key; ref-counted listeners.
 final class _PlanningDayStreamHub {
   _PlanningDayStreamHub({
@@ -40,6 +53,52 @@ final class _PlanningDayStreamHub {
   StreamSubscription<void>? _pokeSub;
   bool _pumpBusy = false;
   bool _disposed = false;
+  DateTime? _scopedCatalogStamp;
+  String? _scopedProfile;
+  String? _scopedAuthOwner;
+  int? _scopedTimezoneRevision;
+  List<PlanningTask>? _scopedDaySources;
+  Map<String, PlanningTask> _scopedCanonicalBaseline = const {};
+
+  Map<String, PlanningTask> _canonicalByRow() => {
+    for (final task in _allPlansUserCache) task.planRowIdForBackend: task,
+  };
+
+  List<PlanningTask>? _readScopedView(DatabaseService db) {
+    final source = _scopedDaySources;
+    if (source == null ||
+        _scopedProfile != db.currentProfileId ||
+        _scopedAuthOwner != db._pocketBase?.authStore.record?.id ||
+        _scopedCatalogStamp != _plansLastCompleteCatalogFetchAt ||
+        _scopedTimezoneRevision != db.profileTimezoneProjectionRevision) {
+      return null;
+    }
+    final current = _canonicalByRow();
+    final rows = {
+      for (final task in source) task.planRowIdForBackend: task,
+    };
+    // Keep the day response isolated from the full catalog. Subsequent
+    // locally applied edits and SSE upserts/deletes still win.
+    for (final entry in _scopedCanonicalBaseline.entries) {
+      if (!current.containsKey(entry.key)) rows.remove(entry.key);
+    }
+    for (final entry in current.entries) {
+      if (!identical(entry.value, _scopedCanonicalBaseline[entry.key])) {
+        rows[entry.key] = entry.value;
+      }
+    }
+    return db._filterPlansForWallDay(rows.values.toList(), wallDay);
+  }
+
+  bool _hasVerifiedFullCatalog(DatabaseService db) =>
+      hasFreshCompletePlanningCatalog(
+        currentUser: db.currentProfileId,
+        fetchedOwner: _plansLastCompleteCatalogOwnerId,
+        completedAt: _plansLastCompleteCatalogFetchAt,
+        now: DateTime.now(),
+        ttl: _allPlansUserCacheFreshTtl,
+      );
+
 
   void acquire(DatabaseService db) {
     refCount++;
@@ -91,25 +150,17 @@ final class _PlanningDayStreamHub {
 
   void _emitFromCache(DatabaseService db) {
     if (_disposed || controller.isClosed) return;
-    List<PlanningTask> base = [];
-    if (_allPlansUserCache.isNotEmpty) {
-      base = db._filterPlansForWallDay(_allPlansUserCache, wallDay);
-    }
-    // Restored day bodies must not disappear while the complete catalog is
-    // still loading / offline. They belong to the currently scoped user.
-    if (base.isEmpty && !hasFreshCompletePlanningCatalog(
-      currentUser: db.currentProfileId,
-      fetchedOwner: _plansLastCompleteCatalogOwnerId,
-      completedAt: _plansLastCompleteCatalogFetchAt,
-      now: DateTime.now(),
-      ttl: _allPlansUserCacheFreshTtl,
-    )) {
-      final restored = db.plansDayBodyCache.peek(dayKey);
-      if (restored?.bodyReady == true && restored!.tasks.isNotEmpty) {
-        base = restored.tasks;
-      }
-    }
-    final merged = db._mergePlanningOptimistic(dayKey, base);
+    final scoped = _readScopedView(db);
+    final verified = _hasVerifiedFullCatalog(db);
+    final restored = db.plansDayBodyCache.peek(dayKey);
+    final base = planningBrowserDayDisplay(
+      scoped: scoped,
+      canonical: db._filterPlansForWallDay(_allPlansUserCache, wallDay),
+      warm: restored?.bodyReady == true ? restored!.tasks : const <PlanningTask>[],
+      fullVerified: verified,
+    );
+    final merged = db._mergePlanningOptimistic(dayKey, base ?? const []);
+    if (kIsWeb && merged.isEmpty && base == null) return;
     db._logPlanDupTraceLayer(source: 'stream', tasks: merged, dayKey: dayKey);
     _logPlanningStreamEmit(merged);
     controller.add(merged);
@@ -119,6 +170,52 @@ final class _PlanningDayStreamHub {
     _emitFromCache(db);
     if (!network || _pumpBusy || _disposed || controller.isClosed) return;
     _pumpBusy = true;
+    if (kIsWeb) {
+      final owner = db.currentProfileId;
+      final authOwner = db._pocketBase?.authStore.record?.id;
+      bool sameOwner() => owner != null && owner == db.currentProfileId &&
+          authOwner != null && authOwner == db._pocketBase?.authStore.record?.id;
+      try {
+        final catalogStamp = _plansLastCompleteCatalogFetchAt;
+        final timezoneRevision = db.profileTimezoneProjectionRevision;
+        final fromDisk = await db._loadPlanningTasksDayCache(dayKey);
+        if (_disposed || controller.isClosed || !sameOwner()) return;
+        if (fromDisk.isNotEmpty && !_hasVerifiedFullCatalog(db) &&
+            _readScopedView(db) == null &&
+            db.planningDayTasksSnapshot(wallDay).isEmpty) {
+          controller.add(db._mergePlanningOptimistic(dayKey, fromDisk));
+        }
+        final sources = await db._fetchOwnedPlanningDaySources(wallDay);
+        if (_disposed || controller.isClosed || !sameOwner()) return;
+        if (catalogStamp == _plansLastCompleteCatalogFetchAt &&
+            timezoneRevision == db.profileTimezoneProjectionRevision) {
+          // Seed real rows for edit/realtime routing without marking a
+          // partial result as an authoritative complete catalog.
+          _allPlansUserCache = mergeVerifiedPlansIntoList(_allPlansUserCache, sources);
+          _scopedDaySources = sources;
+          _scopedProfile = owner;
+          _scopedAuthOwner = authOwner;
+          _scopedCatalogStamp = catalogStamp;
+          _scopedTimezoneRevision = timezoneRevision;
+          _scopedCanonicalBaseline = _canonicalByRow();
+          final confirmed = db._filterPlansForWallDay(sources, wallDay);
+          unawaited(db._persistPlanningTasksDayCache(
+            dayKey, confirmed, expectedOwner: owner,
+          ));
+        }
+        _emitFromCache(db);
+      } catch (_) {
+        if (!_disposed && !controller.isClosed && sameOwner()) {
+          // The UI retains the last confirmed rows. A cold error gets an
+          // error state, not an empty successful response.
+          controller.addError(StateError('Planning day is unavailable.'));
+        }
+      } finally {
+        _pumpBusy = false;
+      }
+      return;
+    }
+
     try {
       List<PlanningTask> tasks;
       try {
@@ -408,10 +505,14 @@ extension PlanStreamRefreshExtension on DatabaseService {
       );
       hub.acquire(this);
       if (hub.refCount > 1) {
-        // Replay to this subscriber only, without rebuilding existing listeners.
-        controller.add(planningDayTasksSnapshot(selectedDate));
+        // Browser day snapshots may be authoritative before the full catalog.
+        if (kIsWeb) {
+          hub.emitCachedPlans(this);
+        } else {
+          controller.add(planningDayTasksSnapshot(selectedDate));
+        }
       }
-      if (_allPlansUserCache.isEmpty) {
+      if (!kIsWeb && _allPlansUserCache.isEmpty) {
         unawaited(() async {
           final offline = await _loadPlanningTasksDayCache(targetDayStr);
           if (!hub.controller.isClosed && offline.isNotEmpty) {

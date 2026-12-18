@@ -25,6 +25,13 @@ Future<void> lifeOsPrioritizeForegroundSnapshot({
   }
 }
 
+/// Start both independent authenticated reads before waiting for either one.
+@visibleForTesting
+Future<void> lifeOsReadForegroundRecordsAndPlans({
+  required Future<void> Function() readRecords,
+  required Future<void> Function() readPlans,
+}) => Future.wait<void>([readPlans(), readRecords()]);
+
 /// Bootstrap, PocketBase init/health, lifecycle observer, realtime reconnect,
 /// loadInitialData, clearLocalStateOnSignOut.
 extension DbCoreExtension on DatabaseService {
@@ -795,11 +802,25 @@ extension DbCoreExtension on DatabaseService {
         unawaited(refreshTagCatalog());
         try {
           _lastSuccessfulRecordsNetworkFetchAt = null;
-          await _fetchRecordsIntoCache(forceNetwork: true);
-          if (!sameOwner()) return;
-          await _ensureAllPlansUserCacheFresh(force: true);
-          if (!sameOwner()) return;
-          await _loadPlanningTasksForToday();
+          Future<void> pullPlanningCatalog() async {
+            if (!sameOwner()) return;
+            await _ensureAllPlansUserCacheFresh(force: true);
+            if (!sameOwner()) return;
+            await _loadPlanningTasksForToday();
+            if (!sameOwner()) return;
+            // Publish Plans independently of a slow full-history Records pull.
+            notifyPlanningRefresh(scheduleNetworkRefresh: false);
+            persistPlansWarmSnapshotsToDisk();
+          }
+          if (kIsWeb) {
+            await lifeOsReadForegroundRecordsAndPlans(
+              readPlans: pullPlanningCatalog,
+              readRecords: () async { await _fetchRecordsIntoCache(forceNetwork: true); },
+            );
+          } else {
+            await _fetchRecordsIntoCache(forceNetwork: true);
+            await pullPlanningCatalog();
+          }
           if (!sameOwner()) return;
           unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
           notifyPlanningRefresh(scheduleNetworkRefresh: false, pumpNetworkNow: true);
