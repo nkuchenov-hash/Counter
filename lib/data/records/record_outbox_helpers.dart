@@ -413,6 +413,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final deferredKeys = <String>{};
       var blocked = false;
       var bypassChecksRemaining = 8;
+      var refreshAfterReplay = false;
       for (final item in pending) {
         if (offlineSync.authPaused || _pbHttpBackoffActive ||
             !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
@@ -463,6 +464,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
         if (_pb.authStore.record?.id != ownerId) break;
         if (ok) {
           await RecordMutationOutbox.acknowledge(prefs, operationId);
+          final kind = item['kind'];
+          if (kind == RecordMutationOutbox.kindRecordCreate ||
+              kind == RecordMutationOutbox.kindHighlanderStart) {
+            refreshAfterReplay = true;
+          }
         } else {
           final error = offlineSync.lastError ?? 'sync_failed';
           await RecordMutationOutbox.markFailure(
@@ -477,6 +483,19 @@ extension RecordOutboxSyncExtension on DatabaseService {
             break;
           }
         }
+      }
+      // Each accepted create already populated the local cache from the
+      // server response. Refresh the full timeline only after durable acks.
+      // Keep that optional read separate from write success and never run it
+      // using a different account or during an active cooldown.
+      if (refreshAfterReplay &&
+          !offlineSync.authPaused &&
+          !_pbHttpBackoffActive &&
+          _pb.authStore.isValid &&
+          _pb.authStore.record?.id == ownerId) {
+        try {
+          await _fetchRecordsIntoCache(forceNetwork: true);
+        } catch (_) {}
       }
       if ((await RecordMutationOutbox.load(prefs)).isEmpty) {
         offlineSync.clearErrors();
@@ -612,7 +631,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
           return false; // Keep the original durable outbox item.
         }
       }
-      final failureCode = await _runHighlanderStartServerPhase(payload);
+      final failureCode = await _runHighlanderStartServerPhase(
+        payload,
+        refreshAfterCreate: false,
+      );
       if (failureCode == null) return true;
       if (failureCode == 401 || failureCode == 403) {
         offlineSync.setAuthPaused(true, message: 'HTTP $failureCode');
@@ -848,9 +870,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
             : 0;
       }
       await _finalizeRecordCreateHandshake(pocketCreatedRecordId: createdId);
-      try {
-        await _fetchRecordsIntoCache(forceNetwork: true);
-      } catch (_) {}
       _notifyTimelineAfterRecordCacheMutation();
       return null;
     } on ClientException catch (e) {
@@ -863,8 +882,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   /// Highlander server phase (PATCH old + POST new). Returns **null** on success, HTTP/synthetic code on failure.
   Future<int?> _runHighlanderStartServerPhase(
-    Map<String, dynamic> runningFields,
-  ) async {
+    Map<String, dynamic> runningFields, {
+    bool refreshAfterCreate = true,
+  }) async {
     try {
       final sp = runningFields['source_plan_id'];
       if (sp != null) {
@@ -947,9 +967,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
           return 500;
         }
         await _finalizeRecordCreateHandshake(pocketCreatedRecordId: createdId);
-        try {
-          await _fetchRecordsIntoCache(forceNetwork: true);
-        } catch (_) {}
+        if (refreshAfterCreate) {
+          try {
+            await _fetchRecordsIntoCache(forceNetwork: true);
+          } catch (_) {}
+        }
         _notifyTimelineAfterRecordCacheMutation();
         return null;
       } finally {

@@ -47,6 +47,48 @@ void main() {
     }
   });
 
+  test('record replay acknowledges writes before one full refresh', () {
+    final source = File(
+      'lib/data/records/record_outbox_helpers.dart',
+    ).readAsStringSync();
+    String between(String start, String next) =>
+        source.substring(source.indexOf(start), source.indexOf(next));
+    const refresh = '_fetchRecordsIntoCache(forceNetwork: true)';
+    final drain = between(
+      'Future<void> flushPendingRecordMutations(',
+      'Future<int> _replayRecordPatchWithBusinessIdRecovery(',
+    );
+    final batchRefresh = drain.indexOf('if (refreshAfterReplay &&');
+    expect(
+      batchRefresh,
+      greaterThan(
+        drain.indexOf(
+          'await RecordMutationOutbox.acknowledge(prefs, operationId)',
+        ),
+      ),
+    );
+    expect(drain.substring(0, batchRefresh), isNot(contains(refresh)));
+    expect(
+      drain.substring(batchRefresh),
+      contains('_pb.authStore.record?.id == ownerId'),
+    );
+    expect(refresh.allMatches(drain), hasLength(1));
+
+    final createPhase = between(
+      'Future<int?> _runRecordCreateServerPhase(',
+      'Future<int?> _runHighlanderStartServerPhase(',
+    );
+    expect(createPhase, isNot(contains(refresh)));
+    final startPhase = between(
+      'Future<int?> _runHighlanderStartServerPhase(',
+      'Future<void> _highlanderPrimaryServerSync(',
+    );
+    expect(startPhase, contains('bool refreshAfterCreate = true'));
+    expect(startPhase, contains('if (refreshAfterCreate)'));
+    expect(source, contains('refreshAfterCreate: false'));
+    expect(source, contains('_runHighlanderStartServerPhase(runningFields)'));
+  });
+
   test('release record-create logs distinguish local and server rejection', () {
     final source = File('lib/data/categories/category_record_bridge.dart')
         .readAsStringSync();
