@@ -13,6 +13,14 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
+  test('unfinished translations fall back to English without TODO markers', () {
+    for (final locale in ['ar', 'de', 'es', 'fr', 'it', 'ko', 'zh']) {
+      expect(t(locale, 'plan_reminder_label'), t('en', 'plan_reminder_label'));
+      expect(l10n[locale]!.values.where((value) => value.startsWith('[TODO]')), isEmpty);
+    }
+    expect(t('ru', 'lists_title'), 'Списки');
+  });
+
   setUpAll(() {
     tz_data.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('UTC'));

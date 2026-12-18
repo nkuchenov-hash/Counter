@@ -321,7 +321,12 @@ final Map<String, String> _russianCatalog = Map<String, String>.unmodifiable({
 });
 
 Map<String, String> _layerOnEnglish(Map<String, String> partial) {
-  return Map<String, String>.unmodifiable({..._englishCatalog, ...partial});
+  return Map<String, String>.unmodifiable({
+    ..._englishCatalog,
+    ...Map.fromEntries(
+      partial.entries.where((entry) => !entry.value.startsWith('[TODO]')),
+    ),
+  });
 }
 
 final Map<String, Map<String, String>> l10n =
