@@ -388,19 +388,18 @@ class _CategoryTreeMultiPickerSheetState
               textCapitalization: TextCapitalization.sentences,
             ),
           ),
-          if (widget.allowCreate)
-            categoryPickerCreateListTile(
-              key: categoryPickerTopAddKey,
-              label: t(loc, 'category_picker_add_root'),
-              subtitle: offlineHint,
-              onTap: _canCreate
-                  ? () => unawaited(
-                        _createCategory(
-                          target: const CategoryPickerCreateTarget.root(),
-                        ),
-                      )
-                  : null,
-            ),
+          categoryPickerCreateListTile(
+            key: categoryPickerTopAddKey,
+            label: t(loc, 'category_picker_add_root'),
+            subtitle: offlineHint,
+            onTap: _canCreate
+                ? () => unawaited(
+                      _createCategory(
+                        target: const CategoryPickerCreateTarget.root(),
+                      ),
+                    )
+                : null,
+          ),
           const Divider(height: 1),
           Expanded(
             child: ListView(

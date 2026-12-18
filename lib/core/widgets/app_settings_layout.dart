@@ -555,10 +555,7 @@ class AppSettingsControlRow extends StatelessWidget {
     final theme = Theme.of(context);
     final position = _AppSettingsRowPosition.maybeOf(context);
     return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: position?.horizontalInset ?? 24,
-        vertical: 5,
-      ),
+      contentPadding: EdgeInsets.symmetric(horizontal: position?.horizontalInset ?? 24, vertical: 5),
       secondary: leading,
       title: Text(
         title,
@@ -629,15 +626,13 @@ class _AppSettingsRowPosition extends InheritedWidget {
     required this.horizontalInset,
     required super.child,
   });
-  final bool first;
-  final bool last;
+  final bool first, last;
   final double horizontalInset;
   static _AppSettingsRowPosition? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_AppSettingsRowPosition>();
   @override
   bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
-      first != oldWidget.first || last != oldWidget.last ||
-      horizontalInset != oldWidget.horizontalInset;
+      first != oldWidget.first || last != oldWidget.last || horizontalInset != oldWidget.horizontalInset;
 }
 /// Borderless white group with independently hoverable full-width rows.
 ///
@@ -679,6 +674,11 @@ class _AppSettingsNavigationGroupState
     final dividerInsets = flush
         ? EdgeInsets.zero
         : const EdgeInsets.only(left: 78, right: 20);
+    Widget divider({int? index, Key? lineKey}) => SizedBox(
+      key: index == null ? null : ValueKey('settings-divider-$index'),
+      width: double.infinity, height: 1,
+      child: Padding(padding: dividerInsets, child: ColoredBox(key: lineKey, color: dividerFill)),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: flush ? 0 : 8),
       child: Material(
@@ -691,13 +691,7 @@ class _AppSettingsNavigationGroupState
             if (widget.header != null) ...[
               Padding(padding: const EdgeInsets.symmetric(vertical: 8),
                 child: widget.header!),
-              if (widget.children.isNotEmpty)
-                SizedBox(width: double.infinity, height: 1,
-                  child: Padding(
-                    padding: dividerInsets,
-                    child: ColoredBox(color: dividerFill),
-                  ),
-                ),
+              if (widget.children.isNotEmpty) divider(),
             ],
             for (var index = 0; index < widget.children.length; index++) ...[
               MouseRegion(
@@ -731,21 +725,7 @@ class _AppSettingsNavigationGroupState
                 ),
               ),
               if (index != widget.children.length - 1)
-                // A color alone does not give a childless ColoredBox width.
-                // Explicit full width and a tight 1px height force a real
-                // painted separator after the text-column inset.
-                SizedBox(
-                  key: ValueKey('settings-divider-$index'),
-                  width: double.infinity,
-                  height: 1,
-                  child: Padding(
-                    padding: dividerInsets,
-                    child: ColoredBox(
-                      key: ValueKey('settings-divider-line-$index'),
-                      color: dividerFill,
-                    ),
-                  ),
-                ),
+                divider(index: index, lineKey: ValueKey('settings-divider-line-$index')),
             ],
           ],
         ),

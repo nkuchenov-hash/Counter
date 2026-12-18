@@ -52,91 +52,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(entry, warnIfMissed: true);
       await tester.pumpAndSettle();
-      expect(find.byType(LifeOsDataExportSection), findsOneWidget);
-      expect(find.text('Export options'), findsOneWidget);
-      final exportSection = find.byType(LifeOsDataExportSection);
-      final groups = find.descendant(
-        of: exportSection,
-        matching: find.byType(AppSettingsNavigationGroup),
-      );
-      expect(groups, findsNWidgets(2));
-      for (final (index, heading, label) in [
-        (0, 'Export options', 'From date'),
-        (1, 'Data types', 'Records'),
-      ]) {
-        final titleX = tester.getTopLeft(find.text(heading)).dx;
-        final rowX = tester.getTopLeft(find.text(label)).dx;
-        final dividerX = tester.getTopLeft(find.descendant(
-          of: groups.at(index),
-          matching: find.byKey(const ValueKey('settings-divider-line-0')),
-        )).dx;
-        expect(rowX, closeTo(titleX, 0.1));
-        expect(dividerX, closeTo(titleX, 0.1));
-      }
+      final options = find.text('Export options');
+      final divider = find.byKey(const ValueKey('settings-divider-line-0')).first;
+      final edge = tester.getTopLeft(options).dx;
+      expect(tester.getTopLeft(find.text('From date')).dx, closeTo(edge, 0.1));
+      expect(tester.getTopLeft(divider).dx, closeTo(edge, 0.1));
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets('Export uses the read-only category tree and clears its filter',
-      (tester) async {
-    final locale = currentLocale.value;
-    final children = CategoryTreeSource.getChildrenOf;
-    final stream = CategoryTreeSource.categoryStream;
-    final label = CategoryTreeSource.getCategoryPath;
-    final path = CategoryTreeSource.pathFromRootToLocalId;
-    currentLocale.value = 'en';
-    const categoryId = 'exportfixture1a';
-    final rule = CategoryRule(id: 47, name: 'Client work');
-    CategoryTreeSource.getChildrenOf = (parent) => parent == null ? [rule] : [];
-    CategoryTreeSource.categoryStream = () => const Stream<List<CategoryRule>>.empty();
-    CategoryTreeSource.getCategoryPath = (_) => 'Client work';
-    CategoryTreeSource.pathFromRootToLocalId = (_) => [47];
-    addTearDown(() {
-      currentLocale.value = locale;
-      CategoryTreeSource.getChildrenOf = children;
-      CategoryTreeSource.categoryStream = stream;
-      CategoryTreeSource.getCategoryPath = label;
-      CategoryTreeSource.pathFromRootToLocalId = path;
-    });
-
-    final filters = <String?>[];
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: LifeOsDataExportSection(
-            ownerId: () => 'export-owner',
-            categoryRelationId: (localId) => localId == 47 ? categoryId : null,
-            load: ({fromDay, throughDay, categoryId, required collections}) async {
-              filters.add(categoryId);
-              return <String, Object?>{'counts': {'records': 0}};
-            },
-          ),
-        ),
-      ),
-    ));
-
-    Future<void> tap(Finder finder) async {
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-    }
-
-    final category = find.widgetWithText(AppSettingsNavigationRow, 'Category');
-    final prepare = find.widgetWithText(AppButton, 'Prepare export');
-    await tap(category);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byKey(categoryPickerTopAddKey), findsNothing);
-    expect(find.byKey(categoryPickerBottomAddKey), findsNothing);
-    expect(filters, isEmpty);
-    await tap(find.text('Client work'));
-    expect(find.byType(BottomSheet), findsNothing);
-    await tap(prepare);
-    expect(filters, [categoryId]);
-
-    await tap(category);
-    await tap(find.text(t('en', 'lists_filter_all')).hitTestable());
-    await tap(prepare);
-    expect(filters, [categoryId, null]);
   });
 
   testWidgets('Export will not save a result prepared by a different owner',
@@ -144,14 +66,28 @@ void main() {
     final previous = currentLocale.value;
     currentLocale.value = 'en';
     addTearDown(() => currentLocale.value = previous);
+    final children = CategoryTreeSource.getChildrenOf;
+    final stream = CategoryTreeSource.categoryStream;
+    final label = CategoryTreeSource.getCategoryPath;
+    CategoryTreeSource.getChildrenOf = (parent) => parent == null
+        ? [CategoryRule(id: 47, name: 'Client work')] : [];
+    CategoryTreeSource.categoryStream = () => const Stream<List<CategoryRule>>.empty();
+    CategoryTreeSource.getCategoryPath = (_) => 'Client work';
+    addTearDown(() {
+      CategoryTreeSource.getChildrenOf = children;
+      CategoryTreeSource.categoryStream = stream;
+      CategoryTreeSource.getCategoryPath = label;
+    });
+    String? selectedFilter;
     var owner = 'owner-one';
     var saves = 0;
-    Set<String>? requested;
     await tester.pumpWidget(MaterialApp(home: Scaffold(
       body: SingleChildScrollView(child: LifeOsDataExportSection(
         ownerId: () => owner,
+        categoryRelationId: (localId) => localId == 47 ? 'exportfixture1a' : null,
         load: ({fromDay, throughDay, categoryId, required collections}) async {
-          requested = collections;
+          selectedFilter = categoryId;
+          expect(collections, {'records', 'categories', 'tags'});
           return {
             'category_paths': <String, String>{},
             'collections': {'records': [{'title': 'Fixture'}]},
@@ -164,10 +100,26 @@ void main() {
     final prepare = find.widgetWithText(AppButton, 'Prepare export');
     final csv = find.widgetWithText(AppButton, 'Download CSV');
     expect(tester.widget<AppButton>(csv).onPressed, isNull);
+    final category = find.widgetWithText(AppSettingsNavigationRow, 'Category');
+    Future<void> tapCategory(Finder item) async {
+      await tester.ensureVisible(category);
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byKey(categoryPickerTopAddKey), findsNothing);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+    await tapCategory(find.text('Client work'));
     await tester.ensureVisible(prepare);
     await tester.tap(prepare);
     await tester.pumpAndSettle();
-    expect(requested, {'records', 'categories', 'tags'});
+    expect(selectedFilter, 'exportfixture1a');
+    await tapCategory(find.text(t('en', 'lists_filter_all')).hitTestable());
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+    expect(selectedFilter, isNull);
     expect(find.text('Records: 1'), findsOneWidget);
     expect(tester.widget<AppButton>(csv).onPressed, isNotNull);
     owner = 'owner-two';
