@@ -20,6 +20,22 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
+  test('release record-create logs distinguish local and server rejection', () {
+    final source = File('lib/data/categories/category_record_bridge.dart')
+        .readAsStringSync();
+    final start = source.indexOf('Future<String?> _createRecordPb(');
+    final end = source.indexOf('bool _rowStartWallDayIsProjectedToday(', start);
+    final body = source.substring(start, end);
+    expect(body, contains("message: 'local_category_relation_unresolved"));
+    expect(body, contains("'server_rejected_no_field_details'"));
+    expect(body, contains("final data = e.response['data']"));
+    expect(body, contains('validation_[a-z0-9_]'));
+    expect(body.indexOf("message: 'local_category_relation_unresolved"),
+        lessThan(body.indexOf('.create(body: merged)')));
+    expect(body.indexOf("'server_rejected_no_field_details'"),
+        greaterThan(body.indexOf('on ClientException catch (e)')));
+  });
+
   test('only disjoint metadata edits qualify for child proof after a failure', () {
     final blocked = create('blocked-uuid');
     final keys = recordOutboxIdentityKeys(blocked);

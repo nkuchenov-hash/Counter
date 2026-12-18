@@ -514,6 +514,31 @@ extension CategoryRecordBridgeExtension on DatabaseService {
         logBusinessId: businessId.isEmpty ? null : businessId,
       )) {
         _lastRecordCreateFailureHttpCode = 400;
+        // A synthetic 400 never reaches PocketBase.
+        final key =
+            (rawFields['category_id'] ?? rawFields['category_link'] ?? '')
+                .toString()
+                .trim();
+        final localId = int.tryParse(key);
+        final kind = key.isEmpty
+            ? 'missing'
+            : localId != null
+                ? 'local_id'
+                : DatabaseService._isLikelyPocketBaseRowId(key)
+                    ? 'relation_id'
+                    : 'business_key';
+        final rule = localId == null ? null : getCategoryRuleById(localId);
+        final reason = rule == null
+            ? 'no_local_rule'
+            : rule.isArchived
+                ? 'archived_rule'
+                : 'rule_present';
+        DatabaseService.logSyncFlushFailure(
+          collection: PbCollections.records,
+          operation: 'record_create_detail',
+          httpStatus: 400,
+          message: 'local_category_relation_unresolved key_kind=$kind rule=$reason',
+        );
         if (kDebugMode) {
           debugPrint(
           'PB_CREATE_ERROR_DETAILS: status=400 category relation not resolved '
@@ -534,6 +559,47 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       return created.id;
     } on ClientException catch (e) {
       _lastRecordCreateFailureHttpCode = e.statusCode;
+      // Only fixed schema fields and machine validation codes, not values,
+      // raw responses, personal data or auth information.
+      final data = e.response['data'];
+      final details = <String>[];
+      if (data is Map) {
+        const fields = <String>[
+          'record_id',
+          'user_id',
+          'title',
+          'start_time',
+          'end_time',
+          'category_id',
+          'category_link',
+          'parent_id',
+          'source_plan_id',
+          'status',
+          'type',
+          'tags',
+          'tags_link',
+          'checklist',
+          'note',
+        ];
+        for (final field in fields) {
+          if (!data.containsKey(field)) continue;
+          final value = data[field];
+          final code = value is Map ? value['code'] : null;
+          final safeCode = code is String &&
+                  RegExp(r'^validation_[a-z0-9_]{1,48}$').hasMatch(code)
+              ? code
+              : 'rejected';
+          details.add('$field:$safeCode');
+        }
+      }
+      DatabaseService.logSyncFlushFailure(
+        collection: PbCollections.records,
+        operation: 'record_create_detail',
+        httpStatus: e.statusCode,
+        message: details.isEmpty
+            ? 'server_rejected_no_field_details'
+            : 'server_validation_${details.join(",")}',
+      );
       if (kDebugMode) {
         debugPrint(
         'PB_CREATE_ERROR_DETAILS: status=${e.statusCode} ${e.response}',
