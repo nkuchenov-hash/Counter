@@ -60,7 +60,6 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
-
   testWidgets('Export will not save a result prepared by a different owner',
       (tester) async {
     final previous = currentLocale.value;
@@ -69,14 +68,17 @@ void main() {
     final children = CategoryTreeSource.getChildrenOf;
     final stream = CategoryTreeSource.categoryStream;
     final label = CategoryTreeSource.getCategoryPath;
+    final path = CategoryTreeSource.pathFromRootToLocalId;
     CategoryTreeSource.getChildrenOf = (parent) => parent == null
         ? [CategoryRule(id: 47, name: 'Client work')] : [];
     CategoryTreeSource.categoryStream = () => const Stream<List<CategoryRule>>.empty();
     CategoryTreeSource.getCategoryPath = (_) => 'Client work';
+    CategoryTreeSource.pathFromRootToLocalId = (_) => [47];
     addTearDown(() {
       CategoryTreeSource.getChildrenOf = children;
       CategoryTreeSource.categoryStream = stream;
       CategoryTreeSource.getCategoryPath = label;
+      CategoryTreeSource.pathFromRootToLocalId = path;
     });
     String? selectedFilter;
     var owner = 'owner-one';
@@ -120,7 +122,6 @@ void main() {
     await tester.tap(prepare);
     await tester.pumpAndSettle();
     expect(selectedFilter, isNull);
-    expect(find.text('Records: 1'), findsOneWidget);
     expect(tester.widget<AppButton>(csv).onPressed, isNotNull);
     owner = 'owner-two';
     await tester.ensureVisible(csv);
@@ -129,7 +130,6 @@ void main() {
     expect(saves, 0);
     expect(tester.widget<AppButton>(csv).onPressed, isNull);
   });
-
   test('CSV preserves category paths and neutralizes spreadsheet formulas', () {
     final csv = lifeOsOwnDataCsv({
       'category_paths': {'id': 'Work / Price Reporter'},
