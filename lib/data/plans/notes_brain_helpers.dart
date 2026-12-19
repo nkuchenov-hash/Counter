@@ -389,6 +389,7 @@ extension NotesBrainExtension on DatabaseService {
         created,
         clientPlanId: clientPlanId,
         allowDeferredCategoryRelation: true,
+        draftOwner: owner,
         onCreateStaged: () {
           staged.complete(currentProfileId == owner ? optimisticId : null);
         },
