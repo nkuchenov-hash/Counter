@@ -12,6 +12,10 @@ extension PlanOutboxSyncExtension on DatabaseService {
     if (!_isPlansTableConfigured) return;
     if (_planMutationOutboxFlushInFlight) return;
     if (offlineSync.authPaused) return;
+    final sessionProfile = currentProfileId;
+    final sessionToken = _pb.authStore.token;
+    bool sameSession() => currentProfileId == sessionProfile &&
+        _pb.authStore.token == sessionToken;
     _planMutationOutboxFlushInFlight = true;
     offlineSync.setSyncing(true);
     try {
@@ -22,7 +26,9 @@ extension PlanOutboxSyncExtension on DatabaseService {
       if (snapshot.isEmpty) return;
       var allSynced = true;
       for (final raw in snapshot) {
+        if (!sameSession()) break;
         final item = Map<String, dynamic>.from(raw);
+        if (!PlanMutationOutbox.visibleToOwner(item, sessionProfile)) continue;
         final receipt = PlanMutationOutbox.receiptForItem(item);
         _rememberPendingPlanMutation(receipt);
         // The direct creation path owns this business ID until POST finishes.
@@ -33,7 +39,11 @@ extension PlanOutboxSyncExtension on DatabaseService {
           allSynced = false;
           break; // normal in-flight work, not a failed mutation
         }
-        final ok = await _flushOnePlanOutboxEntry(item, prefs);
+        final ok = await _flushOnePlanOutboxEntry(
+          item, prefs, canContinue: item[PlanMutationOutbox.draftOwnerKey] == null
+              ? null : sameSession,
+        );
+        if (!sameSession()) break;
         if (ok) {
           final removed = await _acknowledgePlanMutation(receipt);
           if (removed && receipt != null &&
@@ -377,6 +387,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
     Map<String, dynamic> body, {
     required String businessId,
     List<Tag>? tags,
+    String? draftOwner,
     Object? error,
     String syncStatus = PlanMutationOutbox.syncStatusPending,
   }) async {
@@ -389,12 +400,15 @@ extension PlanOutboxSyncExtension on DatabaseService {
       }
       final receipt = await PlanMutationOutbox.enqueue(
         prefs,
-        PlanMutationOutbox.newPlanCreateItem(
+        {
+        ...PlanMutationOutbox.newPlanCreateItem(
           businessId: businessId,
           payload: normalized,
           error: error,
           syncStatus: syncStatus,
         ),
+        if (draftOwner != null) PlanMutationOutbox.draftOwnerKey: draftOwner,
+        },
       );
       _rememberPendingPlanMutation(receipt);
       unawaited(offlineSync.refreshPendingCount());
@@ -474,8 +488,11 @@ extension PlanOutboxSyncExtension on DatabaseService {
 
   Future<bool> _flushOnePlanOutboxEntry(
     Map<String, dynamic> item,
-    SharedPreferences prefs,
-  ) async {
+    SharedPreferences prefs, {
+    bool Function()? canContinue,
+  }) async {
+    bool active() => canContinue?.call() ?? true;
+    if (!active()) return false;
     final report = _captureSyncFailure();
     final kind = (item['kind'] ?? '').toString();
     final businessId = (item['businessId'] ?? '').toString().trim();
@@ -503,28 +520,35 @@ extension PlanOutboxSyncExtension on DatabaseService {
           }
           body['category_id'] = category;
         }
+        if (!active()) return false;
         var record = existingId != null && existingId.isNotEmpty
             ? await _pb.collection(PbCollections.plans).getOne(existingId)
             : await _pb.collection(PbCollections.plans).create(body: body);
+        if (!active()) return false;
         final replayTags = _planTagsFromSnapshot(tagsSnapshot);
         if (replayTags.isNotEmpty || tagsSnapshot is List) {
+          if (!active()) return false;
           await _syncPlanTagsPocket(record.id, replayTags);
+          if (!active()) return false;
           record = await _pb
               .collection(PbCollections.plans)
               .getOne(record.id, expand: kPbPlanTagsExpand);
         }
+        if (!active()) return false;
         final tagCatalog = await _fetchPlanAndListTagCatalog();
         final merged = record;
         final fromServer = _planningTaskFromPocketRecord(
           merged,
           pocketTagCatalog: tagCatalog,
         );
+        if (!active()) return false;
         _upsertPlanInUserCache(fromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
         // The journal receipt is still pending here. The caller clears
         // display-only state after acknowledgement, without canceling updates.
         return true;
       } on ClientException catch (e) {
+        if (!active()) return false;
         report(SyncDiagnosticOperation.planCreate, e.statusCode);
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(
@@ -549,6 +573,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         );
         return false;
       } catch (e) {
+        if (!active()) return false;
         report(SyncDiagnosticOperation.planCreate);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
@@ -582,6 +607,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
         originalQueryId: originalInput,
       );
+      if (!active()) return false;
       if (pbId == null || pbId.isEmpty) {
         final cached = _tryResolvePlanPbIdFromCacheOnly(
           originalInput,
@@ -606,6 +632,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         return false;
       }
       try {
+        if (!active()) return false;
         if (patchBody.isNotEmpty) {
           await _pb
               .collection(PbCollections.plans)
@@ -622,6 +649,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
             _planTagsFromSnapshot(tagsSnapshot),
           );
         }
+        if (!active()) return false;
         if (replayTagIds != null) {
           await _pb
               .collection(PbCollections.plans)
@@ -630,7 +658,9 @@ extension PlanOutboxSyncExtension on DatabaseService {
                 body: <String, dynamic>{kPbPlanTagsExpand: replayTagIds},
               );
         }
+        if (!active()) return false;
         final tagCatalog = await _fetchPlanAndListTagCatalog();
+        if (!active()) return false;
         final merged = await _pb
             .collection(PbCollections.plans)
             .getOne(pbId, expand: kPbPlanTagsExpand);
@@ -638,10 +668,12 @@ extension PlanOutboxSyncExtension on DatabaseService {
           merged,
           pocketTagCatalog: tagCatalog,
         );
+        if (!active()) return false;
         _upsertPlanInUserCache(taskFromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
         return true;
       } on ClientException catch (e) {
+        if (!active()) return false;
         report(SyncDiagnosticOperation.planUpdate, e.statusCode);
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(
@@ -673,6 +705,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         return true;
       } catch (e) {
+        if (!active()) return false;
         report(SyncDiagnosticOperation.planUpdate);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
@@ -695,9 +728,12 @@ extension PlanOutboxSyncExtension on DatabaseService {
         pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
         originalQueryId: originalInput,
       );
+      if (!active()) return false;
       if (pbId == null || pbId.isEmpty) return true;
       try {
+        if (!active()) return false;
         await _pb.collection(PbCollections.plans).delete(pbId);
+        if (!active()) return false;
         _removePlanFromUserCache(pbId);
         _removePlanFromUserCache(originalInput);
         clearOptimisticPlanningForPlanRow(originalInput);
@@ -706,6 +742,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         notifyPlanningRefresh(scheduleNetworkRefresh: false);
         return true;
       } on ClientException catch (e) {
+        if (!active()) return false;
         if (e.statusCode == 404) {
           _removePlanFromUserCache(pbId);
           _removePlanFromUserCache(originalInput);
@@ -738,6 +775,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         return true;
       } catch (e) {
+        if (!active()) return false;
         report(SyncDiagnosticOperation.planDelete);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
@@ -875,6 +913,10 @@ extension PlanOutboxSyncExtension on DatabaseService {
       _clearOptimisticPlanDeletion(originalInput, businessId, resolvedPbId);
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return (ok: false, queued: false);
+    }
+    if (receipt.draftOwner != null) {
+      unawaited(flushPendingPlanMutations());
+      return (ok: true, queued: true);
     }
     try {
       await _pb.collection(PbCollections.plans).delete(resolvedPbId);
