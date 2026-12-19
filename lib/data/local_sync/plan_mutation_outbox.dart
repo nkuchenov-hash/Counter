@@ -12,12 +12,14 @@ final class PlanMutationReceipt {
     required this.revision,
     required this.kind,
     required this.businessId,
+    this.draftOwner,
   });
 
   final String operationId;
   final int revision;
   final String kind;
   final String businessId;
+  final String? draftOwner;
 }
 
 /// Local-only queue for PocketBase **plans** mutations (Planning + Lists).
@@ -28,6 +30,12 @@ final class PlanMutationReceipt {
 abstract final class PlanMutationOutbox {
   static const String _prefsKey = 'plan_mutation_outbox_v1';
   static const String _legacyCreateKey = 'plan_create_outbox_v1';
+
+  // Top-level journal metadata; never part of a PocketBase request body.
+  static const draftOwnerKey = 'androidListsDraftOwner';
+
+  static bool visibleToOwner(Map<String, dynamic> item, String? owner) =>
+      item[draftOwnerKey] == null || item[draftOwnerKey] == owner;
 
   static const String kindPlanCreate = 'plan_create';
   static const String kindPlanUpdate = 'plan_update';
@@ -360,6 +368,7 @@ abstract final class PlanMutationOutbox {
       revision: _revisionOf(item),
       kind: kind,
       businessId: businessId,
+      draftOwner: item[draftOwnerKey] as String?,
     );
   }
 
@@ -377,7 +386,20 @@ abstract final class PlanMutationOutbox {
     Map<String, dynamic> item,
   ) => _withWriteLock(() async {
     PlanMutationReceipt? append(List<Map<String, dynamic>> q) {
-      q.add(item);
+      final inheritedOwner = q
+          .where((queued) => _bizKey(queued) == _bizKey(item))
+          .map((queued) => queued[draftOwnerKey])
+          .whereType<String>()
+          .firstOrNull;
+      if (inheritedOwner != null &&
+          item[draftOwnerKey] != null &&
+          inheritedOwner != item[draftOwnerKey]) {
+        throw StateError('Conflicting Android note draft owner');
+      }
+      q.add({
+        ...item,
+        if (inheritedOwner != null) draftOwnerKey: inheritedOwner,
+      });
       final next = coalesceQueue(q);
       return next.reversed
           .where((candidate) => _bizKey(candidate) == _bizKey(item) &&
