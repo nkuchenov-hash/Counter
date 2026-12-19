@@ -428,6 +428,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
     Object? error,
     String syncStatus = PlanMutationOutbox.syncStatusPending,
   }) async {
+    final caller = currentProfileId;
+    final token = _pocketBase?.authStore.token;
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final normalized =
@@ -447,6 +449,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
           error: error,
           syncStatus: syncStatus,
         ),
+        canMutateDraft: (owner) => owner == caller &&
+            owner == currentProfileId && token == _pocketBase?.authStore.token,
       );
       _rememberPendingPlanMutation(receipt);
       unawaited(offlineSync.refreshPendingCount());
@@ -464,6 +468,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
     Object? error,
     String syncStatus = PlanMutationOutbox.syncStatusPending,
   }) async {
+    final caller = currentProfileId;
+    final token = _pocketBase?.authStore.token;
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       if (businessId.trim().isEmpty) return null;
@@ -476,6 +482,8 @@ extension PlanOutboxSyncExtension on DatabaseService {
           error: error,
           syncStatus: syncStatus,
         ),
+        canMutateDraft: (owner) => owner == caller &&
+            owner == currentProfileId && token == _pocketBase?.authStore.token,
       );
       _rememberPendingPlanMutation(receipt);
       unawaited(offlineSync.refreshPendingCount());
