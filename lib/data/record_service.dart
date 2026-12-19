@@ -320,6 +320,7 @@ extension RecordServiceExtension on DatabaseService {
         _cachedFlatRecords.isNotEmpty) {
       return List<Map<String, dynamic>>.from(_cachedFlatRecords);
     }
+    final report = _captureSyncFailure();
     final requestSequence = ++_recordsNetworkFetchSequence;
     _recordsFullFetchesInFlight++;
     try {
@@ -427,6 +428,7 @@ extension RecordServiceExtension on DatabaseService {
       }
       return _cachedFlatRecords;
     } catch (e) {
+      report(SyncDiagnosticOperation.recordsRead, e is ClientException ? e.statusCode : null);
       _maybeOpenPbCircuitFromListFailure(e, 'fetchRecords');
       await _hydrateRecordsCacheFromPrefsIfEmpty();
       return List<Map<String, dynamic>>.from(_cachedFlatRecords);

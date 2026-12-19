@@ -295,6 +295,64 @@ const Map<String, String> _accountSecurityRu = {
 };
 
 /// Voice Vault: locale state + assembled translation catalog.
+const Map<String, String> _syncDiagnosticEn = {
+  'sync_diag_latest': 'Last error',
+  'sync_diag_none': 'No error observed this session.',
+  'sync_diag_phase': 'Phase',
+  'sync_diag_read': 'Reading',
+  'sync_diag_send': 'Sending',
+  'sync_diag_operation': 'Operation',
+  'sync_diag_http': 'HTTP code',
+  'sync_diag_time': 'Error time',
+  'sync_diag_wait': 'Retry cooldown remaining',
+  'sync_diag_seconds': 's',
+  'sync_diag_copy': 'Copy diagnostics',
+  'sync_diag_copied': 'Diagnostics copied',
+  'sync_diag_serverCheck': 'Server check',
+  'sync_diag_recordsRead': 'Load records',
+  'sync_diag_plansRead': 'Load plans',
+  'sync_diag_plansDayRead': 'Load plans for the day',
+  'sync_diag_recordCreate': 'Create record',
+  'sync_diag_recordCategoryResolve': 'Resolve record category',
+  'sync_diag_recordParentResolve': 'Resolve parent record',
+  'sync_diag_recordStart': 'Start recording',
+  'sync_diag_recordStop': 'Stop recording',
+  'sync_diag_recordUpdate': 'Update record',
+  'sync_diag_recordDelete': 'Delete record',
+  'sync_diag_planCreate': 'Create plan',
+  'sync_diag_planUpdate': 'Update plan',
+  'sync_diag_planDelete': 'Delete plan',
+};
+
+const Map<String, String> _syncDiagnosticRu = {
+  'sync_diag_latest': 'Последняя ошибка',
+  'sync_diag_none': 'В этом сеансе ошибок не зафиксировано.',
+  'sync_diag_phase': 'Этап',
+  'sync_diag_read': 'Чтение',
+  'sync_diag_send': 'Отправка',
+  'sync_diag_operation': 'Операция',
+  'sync_diag_http': 'Код HTTP',
+  'sync_diag_time': 'Время ошибки',
+  'sync_diag_wait': 'До конца паузы',
+  'sync_diag_seconds': 'с',
+  'sync_diag_copy': 'Скопировать диагностику',
+  'sync_diag_copied': 'Диагностика скопирована',
+  'sync_diag_serverCheck': 'Проверка сервера',
+  'sync_diag_recordsRead': 'Загрузка записей',
+  'sync_diag_plansRead': 'Загрузка планов',
+  'sync_diag_plansDayRead': 'Загрузка планов за день',
+  'sync_diag_recordCreate': 'Создание записи',
+  'sync_diag_recordCategoryResolve': 'Поиск категории записи',
+  'sync_diag_recordParentResolve': 'Поиск родительской записи',
+  'sync_diag_recordStart': 'Запуск записи',
+  'sync_diag_recordStop': 'Остановка записи',
+  'sync_diag_recordUpdate': 'Обновление записи',
+  'sync_diag_recordDelete': 'Удаление записи',
+  'sync_diag_planCreate': 'Создание плана',
+  'sync_diag_planUpdate': 'Обновление плана',
+  'sync_diag_planDelete': 'Удаление плана',
+};
+
 /// Canonical EN/RU strings live in [kEnL10n] / [kRuL10n] (`lib/l10n/langs/`).
 /// Other locales layer on English via [_layerOnEnglish].
 
@@ -302,6 +360,7 @@ final ValueNotifier<String> currentLocale = ValueNotifier<String>('en');
 
 final Map<String, String> _englishCatalog = Map<String, String>.unmodifiable({
   ...kEnL10n,
+  ..._syncDiagnosticEn,
   ..._recordWriteEn,
   ..._morningPromptEn,
   ..._planningAutoPlacementEn,
@@ -312,6 +371,7 @@ final Map<String, String> _englishCatalog = Map<String, String>.unmodifiable({
 
 final Map<String, String> _russianCatalog = Map<String, String>.unmodifiable({
   ...kRuL10n,
+  ..._syncDiagnosticRu,
   ..._recordWriteRu,
   ..._morningPromptRu,
   ..._planningAutoPlacementRu,

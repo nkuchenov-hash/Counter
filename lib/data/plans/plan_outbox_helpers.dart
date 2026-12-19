@@ -476,6 +476,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
     Map<String, dynamic> item,
     SharedPreferences prefs,
   ) async {
+    final report = _captureSyncFailure();
     final kind = (item['kind'] ?? '').toString();
     final businessId = (item['businessId'] ?? '').toString().trim();
     final originalInput = (item['originalQueryId'] ?? businessId)
@@ -524,6 +525,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         // display-only state after acknowledgement, without canceling updates.
         return true;
       } on ClientException catch (e) {
+        report(SyncDiagnosticOperation.planCreate, e.statusCode);
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(
           operation: 'plan outbox create',
@@ -547,6 +549,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         );
         return false;
       } catch (e) {
+        report(SyncDiagnosticOperation.planCreate);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
           DatabaseService.logSyncFlushFailure(
@@ -639,6 +642,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         _allPlansUserCacheFetchedAt = DateTime.now();
         return true;
       } on ClientException catch (e) {
+        report(SyncDiagnosticOperation.planUpdate, e.statusCode);
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(
           operation: 'plan outbox update',
@@ -669,6 +673,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         return true;
       } catch (e) {
+        report(SyncDiagnosticOperation.planUpdate);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
           DatabaseService.logSyncFlushFailure(
@@ -709,6 +714,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
           return true;
         }
         final code = e.statusCode;
+        report(SyncDiagnosticOperation.planDelete, code);
         _debugPrintPocketBaseClientException(
           operation: 'plan outbox delete',
           e: e,
@@ -732,6 +738,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         return true;
       } catch (e) {
+        report(SyncDiagnosticOperation.planDelete);
         if (_planMutationRetriableHttpCode(0)) {
           offlineSync.setLastError('$e');
           DatabaseService.logSyncFlushFailure(
