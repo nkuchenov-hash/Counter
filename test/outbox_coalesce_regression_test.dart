@@ -13,7 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     const id = 'note-draft-a';
-    await PlanMutationOutbox.enqueue(prefs, {
+    final create = await PlanMutationOutbox.enqueue(prefs, {
       ...PlanMutationOutbox.newPlanCreateItem(
         businessId: id,
         payload: {'plan_id': id, 'notes_plain': ''},
@@ -35,6 +35,9 @@ void main() {
         PlanMutationOutbox.visibleToOwner(row, 'profile-b')), isEmpty);
     expect(pending.where((row) =>
         PlanMutationOutbox.visibleToOwner(row, 'profile-a')), hasLength(2));
+    expect(await PlanMutationOutbox.acknowledge(prefs, create), isTrue);
+    expect(await PlanMutationOutbox.acknowledge(prefs, edit), isTrue);
+    expect(await PlanMutationOutbox.load(prefs), isEmpty);
     final delete = await PlanMutationOutbox.enqueue(
       prefs,
       PlanMutationOutbox.newPlanDeleteItem(
