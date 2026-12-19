@@ -383,14 +383,19 @@ abstract final class PlanMutationOutbox {
 
   static Future<PlanMutationReceipt?> enqueue(
     SharedPreferences prefs,
-    Map<String, dynamic> item,
-  ) => _withWriteLock(() async {
+    Map<String, dynamic> item, {
+    bool Function(String owner)? canMutateDraft,
+  }) => _withWriteLock(() async {
     PlanMutationReceipt? append(List<Map<String, dynamic>> q) {
       final inheritedOwner = q
           .where((queued) => _bizKey(queued) == _bizKey(item))
           .map((queued) => queued[draftOwnerKey])
           .whereType<String>()
           .firstOrNull;
+      final owner = inheritedOwner ?? item[draftOwnerKey];
+      if (owner is String && canMutateDraft?.call(owner) == false) {
+        throw StateError('Android note draft account is no longer active');
+      }
       if (inheritedOwner != null &&
           item[draftOwnerKey] != null &&
           inheritedOwner != item[draftOwnerKey]) {
