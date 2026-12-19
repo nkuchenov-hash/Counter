@@ -26,8 +26,9 @@ extension PlanOutboxSyncExtension on DatabaseService {
       if (snapshot.isEmpty) return;
       var allSynced = true;
       for (final raw in snapshot) {
-        if (!sameSession()) break;
         final item = Map<String, dynamic>.from(raw);
+        final scoped = item[PlanMutationOutbox.draftOwnerKey] != null;
+        if (scoped && !sameSession()) break;
         if (!PlanMutationOutbox.visibleToOwner(item, sessionProfile)) continue;
         final receipt = PlanMutationOutbox.receiptForItem(item);
         _rememberPendingPlanMutation(receipt);
@@ -40,12 +41,12 @@ extension PlanOutboxSyncExtension on DatabaseService {
           break; // normal in-flight work, not a failed mutation
         }
         final ok = await _flushOnePlanOutboxEntry(
-          item, prefs, canContinue: item[PlanMutationOutbox.draftOwnerKey] == null
-              ? null : sameSession,
+          item, prefs, canContinue: scoped ? sameSession : null,
         );
-        if (!sameSession()) break;
+        if (scoped && !sameSession()) break;
         if (ok) {
           final removed = await _acknowledgePlanMutation(receipt);
+          if (scoped && !sameSession()) break;
           if (removed && receipt != null &&
               (receipt.kind == PlanMutationOutbox.kindPlanCreate ||
                receipt.kind == PlanMutationOutbox.kindPlanUpdate)) {
@@ -646,6 +647,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
               .collection(PbCollections.plans)
               .update(pbId, body: patchBody);
         }
+        if (!active()) return false;
         List<String>? replayTagIds;
         if (tagsRaw is List) {
           replayTagIds = [
