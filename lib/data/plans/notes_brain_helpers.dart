@@ -328,11 +328,18 @@ extension NotesBrainExtension on DatabaseService {
   Future<String?> createEmptyNote({
     required int categoryId,
     String title = '',
+    bool openAfterLocalStaging = false,
   }) async {
+    final owner = currentProfileId;
+    if (openAfterLocalStaging && (owner == null || owner.isEmpty)) return null;
     final now = DateTime.now();
     final clientPlanId = DatabaseService._newClientRecordUuid();
     final optimisticId = 'optimistic-$clientPlanId';
-    final order = await nextBacklogPlanningOrder();
+    final order = openAfterLocalStaging
+        ? getBacklogPlansSnapshot(categoryId: null).fold<int>(
+            -1, (maxOrder, task) => task.order > maxOrder ? task.order : maxOrder,
+          ) + 1
+        : await nextBacklogPlanningOrder();
     final doc = NoteDocument(
       blocks: [
         NoteBlock(
@@ -345,7 +352,8 @@ extension NotesBrainExtension on DatabaseService {
     final trimmedTitle = _notesVisibleTitle(title).trim();
     final task = PlanningTask(
       id: 0,
-      planRowId: optimisticId,
+      planRowId: openAfterLocalStaging ? clientPlanId : optimisticId,
+      pocketRecordId: openAfterLocalStaging ? optimisticId : null,
       title: trimmedTitle,
       categoryId: categoryId,
       isDone: false,
@@ -375,6 +383,33 @@ extension NotesBrainExtension on DatabaseService {
       createdAt: now,
       updatedAt: now,
     );
+    if (openAfterLocalStaging) {
+      final staged = Completer<String?>();
+      final write = addPlanningTask(
+        created,
+        clientPlanId: clientPlanId,
+        allowDeferredCategoryRelation: true,
+        onCreateStaged: () {
+          staged.complete(currentProfileId == owner ? optimisticId : null);
+        },
+      );
+      void onWriteSettled() {
+        if (staged.isCompleted) return;
+        if (currentProfileId == owner) {
+          clearOptimisticPlanningForPlanRow(optimisticId);
+          notifyPlanningRefresh(scheduleNetworkRefresh: false);
+        }
+        staged.complete(null);
+      }
+      unawaited(write.then<void>(
+        (_) => onWriteSettled(),
+        onError: (Object error, StackTrace stack) {
+          DatabaseService._log('NOTE_CREATE: ${error.runtimeType}');
+          onWriteSettled();
+        },
+      ));
+      return staged.future;
+    }
     final ok = await addPlanningTask(created, clientPlanId: clientPlanId);
     if (!ok) return optimisticId;
 
