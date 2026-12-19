@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,51 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('note edits survive late acknowledgement of the original create', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    const id = '11111111-2222-4333-8444-555555555555';
+    final receipt = await PlanMutationOutbox.enqueue(
+      prefs,
+      PlanMutationOutbox.newPlanCreateItem(
+        businessId: id,
+        payload: {'plan_id': id, 'notes_plain': ''},
+      ),
+    );
+    expect(receipt, isNotNull);
+    final serverReply = Completer<void>();
+    final acknowledgement = serverReply.future.then(
+      (_) => PlanMutationOutbox.acknowledge(prefs, receipt),
+    );
+
+    for (final text in ['first edit', 'latest edit']) {
+      await PlanMutationOutbox.enqueue(
+        prefs,
+        PlanMutationOutbox.newPlanUpdateItem(
+          businessId: id,
+          originalQueryId: 'optimistic-$id',
+          patchFields: {'notes_plain': text},
+        ),
+      );
+    }
+    await prefs.reload();
+    final pending = await PlanMutationOutbox.load(prefs);
+    expect(pending.map((item) => item['kind']), [
+      PlanMutationOutbox.kindPlanCreate,
+      PlanMutationOutbox.kindPlanUpdate,
+    ]);
+    expect(pending.every((item) => item['businessId'] == id), isTrue);
+    expect(pending.last['payload'], {'notes_plain': 'latest edit'});
+
+    serverReply.complete();
+    expect(await acknowledgement, isTrue);
+    await prefs.reload();
+    final remaining = (await PlanMutationOutbox.load(prefs)).single;
+    expect(remaining['kind'], PlanMutationOutbox.kindPlanUpdate);
+    expect(remaining['businessId'], id);
+    expect(remaining['payload'], {'notes_plain': 'latest edit'});
+  });
 
   test('acknowledging create preserves newer drag with equal revision', () async {
     SharedPreferences.setMockInitialValues({});
