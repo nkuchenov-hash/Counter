@@ -8,6 +8,46 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+
+  test('Android note draft and edits remain in original profile queue', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    const id = 'note-draft-a';
+    await PlanMutationOutbox.enqueue(prefs, {
+      ...PlanMutationOutbox.newPlanCreateItem(
+        businessId: id,
+        payload: {'plan_id': id, 'notes_plain': ''},
+      ),
+      PlanMutationOutbox.draftOwnerKey: 'profile-a',
+    });
+    final edit = await PlanMutationOutbox.enqueue(
+      prefs,
+      PlanMutationOutbox.newPlanUpdateItem(
+        businessId: id,
+        originalQueryId: 'optimistic-$id',
+        patchFields: {'notes_plain': 'latest'},
+      ),
+    );
+    expect(edit?.draftOwner, 'profile-a');
+    await prefs.reload();
+    final pending = await PlanMutationOutbox.load(prefs);
+    expect(pending.where((row) =>
+        PlanMutationOutbox.visibleToOwner(row, 'profile-b')), isEmpty);
+    expect(pending.where((row) =>
+        PlanMutationOutbox.visibleToOwner(row, 'profile-a')), hasLength(2));
+    final delete = await PlanMutationOutbox.enqueue(
+      prefs,
+      PlanMutationOutbox.newPlanDeleteItem(
+        businessId: id,
+        originalQueryId: 'optimistic-$id',
+      ),
+    );
+    expect(delete?.draftOwner, 'profile-a');
+    final remaining = (await PlanMutationOutbox.load(prefs)).single;
+    expect(PlanMutationOutbox.visibleToOwner(remaining, 'profile-b'), isFalse);
+    expect(PlanMutationOutbox.visibleToOwner(remaining, 'profile-a'), isTrue);
+  });
+
   test('note edits survive late acknowledgement of the original create', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
