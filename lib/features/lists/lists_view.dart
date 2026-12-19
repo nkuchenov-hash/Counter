@@ -15,6 +15,7 @@ import 'package:counter/core/tag_contrast.dart';
 import 'package:counter/features/profile/tag_manager_page.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -865,7 +866,10 @@ class _ListsPageState extends State<ListsPage>
   void _submitInline() {
     if (_creatingNote) return;
 
-    final raw = _inlineController.text.trim();
+    final input = _inlineController.text;
+    final raw = input.trim();
+    final openAfterLocalStaging = !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android;
     final cat = _effectiveCategoryIdForNewTask();
     if (cat == null) {
       if (!mounted) return;
@@ -884,21 +888,27 @@ class _ListsPageState extends State<ListsPage>
       title = gt.title.trim();
     }
 
-    _inlineController.clear();
+    if (!openAfterLocalStaging) _inlineController.clear();
     setState(() => _creatingNote = true);
 
     unawaited(() async {
       try {
         final db = DatabaseService.instance;
-        final rowId = await db.createEmptyNote(categoryId: cat, title: title);
-        if (!mounted) return;
+        final owner = db.currentProfileId;
+        final rowId = await db.createEmptyNote(
+          categoryId: cat,
+          title: title,
+          openAfterLocalStaging: openAfterLocalStaging,
+        );
+        if (!mounted ||
+            (openAfterLocalStaging && db.currentProfileId != owner)) return;
         if (rowId == null) {
           AppSnack.failed();
           return;
         }
 
         var task = db.getCachedPlanningTaskForEdit(rowId);
-        if (task == null) {
+        if (task == null && !openAfterLocalStaging) {
           await db.fetchBacklogPlans(categoryId: cat, includeCompleted: true);
           if (!mounted) return;
           task = db.getCachedPlanningTaskForEdit(rowId);
@@ -908,6 +918,9 @@ class _ListsPageState extends State<ListsPage>
           return;
         }
 
+        if (openAfterLocalStaging && _inlineController.text == input) {
+          _inlineController.clear();
+        }
         await showNoteEditorPage(
           context: context,
           task: task,
