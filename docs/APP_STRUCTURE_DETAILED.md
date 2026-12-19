@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `2162de49` on 2026-12-18.**
+**Generated from input HEAD `f5b78c81` on 2026-12-19.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -16461,9 +16461,9 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`
+- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/main.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16478,9 +16478,9 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`).
+- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/main.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -23625,8 +23625,8 @@ EN:
 - **Human purpose:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page. Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
 - **What this is:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page.
 - **Why needed:** Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
-- **Contents:** Primary symbols: `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`.
-- **Key code names:** `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`
+- **Contents:** Primary symbols: `LifeOsSyncStatusPage`, `_LatestSyncFailureCard`, `_LatestSyncFailureCardState`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`.
+- **Key code names:** `LifeOsSyncStatusPage`, `_LatestSyncFailureCard`, `_LatestSyncFailureCardState`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
