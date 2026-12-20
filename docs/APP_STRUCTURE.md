@@ -169,6 +169,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |
 | `records/record_timeline_vm.dart` | Timeline day index, warm window, row VM builders *(part)* |
 | `records/record_outbox_helpers.dart` | Record mutation outbox enqueue/flush/replay, Highlander server phase *(part)* |
+| `records/record_replay_barriers.dart` | Replay ordering for deferred record identities and parents; validates same-account child metadata edits *(part)* |
 | `records/record_overlap_helpers.dart` | Highlander local apply, singleton reconcile, overlap probes *(part)* |
 | `records/record_ghost_cleanup.dart` | 404 deadletter prune against live cache *(part)* |
 | `records/record_cache_helpers.dart` | Per-day filter, `recordsStream`, display-time helpers *(part)* |
@@ -185,7 +186,8 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `plans/plan_time_cascade_helpers.dart` | Duration/snap policy, collision avoidance, sequential Time View cascade, new-plan auto-scheduling, day/category overload evaluation *(part)* |
 | `plans/plan_tags_helpers.dart` | Plan/list tag catalog fetch + PB `tags_link` sync *(part)* |
 | `plans/plan_cache_helpers.dart` | Plan identity, confirmed-vs-optimistic dedupe, in-memory upsert/remove, backlog filter, scrub, offline day-cache + title link scoring *(part)* |
-| `plans/plan_outbox_helpers.dart` | Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification *(part)* |
+| `plans/plan_outbox_helpers.dart` | Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification *(part)* |
+| `plans/plan_outbox_drain.dart` | Independent plan/note journal drain, session checks and acknowledgement *(part)* |
 | `plans/plan_snapshot_helpers.dart` | Planning warm snapshots, rendered day bodies, P0t render-snapshot pipeline, disk restore/persist *(part)* |
 | `plans/plan_stream_helpers.dart` | Shared Planning day-stream hubs, refresh-event publication, ref-counted lifecycle, cache-first/network-pump coordination, 400ms refresh debounce *(part)* |
 | `plans/plan_optimistic_helpers.dart` | Dated/backlog optimistic overlay state, apply/clear lifecycle, cross-day hiding, server/cache overlay merge, timezone rekey *(part)* |
@@ -207,6 +209,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `categories/category_tree.dart` | Category hierarchy build/sort, parent/child, subtree record ids *(part)* |
 | `categories/category_lookup.dart` | Fuzzy/smart match, path resolution, business id ↔ PB id *(part)* |
 | `categories/category_crud.dart` | Category create/update/archive, PB payloads, ordering writes *(part)* |
+| `categories/category_outbox_drain.dart` | Independent owner-scoped category-edit journal drain and revision acknowledgement *(part)* |
 | `categories/category_stats.dart` | Category-scoped stats aggregation, duration rollups *(part)* |
 | `categories/category_record_bridge.dart` | Record/category relation repair, REST id resolution, ghost purge *(part)* |
 | `categories/category_default_time.dart` | `default_plan_time` read/write, inherited schedule lookup *(part)* |
