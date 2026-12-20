@@ -47,6 +47,29 @@ void main() {
     }
   });
 
+  test('record replay validates ownership after reads and before retargeting', () {
+    final source = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final begin = source.indexOf('Future<RecordModel?> _existingRecordForCreate(');
+    final end = source.indexOf('Future<int?> _runRecordCreateServerPhase(', begin);
+    final identityRead = source.substring(begin, end);
+    expect(identityRead, contains('if (!_isCurrentRecordCreateOwner(userId))'));
+    expect(identityRead, contains('_pbRecordRowUserIdString(found) != userId'));
+    final bridge = File('lib/data/categories/category_record_bridge.dart')
+        .readAsStringSync();
+    expect(bridge, contains('submittedOwner != authRowId'));
+  });
+
+  test('cold cache keeps a new timer pending until predecessor state is known', () {
+    final crud = File('lib/data/records/record_crud.dart').readAsStringSync();
+    final handoff = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    expect(crud, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(crud, contains('_lastSuccessfulRecordsNetworkFetchAt != null'));
+    expect(handoff, contains('if (!capturedHandoff)'));
+    expect(handoff, contains('if (_lastSuccessfulRecordsNetworkFetchAt == null'));
+  });
+
   test('primary start sends only the predecessor captured by the app', () {
     final source = File('lib/data/records/record_outbox_helpers.dart')
         .readAsStringSync();
@@ -477,7 +500,7 @@ void main() {
     expect(body, contains('_recordCategoryKeyForDurableCreate(cid)'));
     expect(body, contains('_recordCategoryKeyForDurableCreate(cidForCompleted)'));
     expect(body, contains('await _enqueueHighlanderStartMutation('));
-    expect(body, contains('hasCapturedHandoff: true'));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
     expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(catBridge, contains('final requestedLocalId = int.tryParse('));
     final replay = File('lib/data/records/record_outbox_helpers.dart')
@@ -567,7 +590,7 @@ void main() {
     final body = crud.substring(createStart, createEnd);
     expect(body, isNot(contains('if (_writeRecordMutationInFlight) return null;')));
     expect(body, contains('await _enqueueHighlanderStartMutation('));
-    expect(body, contains('hasCapturedHandoff: true'));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
     expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(body, contains('await _stageChildRecordHandoff('));
     expect(body, contains('await _enqueueRecordCreateMutation(completedFields)'));

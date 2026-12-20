@@ -160,6 +160,11 @@ extension RecordServiceExtension on DatabaseService {
     bool logSuccessLine = true,
   }) {
     try {
+      final owner = DatabaseService._pbRecordRowUserIdString(r);
+      if (owner.isNotEmpty &&
+          (!_pb.authStore.isValid || _pb.authStore.record?.id != owner)) {
+        return false;
+      }
       final m = _recordMapFromPb(r);
       final pk = CategoryServiceExtension.recordsTablePk(m);
       if (pk.isEmpty) return false;

@@ -506,6 +506,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       if (authRowId.isEmpty || !_pb.authStore.isValid) {
         throw AuthenticatedUserIdRequiredException();
       }
+      final submittedOwner = (rawFields['user_id'] ?? '').toString().trim();
+      if (submittedOwner.isNotEmpty && submittedOwner != authRowId) {
+        _lastRecordCreateFailureHttpCode = 401;
+        return null;
+      }
       final businessId = (rawFields['record_id'] ?? '').toString().trim();
       if (kDebugMode) {
         debugPrint(

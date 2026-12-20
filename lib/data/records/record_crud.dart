@@ -362,7 +362,10 @@ extension RecordCrudExtension on DatabaseService {
             }
             final staged = await _enqueueHighlanderStartMutation(
               runningFields,
-              hasCapturedHandoff: true,
+              // With a cold cache, "no local predecessor" is not a fact.
+              // Keep capture durable and resolve after owned hydration.
+              hasCapturedHandoff: predecessorStop.isNotEmpty ||
+                  _lastSuccessfulRecordsNetworkFetchAt != null,
               predecessorStop: predecessorStop.isEmpty ? null : predecessorStop,
             );
             if (!staged) {

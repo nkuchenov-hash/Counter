@@ -354,6 +354,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
             !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
           break;
         }
+        final createFields = item['payload'];
+        final kind = item['kind'];
+        if ((kind == RecordMutationOutbox.kindHighlanderStart ||
+                kind == RecordMutationOutbox.kindRecordCreate) &&
+            (createFields is! Map || createFields['user_id'] != ownerId)) {
+          // A shared legacy journal can contain another profile's capture.
+          // Preserve it, but never replay or block this owner's lane with it.
+          continue;
+        }
         final operationId = (item['operationId'] ?? '').toString().trim();
         final keys = recordOutboxIdentityKeys(item);
         if (operationId.isEmpty || keys.isEmpty) {
@@ -529,6 +538,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
         return false;
       }
       final payload = Map<String, dynamic>.from(wrapped);
+      final capturedOwner = (payload['user_id'] ?? '').toString().trim();
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) {
+        fail('record_start HTTP 401');
+        return false;
+      }
       final businessId = (item['businessId'] ?? payload['record_id'] ?? '')
           .toString()
           .trim();
@@ -558,11 +572,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
         )) {
           // Lost response: an already committed UUID can be acknowledged.
           try {
-            if (businessId.isNotEmpty) {
+            if (businessId.isNotEmpty && _isCurrentRecordCreateOwner(capturedOwner)) {
               final existing = await _existingRecordForCreate(businessId);
+              if (!_isCurrentRecordCreateOwner(capturedOwner)) return false;
               if (existing != null) {
-                _upsertFlatRecordFromPbModel(existing);
-                return true;
+                return _upsertFlatRecordFromPbModel(existing);
               }
             }
           } on ClientException catch (e) {
@@ -804,6 +818,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   /// A read-before-retry makes a create with a stable business UUID idempotent,
   /// including when PocketBase committed a request but its response timed out.
+  bool _isCurrentRecordCreateOwner(String owner) =>
+      owner.isNotEmpty && _pb.authStore.isValid &&
+      _pb.authStore.record?.id == owner;
+
   Future<RecordModel?> _existingRecordForCreate(String businessId) async {
     final userId = (_pb.authStore.record?.id ?? '').trim();
     if (userId.isEmpty) throw AuthenticatedUserIdRequiredException();
@@ -814,7 +832,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
           'user_id = "${_escapeForPbFilter(userId)}" && '
           'record_id = "${_escapeForPbFilter(businessId)}"',
     );
-    return result.items.isEmpty ? null : result.items.first;
+    if (!_isCurrentRecordCreateOwner(userId)) {
+      throw ClientException(statusCode: 401);
+    }
+    if (result.items.isEmpty) return null;
+    final found = result.items.first;
+    if (DatabaseService._pbRecordRowUserIdString(found) != userId) {
+      throw ClientException(statusCode: 403);
+    }
+    return found;
   }
 
   /// Plain creates (completed records and child records) do not stop primary
@@ -828,10 +854,12 @@ extension RecordOutboxSyncExtension on DatabaseService {
       if (_pbHttpBackoffActive) return 0;
       final businessId = (payload['record_id'] ?? '').toString().trim();
       if (businessId.isEmpty) return 400;
+      final capturedOwner = (payload['user_id'] ?? '').toString().trim();
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       final existing = await _existingRecordForCreate(businessId);
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       if (existing != null) {
-        _upsertFlatRecordFromPbModel(existing);
-        return null;
+        return _upsertFlatRecordFromPbModel(existing) ? null : 403;
       }
       // Rehydrate missing category relations before POST, while the original
       // UUID-keyed create remains safe in the persistent outbox.
@@ -895,10 +923,12 @@ extension RecordOutboxSyncExtension on DatabaseService {
       if (_pbHttpBackoffActive) return 0;
       final businessId = (runningFields['record_id'] ?? '').toString().trim();
       if (businessId.isEmpty) return 400;
+      final capturedOwner = (runningFields['user_id'] ?? '').toString().trim();
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       final existing = await _existingRecordForCreate(businessId);
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       if (existing != null) {
-        _upsertFlatRecordFromPbModel(existing);
-        return null;
+        return _upsertFlatRecordFromPbModel(existing) ? null : 403;
       }
 
       if ((runningFields['start_time'] ?? '').toString().trim().isEmpty) {
@@ -1066,16 +1096,30 @@ extension RecordOutboxSyncExtension on DatabaseService {
         'end_time': incoming['start_time'],
       });
     }
-    final ownStart = primaryHandoffStart(incoming);
-    final hasEarlier = ownStart == null || rows.any((r) {
-      if (r['record_id'] == business || _rowHasNonEmptyParent(r['parent_id'])) {
-        return false;
-      }
-      final st = primaryHandoffStart(r);
-      return st == null || !st.isAfter(ownStart);
-    });
-    if (known.isEmpty && !hasEarlier) return (null, null);
-    return (409, null); // Cannot identify the same predecessor losslessly.
+    if (known.isNotEmpty) return (409, null);
+    // If hydration proves the immediately preceding record was already
+    // closed and there is no overlap, no predecessor update is needed.
+    final actualRows = [
+      for (final row in rows)
+        if (row['record_id'] != business) Map<String, dynamic>.of(row),
+      Map<String, dynamic>.of(incoming),
+    ];
+    final before = List<Map<String, dynamic>>.of(actualRows);
+    if (!_projectCachedPrimaryHandoff(actualRows, actualRows.length - 1)) {
+      return (409, null);
+    }
+    for (var i = 0; i < actualRows.length - 1; i++) {
+      if (identical(actualRows[i], before[i])) continue;
+      final previous = before[i];
+      return (null, {
+        'businessId': (previous['record_id'] ?? '').toString().trim(),
+        'pocketBaseId': CategoryServiceExtension.recordsTablePk(previous),
+        'end_time': incoming['start_time'],
+      });
+    }
+    incoming['end_time'] = actualRows.last['end_time'];
+    incoming['status'] = actualRows.last['status'];
+    return (null, null);
   }
 
   /// Highlander server phase runs after the immediate local handoff preview.
