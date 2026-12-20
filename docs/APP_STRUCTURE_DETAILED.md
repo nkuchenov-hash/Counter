@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `af58637` on 2026-12-20.**
+**Generated from input HEAD `7d9d2cd3` on 2026-12-20.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -15926,8 +15926,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for categories: category outbox drain. Maintains categories consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for categories: category outbox drain.
+- **Human purpose:** Focused brain module for categories: independent owner-scoped category-edit journal drain and revision acknowledgement. Maintains categories consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for categories: independent owner-scoped category-edit journal drain and revision acknowledgement.
 - **Why needed:** Maintains categories consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`CategoryOutboxDrainExtension`).
 - **Key code names:** `CategoryOutboxDrainExtension`
@@ -15937,10 +15937,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Categories
-- **Responsibilities:** category outbox drain
+- **Responsibilities:** Independent owner-scoped category-edit journal drain and revision acknowledgement
 - **When to open:** Category data wrong: missing list, bad match, save/archive/reorder, default plan time.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Categories screen, record start, plan cards; APP_STRUCTURE role: category outbox drain
+- **Connected to:** UI calls via `DatabaseService.instance`; Categories screen, record start, plan cards; APP_STRUCTURE role: Independent owner-scoped category-edit journal drain and revision acknowledgement
 
 RU:
 
@@ -17822,8 +17822,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for plans and lists: plan outbox drain. Maintains plans and lists consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for plans and lists: plan outbox drain.
+- **Human purpose:** Focused brain module for plans and lists: independent plan/note journal drain, session checks and acknowledgement. Maintains plans and lists consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for plans and lists: independent plan/note journal drain, session checks and acknowledgement.
 - **Why needed:** Maintains plans and lists consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`PlanOutboxDrainExtension`).
 - **Key code names:** `PlanOutboxDrainExtension`
@@ -17833,10 +17833,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Plans
-- **Responsibilities:** plan outbox drain
+- **Responsibilities:** Independent plan/note journal drain, session checks and acknowledgement
 - **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: plan outbox drain
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Independent plan/note journal drain, session checks and acknowledgement
 
 RU:
 
@@ -17871,10 +17871,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Plans
-- **Responsibilities:** Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification
+- **Responsibilities:** Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification
 - **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification
 
 RU:
 
@@ -18922,8 +18922,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for timeline records: record replay barriers. Maintains timeline records consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for timeline records: record replay barriers.
+- **Human purpose:** Focused brain module for timeline records: replay ordering for deferred record identities and parents. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: replay ordering for deferred record identities and parents.
 - **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`_RecordReplayBarriers`, `_RecordReplayProbe`).
 - **Key code names:** `_RecordReplayBarriers`, `_RecordReplayProbe`
@@ -18933,10 +18933,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** record replay barriers
+- **Responsibilities:** Replay ordering for deferred record identities and parents
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record replay barriers
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Replay ordering for deferred record identities and parents
 
 RU:
 
