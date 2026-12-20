@@ -183,6 +183,31 @@ void main() {
     }, keys), isFalse);
   });
 
+  test('new activity can cross a blocked child but not an interval mutation', () {
+    Map<String, dynamic> child(String record, String parent) =>
+        RecordMutationOutbox.newRecordCreateItem(
+          businessId: record,
+          fields: {'record_id': record, 'parent_id': parent},
+        );
+    final waiting = child('waiting-child', 'queued-parent');
+    final independent = child('independent-child', 'other-parent');
+    final sameParent = child('same-parent-child', 'queued-parent');
+    final dependent = child('dependent-child', 'waiting-child');
+    final parent = create('queued-parent');
+    final stop = RecordMutationOutbox.newStopPatchItem(
+      businessId: 'waiting-child',
+      pocketBaseId: '',
+      originalQueryId: 'waiting-child',
+    );
+    expect(recordOutboxCanReplayCreate(independent, [waiting]), isTrue);
+    expect(recordOutboxCanReplayCreate(parent, [waiting, stop]), isTrue);
+    expect(recordOutboxCanReplayCreate(waiting, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(sameParent, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(dependent, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(create('next'), [waiting, parent]), isFalse);
+    expect(recordOutboxCanReplayCreate(waiting, const []), isTrue);
+  });
+
   test('only classified item failures allow independent replay', () {
     for (final error in [
       'record_create_waiting_for_category',

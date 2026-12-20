@@ -492,7 +492,10 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     }
   }
 
-  Future<String?> _createRecordPb(Map<String, dynamic> rawFields) async {
+  Future<String?> _createRecordPb(
+    Map<String, dynamic> rawFields, {
+    Set<String> deferredParentKeys = const {},
+  }) async {
     _lastRecordCreateFailureHttpCode = 0;
     final report = _captureSyncFailure();
     try {
@@ -600,8 +603,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
           }
         }
         final parentId = parent?.id ?? '';
+        final parentBusinessId = parent?.getStringValue('record_id') ?? '';
         if (!DatabaseService._isLikelyPocketBaseRowId(parentId) ||
-            parent?.getStringValue('record_id') == businessId) {
+            parentBusinessId == businessId ||
+            deferredParentKeys.contains(parentId) ||
+            deferredParentKeys.contains(parentBusinessId)) {
           report(SyncDiagnosticOperation.recordParentResolve);
           _lastRecordCreateFailureHttpCode = 400;
           DatabaseService.logSyncFlushFailure(

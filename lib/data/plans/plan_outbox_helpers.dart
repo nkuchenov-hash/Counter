@@ -6,81 +6,6 @@ bool _planMutationRetriableHttpCode(int code) {
   return true;
 }
 extension PlanOutboxSyncExtension on DatabaseService {
-  /// Drains queued PocketBase **plans** mutations (offline outbox). Safe to call from [SyncManager].
-  Future<void> flushPendingPlanMutations() async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return;
-    if (!_isPlansTableConfigured) return;
-    if (_planMutationOutboxFlushInFlight) return;
-    if (offlineSync.authPaused) return;
-    final sessionProfile = currentProfileId;
-    final sessionToken = _pb.authStore.token;
-    bool sameSession() => currentProfileId == sessionProfile &&
-        _pb.authStore.token == sessionToken;
-    _planMutationOutboxFlushInFlight = true;
-    offlineSync.setSyncing(true);
-    try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final snapshot = await PlanMutationOutbox.load(prefs);
-      if (snapshot.isEmpty) return;
-      var allSynced = true;
-      for (final raw in snapshot) {
-        final item = Map<String, dynamic>.from(raw);
-        final scoped = item[PlanMutationOutbox.draftOwnerKey] != null;
-        if (scoped && !sameSession()) break;
-        if (!PlanMutationOutbox.visibleToOwner(item, sessionProfile)) continue;
-        final receipt = PlanMutationOutbox.receiptForItem(item);
-        _rememberPendingPlanMutation(receipt);
-        // The direct creation path owns this business ID until POST finishes.
-        // Never race its write-ahead outbox replay against the original POST.
-        if (receipt != null &&
-            item['kind'] == PlanMutationOutbox.kindPlanCreate &&
-            _directPlanCreatesInFlight.contains(receipt.businessId)) {
-          allSynced = false;
-          break; // normal in-flight work, not a failed mutation
-        }
-        final ok = await _flushOnePlanOutboxEntry(
-          item, prefs, canContinue: scoped ? sameSession : null,
-        );
-        if (scoped && !sameSession()) break;
-        if (ok) {
-          final removed = await _acknowledgePlanMutation(receipt);
-          if (scoped && !sameSession()) break;
-          if (removed && receipt != null &&
-              (receipt.kind == PlanMutationOutbox.kindPlanCreate ||
-               receipt.kind == PlanMutationOutbox.kindPlanUpdate)) {
-            if (!_hasPendingPlanMutationForBusinessId(receipt.businessId)) {
-              clearOptimisticPlanningForPlanRow(receipt.businessId);
-              _purgeOptimisticPlanRowsFromUserCache(receipt.businessId);
-              final row = (item['pocketBaseId'] ?? '').toString().trim();
-              if (row.isNotEmpty && !row.startsWith('optimistic-')) {
-                clearOptimisticPlanningForPlanRow(row);
-              }
-            }
-            notifyPlanningRefresh(scheduleNetworkRefresh: false);
-          }
-          continue;
-        }
-        allSynced = false;
-        await PlanMutationOutbox.markRetryIfCurrent(
-          prefs,
-          receipt,
-          lastError: offlineSync.lastError ?? 'sync_failed',
-        );
-        break;
-      }
-      if (allSynced) offlineSync.clearErrors();
-      await offlineSync.refreshPendingCount();
-    } finally {
-      offlineSync.setSyncing(false);
-      _planMutationOutboxFlushInFlight = false;
-    }
-  }
-
-  /// Alias for [flushPendingPlanMutations].
-  Future<void> flushPendingPlanCreates() => flushPendingPlanMutations();
-
   String _outboxBusinessPlanId(
     String planRowIdForBackend, {
     String? planBusinessId,
@@ -499,7 +424,13 @@ extension PlanOutboxSyncExtension on DatabaseService {
     Map<String, dynamic> item,
     SharedPreferences prefs, {
     bool Function()? canContinue,
+    required ValueChanged<String> onFailure,
   }) async {
+    void fail(String error) {
+      onFailure(error);
+      offlineSync.setLastError(error);
+    }
+
     bool active() => canContinue?.call() ?? true;
     if (!active()) return false;
     final report = _captureSyncFailure();
@@ -524,7 +455,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
             body['category_id'],
           );
           if (category == null) {
-            offlineSync.setLastError('План пока не сохранён. Повторю автоматически.');
+            fail('План пока не сохранён. Повторю автоматически.');
             return false;
           }
           body['category_id'] = category;
@@ -572,7 +503,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         // A validation error is NOT successful delivery. Retain the
         // durable create so a future corrected retry can recover it.
         // The sync manager backs off instead of busy-looping on a 400.
-        offlineSync.setLastError('Не удалось завершить сохранение плана.');
+        fail('Не удалось завершить сохранение плана.');
         DatabaseService.logSyncFlushFailure(
           collection: PbCollections.plans,
           operation: PlanMutationOutbox.kindPlanCreate,
@@ -585,7 +516,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         if (!active()) return false;
         report(SyncDiagnosticOperation.planCreate);
         if (_planMutationRetriableHttpCode(0)) {
-          offlineSync.setLastError('$e');
+          fail('$e');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanCreate,
@@ -631,7 +562,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
           );
           return true;
         }
-        offlineSync.setLastError('resolve_failed:plans/update');
+        fail('resolve_failed:plans/update');
         DatabaseService.logSyncFlushFailure(
           collection: PbCollections.plans,
           operation: PlanMutationOutbox.kindPlanUpdate,
@@ -702,7 +633,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
           return false;
         }
         if (_planMutationRetriableHttpCode(code)) {
-          offlineSync.setLastError('HTTP $code');
+          fail('HTTP $code');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanUpdate,
@@ -718,7 +649,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         if (!active()) return false;
         report(SyncDiagnosticOperation.planUpdate);
         if (_planMutationRetriableHttpCode(0)) {
-          offlineSync.setLastError('$e');
+          fail('$e');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanUpdate,
@@ -772,7 +703,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
           return false;
         }
         if (_planMutationRetriableHttpCode(code)) {
-          offlineSync.setLastError('HTTP $code');
+          fail('HTTP $code');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanDelete,
@@ -788,7 +719,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         if (!active()) return false;
         report(SyncDiagnosticOperation.planDelete);
         if (_planMutationRetriableHttpCode(0)) {
-          offlineSync.setLastError('$e');
+          fail('$e');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanDelete,
