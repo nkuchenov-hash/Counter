@@ -59,6 +59,7 @@ part 'plans/plan_time_cascade_helpers.dart';
 part 'plans/plan_tags_helpers.dart';
 part 'plans/plan_cache_helpers.dart';
 part 'plans/plan_outbox_helpers.dart';
+part 'plans/plan_outbox_drain.dart';
 part 'plans/plan_snapshot_helpers.dart';
 part 'plans/plan_stream_helpers.dart';
 part 'plans/plan_optimistic_helpers.dart';
@@ -74,11 +75,13 @@ part 'records/record_optimistic.dart';
 part 'records/record_realtime.dart';
 part 'records/record_timeline_vm.dart';
 part 'records/record_outbox_helpers.dart';
+part 'records/record_replay_barriers.dart';
 part 'records/record_overlap_helpers.dart';
 part 'records/record_ghost_cleanup.dart';
 part 'records/record_cache_helpers.dart';
 part 'record_service.dart';
 part 'categories/category_crud.dart';
+part 'categories/category_outbox_drain.dart';
 part 'categories/category_tree.dart';
 part 'categories/category_lookup.dart';
 part 'categories/category_stats.dart';
@@ -671,7 +674,8 @@ class DatabaseService {
 
   /// True while record/plan outbox flush holds [OfflineSyncController.isSyncing].
   bool get isSyncFlushInFlight =>
-      _planMutationOutboxFlushInFlight || _recordMutationOutboxFlushInFlight;
+      _planMutationOutboxFlushInFlight || _recordMutationOutboxFlushInFlight ||
+      _categoryMutationFlushInFlight;
 
   bool get isPbRealtimeUnavailable {
     final until = _realtimeEndpointUnavailableUntil;

@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `ecefd926` on 2026-12-20.**
+**Generated from input HEAD `af58637` on 2026-12-20.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1047 — each appears **exactly once** below.
+**Tracked files:** 1050 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -28,7 +28,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | :--- | ---: |
 | `production UI` | 207 |
 | `test` | 153 |
-| `Brain/data` | 121 |
+| `Brain/data` | 124 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 572 |
+| `PROVEN_REQUIRED` | 575 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 959 |
+| `HIGH` | 962 |
 | `MEDIUM` | 88 |
 
 ---
@@ -15922,6 +15922,44 @@ RU:
 - **Связано с:** Category list UI, category CRUD.
 
 
+### `lib/data/categories/category_outbox_drain.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for categories: category outbox drain. Maintains categories consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for categories: category outbox drain.
+- **Why needed:** Maintains categories consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`CategoryOutboxDrainExtension`).
+- **Key code names:** `CategoryOutboxDrainExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Categories
+- **Responsibilities:** category outbox drain
+- **When to open:** Category data wrong: missing list, bad match, save/archive/reorder, default plan time.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Categories screen, record start, plan cards; APP_STRUCTURE role: category outbox drain
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для categories — файл `category_outbox_drain`. Держит categories согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для categories — файл `category_outbox_drain`.
+- **Зачем:** Держит categories согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`CategoryOutboxDrainExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — категории
+- **Обязанности:** Реализует назначение `category_outbox_drain.dart` для области `lib/data/categories`.
+- **Когда открывать:** Проблемы с категориями: список, match, сохранение, время по умолчанию.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Экран Categories, старт записи, карточки планов
+
+
 ### `lib/data/categories/category_record_bridge.dart`
 
 EN:
@@ -17780,6 +17818,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
 
 
+### `lib/data/plans/plan_outbox_drain.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for plans and lists: plan outbox drain. Maintains plans and lists consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for plans and lists: plan outbox drain.
+- **Why needed:** Maintains plans and lists consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`PlanOutboxDrainExtension`).
+- **Key code names:** `PlanOutboxDrainExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Plans
+- **Responsibilities:** plan outbox drain
+- **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: plan outbox drain
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для plans and lists — файл `plan_outbox_drain`. Держит plans and lists согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для plans and lists — файл `plan_outbox_drain`.
+- **Зачем:** Держит plans and lists согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`PlanOutboxDrainExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — планы
+- **Обязанности:** Реализует назначение `plan_outbox_drain.dart` для области `lib/data/plans`.
+- **Когда открывать:** Планы/списки: сохранение, Time View, повтор, теги.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
+
+
 ### `lib/data/plans/plan_outbox_helpers.dart`
 
 EN:
@@ -18837,6 +18913,44 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** Brain — записи
 - **Обязанности:** Реализует назначение `record_realtime.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
+### `lib/data/records/record_replay_barriers.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: record replay barriers. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: record replay barriers.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`_RecordReplayBarriers`, `_RecordReplayProbe`).
+- **Key code names:** `_RecordReplayBarriers`, `_RecordReplayProbe`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** record replay barriers
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record replay barriers
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_replay_barriers`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_replay_barriers`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`_RecordReplayBarriers`, `_RecordReplayProbe`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_replay_barriers.dart` для области `lib/data/records`.
 - **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear

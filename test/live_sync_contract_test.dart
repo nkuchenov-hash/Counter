@@ -169,6 +169,32 @@ void main() {
     }
   });
 
+  test('pending Plans and Categories make progress while Records waits', () async {
+    final records = Completer<void>();
+    final plans = Completer<void>();
+    final categories = Completer<void>();
+    final drain = lifeOsDrainIndependentOutboxes(
+      records: () => records.future,
+      plans: () async { plans.complete(); },
+      categories: () async { categories.complete(); },
+    );
+    await Future.wait([plans.future, categories.future])
+        .timeout(const Duration(seconds: 1));
+    expect(records.isCompleted, isFalse);
+    records.complete();
+    await drain;
+  });
+
+  test('a failed Records lane still starts the other lanes', () async {
+    final calls = <String>[];
+    await expectLater(lifeOsDrainIndependentOutboxes(
+      records: () => throw StateError('records failure'),
+      plans: () async { calls.add('plans'); },
+      categories: () async { calls.add('categories'); },
+    ), throwsStateError);
+    expect(calls, ['plans', 'categories']);
+  });
+
   test('foreground read bypasses a stalled handshake and write queue', () async {
     final handshake = Completer<void>();
     final pendingWrites = Completer<void>();

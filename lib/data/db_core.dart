@@ -32,6 +32,18 @@ Future<void> lifeOsReadForegroundRecordsAndPlans({
   required Future<void> Function() readPlans,
 }) => Future.wait<void>([readPlans(), readRecords()]);
 
+/// Start each outbox independently, even if another takes time or throws.
+@visibleForTesting
+Future<void> lifeOsDrainIndependentOutboxes({
+  required Future<void> Function() records,
+  required Future<void> Function() plans,
+  required Future<void> Function() categories,
+}) => Future.wait<void>([
+  Future<void>.sync(records),
+  Future<void>.sync(plans),
+  Future<void>.sync(categories),
+]);
+
 /// Bootstrap, PocketBase init/health, lifecycle observer, realtime reconnect,
 /// loadInitialData, clearLocalStateOnSignOut.
 extension DbCoreExtension on DatabaseService {
@@ -889,13 +901,18 @@ extension DbCoreExtension on DatabaseService {
         }
       } catch (_) {}
     }
-    await flushPendingRecordMutations();
-    await flushPendingPlanMutations();
-    await flushPendingCategoryMutations();
-    await offlineSync.refreshPendingCount();
-    offlineSync.reconcileStuckSyncingBanner(
-      syncFlushInFlight: isSyncFlushInFlight,
-    );
-    offlineSync.reconcileAfterDrain();
+    try {
+      await lifeOsDrainIndependentOutboxes(
+        records: flushPendingRecordMutations,
+        plans: flushPendingPlanMutations,
+        categories: flushPendingCategoryMutations,
+      );
+    } finally {
+      await offlineSync.refreshPendingCount();
+      offlineSync.reconcileStuckSyncingBanner(
+        syncFlushInFlight: isSyncFlushInFlight,
+      );
+      offlineSync.reconcileAfterDrain();
+    }
   }
 }
