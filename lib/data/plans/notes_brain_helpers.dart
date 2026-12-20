@@ -30,6 +30,20 @@ String _notesPersistenceTitle(String? raw) {
   return visible.isEmpty ? _notesBlankTitlePersistenceSentinel : visible;
 }
 
+/// Serialize the note payload for a plan create; old malformed deltas are ignored.
+void _writePlanCreateNoteFields(Map<String, dynamic> body, PlanningTask task) {
+  final np = task.notesPlain?.trim() ?? '';
+  if (np.isNotEmpty) {
+    body['notes_plain'] = np;
+  }
+  final ndRaw = task.notesDeltaJson?.trim() ?? '';
+  if (ndRaw.isNotEmpty) {
+    try {
+      body['notes_delta'] = jsonDecode(ndRaw);
+    } catch (_) {}
+  }
+}
+
 /// Brain-side extension for the Life OS Notes block editor.
 ///
 /// All methods are local-first: they mutate the Brain cache immediately, notify

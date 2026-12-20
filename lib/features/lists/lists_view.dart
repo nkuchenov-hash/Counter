@@ -32,6 +32,8 @@ import 'package:counter/features/notes/widgets/notes_library_production_shell.da
 import 'package:counter/features/notes/note_editor_page.dart';
 import 'package:counter/features/notes/widgets/note_card.dart';
 import 'package:counter/features/notes/widgets/notes_library_body.dart';
+part 'lists_inline_note.dart';
+
 /// Backlog screen: grouped headers by category path, Done + Delete, inline add.
 class ListsPage extends StatefulWidget {
   const ListsPage({
@@ -900,31 +902,8 @@ class _ListsPageState extends State<ListsPage>
           title: title,
           openAfterLocalStaging: openAfterLocalStaging,
         );
-        if (!mounted ||
-            (openAfterLocalStaging && db.currentProfileId != owner)) return;
-        if (rowId == null) {
-          AppSnack.failed();
-          return;
-        }
-
-        var task = db.getCachedPlanningTaskForEdit(rowId);
-        if (task == null && !openAfterLocalStaging) {
-          await db.fetchBacklogPlans(categoryId: cat, includeCompleted: true);
-          if (!mounted) return;
-          task = db.getCachedPlanningTaskForEdit(rowId);
-        }
-        if (task == null) {
-          AppSnack.failed();
-          return;
-        }
-
-        if (openAfterLocalStaging && _inlineController.text == input) {
-          _inlineController.clear();
-        }
-        await showNoteEditorPage(
-          context: context,
-          task: task,
-          onClosed: _applyBacklogFromBrainSnapshot,
+        await _openCreatedInlineNote(
+          db, owner, rowId, cat, input, openAfterLocalStaging,
         );
       } finally {
         if (mounted) {
