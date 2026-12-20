@@ -33,6 +33,7 @@ bool recordOutboxCanBypassBlockedEntries(
 bool recordOutboxFailureAllowsIndependentReplay(String error) {
   return const {
         'record_create_waiting_for_category',
+        'record_start HTTP 409',
         'record_stop_waiting_for_create',
         'resolve_failed:records/update',
         'resolve_failed:records/delete',
@@ -42,18 +43,27 @@ bool recordOutboxFailureAllowsIndependentReplay(String error) {
 }
 
 /// A failed plain child create cannot mutate the primary interval chain.
-/// Only such entries, and known same-child edits, can be crossed by creates.
+/// An atomic start that returned a placement conflict also wrote nothing.
+/// Keep its dependent mutations behind it without blocking later starts.
 class _RecordReplayBarriers {
   final keys = <String>{};
   final _childKeys = <String>{};
+  final _unplacedKeys = <String>{};
   final parentKeys = <String>{};
-  bool _onlyChildren = true;
+  bool _onlyIsolated = true;
 
-  void defer(Map<String, dynamic> item) {
+  void defer(Map<String, dynamic> item, {bool placementConflict = false}) {
     final current = recordOutboxIdentityKeys(item);
     final kind = item['kind'];
     final payload = item['payload'];
     final parent = _recordReplayParent(item);
+    if ((placementConflict && kind == RecordMutationOutbox.kindHighlanderStart) ||
+        current.any(_unplacedKeys.contains) ||
+        (parent != null && _unplacedKeys.contains(parent))) {
+      _unplacedKeys.addAll(current);
+      keys.addAll(current);
+      return;
+    }
     final childChange =
         current.isNotEmpty &&
         current.any(_childKeys.contains) &&
@@ -65,14 +75,14 @@ class _RecordReplayBarriers {
       if (parent != null) parentKeys.add(parent);
       _childKeys.addAll(current);
     } else {
-      _onlyChildren = false;
+      _onlyIsolated = false;
     }
     keys.addAll(current);
   }
 
   bool allowsCreate(Map<String, dynamic> item) {
     final kind = item['kind'];
-    if (!_onlyChildren ||
+    if (!_onlyIsolated ||
         (kind != RecordMutationOutbox.kindRecordCreate &&
             kind != RecordMutationOutbox.kindHighlanderStart))
       return false;
@@ -105,11 +115,12 @@ String? _recordReplayParent(Map<String, dynamic> item) {
 @visibleForTesting
 bool recordOutboxCanReplayCreate(
   Map<String, dynamic> item,
-  Iterable<Map<String, dynamic>> deferred,
-) {
+  Iterable<Map<String, dynamic>> deferred, {
+  Set<String> unplacedBusinessIds = const {},
+}) {
   final barriers = _RecordReplayBarriers();
   for (final entry in deferred) {
-    barriers.defer(entry);
+    barriers.defer(entry, placementConflict: unplacedBusinessIds.contains(entry['businessId']));
   }
   return barriers.allowsCreate(item);
 }

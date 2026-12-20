@@ -36,6 +36,17 @@ jobs:
           python scripts/audit/pocketbase_schema_contract.py
           python scripts/audit/deployment_contract.py
 
+      - name: Verify the app-owned record handoff batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl -fsSL --retry 3 https://github.com/pocketbase/pocketbase/releases/download/v0.34.2/pocketbase_0.34.2_linux_amd64.zip -o "$tmp/pocketbase.zip"
+          echo "a469d8ad8e6bd571b50841d63cd8b5c2e79d66552f9749221fd20ce497ade027  $tmp/pocketbase.zip" | sha256sum -c -
+          unzip -q "$tmp/pocketbase.zip" pocketbase -d "$tmp"
+          POCKETBASE_BIN="$tmp/pocketbase" python3 test/pocketbase/client_handoff_batch_test.py
+
       - name: Validate PocketBase JavaScript
         shell: bash
         run: |

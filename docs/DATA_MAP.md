@@ -61,14 +61,14 @@ description: Revisions and corrections for DATA_MAP.md.
    - Use `record_id` (UUID) for internal data logic and client-side syncing.
    - **Record category relations:** `records.category_id` and `records.category_link` are both **PocketBase relation fields** → `categories.id` (15-char). The Brain may accept a business category slug/id internally, but it **must normalize** to a 15-char `categories.id` before POST/PATCH. Business category slug lives only in `categories.category_id` and local matching/cache logic. **Never** send a business slug into `records.category_id` or `records.category_link`. Keep both record relation fields **consistent** when creating/patching records.
 2. **REST URL segment**: Use `/api/collections/records/records/{id}` for PATCH/DELETE.
-3. **Sacred Singleton Law**: Before starting a new record, the Brain MUST stop open intervals for **projected today**, then optionally merge **at most one** oldest **pre-today** open row. Fire concurrent standard PATCH requests.
+3. **Primary handoff:** Starting a record closes only its immediate open primary predecessor, at the incoming start instant in UTC, including across midnight. An out-of-order start cannot stop a later interval. The local outbox stores the actual prior record ID and UTC boundary together with the new row. The authenticated server persists that explicit pair through PocketBase batch without choosing any intervals. Never close historical rows at the refresh or replay time.
 4. **Clean Slate**: `date_key` and `is_manual` are strictly banned.
 5. **PATCH 404 recovery**: Re-query PB by `record_id` to fetch fresh system `id` and retry.
 6. **Concurrent PATCH/DELETE (preferred)**: Use `Future.wait()`.
 7. **Timeline day bucket**: Rows grouped by **profile wall-clock**.
 8. **Optimistic timeline UI**: Merge **in-memory-only** overlays into timeline before HTTP completes. Revert on failure.
 9. **Stats day scope**: Durations use **`timezone_offset`** with `utcRangeForWallClockDate`.
-10. **Server interval hooks** (`pb_hooks/records.interval_sanitize.pb.js`): PocketBase MUST run hooks that reject `end_time < start_time` on primary rows and auto-truncate overlaps per `user_id` so multi-device Sacred Singleton cannot corrupt timelines.
+10. **Server interval hooks** (`pb_hooks/records.interval_sanitize.pb.js`): PocketBase validates only the supplied record fields. It does not derive predecessor intervals or normalize an archive. An explicit handoff pair is sent by the client through the ordinary transactional batch API; if the request fails, its durable outbox item is retained and never falls back to a half-save.
 11. **Imported Xiaomi sleep law:** Server sleep sync is authoritative. Missing current-day Xiaomi sleep is retried every 15 minutes without a morning-time gate. Strongly overlapping Xiaomi sleep intervals (≥60% of the shorter interval) are revised versions of one night and are deduped; separate non-overlapping naps remain distinct. A preceding root non-sleep record that crosses the imported sleep start is closed exactly at `sleep.start_time`. See `docs/SERVER_SLEEP_SYNC_DEPLOY.md`.
 
 ## 2. Collection: `categories`

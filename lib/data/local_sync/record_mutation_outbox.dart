@@ -312,17 +312,22 @@ abstract final class RecordMutationOutbox {
   static Map<String, dynamic> newHighlanderStartItem({
     required String businessId,
     required Map<String, dynamic> runningFields,
+    Map<String, String>? predecessorStop,
+    bool hasCapturedHandoff = false,
     Object? error,
     String syncStatus = syncStatusPending,
-  }) =>
-      _baseItem(
-        operationType: 'create',
-        businessId: businessId,
-        kind: kindHighlanderStart,
-        payload: runningFields,
-        error: error,
-        syncStatus: syncStatus,
-      );
+  }) => {
+    ..._baseItem(
+      operationType: 'create',
+      businessId: businessId,
+      kind: kindHighlanderStart,
+      payload: runningFields,
+      error: error,
+      syncStatus: syncStatus,
+    ),
+    if (hasCapturedHandoff) 'handoffVersion': 1,
+    if (predecessorStop != null) 'predecessorStop': predecessorStop,
+  };
 
   static Map<String, dynamic> newRecordCreateItem({
     required String businessId,
