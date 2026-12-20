@@ -203,11 +203,14 @@ class OfflineSyncController extends ChangeNotifier {
   Future<void> refreshPendingCount({bool reconcile = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final plans = await PlanMutationOutbox.load(prefs);
+      final plansAll = await PlanMutationOutbox.load(prefs);
       final records = await RecordMutationOutbox.load(prefs);
       recordsOutboxCount = records.length;
-      plansOutboxCount = plans.length;
       final owner = (categoryOwnerResolver?.call() ?? '').trim();
+      final plans = plansAll.where(
+        (item) => PlanMutationOutbox.visibleToOwner(item, owner),
+      );
+      plansOutboxCount = plans.length;
       final categories = owner.isEmpty
           ? <Map<String, dynamic>>[]
           : await CategoryMutationOutbox.load(prefs, owner);

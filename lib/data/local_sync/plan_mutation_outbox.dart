@@ -12,12 +12,14 @@ final class PlanMutationReceipt {
     required this.revision,
     required this.kind,
     required this.businessId,
+    this.draftOwner,
   });
 
   final String operationId;
   final int revision;
   final String kind;
   final String businessId;
+  final String? draftOwner;
 }
 
 /// Local-only queue for PocketBase **plans** mutations (Planning + Lists).
@@ -28,6 +30,13 @@ final class PlanMutationReceipt {
 abstract final class PlanMutationOutbox {
   static const String _prefsKey = 'plan_mutation_outbox_v1';
   static const String _legacyCreateKey = 'plan_create_outbox_v1';
+
+  // Top-level journal metadata; never part of a PocketBase request body.
+  static const draftOwnerKey = 'androidListsDraftOwner';
+  static const _draftOwnerPrefPrefix = 'android_lists_note_owner_v1:';
+
+  static bool visibleToOwner(Map<String, dynamic> item, String? owner) =>
+      item[draftOwnerKey] == null || item[draftOwnerKey] == owner;
 
   static const String kindPlanCreate = 'plan_create';
   static const String kindPlanUpdate = 'plan_update';
@@ -360,6 +369,7 @@ abstract final class PlanMutationOutbox {
       revision: _revisionOf(item),
       kind: kind,
       businessId: businessId,
+      draftOwner: item[draftOwnerKey] as String?,
     );
   }
 
@@ -374,10 +384,38 @@ abstract final class PlanMutationOutbox {
 
   static Future<PlanMutationReceipt?> enqueue(
     SharedPreferences prefs,
-    Map<String, dynamic> item,
-  ) => _withWriteLock(() async {
+    Map<String, dynamic> item, {
+    bool Function(String owner)? canMutateDraft,
+  }) => _withWriteLock(() async {
+    final ownerKey = '$_draftOwnerPrefPrefix${_bizKey(item)}';
+    final remembered = kIsWeb ? null : prefs.getString(ownerKey);
+    final declared = item[draftOwnerKey];
+    if (declared is String && remembered != null && declared != remembered) {
+      throw StateError('Conflicting Android note draft owner');
+    }
+    if (!kIsWeb && declared is String && remembered == null &&
+        !await prefs.setString(ownerKey, declared)) {
+      throw StateError('Unable to persist Android note draft owner');
+    }
     PlanMutationReceipt? append(List<Map<String, dynamic>> q) {
-      q.add(item);
+      final inheritedOwner = q
+          .where((queued) => _bizKey(queued) == _bizKey(item))
+          .map((queued) => queued[draftOwnerKey])
+          .whereType<String>()
+          .firstOrNull ?? remembered;
+      final owner = inheritedOwner ?? item[draftOwnerKey];
+      if (owner is String && canMutateDraft?.call(owner) == false) {
+        throw StateError('Android note draft account is no longer active');
+      }
+      if (inheritedOwner != null &&
+          item[draftOwnerKey] != null &&
+          inheritedOwner != item[draftOwnerKey]) {
+        throw StateError('Conflicting Android note draft owner');
+      }
+      q.add({
+        ...item,
+        if (inheritedOwner != null) draftOwnerKey: inheritedOwner,
+      });
       final next = coalesceQueue(q);
       return next.reversed
           .where((candidate) => _bizKey(candidate) == _bizKey(item) &&

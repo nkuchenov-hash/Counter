@@ -30,6 +30,20 @@ String _notesPersistenceTitle(String? raw) {
   return visible.isEmpty ? _notesBlankTitlePersistenceSentinel : visible;
 }
 
+/// Serialize the note payload for a plan create; old malformed deltas are ignored.
+void _writePlanCreateNoteFields(Map<String, dynamic> body, PlanningTask task) {
+  final np = task.notesPlain?.trim() ?? '';
+  if (np.isNotEmpty) {
+    body['notes_plain'] = np;
+  }
+  final ndRaw = task.notesDeltaJson?.trim() ?? '';
+  if (ndRaw.isNotEmpty) {
+    try {
+      body['notes_delta'] = jsonDecode(ndRaw);
+    } catch (_) {}
+  }
+}
+
 /// Brain-side extension for the Life OS Notes block editor.
 ///
 /// All methods are local-first: they mutate the Brain cache immediately, notify
@@ -328,11 +342,18 @@ extension NotesBrainExtension on DatabaseService {
   Future<String?> createEmptyNote({
     required int categoryId,
     String title = '',
+    bool openAfterLocalStaging = false,
   }) async {
+    final owner = currentProfileId;
+    if (openAfterLocalStaging && (owner == null || owner.isEmpty)) return null;
     final now = DateTime.now();
     final clientPlanId = DatabaseService._newClientRecordUuid();
     final optimisticId = 'optimistic-$clientPlanId';
-    final order = await nextBacklogPlanningOrder();
+    final order = openAfterLocalStaging
+        ? getBacklogPlansSnapshot(categoryId: null).fold<int>(
+            -1, (maxOrder, task) => task.order > maxOrder ? task.order : maxOrder,
+          ) + 1
+        : await nextBacklogPlanningOrder();
     final doc = NoteDocument(
       blocks: [
         NoteBlock(
@@ -345,7 +366,8 @@ extension NotesBrainExtension on DatabaseService {
     final trimmedTitle = _notesVisibleTitle(title).trim();
     final task = PlanningTask(
       id: 0,
-      planRowId: optimisticId,
+      planRowId: openAfterLocalStaging ? clientPlanId : optimisticId,
+      pocketRecordId: openAfterLocalStaging ? optimisticId : null,
       title: trimmedTitle,
       categoryId: categoryId,
       isDone: false,
@@ -375,6 +397,34 @@ extension NotesBrainExtension on DatabaseService {
       createdAt: now,
       updatedAt: now,
     );
+    if (openAfterLocalStaging) {
+      final staged = Completer<String?>();
+      final write = addPlanningTask(
+        created,
+        clientPlanId: clientPlanId,
+        allowDeferredCategoryRelation: true,
+        draftOwner: owner,
+        onCreateStaged: () {
+          staged.complete(currentProfileId == owner ? optimisticId : null);
+        },
+      );
+      void onWriteSettled() {
+        if (staged.isCompleted) return;
+        if (currentProfileId == owner) {
+          clearOptimisticPlanningForPlanRow(optimisticId);
+          notifyPlanningRefresh(scheduleNetworkRefresh: false);
+        }
+        staged.complete(null);
+      }
+      unawaited(write.then<void>(
+        (_) => onWriteSettled(),
+        onError: (Object error, StackTrace stack) {
+          DatabaseService._log('NOTE_CREATE: ${error.runtimeType}');
+          onWriteSettled();
+        },
+      ));
+      return staged.future;
+    }
     final ok = await addPlanningTask(created, clientPlanId: clientPlanId);
     if (!ok) return optimisticId;
 

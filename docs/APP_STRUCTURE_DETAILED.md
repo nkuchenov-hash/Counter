@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `f5b78c81` on 2026-12-19.**
+**Generated from input HEAD `21be3bf` on 2026-12-20.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1047 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,7 +26,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 206 |
+| `production UI` | 207 |
 | `test` | 153 |
 | `Brain/data` | 121 |
 | `platform build` | 84 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
+| `PROVEN_REQUIRED` | 572 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 958 |
+| `HIGH` | 959 |
 | `MEDIUM` | 88 |
 
 ---
@@ -20542,6 +20542,44 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** UI списков
 - **Обязанности:** Поддерживает поведение `lists_filters` в этой feature-зоне.
+- **Когда открывать:** Вкладка Lists: фильтры, done, экспорт.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** Вкладка Lists (shell index 3)
+
+
+### `lib/features/lists/lists_inline_note.dart`
+
+EN:
+
+- **Human purpose:** `lists_inline_note.dart` on Lists tab (fourth bottom tab) — Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field. Users see `lists_inline_note.dart` when using Lists tab (fourth bottom tab).
+- **What this is:** `lists_inline_note.dart` on Lists tab (fourth bottom tab) — Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field.
+- **Why needed:** Users see `lists_inline_note.dart` when using Lists tab (fourth bottom tab).
+- **Contents:** Primary symbols: `_InlineNoteNavigation`.
+- **Key code names:** `_InlineNoteNavigation`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/lists/lists_view.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/lists/lists_view.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Lists UI
+- **Responsibilities:** Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field
+- **When to open:** Lists tab: filters, done checkbox, bulk actions, export.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/lists/lists_view.dart` and broken related UI/data ops.
+- **Connected to:** Lists tab (shell index 3); APP_STRUCTURE role: Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field
+
+RU:
+
+- **Зачем файл человеку:** `lists_inline_note.dart` на вкладка Lists (четвёртая снизу) — Поддерживает поведение `lists_inline_note` в этой feature-зоне.. Пользователь видит UI из `lists_inline_note.dart` на вкладка Lists (четвёртая снизу).
+- **Что это:** `lists_inline_note.dart` на вкладка Lists (четвёртая снизу) — Поддерживает поведение `lists_inline_note` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `lists_inline_note.dart` на вкладка Lists (четвёртая снизу).
+- **Содержимое:** Dart-модуль `lists_inline_note.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/lists/lists_view.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/lists/lists_view.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI списков
+- **Обязанности:** Поддерживает поведение `lists_inline_note` в этой feature-зоне.
 - **Когда открывать:** Вкладка Lists: фильтры, done, экспорт.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** Вкладка Lists (shell index 3)

@@ -546,16 +546,7 @@ extension PlanServiceExtension on DatabaseService {
     } else if (task.parentPlanId != null) {
       body['parent_plan_id'] = task.parentPlanId.toString();
     }
-    final np = task.notesPlain?.trim() ?? '';
-    if (np.isNotEmpty) {
-      body['notes_plain'] = np;
-    }
-    final ndRaw = task.notesDeltaJson?.trim() ?? '';
-    if (ndRaw.isNotEmpty) {
-      try {
-        body['notes_delta'] = jsonDecode(ndRaw);
-      } catch (_) {}
-    }
+    _writePlanCreateNoteFields(body, task);
     final idk = task.initialDateKey?.trim() ?? '';
     if (idk.length >= 10) {
       body['initial_date_key'] = idk.substring(0, 10);
@@ -595,6 +586,7 @@ extension PlanServiceExtension on DatabaseService {
     required bool categoryRelationReady,
     required bool preserveExplicitSchedule,
     void Function()? onCreateStaged,
+    String? draftOwner,
   }) async {
     var createTask = task;
     final requestedStart = task.startTime;
@@ -655,9 +647,11 @@ extension PlanServiceExtension on DatabaseService {
     // Write-ahead: persist the create intent before the asynchronous POST.
     final writeAheadReceipt = await _enqueuePlanCreateMutation(
       body, businessId: clientPlanId, tags: task.tags,
+      draftOwner: draftOwner,
     );
     if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
     onCreateStaged?.call();
+    if (draftOwner != null) return true;
     await offlineSync.refreshPendingCount();
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
@@ -712,6 +706,9 @@ extension PlanServiceExtension on DatabaseService {
     }
     } finally {
       _directPlanCreatesInFlight.remove(clientPlanId);
+      if (draftOwner != null && currentProfileId == draftOwner) {
+        unawaited(flushPendingPlanMutations());
+      }
     }
   }
   Future<bool> addPlanningTask(
@@ -720,6 +717,7 @@ extension PlanServiceExtension on DatabaseService {
     bool allowDeferredCategoryRelation = false,
     bool preserveExplicitSchedule = false,
     void Function()? onCreateStaged,
+    String? draftOwner,
   }) async {
     if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
       return false;
@@ -770,6 +768,7 @@ extension PlanServiceExtension on DatabaseService {
         categoryRelationReady: categoryRelation != null,
         preserveExplicitSchedule: preserveExplicitSchedule,
         onCreateStaged: onCreateStaged,
+        draftOwner: draftOwner,
       );
     } catch (e, st) {
       DatabaseService._log('[ADD_PLAN][FAIL] exception: $e\n$st');
