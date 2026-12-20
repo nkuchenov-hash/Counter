@@ -7,6 +7,9 @@ import 'dart:io';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
@@ -49,25 +52,44 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(entry, warnIfMissed: true);
       await tester.pumpAndSettle();
-      expect(find.byType(LifeOsDataExportSection), findsOneWidget);
-      expect(find.text('Export options'), findsOneWidget);
+      final options = find.text('Export options');
+      final divider = find.byKey(const ValueKey('settings-divider-line-0')).first;
+      final edge = tester.getTopLeft(options).dx;
+      expect(tester.getTopLeft(find.text('From date')).dx, closeTo(edge, 0.1));
+      expect(tester.getTopLeft(divider).dx, closeTo(edge, 0.1));
       expect(tester.takeException(), isNull);
     }
   });
-
   testWidgets('Export will not save a result prepared by a different owner',
       (tester) async {
     final previous = currentLocale.value;
     currentLocale.value = 'en';
     addTearDown(() => currentLocale.value = previous);
+    final children = CategoryTreeSource.getChildrenOf;
+    final stream = CategoryTreeSource.categoryStream;
+    final label = CategoryTreeSource.getCategoryPath;
+    final path = CategoryTreeSource.pathFromRootToLocalId;
+    CategoryTreeSource.getChildrenOf = (parent) => parent == null
+        ? [CategoryRule(id: 47, name: 'Client work')] : [];
+    CategoryTreeSource.categoryStream = () => const Stream<List<CategoryRule>>.empty();
+    CategoryTreeSource.getCategoryPath = (_) => 'Client work';
+    CategoryTreeSource.pathFromRootToLocalId = (_) => [47];
+    addTearDown(() {
+      CategoryTreeSource.getChildrenOf = children;
+      CategoryTreeSource.categoryStream = stream;
+      CategoryTreeSource.getCategoryPath = label;
+      CategoryTreeSource.pathFromRootToLocalId = path;
+    });
+    String? selectedFilter;
     var owner = 'owner-one';
     var saves = 0;
-    Set<String>? requested;
     await tester.pumpWidget(MaterialApp(home: Scaffold(
       body: SingleChildScrollView(child: LifeOsDataExportSection(
         ownerId: () => owner,
+        categoryRelationId: (localId) => localId == 47 ? 'exportfixture1a' : null,
         load: ({fromDay, throughDay, categoryId, required collections}) async {
-          requested = collections;
+          selectedFilter = categoryId;
+          expect(collections, {'records', 'categories', 'tags'});
           return {
             'category_paths': <String, String>{},
             'collections': {'records': [{'title': 'Fixture'}]},
@@ -80,11 +102,26 @@ void main() {
     final prepare = find.widgetWithText(AppButton, 'Prepare export');
     final csv = find.widgetWithText(AppButton, 'Download CSV');
     expect(tester.widget<AppButton>(csv).onPressed, isNull);
+    final category = find.widgetWithText(AppSettingsNavigationRow, 'Category');
+    Future<void> tapCategory(Finder item) async {
+      await tester.ensureVisible(category);
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byKey(categoryPickerTopAddKey), findsNothing);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+    await tapCategory(find.text('Client work'));
     await tester.ensureVisible(prepare);
     await tester.tap(prepare);
     await tester.pumpAndSettle();
-    expect(requested, {'records', 'categories', 'tags'});
-    expect(find.text('Records: 1'), findsOneWidget);
+    expect(selectedFilter, 'exportfixture1a');
+    await tapCategory(find.text(t('en', 'lists_filter_all')).hitTestable());
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+    expect(selectedFilter, isNull);
     expect(tester.widget<AppButton>(csv).onPressed, isNotNull);
     owner = 'owner-two';
     await tester.ensureVisible(csv);
@@ -93,7 +130,6 @@ void main() {
     expect(saves, 0);
     expect(tester.widget<AppButton>(csv).onPressed, isNull);
   });
-
   test('CSV preserves category paths and neutralizes spreadsheet formulas', () {
     final csv = lifeOsOwnDataCsv({
       'category_paths': {'id': 'Work / Price Reporter'},

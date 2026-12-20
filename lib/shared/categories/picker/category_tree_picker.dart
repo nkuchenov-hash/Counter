@@ -39,6 +39,7 @@ Future<CategoryTreeSheetResult?> showCategoryTreeSheet(
   BuildContext context, {
   int? initialCategoryId,
   bool showAllCategoriesRow = false,
+  bool allowCreate = true,
 }) {
   return showModalBottomSheet<CategoryTreeSheetResult>(
     context: context,
@@ -54,8 +55,9 @@ Future<CategoryTreeSheetResult?> showCategoryTreeSheet(
         child: SizedBox(
           height: sheetHeight,
           child: _CategoryTreePickerSheet(
-          initialCategoryId: initialCategoryId,
-          showAllCategoriesRow: showAllCategoriesRow,
+            initialCategoryId: initialCategoryId,
+            showAllCategoriesRow: showAllCategoriesRow,
+            allowCreate: allowCreate,
           ),
         ),
       );
@@ -67,10 +69,12 @@ class _CategoryTreePickerSheet extends StatefulWidget {
   const _CategoryTreePickerSheet({
     required this.initialCategoryId,
     required this.showAllCategoriesRow,
+    required this.allowCreate,
   });
 
   final int? initialCategoryId;
   final bool showAllCategoriesRow;
+  final bool allowCreate;
 
   @override
   State<_CategoryTreePickerSheet> createState() =>
@@ -108,7 +112,8 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
 
   bool get _hasSearchMatch => _visibleRoots.isNotEmpty;
 
-  bool get _canCreate => categoryCreateFromPickerAllowed();
+  bool get _canCreate =>
+      widget.allowCreate && categoryCreateFromPickerAllowed();
 
   String? get _offlineCreateHint {
     if (_canCreate) return null;
@@ -152,8 +157,9 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
     final loc = currentLocale.value;
     final roots = _visibleRoots;
     final trimmedQuery = _query.trim();
-    final showNamedCreate = trimmedQuery.isNotEmpty && !_hasSearchMatch;
-    final offlineHint = _offlineCreateHint;
+    final showNamedCreate =
+        widget.allowCreate && trimmedQuery.isNotEmpty && !_hasSearchMatch;
+    final offlineHint = widget.allowCreate ? _offlineCreateHint : null;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -180,12 +186,13 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
               textCapitalization: TextCapitalization.sentences,
             ),
           ),
-          categoryPickerCreateListTile(
-            key: categoryPickerTopAddKey,
-            label: t(loc, 'category_picker_add_root'),
-            subtitle: offlineHint,
-            onTap: _canCreate ? _onRootAddCategory : null,
-          ),
+          if (widget.allowCreate)
+            categoryPickerCreateListTile(
+              key: categoryPickerTopAddKey,
+              label: t(loc, 'category_picker_add_root'),
+              subtitle: offlineHint,
+              onTap: _canCreate ? _onRootAddCategory : null,
+            ),
           const Divider(height: 1),
           Expanded(
             child: ListView(
@@ -234,19 +241,20 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
                         categoryPickerSearchExpandsFilteredTree(trimmedQuery),
                     onSelect: _selectCategory,
                     showEditChrome: false,
-                    showPickerCreateChrome: true,
+                    showPickerCreateChrome: widget.allowCreate,
                     onPickerAddChild: _canCreate ? _onPickerAddChild : null,
                   ),
               ],
             ),
           ),
           const Divider(height: 1),
-          categoryPickerCreateListTile(
-            key: categoryPickerBottomAddKey,
-            label: t(loc, 'category_picker_add_root'),
-            subtitle: offlineHint,
-            onTap: _canCreate ? _onRootAddCategory : null,
-          ),
+          if (widget.allowCreate)
+            categoryPickerCreateListTile(
+              key: categoryPickerBottomAddKey,
+              label: t(loc, 'category_picker_add_root'),
+              subtitle: offlineHint,
+              onTap: _canCreate ? _onRootAddCategory : null,
+            ),
         ],
       ),
     );
