@@ -647,7 +647,16 @@ void main() {
       createReplay.indexOf('} catch (e) {',
           createReplay.indexOf('on ClientException catch')),
     );
-    expect(clientCatch, contains("offlineSync.setLastError("));
+    expect(clientCatch, contains('fail('));
+    final errorHandler = source.substring(
+      source.indexOf('void fail(String error) {'),
+      source.indexOf('bool active()'),
+    );
+    expect(errorHandler, contains('onFailure(error)'));
+    expect(errorHandler, contains('offlineSync.setLastError(error)'));
+    final drain = File('lib/data/plans/plan_outbox_drain.dart').readAsStringSync();
+    expect(drain, contains('PlanMutationOutbox.markRetryIfCurrent('));
+    expect(drain, contains("lastError: replayError ?? 'sync_failed'"));
     expect(clientCatch, contains('return false;'));
     expect(clientCatch, isNot(contains('return true;')));
   });
@@ -765,7 +774,7 @@ void main() {
 
   test('Viktor direct POST and queued replay never race for a new plan', () {
     final plan = File('lib/data/plan_service.dart').readAsStringSync();
-    final replay = File('lib/data/plans/plan_outbox_helpers.dart')
+    final replay = File('lib/data/plans/plan_outbox_drain.dart')
         .readAsStringSync();
     final direct = plan.substring(
       plan.indexOf('Future<bool> _addPlanningTaskPocket('),
