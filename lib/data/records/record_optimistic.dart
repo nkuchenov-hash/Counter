@@ -28,7 +28,8 @@ extension RecordOptimisticExtension on DatabaseService {
 
   void _applyOptimisticStopUiSnapshot(String recordId, DateTime stopUtc) {
     try {
-      final keys = _collectRecordKeysFromCache(recordId);
+      final keys = _collectRecordKeysFromCache(recordId)
+        ..add(_outboxBusinessIdForRecord(recordId));
       for (final k in keys) {
         if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(stopUtc);
       }
@@ -41,7 +42,8 @@ extension RecordOptimisticExtension on DatabaseService {
 
   void _clearOptimisticStopKeysForRecord(String recordId) {
     try {
-      final keys = _collectRecordKeysFromCache(recordId);
+      final keys = _collectRecordKeysFromCache(recordId)
+        ..add(_outboxBusinessIdForRecord(recordId));
       for (final k in keys) {
         _optimisticEndByKey.remove(k);
       }

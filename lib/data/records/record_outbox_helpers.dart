@@ -125,6 +125,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
           pocketBaseId: id,
           originalQueryId: biz.isNotEmpty ? biz : id,
           endTimeIso: startIso,
+          owner: (fields['user_id'] ?? '').toString(),
         ),
       );
       nextRows.add(<String, dynamic>{
@@ -184,37 +185,14 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
   }
 
-  Future<void> _enqueueStopPatchMutation({
-    required String stopTimeIso,
-    required String originalInput,
-    required String pocketBaseId,
-    Object? error,
-    String syncStatus = RecordMutationOutbox.syncStatusPending,
-  }) async {
-    try {
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final businessId = _outboxBusinessIdForRecord(originalInput);
-      if (businessId.isEmpty) return;
-      await RecordMutationOutbox.enqueue(
-        prefs,
-        RecordMutationOutbox.newStopPatchItem(
-          businessId: businessId,
-          pocketBaseId: pocketBaseId.trim(),
-          originalQueryId: originalInput.trim(),
-          endTimeIso: stopTimeIso,
-          error: error,
-          syncStatus: syncStatus,
-        ),
-      );
-      unawaited(offlineSync.refreshPendingCount());
-    } catch (e) {
-      DatabaseService._log('RECORD_OUTBOX_ENQUEUE stop: $e');
-    }
-  }
-
   String _outboxBusinessIdForRecord(String originalInput) {
     final id = originalInput.trim();
     if (id.isEmpty) return id;
+    final pending = _optimisticPendingStartRecordMap;
+    if (pending != null && _pendingStartRecordMatchesKey(pending, id, id)) {
+      final biz = (pending['record_id'] ?? '').toString().trim();
+      if (biz.isNotEmpty) return biz;
+    }
     for (final row in _cachedFlatRecords) {
       final pk = CategoryServiceExtension.recordsTablePk(row);
       final biz = (row['record_id'] ?? '').toString().trim();
@@ -363,6 +341,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
         }
         final createFields = item['payload'];
         final kind = item['kind'];
+        final recordedOwner = (item['owner_id'] ?? '').toString().trim();
+        if (recordedOwner.isNotEmpty && recordedOwner != ownerId) continue;
         if ((kind == RecordMutationOutbox.kindHighlanderStart ||
                 kind == RecordMutationOutbox.kindRecordCreate) &&
             (createFields is! Map || createFields['user_id'] != ownerId)) {
@@ -413,6 +393,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         String? replayError;
         final ok = await _flushOneRecordOutboxEntry(
           item,
+          expectedOwner: ownerId,
           allowIdentityRecovery: !blocked,
           deferredParentKeys: {
             ...deferredKeys, ...barriers.parentKeys,
@@ -464,12 +445,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
     required String businessId,
     required String originalInput,
     required String pbId,
+    required String expectedOwner,
     required Map<String, dynamic> fields,
     required bool allowIdentityRecovery,
     ValueChanged<int>? onHttpFailure,
   }) async {
-    final ownerId = _pb.authStore.record?.id;
+    final ownerId = expectedOwner;
+    if (!_isCurrentRecordCreateOwner(ownerId)) return 401;
     final code = await _patchRecordsRowWith404Recovery(
+      expectedOwnerId: ownerId,
       verifyReachability: !_androidSyncDiagnostics,
       originalQueryId: originalInput,
       restId: pbId,
@@ -487,6 +471,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       _upsertFlatRecordFromPbModel(existing);
       // Never pass the old dead-letter alias to the new row.
       return await _patchRecordsRowWith404Recovery(
+        expectedOwnerId: ownerId,
         verifyReachability: !_androidSyncDiagnostics,
         originalQueryId: existing.id,
         restId: existing.id,
@@ -503,6 +488,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   Future<bool> _flushOneRecordOutboxEntry(
     Map<String, dynamic> item, {
+    required String expectedOwner,
     bool allowIdentityRecovery = true,
     required Set<String> deferredParentKeys,
     required ValueChanged<String> onFailure,
@@ -697,12 +683,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
         businessId: businessId,
         originalInput: originalInput,
         pbId: pbId,
+        expectedOwner: expectedOwner,
         fields: stopFields,
         allowIdentityRecovery: allowIdentityRecovery,
         onHttpFailure: http?.observe,
       );
+      if (_pb.authStore.record?.id != expectedOwner) return false;
       if (stopCode >= 200 && stopCode < 300) {
-        _clearOptimisticStopKeysForRecord(originalInput);
+        _optimisticEndByKey.remove(originalInput);
+        _clearOptimisticStopKeysForRecord(businessId);
         _notifyTimelineAfterRecordCacheMutation();
         return true;
       }
@@ -752,10 +741,12 @@ extension RecordOutboxSyncExtension on DatabaseService {
         businessId: businessId,
         originalInput: originalInput,
         pbId: pbId,
+        expectedOwner: expectedOwner,
         fields: _nocoFieldsForPatch(updates),
         allowIdentityRecovery: allowIdentityRecovery,
         onHttpFailure: http?.observe,
       );
+      if (_pb.authStore.record?.id != expectedOwner) return false;
       if (patchCode >= 200 && patchCode < 300) {
         _notifyTimelineAfterRecordCacheMutation();
         return true;
@@ -791,11 +782,13 @@ extension RecordOutboxSyncExtension on DatabaseService {
         return false;
       }
       final delCode = await _deleteRecordsRowWithFallback(
+        expectedOwnerId: expectedOwner,
         verifyReachability: !_androidSyncDiagnostics,
         originalQueryId: originalInput,
         restId: pbId,
         onHttpFailure: http?.observe,
       );
+      if (_pb.authStore.record?.id != expectedOwner) return false;
       if (delCode == 404) {
         _purgeGhostRecordById(pbId);
         return true;

@@ -1,3 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/shared/edit_sheet/category_edit_draft.dart';
@@ -24,10 +34,78 @@ CategoryRule _cat(int id, String name, String pbId, {String? slug}) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final db = DatabaseService.instance;
 
   tearDown(() {
     db.debugResetRecordBrainTestHarness();
+  });
+
+  test('stop is durable before PATCH and reprojects after volatile state loss', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final start = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+    final row = <String, dynamic>{'id': _recordPbId, 'record_id': _recordBizId,
+      'user_id': _testUserId, 'title': 'Running', 'status': 'running',
+      'start_time': start.toIso8601String()};
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final dispatched = Completer<Map<String, dynamic>>();
+    final reply = Completer<http.Response>();
+    http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
+    addTearDown(() async {
+      if (!reply.isCompleted) reply.complete(ok(row));
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': _testUserId}));
+      db.debugActivateRecordBrainTestHarness(userId: _testUserId, categories: []);
+      db.debugSeedFlatRecordRowForTest(row);
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), _recordBizId);
+      // A damaged journal must not be overwritten or treated as an accepted stop.
+      await prefs.setString('record_mutation_outbox_v1', '{broken');
+      expect(await db.stopRecordByDocId(_recordPbId), isFalse);
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), _recordBizId);
+      expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
+      expect(dispatched.isCompleted, isFalse);
+      await prefs.remove('record_mutation_outbox_v1');
+      expect(await db.stopRecordByDocId(_recordPbId), isTrue);
+      final patch = await dispatched.future.timeout(const Duration(seconds: 5));
+      final pending = (await RecordMutationOutbox.load(prefs)).single;
+      expect(pending['owner_id'], _testUserId);
+      expect(pending['kind'], RecordMutationOutbox.kindStopPatch);
+      expect((pending['payload'] as Map)['end_time'], patch['end_time']);
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), isNull);
+      db.clearOptimisticTimelineUi();
+      await db.fetchRecords(forceNetwork: true);
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), isNull);
+      expect(db.debugFlatRecordRowForTestKey(_recordPbId)!['status'], 'stopped');
+      reply.complete(ok({...row, ...patch}));
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await RecordMutationOutbox.load(prefs)).isNotEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.method == 'PATCH' && req.url.path.endsWith('/records/$_recordPbId')) {
+        final patch = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+        expect((await RecordMutationOutbox.load(prefs)).single['owner_id'], _testUserId);
+        if (!dispatched.isCompleted) dispatched.complete(patch);
+        return reply.future;
+      }
+      if (req.url.path.endsWith('/records/records')) {
+        return ok({'items': [row], 'page': 1, 'perPage': 100, 'totalItems': 1, 'totalPages': 1});
+      }
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected stop fixture request: ${req.method} ${req.url.path}');
+    }));
   });
 
   group('A — existing category B (pre-seeded, not create)', () {
