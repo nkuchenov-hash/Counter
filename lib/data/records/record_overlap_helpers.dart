@@ -334,7 +334,13 @@ extension RecordOverlapExtension on DatabaseService {
       AppSnack.failed();
       return null;
     }
-    final exclude = _excludeOverlapIdentityKeys(id);
+    final editedRow = _rowToRecordMap(_cachedFlatRecords[index]);
+    final exclude = {
+      id,
+      (editedRow['id'] ?? '').toString().trim(),
+      (editedRow['record_id'] ?? '').toString().trim(),
+      (editedRow['backendNumericId'] ?? '').toString().trim(),
+    }..remove('');
     final openEnd = DateTime.utc(9999);
     Map<String, dynamic>? conflict;
     (DateTime, DateTime)? fitted;
@@ -345,12 +351,17 @@ extension RecordOverlapExtension on DatabaseService {
     for (final row in _cachedFlatRecords) {
       if (_rowHasNonEmptyParent(row['parent_id']) ||
           _optimisticRowDeletedRaw(row) || !owned(row)) continue;
+      // Inspect only raw interval fields until a row might block this edit.
+      // Avoid parsing checklists/categories and projecting dates for history.
+      final otherStart = CategoryServiceExtension._parseDateTimeUtc(row['start_time']);
+      if (otherStart == null || !otherStart.isBefore(end)) continue;
+      final rawEnd = CategoryServiceExtension._parseDateTimeUtc(row['end_time']);
+      if (rawEnd != null && !start.isBefore(rawEnd)) continue;
       final data = _rowToRecordMap(row);
       if (_recordMapOverlapsExcludeKeys(data, exclude)) continue;
-      final otherStart = CategoryServiceExtension.startTimeFromRecord(data);
-      final otherEnd = CategoryServiceExtension.endTimeFromRecord(data) ??
+      final otherEnd = rawEnd ??
           (CategoryServiceExtension.isRecordMapActuallyRunning(data) ? openEnd : null);
-      if (otherStart == null || otherEnd == null ||
+      if (otherEnd == null ||
           !_rangesOverlap(start, end, otherStart, otherEnd)) continue;
 
       if (conflict != null) {

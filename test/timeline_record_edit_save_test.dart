@@ -5,6 +5,7 @@ import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:counter/features/shared/activity_detail_sheet.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -24,7 +25,7 @@ import 'package:intl/date_symbol_data_local.dart';
 // live in category_edit_draft.dart; picker create lives in shared/categories/picker.
 
 void main() {
-  if (kIsWeb) _webStoppedEditorTests();
+  _webStoppedEditorTests();
   group('Web Timeline conflict details', () {
     final start = DateTime.utc(2026, 12, 21, 14, 30);
     final end = DateTime.utc(2026, 12, 21, 15, 20);
@@ -683,6 +684,7 @@ void _webStoppedEditorTests() {
   final db = DatabaseService.instance;
 
   group('existing Web Timeline minute boundaries', () {
+    setUpAll(() => initializeDateFormatting());
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       tz.initializeTimeZones();
@@ -719,13 +721,22 @@ void _webStoppedEditorTests() {
           (start, requested));
     });
 
-    for (final overhang in [false, true]) {
+    if (!kIsWeb) return;
+    for (final (overhang, useX) in [(false, false), (true, false), (true, true)]) {
       testWidgets(overhang
-          ? 'real editor keeps genuine overlaps blocked, even when Close is tapped'
+          ? 'real editor closes with genuine overlaps blocked via ${useX ? 'X' : 'Close'}'
           : 'real editor saves exact touching bounds through the outgoing PATCH',
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.windows;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final previousExists = CategoryTreeSource.categoryExists;
+          final previousPath = CategoryTreeSource.getCategoryPath;
+          CategoryTreeSource.categoryExists = db.categoryExists;
+          CategoryTreeSource.getCategoryPath = db.getCategoryPath;
+          addTearDown(() {
+            CategoryTreeSource.categoryExists = previousExists;
+            CategoryTreeSource.getCategoryPath = previousPath;
+          });
           final originalLocale = currentLocale.value;
           currentLocale.value = 'en';
           addTearDown(() => currentLocale.value = originalLocale);
@@ -806,12 +817,13 @@ void _webStoppedEditorTests() {
             }
 
             await pick(clock(start));
+            await pick(clock(end));
             expect(requests, isEmpty, reason: 'accepting an unchanged minute is a no-op');
             expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], target['start_time']);
 
             final wanted = utc(16, 9);
             await pick(clock(end), hour: db.applyUserOffset(wanted).hour.toString().padLeft(2, '0'));
-            final close = find.text('Close');
+            final close = useX ? find.byTooltip('Close') : find.text('Close');
             expect(close, findsOneWidget);
             await tester.tap(close);
             await tester.pump();
