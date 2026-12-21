@@ -18,6 +18,7 @@ import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/profile/tag_settings_hub.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:omni_datetime_picker/omni_datetime_picker.dart';
@@ -650,14 +651,17 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         final loc = currentLocale.value;
         final rawTitle = (conflict?['title'] ?? '').toString().trim();
         final otherLabel = rawTitle.isNotEmpty ? rawTitle : t(loc, 'untitled');
-        final msg = t(
-          loc,
-          'time_conflict_with_title',
-        ).replaceFirst('%s', otherLabel);
+        final msg = kIsWeb
+            ? DatabaseService.instance.describeRecordTimeConflict(conflict)
+            : t(loc, 'time_conflict_with_title').replaceFirst('%s', otherLabel);
         final sm = ScaffoldMessenger.maybeOf(context);
         Navigator.of(context).pop();
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          sm?.showSnackBar(SnackBar(content: Text(msg)));
+          if (kIsWeb) {
+            AppSnack.warning(msg);
+          } else {
+            sm?.showSnackBar(SnackBar(content: Text(msg)));
+          }
         });
         return;
       }
@@ -842,9 +846,9 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         final loc = currentLocale.value;
         final rawTitle = (conflict['title'] ?? '').toString().trim();
         final otherLabel = rawTitle.isNotEmpty ? rawTitle : t(loc, 'untitled');
-        AppSnack.warning(
-          t(loc, 'time_conflict_with_title').replaceFirst('%s', otherLabel),
-        );
+        AppSnack.warning(kIsWeb
+            ? DatabaseService.instance.describeRecordTimeConflict(conflict)
+            : t(loc, 'time_conflict_with_title').replaceFirst('%s', otherLabel));
       }),
     );
   }

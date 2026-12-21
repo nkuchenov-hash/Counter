@@ -28,6 +28,7 @@ import 'package:counter/data/recurrence_edit_scope.dart';
 import 'package:counter/data/records/primary_handoff_projection.dart';
 import 'package:counter/services/notification_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:rrule/rrule.dart';
 import 'package:counter/l10n/app_locales.dart';

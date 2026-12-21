@@ -1,13 +1,59 @@
+import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/shared/edit_sheet/category_edit_draft.dart';
 import 'package:counter/features/shared/edit_sheet/record_edit_save_policy.dart';
 import 'package:counter/shared/categories/picker/create_category_from_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 // resolvePlanningEditDraftCategoryId / planPatchShouldIncludeCategoryRelation
 // live in category_edit_draft.dart; picker create lives in shared/categories/picker.
 
 void main() {
+  group('Web Timeline conflict details', () {
+    final start = DateTime.utc(2026, 12, 21, 14, 30);
+    final end = DateTime.utc(2026, 12, 21, 15, 20);
+    Map<String, dynamic> row(DateTime? stop) => {
+      'title': 'Existing activity',
+      'startTime': start.toIso8601String(),
+      'endTime': stop?.toIso8601String(),
+      'status': stop == null ? 'running' : 'stopped',
+    };
+    DateTime project(DateTime time) => time.add(const Duration(hours: 3));
+
+    test('names the other record and shows both times on the profile clock', () async {
+      await initializeDateFormatting('ru');
+      final message = formatRecordTimeConflict(
+        row(end), locale: 'ru', toDisplay: project,
+      );
+      expect(message, contains('пересечение с «Existing activity»'));
+      expect(message, contains('17:30–18:20'));
+    });
+
+    test('names an active record without printing a fake finish time', () {
+      final message = formatRecordTimeConflict(
+        row(null), locale: 'en', toDisplay: project,
+      );
+      expect(message, contains('Existing activity'));
+      expect(message, contains('Dec 21, 2026 17:30 · Ongoing...'));
+      expect(message, isNot(contains('9999')));
+    });
+
+    test('shows the date change when an interval crosses local midnight', () {
+      final message = formatRecordTimeConflict(
+        row(DateTime.utc(2026, 12, 21, 22, 10)),
+        locale: 'en',
+        toDisplay: project,
+      );
+      expect(message, contains('Dec 21, 2026 17:30–Dec 22, 2026 01:10'));
+    });
+
+    test('retains the generic error when no blocking row is known', () {
+      expect(formatRecordTimeConflict(null, locale: 'en', toDisplay: project),
+          'Time conflict! This overlaps with an existing record.');
+    });
+  });
+
   group('classifyRecordEditSaveMode', () {
     test('running with null end uses metadata mode even without system id', () {
       expect(
