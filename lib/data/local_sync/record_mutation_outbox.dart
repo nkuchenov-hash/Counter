@@ -356,10 +356,11 @@ abstract final class RecordMutationOutbox {
     required String pocketBaseId,
     required String originalQueryId,
     String? endTimeIso,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
-  }) =>
-      _baseItem(
+  }) => {
+      ..._baseItem(
         operationType: 'update',
         businessId: businessId,
         pocketBaseId: pocketBaseId,
@@ -371,7 +372,9 @@ abstract final class RecordMutationOutbox {
         },
         error: error,
         syncStatus: syncStatus,
-      );
+      ),
+      if (owner != null && owner.isNotEmpty) 'owner_id': owner,
+    };
 
   static Map<String, dynamic> newRecordUpdateItem({
     required String businessId,

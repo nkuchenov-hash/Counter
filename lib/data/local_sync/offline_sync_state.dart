@@ -251,8 +251,8 @@ class OfflineSyncController extends ChangeNotifier {
         final currentRecordOwner = recordOwnerResolver?.call();
         _countedRecordOwner = currentRecordOwner;
         // Create/start have a captured owner; their foreign entries are
-        // retained but the active profile cannot drain them. Older edit,
-        // stop and delete envelopes have no owner and must remain visible.
+        // retained but the active profile cannot drain them. New stops also
+        // capture owner; legacy edit/stop/delete must remain visible.
         var visible = 0;
         var unownedCaptures = false;
         for (final item in records) {
@@ -260,9 +260,10 @@ class OfflineSyncController extends ChangeNotifier {
               item['kind'] == RecordMutationOutbox.kindHighlanderStart;
           final payload = item['payload'];
           final owner = create && payload is Map ?
-              (payload['user_id'] ?? '').toString().trim() : '';
+              (payload['user_id'] ?? '').toString().trim() :
+              (item['owner_id'] ?? '').toString().trim();
           if (create && owner.isEmpty) unownedCaptures = true;
-          if (!create || owner.isEmpty || recordOwnerResolver == null ||
+          if (owner.isEmpty || recordOwnerResolver == null ||
               owner == currentRecordOwner) visible++;
         }
         recordsOutboxCount = visible;

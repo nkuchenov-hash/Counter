@@ -89,7 +89,8 @@ void main() {
     expect(startPhase, contains("_pb.authStore.token != token"));
     expect(startPhase, isNot(contains('_createRecordPb')));
     expect(startPhase, isNot(contains('createBatch()')));
-    expect(source, contains('endTimeIso: stopTimeIso'));
+    final stop = File('lib/data/records/record_stop.dart').readAsStringSync();
+    expect(stop, contains('endTimeIso: end.toIso8601String()'));
   });
 
   test('offline start preserves explicit handoff and original boundary', () async {

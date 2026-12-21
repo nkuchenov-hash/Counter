@@ -62,14 +62,6 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     } catch (_) {}
   }
 
-  void _snackStopHttpFailure(int code) {
-    final loc = currentLocale.value;
-    final msg = code == 404
-        ? t(loc, 'error_stop_not_found_404')
-        : '${t(loc, 'error_stop_http_prefix')}$code';
-    _brainSnackError(msg);
-  }
-
   void _snackDeleteHttpFailure(int code) {
     final loc = currentLocale.value;
     final msg = code == 404
@@ -393,10 +385,12 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required String originalQueryId,
     required String restId,
     required Map<String, dynamic> fields,
+    String? expectedOwnerId,
     bool debugPbClientException = false,
     ValueChanged<int>? onHttpFailure,
     bool verifyReachability = true,
   }) async {
+    if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
     _lastRecordsPatchSkippedDeadLetter = false;
     final rid = restId.trim();
     final oq = originalQueryId.trim();
@@ -412,8 +406,9 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     var payloadForError = Map<String, dynamic>.from(fields);
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
       final mergedRaw = Map<String, dynamic>.from(fields);
-      mergedRaw['user_id'] = _pidForPbFilter;
+      mergedRaw['user_id'] = expectedOwnerId ?? _pidForPbFilter;
       CategoryServiceExtension._mergeBusinessRecordIdIntoFields(
         mergedRaw,
         _findCachedRecordRowByRestCandidate(rid),
@@ -425,15 +420,18 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       // that rewrote newly-created category relations back to the old category.
       // Create/outbox cold-start keep allowFallback (default true).
       _normalizeRecordCategoryFieldsForPbApi(merged, allowFallback: false);
-      merged['user_id'] = _pidForPbFilter;
+      merged['user_id'] = expectedOwnerId ?? _pidForPbFilter;
       payloadForError = merged;
       _logRecordsPatchDispatch(rid);
       final updated = await _pb
           .collection(PbCollections.records)
           .update(rid, body: merged);
-      _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true);
+      if (expectedOwnerId == null || _isCurrentRecordCreateOwner(expectedOwnerId)) {
+        _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true);
+      }
       return 200;
     } on ClientException catch (e) {
+      if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
       onHttpFailure?.call(e.statusCode);
       if (debugPbClientException) {
         final patchFallbackUrl = () {
@@ -469,9 +467,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   Future<int> _deleteRecordsRowWithFallback({
     required String originalQueryId,
     required String restId,
+    String? expectedOwnerId,
     ValueChanged<int>? onHttpFailure,
     bool verifyReachability = true,
   }) async {
+    if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
     final rid = restId.trim();
     if (rid.isEmpty) return 400;
     final oq = originalQueryId.trim();
@@ -483,6 +483,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     }
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
       _logRecordsDeleteDispatch(rid);
       await _pb.collection(PbCollections.records).delete(rid);
       return 204;

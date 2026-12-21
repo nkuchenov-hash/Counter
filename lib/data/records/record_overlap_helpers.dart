@@ -117,10 +117,11 @@ extension RecordOverlapExtension on DatabaseService {
 
   Map<String, dynamic>? _canonicalPrimaryRunningFlatRow() {
     final pend = _optimisticPendingStartRecordMap;
-    if (pend != null &&
-        pend['endTime'] == null &&
-        CategoryServiceExtension.isRecordMapActuallyRunning(pend)) {
-      return Map<String, dynamic>.from(pend);
+    if (pend != null) {
+      final merged = _mergeOptimisticIntoRecordMap(pend);
+      if (CategoryServiceExtension.isRecordMapActuallyRunning(merged)) {
+        return Map<String, dynamic>.from(merged);
+      }
     }
     Map<String, dynamic>? winner;
     DateTime? bestStart;
