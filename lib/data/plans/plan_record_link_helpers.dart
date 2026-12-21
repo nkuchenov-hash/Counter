@@ -357,7 +357,10 @@ extension PlanRecordLinkExtension on DatabaseService {
   }
 
   /// PocketBase **plans** row id → local [CategoryRule.id] for `records.category_id` inheritance.
-  Future<int?> _resolveCategoryIdFromSourcePlanPbId(String? planPbIdRaw) async {
+  Future<int?> _resolveCategoryIdFromSourcePlanPbId(
+    String? planPbIdRaw, {
+    bool verifyReachability = true,
+  }) async {
     final want = DatabaseService.pocketRelationIdOrNull(planPbIdRaw);
     if (want == null) return null;
     final cached = _tryResolveCategoryIdFromSourcePlanPbIdSync(
@@ -367,8 +370,8 @@ extension PlanRecordLinkExtension on DatabaseService {
     if (cached != null) return cached;
     if (!_isInitialized || !_hasAuthenticatedUserId) return null;
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return null;
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (verifyReachability ? _pbHttpBackoffActive : _recordOutboxBackoffActive) return null;
       final r = await _pb.collection(PbCollections.plans).getOne(want);
       final d = r.data;
       final cid = categoryIdFromRecordRow(<String, dynamic>{
