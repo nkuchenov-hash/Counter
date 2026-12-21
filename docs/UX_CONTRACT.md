@@ -500,6 +500,14 @@ This document defines how Life OS behaves when people interact with it. It is th
 
 - Edit sheets must show the current value immediately and keep unsaved user input stable while network work runs.
 - Field controls must not reset on rebuild unless the source record changed.
+- In the Web Timeline editor for an existing stopped activity, accepting an
+  unchanged date/minute preserves the original exact timestamp. If one adjacent
+  activity overlaps only because of seconds hidden within the same displayed
+  profile date/minute, the edit may align the edited edge to that activity's
+  actual UTC boundary. Validate the entire resulting interval and save those
+  exact boundaries locally and to sync; never change the adjacent activity,
+  repair history in bulk, or accept a real or ambiguous overlap. This applies
+  to time edits only, not title/notes saves, new starts, or other platforms.
 - Expensive parsing or list refreshes must not block text entry, tap response, or sheet opening.
 
 ## Delete Behavior

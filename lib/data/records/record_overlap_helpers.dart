@@ -315,6 +315,63 @@ extension RecordOverlapExtension on DatabaseService {
     return findFirstOverlappingRecordInCache(newStart, end, excludeRecordId: id);
   }
 
+  /// Use an adjacent activity's exact boundary when an edit displays the
+  /// intervals as touching but hidden seconds make them overlap. Only the
+  /// edited stopped primary record can move, and only inward. On a cold
+  /// cache, keep the ordinary guarded edit path; never guess a boundary.
+  (DateTime, DateTime)? resolveWebStoppedRecordEditInterval(
+    String id, DateTime start, DateTime end,
+  ) {
+    final resolved = _tryResolveRecordIdFromCacheOnly(id) ?? id;
+    final index = _indexOfCachedRecordRow(resolved, id);
+    if (index < 0 || _rowHasNonEmptyParent(_cachedFlatRecords[index]['parent_id'])) {
+      return (start, end);
+    }
+    final ownerIds = _recordRowOwnerIdMatchSet();
+    bool owned(Map<String, dynamic> row) =>
+        ownerIds.contains((row['user_id'] ?? '').toString().trim().toLowerCase());
+    if (!_hasAuthenticatedUserId || !owned(_cachedFlatRecords[index])) {
+      AppSnack.failed();
+      return null;
+    }
+    final exclude = _excludeOverlapIdentityKeys(id);
+    final openEnd = DateTime.utc(9999);
+    Map<String, dynamic>? conflict;
+    (DateTime, DateTime)? fitted;
+    bool sameMinute(DateTime a, DateTime b) =>
+        a.difference(b).abs() < const Duration(minutes: 1) &&
+        wall_clock.sameWallClockMinute(applyUserOffset(a), applyUserOffset(b));
+
+    for (final row in _cachedFlatRecords) {
+      if (_rowHasNonEmptyParent(row['parent_id']) ||
+          _optimisticRowDeletedRaw(row) || !owned(row)) continue;
+      final data = _rowToRecordMap(row);
+      if (_recordMapOverlapsExcludeKeys(data, exclude)) continue;
+      final otherStart = CategoryServiceExtension.startTimeFromRecord(data);
+      final otherEnd = CategoryServiceExtension.endTimeFromRecord(data) ??
+          (CategoryServiceExtension.isRecordMapActuallyRunning(data) ? openEnd : null);
+      if (otherStart == null || otherEnd == null ||
+          !_rangesOverlap(start, end, otherStart, otherEnd)) continue;
+
+      if (conflict != null) {
+        _reportRecordTimeConflict(conflict);
+        return null;
+      }
+      conflict = data;
+      if (otherStart.isBefore(start) && otherEnd.isBefore(end) &&
+          sameMinute(start, otherEnd)) {
+        fitted = (otherEnd, end);
+      } else if (start.isBefore(otherStart) && end.isBefore(otherEnd) &&
+          sameMinute(end, otherStart)) {
+        fitted = (start, otherStart);
+      }
+    }
+    if (conflict == null) return (start, end);
+    if (fitted != null) return fitted;
+    _reportRecordTimeConflict(conflict);
+    return null;
+  }
+
   /// Use the same profile clock as the Timeline editor.
   String describeRecordTimeConflict(Map<String, dynamic>? conflict) =>
       formatRecordTimeConflict(
