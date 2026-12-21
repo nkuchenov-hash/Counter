@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `a78355d` on 2026-12-20.**
+**Generated from input HEAD `62f4a70` on 2026-12-21.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -34186,39 +34186,39 @@ RU:
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 
-### `pb_migrations/1797800000_enable_explicit_record_handoff_batch.js`
+### `pb_migrations/1797800001_record_handoff_provenance.js`
 
 EN:
 
-- **Human purpose:** JavaScript source `1797800000_enable_explicit_record_handoff_batch.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1797800000_enable_explicit_record_handoff_batch.js` for build, CI, or maintenance.
-- **What this is:** JavaScript source `1797800000_enable_explicit_record_handoff_batch.js` in `pb_migrations` — repo tooling or config.
-- **Why needed:** Tracked because `pb_migrations` needs `1797800000_enable_explicit_record_handoff_batch.js` for build, CI, or maintenance.
-- **Contents:** Open `1797800000_enable_explicit_record_handoff_batch.js` when working on `pb_migrations` (see folder section above).
+- **Human purpose:** JavaScript source `1797800001_record_handoff_provenance.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1797800001_record_handoff_provenance.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1797800001_record_handoff_provenance.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1797800001_record_handoff_provenance.js` for build, CI, or maintenance.
+- **Contents:** Open `1797800001_record_handoff_provenance.js` when working on `pb_migrations` (see folder section above).
 - **Repository role:** PocketBase migration
 - **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
 - **Confidence:** HIGH
 - **Owner / layer:** PocketBase migrations
-- **Responsibilities:** Supports `pb_migrations` workflow for `1797800000_enable_explicit_record_handoff_batch.js`.
-- **When to open:** When build output or maintenance cites `1797800000_enable_explicit_record_handoff_batch.js`.
+- **Responsibilities:** Supports `pb_migrations` workflow for `1797800001_record_handoff_provenance.js`.
+- **When to open:** When build output or maintenance cites `1797800001_record_handoff_provenance.js`.
 - **Can it be deleted?** No — part of repository tooling or config.
 - **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 RU:
 
-- **Зачем файл человеку:** `1797800000_enable_explicit_record_handoff_batch.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800000_enable_explicit_record_handoff_batch.js`.
-- **Что это:** `1797800000_enable_explicit_record_handoff_batch.js` — JavaScript-модуль для области `pb_migrations`.
-- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800000_enable_explicit_record_handoff_batch.js`.
-- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1797800000_enable_explicit_record_handoff_batch.js`.
+- **Зачем файл человеку:** `1797800001_record_handoff_provenance.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800001_record_handoff_provenance.js`.
+- **Что это:** `1797800001_record_handoff_provenance.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800001_record_handoff_provenance.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1797800001_record_handoff_provenance.js`.
 - **Роль в репозитории:** PocketBase migration
 - **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
 - **Уверенность:** HIGH
 - **Владелец / слой:** миграции PocketBase
-- **Обязанности:** Реализует JavaScript-часть сценария `1797800000_enable_explicit_record_handoff_batch.js` в своём каталоге.
-- **Когда открывать:** When результат сборки or maintenance cites `1797800000_enable_explicit_record_handoff_batch.js`.
+- **Обязанности:** Реализует JavaScript-часть сценария `1797800001_record_handoff_provenance.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1797800001_record_handoff_provenance.js`.
 - **Можно удалить?** Нет — конфигурация/инструмент репозитория.
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 

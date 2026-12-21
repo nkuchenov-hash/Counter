@@ -424,7 +424,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
             error: error,
           );
           blocked = true;
-          barriers.defer(item, placementConflict: error == 'record_start HTTP 409');
+          final unplaced = error == 'record_start HTTP 409';
+          barriers.defer(item, placementConflict: unplaced);
+          if (unplaced) refreshAfterReplay = true;
           if (offlineSync.authPaused || _pbHttpBackoffActive ||
               !recordOutboxFailureAllowsIndependentReplay(error)) {
             break;
@@ -599,7 +601,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final priorFailure = syncDiagnostics.latest;
       final failureCode = await _runHighlanderStartServerPhase(
         payload,
-        capturedHandoff: item['handoffVersion'] == 1,
         predecessor: item['predecessorStop'] is Map
             ? Map<String, dynamic>.from(item['predecessorStop'] as Map)
             : null,
@@ -890,16 +891,18 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
   }
 
-  /// Replay the two boundaries captured by the app. A batch groups the
-  /// submitted PATCH/POST; it never asks PocketBase to choose a predecessor.
+  /// Keep the immediate local handoff; reconcile durable starts transactionally
+  /// using actual start time on the server, including starts without a local
+  /// predecessor. Never fall back to a plain create on an older server.
   Future<int?> _runHighlanderStartServerPhase(
     Map<String, dynamic> runningFields, {
-    bool capturedHandoff = false,
     Map<String, dynamic>? predecessor,
     bool refreshAfterCreate = true,
     ValueChanged<int>? onHttpFailure,
   }) async {
     try {
+      final capturedOwner = (runningFields['user_id'] ?? '').toString().trim();
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       final sp = runningFields['source_plan_id'];
       if (sp != null) {
         final planId =
@@ -921,65 +924,81 @@ extension RecordOutboxSyncExtension on DatabaseService {
       }
       await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) return 0;
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
+      final token = _pb.authStore.token;
       final businessId = (runningFields['record_id'] ?? '').toString().trim();
-      if (businessId.isEmpty) return 400;
-      final capturedOwner = (runningFields['user_id'] ?? '').toString().trim();
-      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
-      final existing = await _existingRecordForCreate(businessId);
-      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
-      if (existing != null) {
-        return _upsertFlatRecordFromPbModel(existing) ? null : 403;
-      }
+      final start = primaryHandoffStart(runningFields);
+      if (businessId.isEmpty || start == null) return 400;
 
-      if ((runningFields['start_time'] ?? '').toString().trim().isEmpty) {
-        return 400;
+      final fields = _recordsPatchFieldsJsonStrings(
+        _nocoFieldsForPatch({
+          ...runningFields,
+          'start_time': start.toUtc().toIso8601String(),
+          // The local projection may cap a pending start at a known next row.
+          // It is not a manual stop. The authoritative neighbor decides the cap.
+          'end_time': null,
+          'status': 'running',
+        }),
+      );
+      if (!_normalizeRecordCategoryFieldsForPbApi(fields)) return 400;
+      final hint = (predecessor?['pocketBaseId'] ?? '').toString().trim();
+      final response = await _pb.send<Map<String, dynamic>>(
+        '/api/lifeos/record-handoff/start',
+        method: 'POST',
+        headers: {'Authorization': token},
+        body: {
+          'record': fields,
+          'predecessorId':
+              DatabaseService._isLikelyPocketBaseRowId(hint) ? hint : '',
+        },
+      );
+      if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
+      // The response can arrive across token refresh or logout/login to the
+      // same profile. Retry the stable business ID rather than pausing auth.
+      if (_pb.authStore.token != token) {
+        return 503;
       }
-      if ((runningFields['user_id'] ?? '').toString() != _pidForPbFilter) {
-        return 401;
+      final raw = response['record'];
+      if (raw is! Map ||
+          raw['user_id'] != capturedOwner ||
+          raw['record_id'] != businessId ||
+          !DatabaseService._isLikelyPocketBaseRowId(raw['id']?.toString() ?? '')) {
+        return 503;
       }
-      // An older queued start didn't record the preceding row. Reconstruct
-      // only from the latest owned timeline, and do not invent a stop.
-      if (!capturedHandoff) {
-        final migrationCode = _recoverUncapturedHandoff(runningFields);
-        if (migrationCode.$1 == 503) onHttpFailure?.call(503);
-        if (migrationCode.$1 != null) return migrationCode.$1;
-        predecessor = migrationCode.$2;
-      }
-      if ((runningFields['user_id'] ?? '').toString() != _pidForPbFilter) {
-        return 401;
-      }
-      _recordCacheTimelineNotifyBatchDepth++;
-      try {
-        String? createdId;
-        if (predecessor == null) {
-          createdId = await _createRecordPb(runningFields);
-        } else {
-          final outcome = await _sendCapturedPrimaryHandoff(
-            runningFields,
-            predecessor,
-          );
-          if (outcome.$1 != null) {
-            onHttpFailure?.call(outcome.$1!);
-            return outcome.$1;
+      final created = RecordModel.fromJson(Map<String, dynamic>.from(raw));
+      final updates = response['updatedRecords'];
+      final reconciled = <RecordModel>[];
+      if (updates != null) {
+        if (updates is! List) return 503;
+        for (final row in updates) {
+          if (row is! Map ||
+              row['user_id'] != capturedOwner ||
+              !DatabaseService._isLikelyPocketBaseRowId(
+                row['id']?.toString() ?? '',
+              )) {
+            return 503;
           }
-          createdId = outcome.$2;
+          reconciled.add(RecordModel.fromJson(Map<String, dynamic>.from(row)));
         }
-        if (createdId == null || createdId.trim().isEmpty) {
-          if (!_pb.authStore.isValid) return 401;
-          final last = _lastRecordCreateFailureHttpCode;
-          return last > 0 ? last : 500;
-        }
-        await _finalizeRecordCreateHandshake(pocketCreatedRecordId: createdId);
-        if (refreshAfterCreate) {
-          try {
-            await _fetchRecordsIntoCache(forceNetwork: true);
-          } catch (_) {}
-        }
-        _notifyTimelineAfterRecordCacheMutation();
-        return null;
-      } finally {
-        _recordCacheTimelineNotifyBatchDepth--;
       }
+      var cached = false;
+      _runBatchedRecordCacheTimelineNotifySync(() {
+        for (final record in reconciled) {
+          _upsertFlatRecordFromPbModel(record, suppressTimelineNotify: true);
+        }
+        cached = _upsertFlatRecordFromPbModel(
+          created,
+          suppressTimelineNotify: true,
+        );
+      });
+      if (!cached) return 503;
+      await _finalizeRecordCreateHandshake(pocketCreatedRecordId: created.id);
+      if (refreshAfterCreate && _isCurrentRecordCreateOwner(capturedOwner)) {
+        try {
+          await _fetchRecordsIntoCache(forceNetwork: true);
+        } catch (_) {}
+      }
+      return null;
     } on ClientException catch (e) {
       onHttpFailure?.call(e.statusCode);
       return e.statusCode;
@@ -987,139 +1006,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
       DatabaseService._log('HIGHLANDER server phase failed: $e');
       return 0;
     }
-  }
-
-  /// Use the installed SDK's ordinary transactional batch API. The only
-  /// server lookups are exact identities (retry idempotency and fetching the
-  /// predecessor ID if it was created offline), never an interval scan.
-  Future<(int?, String?)> _sendCapturedPrimaryHandoff(
-    Map<String, dynamic> incoming,
-    Map<String, dynamic> stop,
-  ) async {
-    final owner = _pb.authStore.record?.id ?? '';
-    if (owner.isEmpty || !_pb.authStore.isValid || incoming['user_id'] != owner) {
-      return (401, null);
-    }
-    final business = (stop['businessId'] ?? '').toString().trim();
-    final explicitId = (stop['pocketBaseId'] ?? '').toString().trim();
-    final requestedEnd = DateTime.tryParse((stop['end_time'] ?? '').toString());
-    final start = primaryHandoffStart(incoming);
-    if (requestedEnd == null ||
-        start == null ||
-        !requestedEnd.isAtSameMomentAs(start)) {
-      return (400, null);
-    }
-    final records = _pb.collection(PbCollections.records);
-    final previous = DatabaseService._isLikelyPocketBaseRowId(explicitId)
-        ? await records.getOne(explicitId)
-        : business.isEmpty ? null : await _existingRecordForCreate(business);
-    if (!_pb.authStore.isValid || _pb.authStore.record?.id != owner) {
-      return (401, null);
-    }
-    if (previous == null || previous.data['user_id'] != owner) return (503, null);
-    if ((business.isNotEmpty && previous.data['record_id'] != business) ||
-        _rowHasNonEmptyParent(previous.data['parent_id'])) {
-      return (409, null);
-    }
-    final previousFields = _recordMapFromPb(previous);
-    final savedEnd = CategoryServiceExtension._parseDateTimeUtc(
-      previousFields['end_time'],
-    );
-    final oldStart = primaryHandoffStart(previousFields);
-    if (oldStart == null || requestedEnd.isBefore(oldStart)) return (409, null);
-    if (savedEnd != null && !savedEnd.isAtSameMomentAs(requestedEnd)) {
-      return (409, null); // Another/manual stop wins. Don't overwrite it.
-    }
-    if (savedEnd == null &&
-        !CategoryServiceExtension._isNocoRowSacredStopTarget(previousFields)) {
-      return (409, null);
-    }
-    final merged = _recordsPatchFieldsJsonStrings(
-      _nocoFieldsForPatch(Map<String, dynamic>.of(incoming)),
-    );
-    if (!_normalizeRecordCategoryFieldsForPbApi(merged)) return (400, null);
-    final batch = _pb.createBatch();
-    final writes = batch.collection(PbCollections.records);
-    if (savedEnd == null) {
-      writes.update(previous.id, body: _nocoFieldsForPatch({
-        'end_time': requestedEnd.toUtc().toIso8601String(),
-        'status': 'stopped',
-      }));
-    }
-    writes.create(body: merged);
-    final results = await batch.send();
-    if (!_pb.authStore.isValid || _pb.authStore.record?.id != owner) {
-      return (401, null);
-    }
-    if (results.length != (savedEnd == null ? 2 : 1) ||
-        results.any((r) => r.status < 200 || r.status >= 300 || r.body is! Map)) {
-      return (503, null);
-    }
-    for (final item in results) {
-      final result = RecordModel.fromJson(Map<String, dynamic>.from(item.body as Map));
-      _upsertFlatRecordFromPbModel(result, suppressTimelineNotify: true);
-    }
-    final created = (results.last.body as Map)['id']?.toString();
-    return created == null || created.isEmpty ? (503, null) : (null, created);
-  }
-
-  /// Legacy journal entries lack a captured predecessor. Use a fresh,
-  /// owner-filtered cache on the client. Never fetch the archive here.
-  (int?, Map<String, dynamic>?) _recoverUncapturedHandoff(
-    Map<String, dynamic> incoming,
-  ) {
-    if (!_pb.authStore.isValid || incoming['user_id'] != _pidForPbFilter) {
-      return (401, null);
-    }
-    if (_lastSuccessfulRecordsNetworkFetchAt == null || _pbHttpBackoffActive) {
-      return (503, null);
-    }
-    final rows = _cachedFlatRecords;
-    // A prior reconnect can already have painted the tentative stop; the
-    // marker identifies only the predecessor of this exact journal entry.
-    final business = incoming['record_id'];
-    final shadow = rows.where((r) => r['record_id'] == business);
-    if (shadow.length != 1) return (409, null);
-    final local = shadow.single;
-    if (local['end_time'] != null) {
-      incoming['end_time'] = local['end_time'];
-      incoming['status'] = local['status'];
-    }
-    final known = rows.where((r) => r['_localHandoffSuccessor'] == business);
-    if (known.length == 1) {
-      final left = known.single;
-      final oldKey = (left['record_id'] ?? '').toString().trim();
-      final oldPbId = CategoryServiceExtension.recordsTablePk(left);
-      return (null, {
-        'businessId': oldKey,
-        'pocketBaseId': oldPbId,
-        'end_time': incoming['start_time'],
-      });
-    }
-    if (known.isNotEmpty) return (409, null);
-    // If hydration proves the immediately preceding record was already
-    // closed and there is no overlap, no predecessor update is needed.
-    final actualRows = [
-      for (final row in rows)
-        if (row['record_id'] != business) Map<String, dynamic>.of(row),
-      Map<String, dynamic>.of(incoming),
-    ];
-    final before = List<Map<String, dynamic>>.of(actualRows);
-    if (!_projectCachedPrimaryHandoff(actualRows, actualRows.length - 1)) {
-      return (409, null);
-    }
-    for (var i = 0; i < actualRows.length - 1; i++) {
-      if (identical(actualRows[i], before[i])) continue;
-      final previous = before[i];
-      return (null, {
-        'businessId': (previous['record_id'] ?? '').toString().trim(),
-        'pocketBaseId': CategoryServiceExtension.recordsTablePk(previous),
-        'end_time': incoming['start_time'],
-      });
-    }
-    incoming['end_time'] = actualRows.last['end_time'];
-    incoming['status'] = actualRows.last['status'];
-    return (null, null);
   }
 
   /// Highlander server phase runs after the immediate local handoff preview.

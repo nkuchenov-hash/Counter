@@ -283,6 +283,12 @@ extension RecordServiceExtension on DatabaseService {
       final businessId = (fields['record_id'] ?? '').toString().trim();
       final owner = (fields['user_id'] ?? '').toString().trim();
       if (businessId.isEmpty || owner != _pidForPbFilter) continue;
+      // A server-confirmed conflict is durable in the journal and retryable,
+      // but is not a saved timeline interval and must not stop another timer.
+      if (kind == RecordMutationOutbox.kindHighlanderStart &&
+          item['lastError'] == 'record_start HTTP 409') {
+        continue;
+      }
       if (kind == RecordMutationOutbox.kindHighlanderStart) {
         final stop = item['predecessorStop'];
         if (item['handoffVersion'] != 1) {

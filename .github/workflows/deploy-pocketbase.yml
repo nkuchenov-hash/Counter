@@ -36,7 +36,7 @@ jobs:
           python scripts/audit/pocketbase_schema_contract.py
           python scripts/audit/deployment_contract.py
 
-      - name: Verify the app-owned record handoff batch
+      - name: Verify time-ordered record handoff across devices
         shell: bash
         run: |
           set -euo pipefail

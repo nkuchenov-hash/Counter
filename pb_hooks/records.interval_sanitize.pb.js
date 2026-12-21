@@ -1,14 +1,22 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Records receive the exact boundaries captured by the client. Never walk
-// the account's history or infer a stop for another record on save.
+// Keep legacy REST starts and the versioned app endpoint on the same writer.
 onRecordCreateRequest((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    h.validateStartEndOrder(e.record);
+    e.record.set("__lifeosGateInfo", e.requestInfo());
     e.next();
 }, "records");
-
+onRecordCreateExecute((e) => {
+    require(`${__hooks}/records.interval_sanitize_helpers.js`).create(e);
+}, "records");
 onRecordUpdateRequest((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    h.validateStartEndOrder(e.record);
+    const body = e.requestInfo().body || {};
+    e.record.set("__lifeosExplicitTimeEdit",
+        Object.prototype.hasOwnProperty.call(body, "end_time") ||
+        Object.prototype.hasOwnProperty.call(body, "start_time"));
     e.next();
 }, "records");
+onRecordUpdateExecute((e) => {
+    require(`${__hooks}/records.interval_sanitize_helpers.js`).update(e);
+}, "records");
+routerAdd("POST", "/api/lifeos/record-handoff/start", (e) => {
+    return require(`${__hooks}/records.interval_sanitize_helpers.js`).start(e);
+}, $apis.requireAuth("profiles"));

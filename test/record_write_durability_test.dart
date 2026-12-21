@@ -60,26 +60,27 @@ void main() {
     expect(bridge, contains('submittedOwner != authRowId'));
   });
 
-  test('cold cache keeps a new timer pending until predecessor state is known', () {
+  test('cold cache keeps the local start and uses server placement on replay', () {
     final crud = File('lib/data/records/record_crud.dart').readAsStringSync();
     final handoff = File('lib/data/records/record_outbox_helpers.dart')
         .readAsStringSync();
     expect(crud, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
-    expect(crud, contains('_lastSuccessfulRecordsNetworkFetchAt != null'));
-    expect(handoff, contains('if (!capturedHandoff)'));
-    expect(handoff, contains('if (_lastSuccessfulRecordsNetworkFetchAt == null'));
+    expect(handoff, contains("'/api/lifeos/record-handoff/start'"));
+    expect(handoff, contains("DatabaseService._isLikelyPocketBaseRowId(hint) ? hint : ''"));
   });
 
-  test('primary start sends only the predecessor captured by the app', () {
+  test('all primary starts reconcile through one route without a fallback', () {
     final source = File('lib/data/records/record_outbox_helpers.dart')
         .readAsStringSync();
     final begin = source.indexOf('Future<int?> _runHighlanderStartServerPhase(');
     final end = source.indexOf('Future<void> _highlanderPrimaryServerSync(', begin);
     final startPhase = source.substring(begin, end);
-    expect(startPhase, contains('_pb.createBatch()'));
-    expect(startPhase, contains('writes.update(previous.id'));
-    expect(startPhase, contains('writes.create(body: merged)'));
-    expect(startPhase, isNot(contains('_patchRecordsRowWith404Recovery')));
+    expect(startPhase, contains("'start_time': start.toUtc().toIso8601String()"));
+    expect(startPhase, contains("'end_time': null"));
+    expect(startPhase, contains("response['updatedRecords']"));
+    expect(startPhase, contains("_pb.authStore.token != token"));
+    expect(startPhase, isNot(contains('_createRecordPb')));
+    expect(startPhase, isNot(contains('createBatch()')));
     expect(source, contains('endTimeIso: stopTimeIso'));
   });
 
@@ -157,7 +158,7 @@ void main() {
       'Future<void> _highlanderPrimaryServerSync(',
     );
     expect(startPhase, contains('bool refreshAfterCreate = true'));
-    expect(startPhase, contains('if (refreshAfterCreate)'));
+    expect(startPhase, contains('if (refreshAfterCreate && _isCurrentRecordCreateOwner(capturedOwner))'));
     expect(source, contains('refreshAfterCreate: false'));
     expect(source, contains('_runHighlanderStartServerPhase(runningFields)'));
   });
