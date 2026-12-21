@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:counter/data/models.dart';
+import 'package:counter/shared/time/wall_clock.dart';
 
 /// Keep the Record sheet stable when Gboard briefly moves focus to its
 /// composing/selection overlay. Once Notes owned the IME, hiding the keyboard
@@ -133,6 +134,59 @@ RecordAutosaveTimePatch buildRecordAutosaveTimePatch({
     return const RecordAutosaveTimePatch();
   }
   return RecordAutosaveTimePatch(startUtc: startUtc, endUtc: endUtc);
+}
+
+/// Exact draft for Web's minute-precision stopped Record editor. Retaining
+/// instants separately from displayed wall time also preserves an untouched
+/// endpoint in the repeated local hour when daylight saving time ends.
+class WebStoppedRecordTime {
+  WebStoppedRecordTime(this._startUtc, this._endUtc)
+    : _locallyAppliedStart = _startUtc, _locallyAppliedEnd = _endUtc;
+
+  DateTime _locallyAppliedStart, _locallyAppliedEnd;
+  DateTime _startUtc, _endUtc;
+
+  bool pick(
+    DateTime displayed, {
+    required bool start,
+    required DateTime Function(DateTime) toDisplay,
+    required DateTime Function(DateTime) toUtc,
+  }) {
+    final current = start ? _startUtc : _endUtc;
+    if (sameWallClockMinute(displayed, toDisplay(current))) return false;
+    final picked = toUtc(displayed);
+    if (start) {
+      _startUtc = picked;
+    } else {
+      _endUtc = picked;
+    }
+    return true;
+  }
+
+  /// null means a genuine conflict; an empty patch means no time edit or
+  /// a temporary invalid draft while picking its two ends independently.
+  RecordAutosaveTimePatch? resolve(
+    (DateTime, DateTime)? Function(DateTime, DateTime) fit,
+  ) {
+    if (!_startUtc.isBefore(_endUtc) ||
+        (_startUtc.isAtSameMomentAs(_locallyAppliedStart) &&
+         _endUtc.isAtSameMomentAs(_locallyAppliedEnd))) {
+      return const RecordAutosaveTimePatch();
+    }
+    final accepted = fit(_startUtc, _endUtc);
+    if (accepted == null) return null;
+    _startUtc = accepted.$1;
+    _endUtc = accepted.$2;
+    return RecordAutosaveTimePatch(startUtc: _startUtc, endUtc: _endUtc);
+  }
+
+  void markLocallyApplied() {
+    _locallyAppliedStart = _startUtc;
+    _locallyAppliedEnd = _endUtc;
+  }
+
+  DateTime get startUtc => _startUtc;
+  DateTime get endUtc => _endUtc;
 }
 
 /// Validation for explicit Save. Running metadata saves require start only.

@@ -7,6 +7,11 @@ library;
 import 'package:counter/shared/time/profile_timezone_catalog.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+/// Compare two already-projected wall times at the precision shown by pickers.
+bool sameWallClockMinute(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day &&
+    a.hour == b.hour && a.minute == b.minute;
+
 /// True when [preferredTzLabel] resolves to the New York IANA zone.
 bool profileLabelUsesNewYorkWallClock(String preferredTzLabel) {
   return profileLabelIanaId(preferredTzLabel) == 'America/New_York';
