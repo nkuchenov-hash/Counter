@@ -1,4 +1,12 @@
+import 'dart:convert';
+
 import 'package:counter/core/category_color_palette.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:counter/data/local_sync/category_mutation_outbox.dart';
 import 'package:counter/data/local_sync/offline_sync_state.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
@@ -6,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('unreadable journals stay visible without hiding healthy queue counts', () async {
@@ -42,6 +51,65 @@ void main() {
     await sync.refreshPendingCount();
     expect(sync.pendingCount, 0);
     expect(sync.isFullySynced, isTrue);
+  });
+
+  test('rejected category PATCH remains durable while another category syncs', () async {
+    const owner = 'testowner000001';
+    const profile = {'id': owner, 'user_id': owner, 'preferred_timezone': 'UTC'};
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    String? rejectId = 'testcategory001';
+    final sent = <String>[];
+    final db = DatabaseService.instance;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() async {
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.onSessionInvalid = null;
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson(profile));
+      expect(await db.loadInitialData(owner), isTrue);
+      await SyncManager.instance.dispose();
+      final prefs = await SharedPreferences.getInstance();
+      await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 1,
+          pocketBaseId: 'testcategory001', fields: {'name': 'Rejected'});
+      await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 2,
+          pocketBaseId: 'testcategory002', fields: {'name': 'Accepted'});
+      await db.offlineSync.refreshPendingCount();
+      await db.flushPendingCategoryMutations();
+      expect(sent, ['testcategory001', 'testcategory002']);
+      final queue = await CategoryMutationOutbox.load(prefs, owner);
+      expect(queue, hasLength(1));
+      expect(queue.single['categoryId'], 1);
+      expect(queue.single['fields'], {'name': 'Rejected'});
+      expect(db.offlineSync.hasBlockingSyncError, isTrue);
+      rejectId = null;
+      await db.flushPendingCategoryMutations();
+      expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
+      expect(db.offlineSync.isFullySynced, isTrue);
+    }, () => MockClient((request) async {
+      http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
+      final path = request.url.path;
+      if (path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (path.endsWith('/profiles/auth-refresh')) return ok({'token': token, 'record': profile});
+      if (path.endsWith('/profiles/records/$owner')) return ok(profile);
+      if (request.method == 'PATCH' && path.contains('/categories/records/')) {
+        expect(request.headers['authorization'], token);
+        final id = path.split('/').last;
+        sent.add(id);
+        if (id == rejectId) return http.Response('{}', 400);
+        return ok({'id': id, ...jsonDecode(request.body) as Map});
+      }
+      if (path == '/api/realtime') return http.Response('{}', 404);
+      if (path.startsWith('/api/collections/')) {
+        return ok({'items': [], 'page': 1, 'perPage': 100, 'totalItems': 0, 'totalPages': 0});
+      }
+      fail('Unexpected category fixture request: ${request.method} $path');
+    }));
   });
 
   test('verified business profile UUID keeps its existing journal readable',
