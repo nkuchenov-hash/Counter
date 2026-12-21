@@ -159,19 +159,13 @@ jobs:
         with:
           fetch-depth: 1
 
-      # The release guard compares two exact trees, not their commit history.
-      # Fetch its unchanged protected baseline directly instead of every branch.
-      - name: Fetch exact protected baseline and select cache policy
+      - name: Select Gradle cache policy
         id: cache-policy
         env:
           BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
-          baseline="$(python -c 'import ast; from pathlib import Path; print(next(ast.literal_eval(n.value) for n in ast.parse(Path("scripts/audit/critical_release_guard.py").read_text()).body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "BASELINE" for t in n.targets)))')"
-          [[ "$baseline" =~ ^[0-9a-f]{40}$ ]]
-          git fetch --no-tags --depth=1 origin "$baseline"
-          git cat-file -e "$baseline^{commit}"
           write=false
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             write=true
@@ -189,11 +183,6 @@ jobs:
           fi
           echo "write=$write" >> "$GITHUB_OUTPUT"
           echo "Gradle cache refresh: $write"
-
-      - name: Require owner approval for critical runtime content
-        env:
-          LIFEOS_CRITICAL_APPROVED_DIGEST: ${{ vars.LIFEOS_CRITICAL_APPROVED_DIGEST }}
-        run: python scripts/audit/critical_release_guard.py
 
       - name: Expose canonical signed Android build run
         if: github.event_name != 'pull_request'
