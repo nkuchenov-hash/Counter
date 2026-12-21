@@ -429,6 +429,7 @@ extension DbCoreExtension on DatabaseService {
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
       _planningOptimisticByDateKey.clear();
+      _pendingPlanMutationRevisionByBusinessId.clear();
       _primaryHighlanderNetworkChain = Future.value();
       _settingsController.add(_settings);
       _categoryController.add(List.from(_rules));
