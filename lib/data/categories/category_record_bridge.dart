@@ -506,6 +506,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       if (authRowId.isEmpty || !_pb.authStore.isValid) {
         throw AuthenticatedUserIdRequiredException();
       }
+      final submittedOwner = (rawFields['user_id'] ?? '').toString().trim();
+      if (submittedOwner.isNotEmpty && submittedOwner != authRowId) {
+        _lastRecordCreateFailureHttpCode = 401;
+        return null;
+      }
       final businessId = (rawFields['record_id'] ?? '').toString().trim();
       if (kDebugMode) {
         debugPrint(
@@ -807,36 +812,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     }
   }
 
-  /// Fresh server map `pocketbase_row_id -> row` for **primary** rows in sacred running state.
-  Future<Map<String, Map<String, dynamic>>>
-  _fetchServerRunningSacredPrimariesByPbId() async {
-    final rows = await _fetchRunningRecordsFromNoco();
-    final byId = <String, Map<String, dynamic>>{};
-    for (final r in rows) {
-      if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-      if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-      final id = CategoryServiceExtension.recordsTablePk(r);
-      if (id.isEmpty) continue;
-      byId[id] = r;
-    }
-    return byId;
-  }
 
-  /// `end_time` for stopping [serverRow] when handing off to a new record that starts at [handoffIsoUtc].
-  /// Never returns a value before the row's own [start_time] (avoids 400 / hook rejection).
-  String _highlanderStopIsoForServerRow({
-    required String handoffIsoUtc,
-    required Map<String, dynamic> serverRow,
-  }) {
-    final handoff =
-        CategoryServiceExtension._parseDateTimeUtc(handoffIsoUtc) ??
-        DatabaseService.getPlanetaryNow().toUtc();
-    final rowStart = CategoryServiceExtension._parseDateTimeUtc(serverRow['start_time']);
-    final t = rowStart != null && handoff.isBefore(rowStart)
-        ? rowStart
-        : handoff;
-    return t.toUtc().toIso8601String();
-  }
   /// Defers ghost sweep to after the current synchronous work yields — keeps init off the critical UI slice.
   Future<void> _runOneShotUntitledGhostRecordCleanDeferred() async {
     await Future<void>.delayed(Duration.zero);

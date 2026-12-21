@@ -47,6 +47,80 @@ void main() {
     }
   });
 
+  test('record replay validates ownership after reads and before retargeting', () {
+    final source = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final begin = source.indexOf('Future<RecordModel?> _existingRecordForCreate(');
+    final end = source.indexOf('Future<int?> _runRecordCreateServerPhase(', begin);
+    final identityRead = source.substring(begin, end);
+    expect(identityRead, contains('if (!_isCurrentRecordCreateOwner(userId))'));
+    expect(identityRead, contains('_pbRecordRowUserIdString(found) != userId'));
+    final bridge = File('lib/data/categories/category_record_bridge.dart')
+        .readAsStringSync();
+    expect(bridge, contains('submittedOwner != authRowId'));
+  });
+
+  test('cold cache keeps the local start and uses server placement on replay', () {
+    final crud = File('lib/data/records/record_crud.dart').readAsStringSync();
+    final handoff = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    expect(crud, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(handoff, contains("'/api/lifeos/record-handoff/start'"));
+    expect(handoff, contains("DatabaseService._isLikelyPocketBaseRowId(hint) ? hint : ''"));
+  });
+
+  test('all primary starts reconcile through one route without a fallback', () {
+    final source = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final begin = source.indexOf('Future<int?> _runHighlanderStartServerPhase(');
+    final end = source.indexOf('Future<void> _highlanderPrimaryServerSync(', begin);
+    final startPhase = source.substring(begin, end);
+    expect(startPhase, contains("'start_time': start.toUtc().toIso8601String()"));
+    expect(startPhase, contains("'end_time': null"));
+    expect(startPhase, contains("response['updatedRecords']"));
+    expect(startPhase, contains("_pb.authStore.token != token"));
+    expect(startPhase, isNot(contains('_createRecordPb')));
+    expect(startPhase, isNot(contains('createBatch()')));
+    expect(source, contains('endTimeIso: stopTimeIso'));
+  });
+
+  test('offline start preserves explicit handoff and original boundary', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const boundary = '2026-12-20T21:02:00.000Z';
+    final start = RecordMutationOutbox.newHighlanderStartItem(
+      businessId: 'new-primary',
+      hasCapturedHandoff: true,
+      runningFields: {'record_id': 'new-primary', 'start_time': boundary},
+      predecessorStop: {'businessId': 'previous-primary', 'end_time': boundary},
+    );
+    await RecordMutationOutbox.enqueue(prefs, start);
+    final restored = (await RecordMutationOutbox.load(prefs)).single;
+    expect(restored['handoffVersion'], 1);
+    expect(restored['predecessorStop'], {
+      'businessId': 'previous-primary', 'end_time': boundary,
+    });
+    expect((restored['payload'] as Map)['start_time'], boundary);
+  });
+
+  test('an atomic placement conflict retains its item but does not stop new records', () {
+    final conflicting = create('unplaced-primary');
+    final independent = create('new-primary');
+    expect(recordOutboxFailureAllowsIndependentReplay('record_start HTTP 409'), isTrue);
+    expect(recordOutboxCanReplayCreate(independent, [conflicting]), isFalse);
+    expect(
+      recordOutboxCanReplayCreate(
+        independent, [conflicting], unplacedBusinessIds: {'unplaced-primary'},
+      ),
+      isTrue,
+    );
+    expect(
+      recordOutboxCanReplayCreate(
+        conflicting, [conflicting], unplacedBusinessIds: {'unplaced-primary'},
+      ),
+      isFalse,
+    );
+  });
+
   test('record replay acknowledges writes before one full refresh', () {
     final source = File(
       'lib/data/records/record_outbox_helpers.dart',
@@ -84,7 +158,7 @@ void main() {
       'Future<void> _highlanderPrimaryServerSync(',
     );
     expect(startPhase, contains('bool refreshAfterCreate = true'));
-    expect(startPhase, contains('if (refreshAfterCreate)'));
+    expect(startPhase, contains('if (refreshAfterCreate && _isCurrentRecordCreateOwner(capturedOwner))'));
     expect(source, contains('refreshAfterCreate: false'));
     expect(source, contains('_runHighlanderStartServerPhase(runningFields)'));
   });
@@ -426,7 +500,9 @@ void main() {
     expect(body, isNot(contains('cold-start could not resolve category_id')));
     expect(body, contains('_recordCategoryKeyForDurableCreate(cid)'));
     expect(body, contains('_recordCategoryKeyForDurableCreate(cidForCompleted)'));
-    expect(body, contains('await _enqueueHighlanderStartMutation(runningFields)'));
+    expect(body, contains('await _enqueueHighlanderStartMutation('));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(catBridge, contains('final requestedLocalId = int.tryParse('));
     final replay = File('lib/data/records/record_outbox_helpers.dart')
         .readAsStringSync();
@@ -514,11 +590,13 @@ void main() {
     final createEnd = crud.indexOf('/// In-memory cache patch', createStart);
     final body = crud.substring(createStart, createEnd);
     expect(body, isNot(contains('if (_writeRecordMutationInFlight) return null;')));
-    expect(body, contains('await _enqueueHighlanderStartMutation(runningFields)'));
+    expect(body, contains('await _enqueueHighlanderStartMutation('));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(body, contains('await _stageChildRecordHandoff('));
     expect(body, contains('await _enqueueRecordCreateMutation(completedFields)'));
     expect(
-      body.indexOf('await _enqueueHighlanderStartMutation(runningFields)'),
+      body.indexOf('await _enqueueHighlanderStartMutation('),
       lessThan(body.indexOf('await flushPendingRecordMutations()')),
     );
     expect(sync, contains('await RecordMutationOutbox.enqueueAll(prefs, ['));

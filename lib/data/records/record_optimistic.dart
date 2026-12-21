@@ -26,12 +26,11 @@ extension RecordOptimisticExtension on DatabaseService {
     return m;
   }
 
-  void _applyOptimisticStopUiSnapshot(String recordId) {
+  void _applyOptimisticStopUiSnapshot(String recordId, DateTime stopUtc) {
     try {
       final keys = _collectRecordKeysFromCache(recordId);
-      final now = DatabaseService.getPlanetaryNow();
       for (final k in keys) {
-        if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(now);
+        if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(stopUtc);
       }
       _notifyTimelineAfterRecordCacheMutation();
     } catch (e, st) {
@@ -97,7 +96,7 @@ extension RecordOptimisticExtension on DatabaseService {
     };
   }
 
-  /// Stops all running primaries in the cache **visually** (Sacred Law) + inserts a pending running row.
+  /// Displays the new timer and closes only its cached predecessor.
   void applyOptimisticSacredHandoffForNewStart({
     required String clientRecordId,
     required String title,
@@ -105,22 +104,35 @@ extension RecordOptimisticExtension on DatabaseService {
     int? categoryId,
   }) {
     try {
-      final now = DatabaseService.getPlanetaryNow();
-      for (final row in _cachedFlatRecords) {
-        if (_rowHasNonEmptyParent(row['parent_id'])) continue;
-        if (!CategoryServiceExtension._isNocoRowSacredStopTarget(row)) continue;
+      final before = _cachedFlatRecords;
+      final rows = <Map<String, dynamic>>[
+        ...before,
+        {'record_id': clientRecordId, 'start_time': startUtc, 'status': 'running'},
+      ];
+      if (!_projectCachedPrimaryHandoff(rows, rows.length - 1)) return;
+      for (var i = 0; i < before.length; i++) {
+        if (identical(before[i], rows[i])) continue;
+        final row = rows[i];
+        final end = DateTime.tryParse((row['end_time'] ?? '').toString());
+        if (end == null) continue;
         final pk = CategoryServiceExtension.recordsTablePk(row);
         final biz = (row['record_id'] ?? '').toString().trim();
         for (final k in [pk, biz]) {
-          if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(now);
+          if (k.isNotEmpty) _optimisticEndByKey[k] = _OptimisticEndPatch(end);
         }
       }
-      _optimisticPendingStartRecordMap = _buildOptimisticPendingStartRecordMap(
+      final pending = _buildOptimisticPendingStartRecordMap(
         clientRecordId: clientRecordId,
         title: title,
         startUtc: startUtc,
         categoryId: categoryId,
       );
+      final stop = rows.last['end_time'];
+      if (stop != null) {
+        pending['endTime'] = DateTime.parse(stop.toString());
+        pending['status'] = 'stopped';
+      }
+      _optimisticPendingStartRecordMap = pending;
       _notifyTimelineAfterRecordCacheMutation();
     } catch (e, st) {
       DatabaseService._log(

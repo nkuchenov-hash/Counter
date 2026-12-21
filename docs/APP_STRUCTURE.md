@@ -163,14 +163,17 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `ai/viktor_voice_gateway.dart` | Signed-in transient BYOK cloud transcription and returned editable text |
 | `db_core.dart` | Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
-| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord` *(part)* |
+| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
+| `records/record_stop.dart` | Existing `stopRecord` entry point and stop persistence behavior *(part)* |
+| `records/record_pending_projection.dart` | Merge durable pending creates and handoffs into timeline rows *(part)* |
 | `records/record_optimistic.dart` | Optimistic stop overlay, sacred handoff, pending-start map *(part)* |
 | `records/record_realtime.dart` | PocketBase records realtime subscribe/unsubscribe *(part)* |
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |
 | `records/record_timeline_vm.dart` | Timeline day index, warm window, row VM builders *(part)* |
 | `records/record_outbox_helpers.dart` | Record mutation outbox enqueue/flush/replay, Highlander server phase *(part)* |
 | `records/record_replay_barriers.dart` | Replay ordering for deferred record identities and parents; validates same-account child metadata edits *(part)* |
-| `records/record_overlap_helpers.dart` | Highlander local apply, singleton reconcile, overlap probes *(part)* |
+| `records/record_overlap_helpers.dart` | Local handoff projection, running cache, overlap probes *(part)* |
+| `records/primary_handoff_projection.dart` | Pure local projection for the incoming and adjacent primary intervals |
 | `records/record_ghost_cleanup.dart` | 404 deadletter prune against live cache *(part)* |
 | `records/record_cache_helpers.dart` | Per-day filter, `recordsStream`, display-time helpers *(part)* |
 | `records/unfilled_time_gap_policy.dart` | Pure Timeline-gap detection policy over record intervals |

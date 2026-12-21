@@ -1,70 +1,22 @@
 /// <reference path="../pb_data/types.d.ts" />
-// PocketBase: enforce non-overlapping primary `records` intervals per `user_id`.
-// PocketBase JSVM serializes each hook handler into an isolated context, so
-// reusable helpers must be required from a local module inside each handler.
-
+// Keep legacy REST starts and the versioned app endpoint on the same writer.
 onRecordCreateRequest((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    h.validateStartEndOrder(rec);
-    h.clampSubjectEndAgainstLaterStarts(e.app, rec, "");
+    e.record.set("__lifeosGateInfo", e.requestInfo());
     e.next();
 }, "records");
-
+onRecordCreateExecute((e) => {
+    require(`${__hooks}/records.interval_sanitize_helpers.js`).create(e);
+}, "records");
 onRecordUpdateRequest((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    h.validateStartEndOrder(rec);
-    h.clampSubjectEndAgainstLaterStarts(e.app, rec, h.fieldStr(rec, "id"));
+    const body = e.requestInfo().body || {};
+    e.record.set("__lifeosExplicitTimeEdit",
+        Object.prototype.hasOwnProperty.call(body, "end_time") ||
+        Object.prototype.hasOwnProperty.call(body, "start_time"));
     e.next();
 }, "records");
-
-onRecordAfterCreateSuccess((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    try {
-        h.sanitizeAllPrimaryIntervalsForUser(e.app, h.fieldStr(rec, "user_id"));
-    } catch (err) {
-        try {
-            e.app.logger().error(
-                "records.interval_sanitize",
-                "afterCreate",
-                err,
-            );
-        } catch (_) {}
-    }
-    e.next();
+onRecordUpdateExecute((e) => {
+    require(`${__hooks}/records.interval_sanitize_helpers.js`).update(e);
 }, "records");
-
-onRecordAfterUpdateSuccess((e) => {
-    const h = require(`${__hooks}/records.interval_sanitize_helpers.js`);
-    const rec = e.record;
-    if (!h.isPrimaryRecord(rec)) {
-        e.next();
-        return;
-    }
-    try {
-        h.sanitizeAllPrimaryIntervalsForUser(e.app, h.fieldStr(rec, "user_id"));
-    } catch (err) {
-        try {
-            e.app.logger().error(
-                "records.interval_sanitize",
-                "afterUpdate",
-                err,
-            );
-        } catch (_) {}
-    }
-    e.next();
-}, "records");
+routerAdd("POST", "/api/lifeos/record-handoff/start", (e) => {
+    return require(`${__hooks}/records.interval_sanitize_helpers.js`).start(e);
+}, $apis.requireAuth("profiles"));
