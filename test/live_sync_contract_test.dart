@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
@@ -11,10 +12,58 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 
 void main() {
+  test('late tag creation cannot contaminate the next account catalog', () async {
+    SharedPreferences.setMockInitialValues({});
+    final db = DatabaseService.instance;
+    const a = 'testaccount0001', b = 'testaccount0002';
+    Map<String, dynamic> profile(String id) => {'id': id, 'user_id': id};
+    String token(String id) => '$id.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final dispatched = Completer<void>();
+    final reply = Completer<http.Response>();
+    http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
+    addTearDown(() { db.clearLocalStateOnSignOut(); db.debugResetRecordBrainTestHarness(); });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      void login(String id) {
+        db.pocketBase.authStore.save(token(id), RecordModel.fromJson(profile(id)));
+        db.debugActivateRecordBrainTestHarness(userId: id, categories: []);
+      }
+      login(a);
+      await db.refreshTagCatalog();
+      final pending = db.createTagForCurrentUser(name: 'A only', colorHex: '', iconKey: '');
+      await dispatched.future;
+      db.clearLocalStateOnSignOut();
+      login(b);
+      await db.refreshTagCatalog();
+      expect(db.cachedUserTagsCatalog.map((tag) => tag.name), ['B only']);
+      reply.complete(ok({'id': 'testtag00000001', 'tag_id': 1, 'name': 'A only', 'user_id': a}));
+      expect(await pending, isNull);
+      expect(db.cachedUserTagsCatalog.map((tag) => tag.name), ['B only']);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.method == 'POST' && req.url.path.endsWith('/tags/records')) {
+        expect((jsonDecode(req.body) as Map)['user_id'], a);
+        dispatched.complete();
+        return reply.future;
+      }
+      if (req.url.path.endsWith('/tags/records')) {
+        final isB = req.url.queryParameters['filter']!.contains(b);
+        final rows = isB ? [{'id': 'testtag00000002', 'tag_id': 1, 'name': 'B only', 'user_id': b}] : [];
+        return ok({'items': rows, 'page': 1, 'perPage': 100, 'totalItems': rows.length, 'totalPages': 1});
+      }
+      fail('Unexpected tag fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
+
   test('browser Plans read can finish while Timeline history is held', () async {
     final records = Completer<void>();
     final shown = Completer<void>();

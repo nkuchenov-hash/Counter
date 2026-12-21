@@ -6,6 +6,10 @@ extension TagCatalogExtension on DatabaseService {
     return id.isEmpty ? null : id;
   }
 
+  bool _isCurrentTagMutationOwner(String? owner) => owner != null &&
+      _activeTagCatalogOwner == owner && _tagCatalogOwner == owner &&
+      _pb.authStore.isValid;
+
   bool get tagCatalogKnown => _activeTagCatalogOwner != null &&
       _tagCatalogOwner == _activeTagCatalogOwner && _tagCatalogKnown;
 
@@ -100,10 +104,14 @@ extension TagCatalogExtension on DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>> _fetchTagRowsStrict() async {
-    if (_activeTagCatalogOwner == null) {
+    final owner = _activeTagCatalogOwner;
+    if (owner == null) {
       throw StateError('Tag catalog requires an authenticated profile');
     }
     await ensurePocketBaseReady();
+    if (_activeTagCatalogOwner != owner || !_pb.authStore.isValid) {
+      throw StateError('Tag catalog session changed');
+    }
     if (_pbHttpBackoffActive) {
       throw StateError('Tag catalog refresh deferred during network backoff');
     }
@@ -113,6 +121,9 @@ extension TagCatalogExtension on DatabaseService {
     }
     final list = await _pb.collection(PbCollections.tags)
         .getFullList(filter: ownerFilter);
+    if (_activeTagCatalogOwner != owner || !_pb.authStore.isValid) {
+      throw StateError('Tag catalog session changed');
+    }
     return [
       for (final r in list)
         {...r.data, 'id': r.id, '_pb_record_id': r.id},
@@ -183,8 +194,12 @@ extension TagCatalogExtension on DatabaseService {
   Future<bool> persistTagsSortOrderForCurrentUser(List<Tag> ordered) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     if (ordered.isEmpty) return true;
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (!_isCurrentTagMutationOwner(owner)) return false;
     try {
       await ensurePocketBaseReady();
+      if (!_isCurrentTagMutationOwner(owner)) return false;
       final jobs = <Future<dynamic>>[];
       for (var i = 0; i < ordered.length; i++) {
         final rid = ordered[i].pbRecordId?.trim() ?? '';
@@ -195,7 +210,7 @@ extension TagCatalogExtension on DatabaseService {
               .update(
                 rid,
                 body: <String, dynamic>{
-                  'user_id': _pidForPbFilter,
+                  'user_id': owner,
                   'sort_order': i,
                 },
               ),
@@ -203,6 +218,7 @@ extension TagCatalogExtension on DatabaseService {
       }
       if (jobs.isEmpty) return false;
       await Future.wait(jobs);
+      if (!_isCurrentTagMutationOwner(owner)) return false;
       final next = <Tag>[
         for (var i = 0; i < ordered.length; i++)
           ordered[i].copyWith(sortOrder: i),
@@ -232,11 +248,13 @@ extension TagCatalogExtension on DatabaseService {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
     final dom = domain.trim().toLowerCase() == 'list' ? 'list' : 'plan';
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (!_isCurrentTagMutationOwner(owner)) return null;
     try {
       // Allocate the next business ID only from a fresh server read.
-      final owner = _activeTagCatalogOwner;
       final rows = await _fetchTagRowsStrict();
-      if (owner == null || _activeTagCatalogOwner != owner) return null;
+      if (!_isCurrentTagMutationOwner(owner)) return null;
       final scope = dom == 'list' ? TagCatalogScope.list : TagCatalogScope.plan;
       final existing = rows.map(Tag.fromPocketJson).where(scope.matchesTag);
       var nextBiz = 1;
@@ -250,7 +268,7 @@ extension TagCatalogExtension on DatabaseService {
           .create(
             body: <String, dynamic>{
               'tag_id': nextBiz,
-              'user_id': _pidForPbFilter,
+              'user_id': owner,
               'name': trimmed,
               'color': colorHex,
               'icon': iconKey,
@@ -258,6 +276,7 @@ extension TagCatalogExtension on DatabaseService {
               'domain': dom,
             },
           );
+      if (!_isCurrentTagMutationOwner(owner)) return null;
       final tag = Tag.fromPocketJson(<String, dynamic>{
         ...created.data,
         'id': created.id,
@@ -274,13 +293,17 @@ extension TagCatalogExtension on DatabaseService {
 
   /// PocketBase **tags** collection row id.
   Future<bool> deleteTagByPocketRecordId(String pocketRecordId) async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
+    if (!_isInitialized || !_hasAuthenticatedUserId) {
       return false;
     }
     final id = pocketRecordId.trim();
     if (id.isEmpty) return false;
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (!_isCurrentTagMutationOwner(owner)) return false;
     try {
       await _pb.collection(PbCollections.tags).delete(id);
+      if (!_isCurrentTagMutationOwner(owner)) return false;
       _userTagsCatalogCache = _userTagsCatalogCache
           .where((t) => t.pbRecordId != id)
           .toList();
@@ -305,18 +328,22 @@ extension TagCatalogExtension on DatabaseService {
     if (trimmed.isEmpty) return false;
     final rid = pocketRecordId.trim();
     if (rid.isEmpty) return false;
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (!_isCurrentTagMutationOwner(owner)) return false;
     try {
       await _pb
           .collection(PbCollections.tags)
           .update(
             rid,
             body: <String, dynamic>{
-              'user_id': _pidForPbFilter,
+              'user_id': owner,
               'name': trimmed,
               'color': colorHex,
               'icon': iconKey,
             },
           );
+      if (!_isCurrentTagMutationOwner(owner)) return false;
       _userTagsCatalogCache = [
         for (final t in _userTagsCatalogCache)
           if (t.pbRecordId == rid)
@@ -344,6 +371,9 @@ extension TagCatalogExtension on DatabaseService {
     }
     final rid = pocketRecordId.trim();
     if (rid.isEmpty) return 'toast_error';
+    _alignTagCatalogOwner();
+    final owner = _activeTagCatalogOwner;
+    if (!_isCurrentTagMutationOwner(owner)) return 'toast_error';
     final sanitized = durationMinutes == null
         ? null
         : DatabaseService.instance.sanitizeTagDefaultPlanDurationMinutes(
@@ -361,7 +391,7 @@ extension TagCatalogExtension on DatabaseService {
       'TAG_DURATION_SAVE_REQUEST tagId=$tagBizId pbId=$rid minutes=${sanitized ?? 'null'}',
     );
     try {
-      final body = <String, dynamic>{'user_id': _pidForPbFilter};
+      final body = <String, dynamic>{'user_id': owner};
       if (sanitized == null) {
         body['default_plan_duration_minutes'] = null;
       } else {
@@ -370,6 +400,7 @@ extension TagCatalogExtension on DatabaseService {
       final record = await _pb
           .collection(PbCollections.tags)
           .update(rid, body: body);
+      if (!_isCurrentTagMutationOwner(owner)) return 'toast_error';
       final row = Map<String, dynamic>.from(record.data);
       row['id'] = record.id;
       final verified = Tag.fromPocketJson(row);
