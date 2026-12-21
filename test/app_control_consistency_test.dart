@@ -22,6 +22,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'timeline_header_text_tabs_test.dart' as timelineTextTabs;
+import 'edit_sheet_autosave_test.dart' as modalFeedback;
+import 'timeline_record_edit_save_test.dart' as recordTimeConflict;
 
 double _contrastRatio(Color foreground, Color background) {
   final a = foreground.computeLuminance();
@@ -33,6 +35,10 @@ double _contrastRatio(Color foreground, Color background) {
 
 void main() {
   timelineTextTabs.main();
+  if (kIsWeb) {
+    group('Web modal feedback:', modalFeedback.main);
+    group('Web record time conflicts:', recordTimeConflict.main);
+  }
   // Widget tests otherwise may substitute a fallback/Ahem font, making
   // rasterized glyph baselines disagree with the real bundled Onest font.
   // Load the exact production typeface before measuring hint and typed ink.
