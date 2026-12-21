@@ -65,12 +65,50 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
   bool _started = false;
   bool _refreshing = false;
   Timer? _timer;
+  int _sessionGeneration = 0;
+  String? _gapOwner;
+
+  String? _activeOwner() {
+    final db = DatabaseService.instance;
+    if (!db.isInitialized || db.currentProfileId?.isNotEmpty != true) return null;
+    try {
+      final auth = db.pocketBase.authStore;
+      return auth.isValid ? auth.record?.id : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _alignGapOwner() {
+    final owner = _activeOwner();
+    if (_gapOwner == owner) return false;
+    _gapOwner = owner;
+    currentGap.value = null;
+    return true;
+  }
+
+  void stopForSignOut() {
+    _sessionGeneration++;
+    _started = false;
+    _timer?.cancel();
+    _timer = null;
+    _gapOwner = null;
+    currentGap.value = null;
+    WidgetsBinding.instance.removeObserver(this);
+  }
 
   Future<void> start() async {
-    if (_started) return;
+    final ownerChanged = _alignGapOwner();
+    if (_gapOwner == null) return;
+    if (_started) {
+      if (ownerChanged) unawaited(refresh());
+      return;
+    }
     _started = true;
+    final generation = _sessionGeneration;
     WidgetsBinding.instance.addObserver(this);
     await _loadSettings();
+    if (!_started || generation != _sessionGeneration) return;
     _timer = Timer.periodic(const Duration(minutes: 15), (_) {
       unawaited(refresh());
     });
@@ -125,31 +163,43 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
 
   Future<void> refresh() async {
     await start();
-    if (_refreshing) return;
+    if (!_started || _refreshing) return;
     final db = DatabaseService.instance;
-    if (!db.isInitialized || db.currentProfileId?.isNotEmpty != true) return;
+    final owner = _activeOwner();
+    if (owner == null) return;
+    final generation = _sessionGeneration;
+    bool isCurrent() => _started && generation == _sessionGeneration &&
+        _activeOwner() == owner;
     _refreshing = true;
     try {
       final now = DateTime.now().toUtc();
       final rows = await db.fetchRecords(forceNetwork: false);
+      if (!isCurrent()) return;
       final gaps = findUnfilledTimeGaps(
         records: rows,
         windowStartUtc: now.subtract(const Duration(hours: 24)),
         windowEndUtc: now,
         minimumDuration: Duration(minutes: settings.value.minimumGapMinutes),
       );
-      currentGap.value = gaps.isEmpty ? null : gaps.last;
+      currentGap.value = gaps.isEmpty ? null : TimelineGap(
+        startUtc: gaps.last.startUtc, endUtc: gaps.last.endUtc, ownerId: owner,
+      );
       final gap = currentGap.value;
-      if (gap != null) await _maybeNotify(gap, now);
+      if (gap != null) await _maybeNotify(gap, now, isCurrent);
     } finally {
       _refreshing = false;
+      if (_started && !isCurrent()) {
+        _alignGapOwner();
+        if (_activeOwner() != null) unawaited(refresh());
+      }
     }
   }
 
   Future<bool> fillGap(TimelineGap gap, String title) async {
     await start();
     final cleanTitle = title.trim();
-    if (cleanTitle.isEmpty) return false;
+    final owner = _activeOwner();
+    if (cleanTitle.isEmpty || owner == null || gap.ownerId != owner) return false;
     final db = DatabaseService.instance;
     if (!db.isInitialized || db.currentProfileId?.isNotEmpty != true) {
       return false;
@@ -163,7 +213,7 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
       explicitStartTime: gap.startUtc,
       explicitEndTime: gap.endUtc,
     );
-    if (createdId == null || createdId.isEmpty) return false;
+    if (createdId == null || createdId.isEmpty || _activeOwner() != owner) return false;
 
     // The write is already confirmed here. Recomputing the gap is follow-up UI
     // maintenance and must never keep the save sheet waiting on a full records
@@ -172,7 +222,7 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
     return true;
   }
 
-  Future<void> _maybeNotify(TimelineGap gap, DateTime nowUtc) async {
+  Future<void> _maybeNotify(TimelineGap gap, DateTime nowUtc, bool Function() isCurrent) async {
     final currentSettings = settings.value;
     if (!currentSettings.notificationsEnabled) return;
     final eligibleAt = gap.endUtc.add(
@@ -181,7 +231,7 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
     if (nowUtc.isBefore(eligibleAt)) return;
 
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString(_lastNotifiedGapKey) == gap.key) return;
+    if (!isCurrent() || prefs.getString(_lastNotifiedGapKey) == gap.key) return;
     final locale = currentLocale.value;
     final minutes = gap.duration.inMinutes;
     final shown = await UnfilledTimeNotificationService.instance.show(
@@ -192,6 +242,6 @@ class UnfilledTimeGapService with WidgetsBindingObserver {
         'unfilled_time_notification_body',
       ).replaceAll('%s', '$minutes'),
     );
-    if (shown) await prefs.setString(_lastNotifiedGapKey, gap.key);
+    if (shown && isCurrent()) await prefs.setString(_lastNotifiedGapKey, gap.key);
   }
 }

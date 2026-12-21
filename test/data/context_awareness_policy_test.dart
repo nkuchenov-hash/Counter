@@ -1,7 +1,89 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:counter/data/context/context_awareness_coordinator.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:counter/data/context/context_awareness_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('native event returned after account switch cannot touch next timeline', () async {
+    SharedPreferences.setMockInitialValues({});
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final db = DatabaseService.instance;
+    final engine = ContextAwarenessCoordinator.instance;
+    const channel = MethodChannel('counter/context_awareness');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final initialStatus = Completer<void>();
+    final entered = Completer<void>();
+    final events = Completer<String>();
+    var enabled = false;
+    var acknowledgements = 0;
+    var requests = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'status':
+          if (!initialStatus.isCompleted) initialStatus.complete();
+          return {'enabled': enabled};
+        case 'events':
+          entered.complete();
+          return events.future;
+        case 'acknowledge':
+          acknowledgements++;
+          return null;
+        case 'disable': return null;
+      }
+      fail('Unexpected context fixture method: ${call.method}');
+    });
+    const a = 'testaccount0001', b = 'testaccount0002';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    addTearDown(() async {
+      await engine.disable();
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      void login(String id) {
+        db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': id, 'user_id': id}));
+        db.debugActivateRecordBrainTestHarness(userId: id, categories: []);
+      }
+      login(a);
+      engine.attach(a);
+      await initialStatus.future;
+      await Future<void>.delayed(Duration.zero);
+      enabled = true;
+      final pending = engine.poll();
+      await entered.future;
+      await engine.disable();
+      db.clearLocalStateOnSignOut();
+      login(b);
+      events.complete(jsonEncode([{'id': 'old-owner-event', 'kind': 'left_home',
+        'at': DateTime.now().toUtc().toIso8601String()}]));
+      await pending;
+      expect(requests, 0);
+      expect(acknowledgements, 0);
+      expect(db.contextAwarenessCachedRecords(), isEmpty);
+    }, () => MockClient((req) async {
+      requests++;
+      return http.Response(jsonEncode({'items': [], 'page': 1, 'perPage': 100,
+        'totalItems': 0, 'totalPages': 0}), 200);
+    }));
+  });
+
   test('native events are ordered and invalid entries discarded', () {
     final list = ContextAwarenessEvent.decode(
       '[{"id":"late","kind":"arrived_home","at":"2026-11-10T13:30:00Z"},'
