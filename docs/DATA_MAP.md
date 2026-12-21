@@ -61,14 +61,14 @@ description: Revisions and corrections for DATA_MAP.md.
    - Use `record_id` (UUID) for internal data logic and client-side syncing.
    - **Record category relations:** `records.category_id` and `records.category_link` are both **PocketBase relation fields** → `categories.id` (15-char). The Brain may accept a business category slug/id internally, but it **must normalize** to a 15-char `categories.id` before POST/PATCH. Business category slug lives only in `categories.category_id` and local matching/cache logic. **Never** send a business slug into `records.category_id` or `records.category_link`. Keep both record relation fields **consistent** when creating/patching records.
 2. **REST URL segment**: Use `/api/collections/records/records/{id}` for PATCH/DELETE.
-3. **Sacred Singleton Law**: Before starting a new record, the Brain MUST stop open intervals for **projected today**, then optionally merge **at most one** oldest **pre-today** open row. Fire concurrent standard PATCH requests.
+3. **Primary handoff:** The app closes the immediate open primary predecessor at the incoming UTC start, including across midnight, and journals the new record and local stop together. If another device synced first, the server reconciles a submitted primary start against the adjacent records in time order; receipt time never becomes a boundary. A conflict with a manually set interval is kept in the outbox, not silently applied. Never close historical rows at refresh or replay time.
 4. **Clean Slate**: `date_key` and `is_manual` are strictly banned.
 5. **PATCH 404 recovery**: Re-query PB by `record_id` to fetch fresh system `id` and retry.
 6. **Concurrent PATCH/DELETE (preferred)**: Use `Future.wait()`.
 7. **Timeline day bucket**: Rows grouped by **profile wall-clock**.
 8. **Optimistic timeline UI**: Merge **in-memory-only** overlays into timeline before HTTP completes. Revert on failure.
 9. **Stats day scope**: Durations use **`timezone_offset`** with `utcRangeForWallClockDate`.
-10. **Server interval hooks** (`pb_hooks/records.interval_sanitize.pb.js`): PocketBase MUST run hooks that reject `end_time < start_time` on primary rows and auto-truncate overlaps per `user_id` so multi-device Sacred Singleton cannot corrupt timelines.
+10. **Server interval hooks**: The authenticated primary-start route serializes placement against the adjacent owner-scoped records. A successful response includes canonical boundaries for the new record and any adjusted predecessor. A rejected request leaves the timeline unchanged and the input in the durable outbox. The app does not fall back to a plain create if this route is unavailable.
 11. **Imported Xiaomi sleep law:** Server sleep sync is authoritative. Missing current-day Xiaomi sleep is retried every 15 minutes without a morning-time gate. Strongly overlapping Xiaomi sleep intervals (≥60% of the shorter interval) are revised versions of one night and are deduped; separate non-overlapping naps remain distinct. A preceding root non-sleep record that crosses the imported sleep start is closed exactly at `sleep.start_time`. See `docs/SERVER_SLEEP_SYNC_DEPLOY.md`.
 
 ## 2. Collection: `categories`
@@ -183,6 +183,7 @@ description: Revisions and corrections for DATA_MAP.md.
 ### 🛠 Operational Logic for `profiles`:
 1. **The Role of `user_id` vs `id`:**
    * PocketBase handles auth and relations via `id`. `user_id` acts as your business logic/offline master key. Relations from other tables should point to the system `id`.
+   * The local category mutation journal keeps the existing verified profile key (the business UUID when present). Replay session checks use the actual authenticated PocketBase row `id`, not that journal key; an unverified profile key cannot be read or sent under the current session.
 2. **Timezone Handling:**
    * **Preferred Timezone:** User-selected profile wall-clock authority. Manual preset labels and valid device IANA IDs are supported; IANA projection must follow DST. Device-auto mode is a per-device opt-in stored locally and must never infer location from VPN/IP. The profile preference is still saved through the existing Brain API.
    * **Timezone Offset:** Used for calculations to ensure the time is stored correctly in UTC.

@@ -25,8 +25,10 @@ import 'package:counter/data/models.dart';
 import 'package:counter/data/plan_time_sequential_cascade.dart' as plan_time_seq;
 import 'package:counter/data/pb_config.dart';
 import 'package:counter/data/recurrence_edit_scope.dart';
+import 'package:counter/data/records/primary_handoff_projection.dart';
 import 'package:counter/services/notification_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:rrule/rrule.dart';
 import 'package:counter/l10n/app_locales.dart';
@@ -59,6 +61,7 @@ part 'plans/plan_time_cascade_helpers.dart';
 part 'plans/plan_tags_helpers.dart';
 part 'plans/plan_cache_helpers.dart';
 part 'plans/plan_outbox_helpers.dart';
+part 'plans/plan_outbox_drain.dart';
 part 'plans/plan_snapshot_helpers.dart';
 part 'plans/plan_stream_helpers.dart';
 part 'plans/plan_optimistic_helpers.dart';
@@ -70,15 +73,19 @@ part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
 part 'plan_service.dart';
 part 'records/record_crud.dart';
+part 'records/record_stop.dart';
+part 'records/record_pending_projection.dart';
 part 'records/record_optimistic.dart';
 part 'records/record_realtime.dart';
 part 'records/record_timeline_vm.dart';
 part 'records/record_outbox_helpers.dart';
+part 'records/record_replay_barriers.dart';
 part 'records/record_overlap_helpers.dart';
 part 'records/record_ghost_cleanup.dart';
 part 'records/record_cache_helpers.dart';
 part 'record_service.dart';
 part 'categories/category_crud.dart';
+part 'categories/category_outbox_drain.dart';
 part 'categories/category_tree.dart';
 part 'categories/category_lookup.dart';
 part 'categories/category_stats.dart';
@@ -195,8 +202,9 @@ String _dateKeyFromDate(DateTime date) =>
 
 class DatabaseService {
   DatabaseService._() {
-    offlineSync.categoryOwnerResolver = () =>
-        (currentProfileId ?? _userIdForWhere ?? '').trim();
+    offlineSync.categoryOwnerResolver = _verifiedCategoryMutationOwner;
+    offlineSync.planOwnerResolver = () => _isCurrentPlanOwner(_userIdForWhere) ? _userIdForWhere : null;
+    offlineSync.planLegacyDraftOwnerResolver = () => _verifiedPlanDraftAlias;
   }
   static final DatabaseService instance = DatabaseService._();
 
@@ -300,7 +308,36 @@ class DatabaseService {
     return null;
   }
 
-  String? currentProfileId;
+  String? _currentProfileId;
+  String? get currentProfileId => _currentProfileId;
+  set currentProfileId(String? value) {
+    if (_currentProfileId == value) return;
+    _currentProfileId = value;
+    if (_androidSyncDiagnostics) syncDiagnostics.resetSession();
+  }
+
+  final syncDiagnostics = SyncDiagnostics();
+
+  bool get _androidSyncDiagnostics =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  bool get canViewAndroidSyncDiagnostics {
+    if (!_androidSyncDiagnostics || !_profileHydratedFromPb) return false;
+    final owner = _pocketBase?.authStore.record?.id;
+    return owner != null && owner.isNotEmpty &&
+        _settings.isAdmin && _settings.userId == owner;
+  }
+
+  static void _ignoreSyncFailure(SyncDiagnosticOperation _, [int? __]) {}
+
+  SyncFailureReporter _captureSyncFailure() {
+    if (!_androidSyncDiagnostics) return _ignoreSyncFailure;
+    final owner = _pocketBase?.authStore.record?.id;
+    if (owner == null || owner.isEmpty) return _ignoreSyncFailure;
+    return syncDiagnostics.reporter(
+      () => _pocketBase?.authStore.record?.id == owner,
+    );
+  }
 
   PocketBase? _pocketBase;
 
@@ -309,6 +346,21 @@ class DatabaseService {
   /// After **health** or **list-sync** failure (404 / connection-style): no bulk list HTTP until this instant.
   /// Fixed **15s** cooldown to stop millisecond-rate retries (**@POCKETBASE_MANIFEST** / VPS).
   DateTime? _pbNextAllowedNetworkAt;
+  // A slow Android health probe is not a failed authenticated record write.
+  // Limit read retries without blocking the durable record outbox.
+  DateTime? _pbAndroidHealthTimeoutUntil;
+  DateTime? get _pbReadBackoffUntil {
+    final network = _pbNextAllowedNetworkAt;
+    final health = _pbAndroidHealthTimeoutUntil;
+    return health != null && (network == null || health.isAfter(network))
+        ? health
+        : network;
+  }
+
+  bool get _recordOutboxBackoffActive {
+    final until = _pbNextAllowedNetworkAt;
+    return until != null && DateTime.now().isBefore(until);
+  }
   static const int _pbCircuitCooldownSeconds = 15;
 
   /// Skips redundant **records** `getFullList` after a successful sync (manual refresh uses [forceNetwork]).
@@ -321,7 +373,7 @@ class DatabaseService {
   static const Duration _kMinGapHealthWhenOk = Duration(seconds: 60);
 
   bool get _pbHttpBackoffActive {
-    final t = _pbNextAllowedNetworkAt;
+    final t = _pbReadBackoffUntil;
     if (t == null) return false;
     return DateTime.now().isBefore(t);
   }
@@ -642,7 +694,8 @@ class DatabaseService {
 
   /// True while record/plan outbox flush holds [OfflineSyncController.isSyncing].
   bool get isSyncFlushInFlight =>
-      _planMutationOutboxFlushInFlight || _recordMutationOutboxFlushInFlight;
+      _planMutationOutboxFlushInFlight || _recordMutationOutboxFlushInFlight ||
+      _categoryMutationFlushInFlight;
 
   bool get isPbRealtimeUnavailable {
     final until = _realtimeEndpointUnavailableUntil;

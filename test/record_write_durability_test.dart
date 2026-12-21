@@ -1,7 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:counter/data/local_sync/web_record_journal.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,9 +50,83 @@ void main() {
       );
       if (source == outbox) {
         expect(body.substring(ready, ready + 450),
-            contains('if (_pbHttpBackoffActive)'));
+            contains('_recordOutboxBackoffActive'));
       }
     }
+  });
+
+  test('record replay validates ownership after reads and before retargeting', () {
+    final source = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final begin = source.indexOf('Future<RecordModel?> _existingRecordForCreate(');
+    final end = source.indexOf('Future<int?> _runRecordCreateServerPhase(', begin);
+    final identityRead = source.substring(begin, end);
+    expect(identityRead, contains('if (!_isCurrentRecordCreateOwner(userId))'));
+    expect(identityRead, contains('_pbRecordRowUserIdString(found) != userId'));
+    final bridge = File('lib/data/categories/category_record_bridge.dart')
+        .readAsStringSync();
+    expect(bridge, contains('submittedOwner != authRowId'));
+  });
+
+  test('cold cache keeps the local start and uses server placement on replay', () {
+    final crud = File('lib/data/records/record_crud.dart').readAsStringSync();
+    final handoff = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    expect(crud, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(handoff, contains("'/api/lifeos/record-handoff/start'"));
+    expect(handoff, contains("DatabaseService._isLikelyPocketBaseRowId(hint) ? hint : ''"));
+  });
+
+  test('all primary starts reconcile through one route without a fallback', () {
+    final source = File('lib/data/records/record_outbox_helpers.dart')
+        .readAsStringSync();
+    final begin = source.indexOf('Future<int?> _runHighlanderStartServerPhase(');
+    final end = source.indexOf('Future<void> _highlanderPrimaryServerSync(', begin);
+    final startPhase = source.substring(begin, end);
+    expect(startPhase, contains("'start_time': start.toUtc().toIso8601String()"));
+    expect(startPhase, contains("'end_time': null"));
+    expect(startPhase, contains("response['updatedRecords']"));
+    expect(startPhase, contains("_pb.authStore.token != token"));
+    expect(startPhase, isNot(contains('_createRecordPb')));
+    expect(startPhase, isNot(contains('createBatch()')));
+    expect(source, contains('endTimeIso: stopTimeIso'));
+  });
+
+  test('offline start preserves explicit handoff and original boundary', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const boundary = '2026-12-20T21:02:00.000Z';
+    final start = RecordMutationOutbox.newHighlanderStartItem(
+      businessId: 'new-primary',
+      hasCapturedHandoff: true,
+      runningFields: {'record_id': 'new-primary', 'start_time': boundary},
+      predecessorStop: {'businessId': 'previous-primary', 'end_time': boundary},
+    );
+    await RecordMutationOutbox.enqueue(prefs, start);
+    final restored = (await RecordMutationOutbox.load(prefs)).single;
+    expect(restored['handoffVersion'], 1);
+    expect(restored['predecessorStop'], {
+      'businessId': 'previous-primary', 'end_time': boundary,
+    });
+    expect((restored['payload'] as Map)['start_time'], boundary);
+  });
+
+  test('an atomic placement conflict retains its item but does not stop new records', () {
+    final conflicting = create('unplaced-primary');
+    final independent = create('new-primary');
+    expect(recordOutboxFailureAllowsIndependentReplay('record_start HTTP 409'), isTrue);
+    expect(recordOutboxCanReplayCreate(independent, [conflicting]), isFalse);
+    expect(
+      recordOutboxCanReplayCreate(
+        independent, [conflicting], unplacedBusinessIds: {'unplaced-primary'},
+      ),
+      isTrue,
+    );
+    expect(
+      recordOutboxCanReplayCreate(
+        conflicting, [conflicting], unplacedBusinessIds: {'unplaced-primary'},
+      ),
+      isFalse,
+    );
   });
 
   test('record replay acknowledges writes before one full refresh', () {
@@ -84,7 +166,7 @@ void main() {
       'Future<void> _highlanderPrimaryServerSync(',
     );
     expect(startPhase, contains('bool refreshAfterCreate = true'));
-    expect(startPhase, contains('if (refreshAfterCreate)'));
+    expect(startPhase, contains('if (refreshAfterCreate && _isCurrentRecordCreateOwner(capturedOwner))'));
     expect(source, contains('refreshAfterCreate: false'));
     expect(source, contains('_runHighlanderStartServerPhase(runningFields)'));
   });
@@ -181,6 +263,31 @@ void main() {
     expect(recordOutboxCanBypassBlockedEntries({
       ...edit, 'pocketBaseId': '',
     }, keys), isFalse);
+  });
+
+  test('new activity can cross a blocked child but not an interval mutation', () {
+    Map<String, dynamic> child(String record, String parent) =>
+        RecordMutationOutbox.newRecordCreateItem(
+          businessId: record,
+          fields: {'record_id': record, 'parent_id': parent},
+        );
+    final waiting = child('waiting-child', 'queued-parent');
+    final independent = child('independent-child', 'other-parent');
+    final sameParent = child('same-parent-child', 'queued-parent');
+    final dependent = child('dependent-child', 'waiting-child');
+    final parent = create('queued-parent');
+    final stop = RecordMutationOutbox.newStopPatchItem(
+      businessId: 'waiting-child',
+      pocketBaseId: '',
+      originalQueryId: 'waiting-child',
+    );
+    expect(recordOutboxCanReplayCreate(independent, [waiting]), isTrue);
+    expect(recordOutboxCanReplayCreate(parent, [waiting, stop]), isTrue);
+    expect(recordOutboxCanReplayCreate(waiting, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(sameParent, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(dependent, [waiting]), isFalse);
+    expect(recordOutboxCanReplayCreate(create('next'), [waiting, parent]), isFalse);
+    expect(recordOutboxCanReplayCreate(waiting, const []), isTrue);
   });
 
   test('only classified item failures allow independent replay', () {
@@ -378,17 +485,42 @@ void main() {
     expect((pending.single['payload'] as Map)['title'], 'SNAP ADD SIN Questions');
   });
 
-  test('a corrupt journal is never silently treated as an empty queue', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'record_mutation_outbox_v1': '{invalid',
+  test('malformed or blank journal is never treated as an empty queue', () async {
+    for (final invalid in ['{invalid', '  ']) {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'record_mutation_outbox_v1': invalid,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await expectLater(RecordMutationOutbox.load(prefs), throwsFormatException);
+      await expectLater(
+        RecordMutationOutbox.enqueue(prefs, create('should-not-overwrite')),
+        throwsFormatException,
+      );
+      expect(prefs.getString('record_mutation_outbox_v1'), invalid);
+    }
+  });
+
+  test('journal opening retries failure and shares concurrent successful open',
+      () async {
+    final firstAttempt = Completer<int>();
+    final secondAttempt = Completer<int>();
+    var calls = 0;
+    final opener = RetryableJournalOpen<int>(() {
+      calls++;
+      return calls == 1 ? firstAttempt.future : secondAttempt.future;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await expectLater(RecordMutationOutbox.load(prefs), throwsFormatException);
-    await expectLater(
-      RecordMutationOutbox.enqueue(prefs, create('should-not-overwrite')),
-      throwsFormatException,
-    );
-    expect(prefs.getString('record_mutation_outbox_v1'), '{invalid');
+    final first = opener.open();
+    expect(opener.open(), same(first));
+    final failed = expectLater(first, throwsStateError);
+    firstAttempt.completeError(StateError('transient IndexedDB failure'));
+    await failed;
+    final second = opener.open();
+    expect(second, isNot(same(first)));
+    expect(opener.open(), same(second));
+    secondAttempt.complete(7);
+    expect(await second, 7);
+    expect(await opener.open(), 7);
+    expect(calls, 2);
   });
 
   test('unavailable category does not reject record before durable handoff', () {
@@ -401,11 +533,13 @@ void main() {
     expect(body, isNot(contains('cold-start could not resolve category_id')));
     expect(body, contains('_recordCategoryKeyForDurableCreate(cid)'));
     expect(body, contains('_recordCategoryKeyForDurableCreate(cidForCompleted)'));
-    expect(body, contains('await _enqueueHighlanderStartMutation(runningFields)'));
+    expect(body, contains('await _enqueueHighlanderStartMutation('));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(catBridge, contains('final requestedLocalId = int.tryParse('));
     final replay = File('lib/data/records/record_outbox_helpers.dart')
         .readAsStringSync();
-    expect(replay, contains('await _loadRulesFromNoco()'));
+    expect(replay, contains('await _loadRulesFromNoco(verifyReachability: !_androidSyncDiagnostics)'));
     expect(replay, contains('record_create_waiting_for_category'));
   });
 
@@ -489,11 +623,13 @@ void main() {
     final createEnd = crud.indexOf('/// In-memory cache patch', createStart);
     final body = crud.substring(createStart, createEnd);
     expect(body, isNot(contains('if (_writeRecordMutationInFlight) return null;')));
-    expect(body, contains('await _enqueueHighlanderStartMutation(runningFields)'));
+    expect(body, contains('await _enqueueHighlanderStartMutation('));
+    expect(body, contains('hasCapturedHandoff: predecessorStop.isNotEmpty'));
+    expect(body, contains('predecessorStop: predecessorStop.isEmpty ? null : predecessorStop'));
     expect(body, contains('await _stageChildRecordHandoff('));
     expect(body, contains('await _enqueueRecordCreateMutation(completedFields)'));
     expect(
-      body.indexOf('await _enqueueHighlanderStartMutation(runningFields)'),
+      body.indexOf('await _enqueueHighlanderStartMutation('),
       lessThan(body.indexOf('await flushPendingRecordMutations()')),
     );
     expect(sync, contains('await RecordMutationOutbox.enqueueAll(prefs, ['));
@@ -502,4 +638,356 @@ void main() {
     expect(sync, isNot(contains('RecordMutationOutbox.replaceAll(prefs, [])')));
     expect(outbox, contains('static Future<void> enqueueAll('));
   });
+
+  test(
+    'Android durable starts/PATCH avoid slow read health and recover offline without duplicates',
+    () async {
+      final backend = _Backend();
+      await _withAndroidRecordSync(backend, (db, prefs) async {
+        await db.ensurePocketBaseReady();
+        // Waited 3s for a 4.5s health endpoint: only reads may defer now.
+        expect(db.pbHttpBackoffActive, isTrue);
+        expect(backend.completedHealth, 0);
+        backend.categoryAvailable = true;
+        final first = _startItem('slow-health', fromPlan: true);
+        await RecordMutationOutbox.enqueue(prefs, first);
+        await db.flushPendingRecordMutations();
+        await _until(
+          () async => (await RecordMutationOutbox.load(prefs)).isEmpty,
+          timeout: const Duration(milliseconds: 1400),
+          observed: () async =>
+              'pending=${await RecordMutationOutbox.load(prefs)}, '
+              'POST=${backend.postIds}, plan reads=${backend.planReads}',
+        );
+        expect(backend.completedHealth, 0);
+        expect(backend.postIds, ['slow-health']);
+        expect(backend.categoryReads, 1);
+        expect(backend.planReads, 1);
+        expect(backend.stored['slow-health']!['category_id'], _category);
+        expect(backend.stored['slow-health']!['category_link'], _category);
+        expect(backend.stored['slow-health']!['source_plan_id'], _plan);
+
+        await RecordMutationOutbox.enqueue(
+          prefs,
+          RecordMutationOutbox.newRecordUpdateItem(
+            businessId: 'slow-health',
+            pocketBaseId: 'testrecord00001',
+            originalQueryId: 'slow-health',
+            patchFields: {'title': 'Edited fixture'},
+          ),
+        );
+        await db.flushPendingRecordMutations();
+        await _until(
+          () async => (await RecordMutationOutbox.load(prefs)).isEmpty,
+          timeout: const Duration(milliseconds: 1400),
+          observed: () async =>
+              'pending=${await RecordMutationOutbox.load(prefs)}, '
+              'POST=${backend.postIds}, plan reads=${backend.planReads}',
+        );
+        expect(backend.completedHealth, 0);
+        expect(backend.patches, 1);
+
+        backend.offline = true;
+        final second = _startItem('offline-recovery');
+        await RecordMutationOutbox.enqueue(prefs, second);
+        await db.offlineSync.refreshPendingCount();
+        await _until(
+          () async =>
+              (await RecordMutationOutbox.load(prefs)).single['retryCount'] ==
+              1,
+        );
+        expect(
+          (await RecordMutationOutbox.load(prefs)).single['payload'],
+          second['payload'],
+        );
+        expect(backend.stored.containsKey('offline-recovery'), isFalse);
+
+        backend.offline = false;
+        backend.loseNextCommitReply = true;
+        // No manual drain, no Wi-Fi toggle: the worker recovers and retries
+        // the same business id even when the first server response was lost.
+        await _until(
+          () async => (await RecordMutationOutbox.load(prefs)).isEmpty,
+          timeout: const Duration(seconds: 15),
+        );
+        expect(backend.inserts, 2);
+        expect(backend.postIds, [
+          'slow-health',
+          'offline-recovery',
+          'offline-recovery',
+          'offline-recovery',
+        ]);
+        expect(backend.stored.length, 2);
+
+        // Signed-in user cannot replay another profile's draft.
+        final foreign = _startItem('not-my-record', owner: _foreign);
+        await RecordMutationOutbox.enqueue(prefs, foreign);
+        await db.flushPendingRecordMutations();
+        expect(
+          (await RecordMutationOutbox.load(prefs)).single['payload'],
+          foreign['payload'],
+        );
+        expect(backend.postIds, isNot(contains('not-my-record')));
+      });
+    },
+  );
+  test(
+    'Android hung handoff keeps the UUID, releases the drain, and replays once',
+    () async {
+      final backend = _Backend()..authDelay = Duration.zero;
+      final acceptedButNoResponse = Completer<http.Response>();
+      await _withAndroidRecordSync(backend, (db, prefs) async {
+        backend.hangAfterCommit = acceptedButNoResponse;
+        final entry = _startItem('hung-reply');
+        await RecordMutationOutbox.enqueue(prefs, entry);
+        await db.offlineSync.refreshPendingCount();
+        await _until(() => backend.stored.containsKey('hung-reply'));
+        expect(
+          (await RecordMutationOutbox.load(prefs)).single['payload'],
+          entry['payload'],
+        );
+
+        await _until(
+          () async => (await RecordMutationOutbox.load(prefs)).isEmpty,
+          timeout: const Duration(seconds: 21),
+        );
+        expect(acceptedButNoResponse.isCompleted, isFalse);
+        expect(db.offlineSync.pendingCount, 0);
+        expect(backend.postIds, ['hung-reply', 'hung-reply']);
+        expect(backend.inserts, 1);
+        acceptedButNoResponse.complete(
+          backend.ok({
+            'record': backend.stored['hung-reply'],
+            'updatedRecords': [],
+            'replayed': false,
+          }),
+        );
+      });
+    },
+  );
+
+  test(
+    'Explicit Android HTTP and authorization failures still protect the queue',
+    () async {
+      final backend = _Backend()
+        ..healthStatus = 429
+        ..authDelay = Duration.zero;
+      await _withAndroidRecordSync(backend, (db, prefs) async {
+        await db.ensurePocketBaseReady();
+        final entry = _startItem('auth-protected');
+        await RecordMutationOutbox.enqueue(prefs, entry);
+        await db.offlineSync.refreshPendingCount();
+        await db.flushPendingRecordMutations();
+        expect(db.pbHttpBackoffActive, isTrue);
+        expect(backend.postIds, isEmpty);
+
+        // Begin a new session (which clears the confirmed HTTP cooldown).
+        // Reject the actual write and subsequent auth refresh; a locally
+        // unexpired token does not count as server authorization.
+        await SyncManager.instance.dispose();
+        db.clearLocalStateOnSignOut();
+        backend.healthStatus = 200;
+        backend.authDelay = const Duration(milliseconds: 4500);
+        db.pocketBase.authStore.save(
+          backend.token,
+          RecordModel.fromJson(_profile),
+        );
+        expect(await db.loadInitialData(_owner), isTrue);
+        var invalidated = false;
+        db.onSessionInvalid = () async {
+          invalidated = true;
+          db.pocketBase.authStore.clear();
+        };
+        backend.rejectAuth = true;
+        await db.offlineSync.refreshPendingCount();
+        await _until(() => db.offlineSync.authPaused);
+        await _until(() => invalidated, timeout: const Duration(seconds: 12));
+        expect(backend.postIds, ['auth-protected']);
+        expect(backend.inserts, 0);
+        expect(
+          (await RecordMutationOutbox.load(prefs)).single['payload'],
+          entry['payload'],
+        );
+      });
+    },
+  );
+}
+
+const _owner = 'testowner000001';
+const _foreign = 'testowner000002';
+const _category = 'testcategory001';
+const _plan = 'testplan0000001';
+const _start = '2026-12-21T12:15:00.000Z';
+const _profile = {'id': _owner, 'user_id': _owner, 'preferred_timezone': 'UTC'};
+const _emptyList = {
+  'items': [],
+  'page': 1,
+  'perPage': 100,
+  'totalPages': 0,
+  'totalItems': 0,
+};
+
+Map<String, dynamic> _startItem(
+  String id, {
+  String owner = _owner,
+  bool fromPlan = false,
+}) => RecordMutationOutbox.newHighlanderStartItem(
+  businessId: id,
+  runningFields: {
+    'record_id': id,
+    'user_id': owner,
+    'title': 'Fixture',
+    'start_time': _start,
+    'status': 'running',
+    if (fromPlan) ...{
+      'category_id': 'fixture-category',
+      'source_plan_id': _plan,
+    },
+  },
+);
+
+Future<void> _until(
+  FutureOr<bool> Function() condition, {
+  Duration timeout = const Duration(seconds: 2),
+  Future<String> Function()? observed,
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    if (await condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  final state = observed == null ? '' : ': ${await observed()}';
+  fail('Expected sync condition did not arrive within $timeout$state');
+}
+
+class _Backend {
+  final token =
+      'fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})))}.unused';
+  final stored = <String, Map<String, dynamic>>{};
+  final postIds = <String>[];
+  bool offline = false;
+  bool categoryAvailable = false;
+  bool rejectAuth = false;
+  int planReads = 0;
+  int categoryReads = 0;
+  Duration authDelay = const Duration(milliseconds: 4500);
+  Completer<http.Response>? hangAfterCommit;
+  bool loseNextCommitReply = false;
+  int healthStatus = 200;
+  int completedHealth = 0;
+  int inserts = 0;
+  int patches = 0;
+
+  http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
+
+  Future<http.Response> respond(http.Request request) async {
+    final path = request.url.path;
+    if (path == '/api/health') {
+      final status = healthStatus;
+      final response = Future<http.Response>.delayed(
+        status == 200 ? const Duration(milliseconds: 4500) : Duration.zero,
+        () {
+          completedHealth++;
+          return status == 200
+              ? ok({'code': 200, 'message': 'ok'})
+              : http.Response('{"message":"fixture server rejection"}', status);
+        },
+      );
+      return response;
+    }
+    if (path.endsWith('/profiles/auth-refresh')) {
+      final reject = rejectAuth;
+      await Future<void>.delayed(authDelay);
+      return reject
+          ? http.Response('{}', 401)
+          : ok({'token': token, 'record': _profile});
+    }
+    if (path.endsWith('/plans/records/$_plan')) {
+      planReads++;
+      return ok({'id': _plan, 'user_id': _owner, 'category_id': _category});
+    }
+    if (path.endsWith('/categories/records') && categoryAvailable) {
+      expect(request.url.queryParameters['filter'], contains(_owner));
+      categoryReads++;
+      return ok({
+        ..._emptyList,
+        'totalPages': 1,
+        'totalItems': 1,
+        'items': [
+          {
+            'id': _category,
+            'user_id': _owner,
+            'category_id': 'fixture-category',
+            'name': 'Fixture category',
+            'order': 0,
+            'is_archived': false,
+          },
+        ],
+      });
+    }
+    if (path.endsWith('/profiles/records/$_owner')) return ok(_profile);
+    if (path == '/api/realtime') return http.Response('{}', 404);
+    if (path == '/api/lifeos/record-handoff/start') {
+      expect(request.headers['authorization'], token);
+      final input = (jsonDecode(request.body) as Map)['record'] as Map;
+      expect(input['user_id'], _owner);
+      expect(input['start_time'], _start);
+      final id = input['record_id'] as String;
+      postIds.add(id);
+      if (rejectAuth) return http.Response('{}', 401);
+      if (offline) throw const SocketException('fixture Wi-Fi unavailable');
+      final replayed = stored.containsKey(id);
+      final row = stored.putIfAbsent(id, () {
+        inserts++;
+        return {
+          ...Map<String, dynamic>.from(input),
+          'id': 'testrecord${inserts.toString().padLeft(5, '0')}',
+        };
+      });
+      final hung = hangAfterCommit;
+      if (hung != null) {
+        hangAfterCommit = null;
+        return hung.future;
+      }
+      if (loseNextCommitReply) {
+        loseNextCommitReply = false;
+        throw const SocketException('fixture reply lost after commit');
+      }
+      return ok({'record': row, 'updatedRecords': [], 'replayed': replayed});
+    }
+    if (request.method == 'PATCH' &&
+        path.endsWith('/records/testrecord00001')) {
+      expect(request.headers['authorization'], token);
+      patches++;
+      return ok({
+        ...stored['slow-health']!,
+        ...jsonDecode(request.body) as Map,
+      });
+    }
+    if (path.startsWith('/api/collections/')) {
+      return ok(_emptyList);
+    }
+    fail('Unexpected fixture request: ${request.method} $path');
+  }
+}
+
+Future<void> _withAndroidRecordSync(
+  _Backend backend,
+  Future<void> Function(DatabaseService, SharedPreferences) exercise,
+) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  final db = DatabaseService.instance;
+  final prefs = await SharedPreferences.getInstance();
+  addTearDown(() async {
+    await SyncManager.instance.dispose();
+    db.clearLocalStateOnSignOut();
+    db.onSessionInvalid = null;
+    debugDefaultTargetPlatformOverride = null;
+  });
+  await http.runWithClient(() async {
+    await db.ensurePocketBaseReady(verifyReachability: false);
+    db.pocketBase.authStore.save(backend.token, RecordModel.fromJson(_profile));
+    expect(await db.loadInitialData(_owner), isTrue);
+    await exercise(db, prefs);
+  }, () => MockClient(backend.respond));
 }

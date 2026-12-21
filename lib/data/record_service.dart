@@ -160,6 +160,11 @@ extension RecordServiceExtension on DatabaseService {
     bool logSuccessLine = true,
   }) {
     try {
+      final owner = DatabaseService._pbRecordRowUserIdString(r);
+      if (owner.isNotEmpty &&
+          (!_pb.authStore.isValid || _pb.authStore.record?.id != owner)) {
+        return false;
+      }
       final m = _recordMapFromPb(r);
       final pk = CategoryServiceExtension.recordsTablePk(m);
       if (pk.isEmpty) return false;
@@ -205,6 +210,18 @@ extension RecordServiceExtension on DatabaseService {
               m['categoryId'] = row['categoryId'];
             }
           }
+          // A stale realtime acknowledgement cannot reopen an older
+          // timer while its local successor is still pending.
+          final successor = row['_localHandoffSuccessor'];
+          if (successor != null &&
+              CategoryServiceExtension._isNocoRowSacredStopTarget(m) &&
+              next.any((entry) =>
+                  entry['record_id'] == successor &&
+                  entry['_highlanderPendingPost'] == true)) {
+            m['end_time'] = row['end_time'];
+            m['status'] = 'stopped';
+            m['_localHandoffSuccessor'] = successor;
+          }
           final silent =
               rbiz.isNotEmpty &&
               biz.isNotEmpty &&
@@ -245,59 +262,6 @@ extension RecordServiceExtension on DatabaseService {
   }
 
 
-  /// Rebuild local create shadows from the durable outbox after a restart or
-  /// full PocketBase refresh. A server snapshot must not hide unflushed input.
-  Future<void> _mergePendingRecordCreatesIntoRows(
-    List<Map<String, dynamic>> rows,
-    SharedPreferences prefs,
-  ) async {
-    final queue = await RecordMutationOutbox.load(prefs);
-    for (final item in queue) {
-      final kind = (item['kind'] ?? '').toString();
-      if (kind != RecordMutationOutbox.kindHighlanderStart &&
-          kind != RecordMutationOutbox.kindRecordCreate) {
-        continue;
-      }
-      final raw = item['payload'];
-      if (raw is! Map) continue;
-      final fields = Map<String, dynamic>.from(raw);
-      final businessId = (fields['record_id'] ?? '').toString().trim();
-      final owner = (fields['user_id'] ?? '').toString().trim();
-      if (businessId.isEmpty || owner != _pidForPbFilter) continue;
-      Map<String, dynamic>? shadow;
-      for (final existing in _cachedFlatRecords) {
-        if ((existing['record_id'] ?? '').toString().trim() == businessId) {
-          shadow = existing;
-          break;
-        }
-      }
-      final index = rows.indexWhere(
-        (r) => (r['record_id'] ?? '').toString().trim() == businessId,
-      );
-      if (index >= 0) {
-        // A later locally accepted start may already have stopped this
-        // record. Do not let an older server snapshot show two actives.
-        if (shadow != null &&
-            shadow['status'] == 'stopped' &&
-            rows[index]['status'] == 'running') {
-          rows[index] = <String, dynamic>{
-            ...rows[index],
-            'status': 'stopped',
-            'end_time': shadow['end_time'],
-          };
-        }
-        continue;
-      }
-      rows.add(<String, dynamic>{
-        ...fields,
-        if (shadow != null) ...shadow,
-        'id': shadow?['id'] ?? businessId,
-        '_pb_record_id': '',
-        '_highlanderPendingPost': true,
-      });
-    }
-  }
-
   /// PocketBase: **records** for the current user with category + tags expands (@POCKETBASE_MANIFEST).
   /// Updates [_cachedFlatRecords] for timeline filtering without repeated GETs.
   ///
@@ -320,6 +284,7 @@ extension RecordServiceExtension on DatabaseService {
         _cachedFlatRecords.isNotEmpty) {
       return List<Map<String, dynamic>>.from(_cachedFlatRecords);
     }
+    final report = _captureSyncFailure();
     final requestSequence = ++_recordsNetworkFetchSequence;
     _recordsFullFetchesInFlight++;
     try {
@@ -427,6 +392,7 @@ extension RecordServiceExtension on DatabaseService {
       }
       return _cachedFlatRecords;
     } catch (e) {
+      report(SyncDiagnosticOperation.recordsRead, e is ClientException ? e.statusCode : null);
       _maybeOpenPbCircuitFromListFailure(e, 'fetchRecords');
       await _hydrateRecordsCacheFromPrefsIfEmpty();
       return List<Map<String, dynamic>>.from(_cachedFlatRecords);

@@ -107,6 +107,7 @@ void main() {
 
   test('plans migrate to IndexedDB and save without localStorage writes', () async {
     final legacy = PlanMutationOutbox.newPlanCreateItem(
+      owner: 'profile-a',
       businessId: 'viktor-migrated-plan',
       payload: {'plan_id': 'viktor-migrated-plan', 'title': 'Old plan'},
     );
@@ -119,6 +120,7 @@ void main() {
     expect(prefs.getString('plan_mutation_outbox_v1'), isNull);
 
     final fresh = PlanMutationOutbox.newPlanCreateItem(
+      owner: 'profile-a',
       businessId: 'viktor-plan-with-full-local-storage',
       payload: {'plan_id': 'viktor-plan-with-full-local-storage',
         'title': 'LS Screening remind John to sign the Cover Letter',
@@ -142,7 +144,7 @@ void main() {
     expect(await PlanMutationOutbox.acknowledge(reopened, receipt), isTrue);
     expect((await PlanMutationOutbox.load(reopened)).length, 1);
     await PlanMutationOutbox.removePendingForBusinessId(reopened,
-      'viktor-migrated-plan');
+      'viktor-migrated-plan', owner: 'profile-a');
     expect(await PlanMutationOutbox.load(reopened), isEmpty);
   });
 
@@ -204,6 +206,18 @@ void main() {
     expect(await WebRecordJournal.readDraft(draftKey), 'AGE Solutions SRP Help');
     expect(await WebRecordJournal.writeDraft(draftKey, ''), isTrue);
     expect(await WebRecordJournal.readDraft(draftKey), isNull);
+
+    // An earlier-tab version can write another legacy value after migration.
+    // The marker is not a receipt for this new value. Never silently delete it.
+    final laterLegacy = jsonEncode([RecordMutationOutbox.newRecordCreateItem(
+      businessId: 'legacy-after-marker',
+      fields: {'record_id': 'legacy-after-marker', 'title': 'Recovery fixture'},
+    )]);
+    await prefs.setString('record_mutation_outbox_v1', laterLegacy);
+    final stillActive = await RecordMutationOutbox.load(prefs);
+    expect(stillActive, hasLength(2));
+    expect(prefs.getString('record_mutation_outbox_v1'), laterLegacy);
+    await prefs.remove('record_mutation_outbox_v1');
   });
   testWidgets('timeline paints the restored owner snapshot before network reply',
       (tester) async {

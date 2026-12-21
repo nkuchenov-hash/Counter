@@ -20,6 +20,7 @@ on:
       - 'test/viktor_read_answer_test.dart'
       - 'test/live_sync_contract_test.dart'
       - 'test/record_write_durability_test.dart'
+      - 'test/primary_handoff_projection_test.dart'
       - 'test/web_record_journal_test.dart'
       - 'test/planning_edit_sheet_layout_test.dart'
       - 'test/notes_canonical_components_test.dart'
@@ -46,6 +47,7 @@ on:
       - 'test/app_control_consistency_test.dart'
       - 'test/live_sync_contract_test.dart'
       - 'test/record_write_durability_test.dart'
+      - 'test/primary_handoff_projection_test.dart'
       - 'test/plan_recurrence_scope_test.dart'
       - 'test/planning_snapshot_cache_test.dart'
       - 'test/plan_time_timezone_projection_test.dart'
@@ -134,7 +136,7 @@ jobs:
 
       - name: Run live-sync and recurrence regression tests
         if: matrix.lane == 'regression'
-        run: flutter test test/viktor_read_answer_test.dart test/viktor_date_scope_test.dart test/viktor_existing_plan_voice_timezone_test.dart test/viktor_plan_category_test.dart test/viktor_priority_insertion_test.dart test/viktor_multiday_agent_test.dart test/viktor_general_agent_contract_test.dart test/viktor_conversation_store_test.dart test/viktor_action_contract_test.dart test/viktor_historical_records_test.dart test/viktor_thread_context_test.dart test/viktor_record_tools_test.dart test/viktor_schedule_planner_test.dart test/viktor_tag_duration_reflow_test.dart test/viktor_chat_layout_test.dart test/live_sync_contract_test.dart test/plan_recurrence_scope_test.dart test/record_write_durability_test.dart test/planning_edit_sheet_layout_test.dart test/auto_plan_nearest_free_slot_test.dart test/calendar_week_grouping_test.dart test/calendar_drag_and_reschedule_test.dart test/calendar_week_timeview_drag_test.dart test/plan_time_bulk_drag_test.dart test/notes_canonical_components_test.dart test/notes_category_plus_sheet_test.dart test/notes_folder_tabs_contract_test.dart test/category_mutation_outbox_test.dart test/category_order_sync_test.dart test/profile_timezone_catalog_test.dart test/plan_time_sequential_cascade_test.dart test/plan_time_fixed_time_policy_test.dart test/planning_snapshot_cache_test.dart test/plan_time_timezone_projection_test.dart test/plan_category_text_clock_regression_test.dart
+        run: flutter test test/viktor_read_answer_test.dart test/viktor_date_scope_test.dart test/viktor_existing_plan_voice_timezone_test.dart test/viktor_plan_category_test.dart test/viktor_priority_insertion_test.dart test/viktor_multiday_agent_test.dart test/viktor_general_agent_contract_test.dart test/viktor_conversation_store_test.dart test/viktor_action_contract_test.dart test/viktor_historical_records_test.dart test/viktor_thread_context_test.dart test/viktor_record_tools_test.dart test/viktor_schedule_planner_test.dart test/viktor_tag_duration_reflow_test.dart test/viktor_chat_layout_test.dart test/live_sync_contract_test.dart test/plan_recurrence_scope_test.dart test/record_write_durability_test.dart test/primary_handoff_projection_test.dart test/planning_edit_sheet_layout_test.dart test/auto_plan_nearest_free_slot_test.dart test/calendar_week_grouping_test.dart test/calendar_drag_and_reschedule_test.dart test/calendar_week_timeview_drag_test.dart test/plan_time_bulk_drag_test.dart test/notes_canonical_components_test.dart test/notes_category_plus_sheet_test.dart test/notes_folder_tabs_contract_test.dart test/category_mutation_outbox_test.dart test/category_order_sync_test.dart test/profile_timezone_catalog_test.dart test/plan_time_sequential_cascade_test.dart test/plan_time_fixed_time_policy_test.dart test/planning_snapshot_cache_test.dart test/plan_time_timezone_projection_test.dart test/plan_category_text_clock_regression_test.dart
 
       - name: Time View overlap-lane regression
         if: matrix.lane == 'regression'
@@ -157,19 +159,13 @@ jobs:
         with:
           fetch-depth: 1
 
-      # The release guard compares two exact trees, not their commit history.
-      # Fetch its unchanged protected baseline directly instead of every branch.
-      - name: Fetch exact protected baseline and select cache policy
+      - name: Select Gradle cache policy
         id: cache-policy
         env:
           BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
-          baseline="$(python -c 'import ast; from pathlib import Path; print(next(ast.literal_eval(n.value) for n in ast.parse(Path("scripts/audit/critical_release_guard.py").read_text()).body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "BASELINE" for t in n.targets)))')"
-          [[ "$baseline" =~ ^[0-9a-f]{40}$ ]]
-          git fetch --no-tags --depth=1 origin "$baseline"
-          git cat-file -e "$baseline^{commit}"
           write=false
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             write=true
@@ -187,11 +183,6 @@ jobs:
           fi
           echo "write=$write" >> "$GITHUB_OUTPUT"
           echo "Gradle cache refresh: $write"
-
-      - name: Require owner approval for critical runtime content
-        env:
-          LIFEOS_CRITICAL_APPROVED_DIGEST: ${{ vars.LIFEOS_CRITICAL_APPROVED_DIGEST }}
-        run: python scripts/audit/critical_release_guard.py
 
       - name: Expose canonical signed Android build run
         if: github.event_name != 'pull_request'

@@ -6,25 +6,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Global offline / sync indicator state rendered by shell presentation.
 ///
-/// **Invariant:** red sync-error banner only when [hasBlockingSyncError] is true
-/// (pending work exists + [lastError]). Stale [lastError] with empty outbox is suppressed.
+/// **Invariant:** red sync-error banner for known pending failures or an
+/// unreadable/unowned plan journal. Other stale errors with empty queues are suppressed.
 class OfflineSyncController extends ChangeNotifier {
   bool isOffline = false;
   int pendingCount = 0;
   int recordsOutboxCount = 0;
   int plansOutboxCount = 0;
+  bool _planJournalUnavailable = false;
+  bool _unownedPlansRetained = false;
+  bool get planJournalNeedsAttention =>
+      _planJournalUnavailable || _unownedPlansRetained;
+
+  void markPlanJournalUnavailable() {
+    if (_planJournalUnavailable) return;
+    _planJournalUnavailable = true;
+    notifyListeners();
+  }
   int categoriesOutboxCount = 0;
   String? Function()? categoryOwnerResolver;
+  String? Function()? planOwnerResolver;
+  String? Function()? planLegacyDraftOwnerResolver;
   bool isSyncing = false;
   bool authPaused = false;
   String? lastError;
 
-  /// Red sync-error banner: real failure with queued mutations only.
+  /// Red sync-error banner: failed work or a journal that cannot safely drain.
   bool get hasBlockingSyncError =>
       !authPaused &&
-      pendingCount > 0 &&
-      lastError != null &&
-      lastError!.isNotEmpty;
+      (planJournalNeedsAttention || (pendingCount > 0 &&
+      lastError != null && lastError!.isNotEmpty));
 
   bool get isFullySynced =>
       !isSyncing &&
@@ -203,17 +214,31 @@ class OfflineSyncController extends ChangeNotifier {
   Future<void> refreshPendingCount({bool reconcile = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final plans = await PlanMutationOutbox.load(prefs);
+      final hadJournalIssue = planJournalNeedsAttention;
+      final owner = (categoryOwnerResolver?.call() ?? '').trim();
+      try {
+        final plansAll = await PlanMutationOutbox.load(prefs);
+        plansOutboxCount = plansAll.where(
+          (item) => PlanMutationOutbox.visibleToOwner(item, planOwnerResolver?.call(),
+              legacyDraftOwner: planLegacyDraftOwnerResolver?.call()),
+        ).length;
+        _unownedPlansRetained = plansAll.any(
+          (item) => PlanMutationOutbox.ownerOf(item) == null,
+        );
+        _planJournalUnavailable = false;
+      } catch (_) {
+        // The journal is still present, but its count cannot be trusted.
+        // Leave the last known count intact and show the existing error UI.
+        _planJournalUnavailable = true;
+      }
       final records = await RecordMutationOutbox.load(prefs);
       recordsOutboxCount = records.length;
-      plansOutboxCount = plans.length;
-      final owner = (categoryOwnerResolver?.call() ?? '').trim();
       final categories = owner.isEmpty
           ? <Map<String, dynamic>>[]
           : await CategoryMutationOutbox.load(prefs, owner);
       categoriesOutboxCount = categories.length;
-      final next = records.length + plans.length + categories.length;
-      final countChanged = pendingCount != next;
+      final next = records.length + plansOutboxCount + categories.length;
+      final countChanged = pendingCount != next || hadJournalIssue != planJournalNeedsAttention;
       pendingCount = next;
       if (pendingCount == 0) {
         final suppressed = suppressStaleErrorIfEmptyOutbox();
@@ -230,5 +255,84 @@ class OfflineSyncController extends ChangeNotifier {
   static void _syncDiagPrint(String line) {
     // ignore: avoid_print
     print(line);
+  }
+}
+
+
+/// Typed, memory-only diagnostic: no raw exception, user or record fields.
+enum SyncDiagnosticOperation {
+  serverCheck(true),
+  recordsRead(true),
+  plansRead(true),
+  plansDayRead(true),
+  recordCreate(false),
+  recordCategoryResolve(false),
+  recordParentResolve(false),
+  recordStart(false),
+  recordStop(false),
+  recordUpdate(false),
+  recordDelete(false),
+  planCreate(false),
+  planUpdate(false),
+  planDelete(false);
+
+  const SyncDiagnosticOperation(this.isRead);
+  final bool isRead;
+}
+
+typedef SyncFailureReporter =
+    void Function(SyncDiagnosticOperation operation, [int? httpStatus]);
+
+/// Some existing replay helpers return synthetic HTTP-style integers. Only
+/// surface a code here if the transport actually reported it for this attempt.
+class SyncHttpFailureCapture {
+  int? _status;
+  void observe(int status) => _status = status;
+  int? forOutcome(int outcome) => _status == outcome ? _status : null;
+}
+
+class SyncDiagnosticFailure {
+  const SyncDiagnosticFailure(this.operation, this.at, this.httpStatus);
+
+  final SyncDiagnosticOperation operation;
+  final DateTime at;
+  final int? httpStatus;
+}
+
+class SyncDiagnostics extends ChangeNotifier {
+  SyncDiagnostics({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+  int _epoch = 0;
+  SyncDiagnosticFailure? _latest;
+  DateTime? _cooldownUntil;
+  SyncDiagnosticFailure? get latest => _latest;
+  Duration get remainingCooldown =>
+      _cooldownUntil?.difference(_clock()) ?? Duration.zero;
+
+  SyncFailureReporter reporter(bool Function() isStillOwner) {
+    final epoch = _epoch;
+    return (operation, [httpStatus]) {
+      if (_epoch != epoch || !isStillOwner()) return;
+      final status = httpStatus != null && httpStatus >= 100 && httpStatus <= 599
+          ? httpStatus
+          : null;
+      _latest = SyncDiagnosticFailure(operation, _clock(), status);
+      notifyListeners();
+    };
+  }
+
+  void updateCooldown(DateTime? until) {
+    if (_cooldownUntil == until) return;
+    _cooldownUntil = until;
+    notifyListeners();
+  }
+
+  void resetSession() {
+    _epoch++;
+    final changed = _latest != null || _cooldownUntil != null;
+    _latest = null;
+    _cooldownUntil = null;
+    if (changed) notifyListeners();
   }
 }

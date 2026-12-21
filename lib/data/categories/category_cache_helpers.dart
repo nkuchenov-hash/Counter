@@ -99,15 +99,21 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
   Future<void> _restoreCategoryPendingEdits() async {
-    final owner = (currentProfileId ?? _userIdForWhere ?? '').trim();
+    final owner = _verifiedCategoryMutationOwner();
+    final authId = _pocketBase?.authStore.record?.id;
+    bool sameOwner() =>
+        _pocketBase?.authStore.record?.id == authId &&
+        _verifiedCategoryMutationOwner() == owner;
     if (_optimisticCategoryOwner != owner) {
       _optimisticCategoryEdits.clear();
       _optimisticCategoryOwner = owner;
     }
+    if (owner == null) return;
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
         final pending = await CategoryMutationOutbox.load(prefs, owner);
+        if (!sameOwner()) return;
         for (final row in pending) {
           final id = (row['categoryId'] as num).toInt();
           final delta = Map<String, dynamic>.from(row['fields'] as Map);
@@ -121,6 +127,7 @@ extension CategoryCacheExtension on DatabaseService {
         DatabaseService._log('CATEGORY_OUTBOX_RESTORE: $e');
       }
     }
+    if (!sameOwner()) return;
     for (final e in _optimisticCategoryEdits.entries) {
       final category = getCategoryRuleById(e.key);
       if (category != null) _applyOptimisticCategoryFields(category, e.value);
@@ -311,10 +318,12 @@ extension CategoryCacheExtension on DatabaseService {
   /// `null` means the network result is unknown (backoff/error). An empty list
   /// means PocketBase answered with zero visible rows, which is still not
   /// sufficient by itself to destroy a known local category catalog.
-  Future<List<Map<String, dynamic>>?> _fetchAllCategoryMapsForUser() async {
+  Future<List<Map<String, dynamic>>?> _fetchAllCategoryMapsForUser({
+    bool verifyReachability = true,
+  }) async {
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) {
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (verifyReachability ? _pbHttpBackoffActive : _recordOutboxBackoffActive) {
         return null;
       }
       final ownerFilter = _categoryOwnerFilterClauseForRead();
@@ -417,10 +426,14 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
 
-  Future<void> _loadRulesFromNoco() async {
+  Future<void> _loadRulesFromNoco({
+    bool verifyReachability = true,
+  }) async {
     List<Map<String, dynamic>>? allRows;
     try {
-      final fetched = await _fetchAllCategoryMapsForUser();
+      final fetched = await _fetchAllCategoryMapsForUser(
+        verifyReachability: verifyReachability,
+      );
       if (fetched == null) {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {

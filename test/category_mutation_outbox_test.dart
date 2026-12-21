@@ -6,6 +6,44 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('verified business profile UUID keeps its existing journal readable',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    await CategoryMutationOutbox.enqueue(
+      prefs, 'profile-business-a', categoryId: 7, pocketBaseId: 'row-7',
+      fields: {'name': 'offline edit'},
+    );
+    final key = CategoryMutationOutbox.resolveOwnerKey(
+      profileId: 'profile-business-a',
+      authRecordId: 'pb-system-a',
+      authBusinessId: 'profile-business-a',
+    );
+    expect(key, 'profile-business-a');
+    final queued = await CategoryMutationOutbox.load(prefs, key!);
+    expect(queued.single['fields'], {'name': 'offline edit'});
+    final rejected = CategoryMutationOutbox.resolveOwnerKey(
+      profileId: 'profile-business-a',
+      authRecordId: 'pb-system-b',
+      authBusinessId: 'profile-business-b',
+    );
+    expect(rejected, isNull);
+    expect(await CategoryMutationOutbox.load(prefs, 'profile-business-a'),
+        hasLength(1));
+  });
+
+  test('canonical auth ID and missing profile use the same verified key', () {
+    for (final profile in [null, '', 'pb-system-a']) {
+      expect(CategoryMutationOutbox.resolveOwnerKey(
+        profileId: profile, authRecordId: 'pb-system-a',
+        authBusinessId: 'profile-business-a',
+      ), 'pb-system-a');
+    }
+    expect(CategoryMutationOutbox.resolveOwnerKey(
+      profileId: 'profile-business-a', authRecordId: null,
+      authBusinessId: 'profile-business-a',
+    ), isNull);
+  });
+
   test('edits are durable across load and isolated by owner', () async {
     final prefs = await SharedPreferences.getInstance();
     await CategoryMutationOutbox.enqueue(

@@ -2,8 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/offline_sync_state.dart';
+import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/pb_config.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -50,6 +56,145 @@ void main() {
 
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('diagnostics do not report synthetic failures as HTTP codes', () {
+    final capture = SyncHttpFailureCapture();
+    expect(capture.forOutcome(400), isNull);
+    expect(capture.forOutcome(500), isNull);
+    capture.observe(404);
+    expect(capture.forOutcome(500), isNull);
+    expect(capture.forOutcome(200), isNull);
+    capture.observe(403);
+    expect(capture.forOutcome(403), 403);
+  });
+
+  test('diagnostics retain actual failure through cooldown; reset invalidates old reporter', () {
+    final diagnostics = SyncDiagnostics();
+    addTearDown(diagnostics.dispose);
+    var sameOwner = true;
+    final report = diagnostics.reporter(() => sameOwner);
+    report(SyncDiagnosticOperation.recordCreate, 400);
+    final failure = diagnostics.latest;
+    expect(failure?.operation.isRead, isFalse);
+    expect(failure?.httpStatus, 400);
+    diagnostics.updateCooldown(DateTime.now().add(const Duration(minutes: 2)));
+    expect(diagnostics.latest, same(failure));
+    sameOwner = false;
+    report(SyncDiagnosticOperation.plansRead, 503);
+    expect(diagnostics.latest, same(failure));
+    diagnostics.resetSession();
+    sameOwner = true;
+    report(SyncDiagnosticOperation.plansRead, 503);
+    expect(diagnostics.latest, isNull);
+    expect(diagnostics.remainingCooldown, Duration.zero);
+    diagnostics.reporter(() => true)(SyncDiagnosticOperation.plansRead, 0);
+    expect(diagnostics.latest?.operation.isRead, isTrue);
+    expect(diagnostics.latest?.httpStatus, isNull);
+  });
+
+  testWidgets('Android admin sync diagnostics page copies only allowed fields',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      final locale = currentLocale.value;
+      currentLocale.value = 'en';
+      addTearDown(() => currentLocale.value = locale);
+      final sync = OfflineSyncController()
+        ..pendingCount = 85
+        ..lastError = 'private text id=xyz';
+      final diagnostics = SyncDiagnostics(clock: tester.binding.clock.now);
+      addTearDown(sync.dispose);
+      addTearDown(diagnostics.dispose);
+      String? copied;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = call.arguments['text'] as String;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      const baseKey = ValueKey('status');
+      await tester.pumpWidget(MaterialApp(
+        home: LifeOsSyncStatusPage(
+          key: baseKey,
+          testSync: sync,
+          testDiagnostics: diagnostics,
+          testAdmin: () => true,
+        ),
+      ));
+      expect(find.text('No error observed this session.'), findsOneWidget);
+      diagnostics.reporter(() => true)(SyncDiagnosticOperation.recordCreate, 400);
+      await tester.pump();
+      expect(find.text('Sync error'), findsOneWidget);
+      final copy = find.text('Copy diagnostics');
+      await tester.ensureVisible(copy);
+      await tester.tap(copy);
+      await tester.pump();
+      expect(copied, matches(RegExp(
+        r'^Phase: Sending\nOperation: Create record\nHTTP code: 400\nError time: [0-9:-]+ [0-9:]+ UTC$',
+      )));
+      expect(sync.pendingCount, 85);
+      expect(sync.lastError, 'private text id=xyz');
+
+      diagnostics.updateCooldown(tester.binding.clock.now().add(
+        const Duration(seconds: 2),
+      ));
+      await tester.pump();
+      expect(find.text('Retry cooldown remaining'), findsOneWidget);
+      expect(find.text('2 s'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Retry cooldown remaining'), findsNothing);
+      expect(find.text('400'), findsOneWidget);
+
+      // Normal users and desktop must not receive the new card or a copy action.
+      for (final (platform, admin) in [
+        (TargetPlatform.android, false),
+        (TargetPlatform.windows, true),
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        await tester.pumpWidget(MaterialApp(
+          home: LifeOsSyncStatusPage(
+            key: ValueKey(platform.name + admin.toString()),
+            testSync: sync,
+            testDiagnostics: diagnostics,
+            testAdmin: () => admin,
+          ),
+        ));
+        expect(copy, findsNothing);
+        expect(find.text('Last error'), findsNothing);
+        expect(find.text('Pending changes'), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    } finally {
+      // Flutter checks this global before package:test's addTearDown callbacks.
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  test('pending Plans and Categories make progress while Records waits', () async {
+    final records = Completer<void>();
+    final plans = Completer<void>();
+    final categories = Completer<void>();
+    final drain = lifeOsDrainIndependentOutboxes(
+      records: () => records.future,
+      plans: () async { plans.complete(); },
+      categories: () async { categories.complete(); },
+    );
+    await Future.wait([plans.future, categories.future])
+        .timeout(const Duration(seconds: 1));
+    expect(records.isCompleted, isFalse);
+    records.complete();
+    await drain;
+  });
+
+  test('a failed Records lane still starts the other lanes', () async {
+    final calls = <String>[];
+    await expectLater(lifeOsDrainIndependentOutboxes(
+      records: () => throw StateError('records failure'),
+      plans: () async { calls.add('plans'); },
+      categories: () async { calls.add('categories'); },
+    ), throwsStateError);
+    expect(calls, ['plans', 'categories']);
+  });
+
   test('foreground read bypasses a stalled handshake and write queue', () async {
     final handshake = Completer<void>();
     final pendingWrites = Completer<void>();
@@ -89,6 +234,7 @@ void main() {
     final first = await PlanMutationOutbox.enqueue(
       prefs,
       PlanMutationOutbox.newPlanUpdateItem(
+        owner: 'profile-a',
         businessId: 'plan-1',
         originalQueryId: 'plan-1',
         patchFields: <String, dynamic>{'title': 'First'},
@@ -97,6 +243,7 @@ void main() {
     final latest = await PlanMutationOutbox.enqueue(
       prefs,
       PlanMutationOutbox.newPlanUpdateItem(
+        owner: 'profile-a',
         businessId: 'plan-1',
         originalQueryId: 'plan-1',
         patchFields: <String, dynamic>{'title': 'Latest'},
@@ -498,11 +645,20 @@ void main() {
     expect(end, greaterThan(start));
     final createReplay = source.substring(start, end);
     final clientCatch = createReplay.substring(
-      createReplay.indexOf('on ClientException catch'),
+      createReplay.lastIndexOf('on ClientException catch'),
       createReplay.indexOf('} catch (e) {',
-          createReplay.indexOf('on ClientException catch')),
+          createReplay.lastIndexOf('on ClientException catch')),
     );
-    expect(clientCatch, contains("offlineSync.setLastError("));
+    expect(clientCatch, contains('fail('));
+    final errorHandler = source.substring(
+      source.indexOf('void fail(String error) {'),
+      source.indexOf('bool active()'),
+    );
+    expect(errorHandler, contains('onFailure(error)'));
+    expect(errorHandler, contains('offlineSync.setLastError(error)'));
+    final drain = File('lib/data/plans/plan_outbox_drain.dart').readAsStringSync();
+    expect(drain, contains('PlanMutationOutbox.markRetryIfCurrent('));
+    expect(drain, contains("lastError: replayError ?? 'sync_failed'"));
     expect(clientCatch, contains('return false;'));
     expect(clientCatch, isNot(contains('return true;')));
   });
@@ -620,7 +776,7 @@ void main() {
 
   test('Viktor direct POST and queued replay never race for a new plan', () {
     final plan = File('lib/data/plan_service.dart').readAsStringSync();
-    final replay = File('lib/data/plans/plan_outbox_helpers.dart')
+    final replay = File('lib/data/plans/plan_outbox_drain.dart')
         .readAsStringSync();
     final direct = plan.substring(
       plan.indexOf('Future<bool> _addPlanningTaskPocket('),
@@ -633,7 +789,10 @@ void main() {
     expect(enqueue, greaterThan(lock));
     expect(release, greaterThan(enqueue));
     expect(replay, contains('_directPlanCreatesInFlight.contains(receipt.businessId)'));
-    expect(replay, contains('break; // normal in-flight work'));
+    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains(receipt.businessId)');
+    expect(replay.substring(barrier, replay.indexOf('String? replayError', barrier)),
+        contains('return false;'));
+    expect(replay, contains('PlanMutationOutbox.replayIndependent('));
     final chat = File('lib/features/viktor/viktor_chat_page.dart')
         .readAsStringSync();
     final send = chat.substring(chat.indexOf('Future<void> _send() async {'));

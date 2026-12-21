@@ -1,8 +1,100 @@
+import 'package:counter/core/app_snackbar.dart';
+import 'package:counter/features/shared/activity_detail_sheet.dart';
+import 'package:flutter/material.dart';
 import 'package:counter/features/shared/shared_widgets.dart';
 import 'package:counter/features/shared/edit_sheet/record_edit_save_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('web feedback stays above stacked routes without taking taps', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const action = Key('edit-sheet-action');
+    final navigator = GlobalKey<NavigatorState>();
+    var hits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        scaffoldMessengerKey: appSnackMessengerKey,
+        builder: (_, child) => WebAppSnackLayer(child: child!),
+        home: const Scaffold(),
+      ),
+    );
+    final context = navigator.currentContext!;
+    showDialog<void>(
+      context: context,
+      builder: (_) => const AlertDialog(title: Text('Dialog underneath')),
+    );
+    await tester.pumpAndSettle();
+    showAppEditSheet<void>(
+      context: context,
+      builder: (_, scroll, __) => AppEditSheetSurface(
+        child: ListView(
+          controller: scroll,
+          children: [
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.88,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: TextButton(
+                  key: action,
+                  onPressed: () => hits++,
+                  child: const Text('Edit sheet action'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    AppSnack.show('First feedback');
+    await tester.pump();
+    expect(find.text('First feedback'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('First feedback'),
+        matching: find.byType(Navigator),
+      ),
+      findsNothing,
+    );
+    final toast = find.ancestor(
+      of: find.text('First feedback'),
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.liveRegion == true,
+      ),
+    );
+    final toastRect = tester.getRect(toast);
+    final actionRect = tester.getRect(find.byKey(action));
+    expect(toastRect.top, greaterThanOrEqualTo(0));
+    expect(toastRect.center.dy, lessThan(640 / 4));
+    expect(toastRect.overlaps(actionRect), isFalse);
+    expect(
+      find.ancestor(
+        of: toast,
+        matching: find.byWidgetPredicate((w) => w is IgnorePointer && w.ignoring),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(action));
+    expect(hits, 1);
+    AppSnack.warning('Replacement feedback');
+    await tester.pump();
+    expect(find.text('First feedback'), findsNothing);
+    expect(find.text('Replacement feedback'), findsOneWidget);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Dialog underneath'), findsOneWidget);
+    expect(find.text('Replacement feedback'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Replacement feedback'), findsNothing);
+    expect(find.text('Dialog underneath'), findsOneWidget);
+  });
+
   group('EditSheetAutosaveGate', () {
     test('schedule debounces flush until timer fires', () async {
       final gate = EditSheetAutosaveGate(

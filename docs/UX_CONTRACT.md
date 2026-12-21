@@ -461,7 +461,7 @@ This document defines how Life OS behaves when people interact with it. It is th
 
 ## Lossless record capture
 
-- Web record create/update/stop/delete mutations persist to a transactional IndexedDB journal, not the small browser settings localStorage; migrate legacy queued writes atomically, then release old storage.
+- Web record create/update/stop/delete mutations persist to a transactional IndexedDB journal, not the small browser settings localStorage; migrate legacy queued writes atomically, then release only the unchanged legacy value imported by that transaction. An already-set marker is not a receipt for a newer legacy value: retain it for recovery rather than delete or blindly replay. Retry a transient IndexedDB-open failure without recreating or clearing the database.
 - Retry of one capture must reuse the same business UUID and original start time; a stale retry cannot submit a title once the input changed.
 - A new recording must not stop a running recording until the new capture is durably accepted.
 - Browser web tests must prove migration, persistence after reinitialization, draft recovery, and retry deduplication.
@@ -485,6 +485,13 @@ This document defines how Life OS behaves when people interact with it. It is th
 - Retriable network failures keep the optimistic state and enqueue where an outbox exists.
 - For records, successful local staging means the input is accepted even when PocketBase is slow/offline; rapid consecutive creates are distinct and never rejected because an earlier request is in flight.
 - A staged record remains visible across a full refresh or app restart until confirmed on the server; an uncertain POST retries against the same business ID without duplicating it.
+- For a valid new primary activity, its actual start ends its immediate earlier
+  activity if that earlier interval overlaps, including when its old end was
+  entered manually. The same rule applies to delayed sync; it never uses
+  upload time or asks for per-record confirmation. Starting in a gap does not
+  change an earlier end. An existing successor keeps its own start and end,
+  and caps the duration of a late start before it. This rule does not retroactively
+  scan history or turn edits and duplicate delivery into new starts.
 - Failed record create validation retains the original queued payload and shows a sync error rather than falsely showing server success. If device storage cannot persist the input, do not report it as accepted.
 - Other non-retriable validation/schema failures roll back and show one concise error.
 - Silent success is preferred; no success log spam for background sync.

@@ -163,13 +163,17 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `ai/viktor_voice_gateway.dart` | Signed-in transient BYOK cloud transcription and returned editable text |
 | `db_core.dart` | Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
-| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord` *(part)* |
+| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
+| `records/record_stop.dart` | Existing `stopRecord` entry point and stop persistence behavior *(part)* |
+| `records/record_pending_projection.dart` | Merge durable pending creates and handoffs into timeline rows *(part)* |
 | `records/record_optimistic.dart` | Optimistic stop overlay, sacred handoff, pending-start map *(part)* |
 | `records/record_realtime.dart` | PocketBase records realtime subscribe/unsubscribe *(part)* |
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |
 | `records/record_timeline_vm.dart` | Timeline day index, warm window, row VM builders *(part)* |
 | `records/record_outbox_helpers.dart` | Record mutation outbox enqueue/flush/replay, Highlander server phase *(part)* |
-| `records/record_overlap_helpers.dart` | Highlander local apply, singleton reconcile, overlap probes *(part)* |
+| `records/record_replay_barriers.dart` | Replay ordering for deferred record identities and parents; validates same-account child metadata edits *(part)* |
+| `records/record_overlap_helpers.dart` | Local handoff projection, running cache, overlap probes *(part)* |
+| `records/primary_handoff_projection.dart` | Pure local projection for the incoming and adjacent primary intervals |
 | `records/record_ghost_cleanup.dart` | 404 deadletter prune against live cache *(part)* |
 | `records/record_cache_helpers.dart` | Per-day filter, `recordsStream`, display-time helpers *(part)* |
 | `records/unfilled_time_gap_policy.dart` | Pure Timeline-gap detection policy over record intervals |
@@ -185,7 +189,8 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `plans/plan_time_cascade_helpers.dart` | Duration/snap policy, collision avoidance, sequential Time View cascade, new-plan auto-scheduling, day/category overload evaluation *(part)* |
 | `plans/plan_tags_helpers.dart` | Plan/list tag catalog fetch + PB `tags_link` sync *(part)* |
 | `plans/plan_cache_helpers.dart` | Plan identity, confirmed-vs-optimistic dedupe, in-memory upsert/remove, backlog filter, scrub, offline day-cache + title link scoring *(part)* |
-| `plans/plan_outbox_helpers.dart` | Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification *(part)* |
+| `plans/plan_outbox_helpers.dart` | Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification *(part)* |
+| `plans/plan_outbox_drain.dart` | Independent plan/note journal drain, session checks and acknowledgement *(part)* |
 | `plans/plan_snapshot_helpers.dart` | Planning warm snapshots, rendered day bodies, P0t render-snapshot pipeline, disk restore/persist *(part)* |
 | `plans/plan_stream_helpers.dart` | Shared Planning day-stream hubs, refresh-event publication, ref-counted lifecycle, cache-first/network-pump coordination, 400ms refresh debounce *(part)* |
 | `plans/plan_optimistic_helpers.dart` | Dated/backlog optimistic overlay state, apply/clear lifecycle, cross-day hiding, server/cache overlay merge, timezone rekey *(part)* |
@@ -207,6 +212,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `categories/category_tree.dart` | Category hierarchy build/sort, parent/child, subtree record ids *(part)* |
 | `categories/category_lookup.dart` | Fuzzy/smart match, path resolution, business id ↔ PB id *(part)* |
 | `categories/category_crud.dart` | Category create/update/archive, PB payloads, ordering writes *(part)* |
+| `categories/category_outbox_drain.dart` | Independent owner-scoped category-edit journal drain and revision acknowledgement *(part)* |
 | `categories/category_stats.dart` | Category-scoped stats aggregation, duration rollups *(part)* |
 | `categories/category_record_bridge.dart` | Record/category relation repair, REST id resolution, ghost purge *(part)* |
 | `categories/category_default_time.dart` | `default_plan_time` read/write, inherited schedule lookup *(part)* |
@@ -522,7 +528,7 @@ Parser, live category/domain resolution, normalization, command execution (`writ
 | `stats/` | `stats_view.dart`, `stats_visual_overview.dart`, `stats_detail_tree.dart` | Productivity stats (embedded in Timeline): waking-day time tree plus top-level donut distribution and hourly category timeline |
 | `planning/` | `planning_view.dart` (barrel), **`planning_page.dart`**, **`planning_quick_add_tags_controller.dart`**, **`planning_quick_add_schedule.dart`**, **`planning_bulk_edit_actions.dart`**, **`planning_page_shell.dart`**, **`planning_sort_mode.dart`**, `plan_time_view_layout.dart`, `plan_time_gesture_contract.dart`, `planning_day_start_prefs.dart`, `bulk_planning_edit_sheet.dart`, `recurrence_scope_dialog.dart`, **`time_view/`**, **`settings/`**, **`widgets/`** | Plans tab: persistent day shell + day-content-only date swipes, fixed quick-add/tag controls, Time View modules, settings, bulk edit |
 | `paths/` | `paths_page.dart`, `widgets/path_stage_card.dart` | First-class Paths destination: project list/detail, compact goal header, Variant-2 structured stage/action cards, nested stage/action reorder, progress and completion controls |
-| `lists/` | `lists_view.dart`, `lists_filters.dart`, `lists_bulk_actions.dart`, `lists_empty_state.dart`, `lists_card.dart`, `lists_export.dart`, `category_filter_tree_field.dart` | Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field |
+| `lists/` | `lists_view.dart`, `lists_inline_note.dart` (new-note editor handoff), `lists_filters.dart`, `lists_bulk_actions.dart`, `lists_empty_state.dart`, `lists_card.dart`, `lists_export.dart`, `category_filter_tree_field.dart` | Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field |
 | `notes/` | `drawing_canvas_page.dart`, `notes_audio_controller.dart`, `notes_image_tools.dart`, `notes_editor_document_controller.dart`, `notes_current_line_conversion.dart`, `note_editor_format_actions.dart`, `notes_glm_surface.dart`, `notes_visual_tokens.dart`, `notes_figma_tokens.dart`, `note_editor_page.dart`, **`widgets/`** (`notes_library_body.dart`, `notes_library_production_shell.dart`, `notes_category_plus_sheet.dart`, `notes_folder_pane.dart`, `note_card.dart`, `note_editor_block_widgets.dart`, `notes_editor_tools.dart`, `notes_special_block_widgets.dart`, `notes_canonical_components.dart`, `notes_component_text_blocks.dart`, `notes_component_structural_blocks.dart`, `notes_component_media_blocks.dart`, `notes_component_tools.dart`) | Notes library/editor/drawing feature UI; exact roles in §3.4 Notes below |
 | `calendar/` | `calendar_view.dart` (orchestrator), `calendar_chrome_header.dart`, `calendar_month_grid.dart`, `calendar_week_grid.dart`, `calendar_day_panel.dart`, `calendar_day_events.dart`, `calendar_helpers.dart`, `calendar_drag_and_reschedule.dart` (shared Time View insertion cascade/persistence), `calendar_week_timeview_drag.dart` (canonical Time View gesture adapter + overlay), `calendar_week_grouping.dart` (pure visual grouping/lane placement), `calendar_task_group_sheet.dart` (interactive category group details) | Calendar tab: click-to-create date/time, separate from global header date; category-based week grouping, month/week grids, focused-day panel |
 | `viktor/` | `viktor_chat_page.dart`, `viktor_composer.dart`, `viktor_dialogue_ui_state.dart`, `viktor_chat_layout.dart`, `viktor_threads_ui.dart`, `viktor_duration_review_dialog.dart`, `viktor_duration_conflict_dialog.dart`, `viktor_recovery.dart` | Full-screen AI chat with expandable text and mic composer; separated dialogue history, cloud settings, protected outbox UI state, and grouped bounded two-day duration review and model-assisted read-only recovery after rejected proposals |

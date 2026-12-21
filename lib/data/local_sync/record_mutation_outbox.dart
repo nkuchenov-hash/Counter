@@ -40,7 +40,7 @@ abstract final class RecordMutationOutbox {
   static const String syncStatusPausedAuth = 'paused_auth';
 
   static List<Map<String, dynamic>> _decode(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return [];
+    if (raw == null) return [];
     // Corruption must never be interpreted as an empty queue. Doing so would
     // let the next enqueue overwrite outstanding user-created records.
     final decoded = jsonDecode(raw);
@@ -78,17 +78,24 @@ abstract final class RecordMutationOutbox {
   /// commits. The migration marker is inside the same transaction as its data.
   static Future<void> _ensureWebMigration(SharedPreferences prefs) async {
     final legacy = prefs.getString(_prefsKey);
-    await WebRecordJournal.transact<void>((raw, migrated, put) async {
-      if (migrated) return;
-      final existing = _decode(raw);
-      final previous = _decode(legacy);
-      await put(jsonEncode(coalesceQueue([...existing, ...previous])), true);
-    });
-    if (legacy != null) {
-      // This only frees scarce localStorage space. If remove fails, the
-      // journal's imported marker prevents future re-import/duplicates.
+    final importedNow = await WebRecordJournal.transact<bool>(
+      (raw, migrated, put) async {
+        if (migrated) return false;
+        final existing = _decode(raw);
+        final previous = _decode(legacy);
+        await put(jsonEncode(coalesceQueue([...existing, ...previous])), true);
+        return true;
+      },
+    );
+    if (importedNow && legacy != null) {
+      // Only a key imported by this transaction may be cleaned up. A newer
+      // value from an older tab must not be deleted because the marker is set.
+      // Reload and compare before best-effort cleanup.
       try {
-        await prefs.remove(_prefsKey);
+        await prefs.reload();
+        if (prefs.getString(_prefsKey) == legacy) {
+          await prefs.remove(_prefsKey);
+        }
       } catch (_) {}
     }
   }
@@ -312,17 +319,22 @@ abstract final class RecordMutationOutbox {
   static Map<String, dynamic> newHighlanderStartItem({
     required String businessId,
     required Map<String, dynamic> runningFields,
+    Map<String, String>? predecessorStop,
+    bool hasCapturedHandoff = false,
     Object? error,
     String syncStatus = syncStatusPending,
-  }) =>
-      _baseItem(
-        operationType: 'create',
-        businessId: businessId,
-        kind: kindHighlanderStart,
-        payload: runningFields,
-        error: error,
-        syncStatus: syncStatus,
-      );
+  }) => {
+    ..._baseItem(
+      operationType: 'create',
+      businessId: businessId,
+      kind: kindHighlanderStart,
+      payload: runningFields,
+      error: error,
+      syncStatus: syncStatus,
+    ),
+    if (hasCapturedHandoff) 'handoffVersion': 1,
+    if (predecessorStop != null) 'predecessorStop': predecessorStop,
+  };
 
   static Map<String, dynamic> newRecordCreateItem({
     required String businessId,

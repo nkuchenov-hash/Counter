@@ -377,7 +377,7 @@ class _DateTimeTrackerAppState extends State<DateTimeTrackerApp>
                 if (appWearHost) {
                   out = WearMainWrapper(child: out);
                 }
-                return out;
+                return kIsWeb ? WebAppSnackLayer(child: out) : out;
               },
               onGenerateRoute: (settings) {
                 final name = settings.name ?? '/';

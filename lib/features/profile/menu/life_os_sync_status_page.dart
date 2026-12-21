@@ -8,19 +8,37 @@ import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/offline_sync_state.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Live PocketBase outbox health — real state, no simulated connection indicator.
 class LifeOsSyncStatusPage extends StatelessWidget {
-  const LifeOsSyncStatusPage({super.key});
+  const LifeOsSyncStatusPage({
+    super.key,
+    this.testSync,
+    this.testDiagnostics,
+    this.testAdmin,
+  });
+
+  @visibleForTesting
+  final OfflineSyncController? testSync;
+  @visibleForTesting
+  final SyncDiagnostics? testDiagnostics;
+  @visibleForTesting
+  final bool Function()? testAdmin;
 
   @override
   Widget build(BuildContext context) {
     final ru = currentLocale.value.toLowerCase().startsWith('ru');
-    final sync = DatabaseService.instance.offlineSync;
+    final db = DatabaseService.instance;
+    final settingsUpdates = testAdmin == null ? db.userSettingsStream : null;
+    final sync = testSync ?? db.offlineSync;
+    bool canView() => testAdmin?.call() ?? db.canViewAndroidSyncDiagnostics;
     return Theme(
       data: settingsNeutralTheme(context),
       child: Builder(builder: (context) => Scaffold(
@@ -57,6 +75,16 @@ class LifeOsSyncStatusPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                  StreamBuilder(
+                    stream: settingsUpdates,
+                    builder: (_, _) => canView()
+                        ? _LatestSyncFailureCard(
+                            diagnostics: testDiagnostics ?? db.syncDiagnostics,
+                            canView: canView,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 AppSettingsSectionCard(
                   title: ru ? 'Локальные изменения' : 'Local changes',
                   child: Column(
@@ -80,6 +108,115 @@ class LifeOsSyncStatusPage extends StatelessWidget {
           },
         ),
       )),
+    );
+  }
+}
+
+class _LatestSyncFailureCard extends StatefulWidget {
+  const _LatestSyncFailureCard({
+    required this.diagnostics,
+    required this.canView,
+  });
+
+  final SyncDiagnostics diagnostics;
+  final bool Function() canView;
+
+  @override
+  State<_LatestSyncFailureCard> createState() => _LatestSyncFailureCardState();
+}
+
+class _LatestSyncFailureCardState extends State<_LatestSyncFailureCard> {
+  Timer? _timer;
+  Duration get _remaining => widget.diagnostics.remainingCooldown;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.diagnostics.addListener(_changed);
+    _scheduleTick();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LatestSyncFailureCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.diagnostics == widget.diagnostics) return;
+    oldWidget.diagnostics.removeListener(_changed);
+    widget.diagnostics.addListener(_changed);
+    _scheduleTick();
+  }
+
+  @override
+  void dispose() {
+    widget.diagnostics.removeListener(_changed);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _changed() {
+    setState(() {});
+    _scheduleTick();
+  }
+
+  void _scheduleTick() {
+    _timer?.cancel();
+    if (_remaining > Duration.zero) {
+      _timer = Timer(const Duration(seconds: 1), _changed);
+    }
+  }
+
+  List<(String, String)> _rows() {
+    String label(String key) => t(currentLocale.value, 'sync_diag_$key');
+    final failure = widget.diagnostics.latest;
+    final time = failure?.at.toUtc().toIso8601String();
+    final remaining = _remaining;
+    return [
+      if (failure != null) ...[
+        (label('phase'), label(failure.operation.isRead ? 'read' : 'send')),
+        (label('operation'), label(failure.operation.name)),
+        (label('http'), failure.httpStatus?.toString() ?? '—'),
+        (label('time'), '${time!.split('.').first.replaceFirst('T', ' ')} UTC'),
+      ],
+      if (remaining > Duration.zero)
+        (label('wait'), '${(remaining.inMilliseconds / 1000).ceil()} ${label('seconds')}'),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.canView()) return const SizedBox.shrink();
+    final rows = _rows();
+    String label(String key) => t(currentLocale.value, 'sync_diag_$key');
+    return AppSettingsSectionCard(
+      title: label('latest'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.diagnostics.latest == null) Text(label('none')),
+          if (rows.isNotEmpty) ...[
+            AppSettingsNavigationGroup(children: [
+              for (final (label, value) in rows)
+                AppSettingsInfoRow(label: label, value: value),
+            ]),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton.secondary(
+                label: label('copy'),
+                onPressed: () async {
+                  if (!widget.canView()) return;
+                  final text = _rows()
+                      .map((row) => '${row.$1}: ${row.$2}').join('\n');
+                  if (text.isEmpty) return;
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (!context.mounted || !widget.canView()) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(label('copied'))),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

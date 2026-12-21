@@ -1,129 +1,153 @@
 /// <reference path="../pb_data/types.d.ts" />
-
-/** @param {RecordModel} rec @param {string} field */
-function fieldStr(rec, field) {
-    const v = rec.get(field);
-    return v == null ? "" : String(v).trim();
+const temporal = ["user_id","parent_id","record_id","start_time","end_time","status"];
+const allowed = ["user_id","parent_id","record_id","start_time","end_time","status","title","category_id","category_link","type","checklist","tags","source_plan_id"];
+const field = (r,k) => r.getString(k);
+function conflict(reason) { throw new ApiError(409, reason); }
+function forbidden() { throw new ForbiddenError("Not permitted for this account"); }
+function validateStartEndOrder(r) {
+    const begin = field(r,"start_time"), end = field(r,"end_time");
+    if (begin && end && end < begin) throw new BadRequestError("end_time must be >= start_time");
 }
-
-/** @param {RecordModel} rec */
-function isPrimaryRecord(rec) {
-    return fieldStr(rec, "parent_id").length === 0;
+function primary(r) { return !field(r,"parent_id") && !!field(r,"start_time") && !!field(r,"user_id"); }
+function neighbor(tx, r, previous) {
+    const cmp = previous ? "<" : ">", dir = previous ? " DESC" : " ASC";
+    const row = new DynamicModel({id:""});
+    // Tuple bounds seek directly within one owner's primary records, even for
+    // old offline submissions. No count, list of history, or repair pass.
+    tx.db().newQuery("SELECT COALESCE((SELECT id FROM records WHERE user_id={:u} AND parent_id='' AND (start_time,record_id,id) "+cmp+
+        " ({:t},{:k},{:id}) AND start_time<>'' ORDER BY start_time"+dir+",record_id"+dir+",id"+dir+" LIMIT 1),'') AS id")
+        .bind({u:field(r,"user_id"),t:field(r,"start_time"),k:field(r,"record_id"),id:r.id}).one(row);
+    return row.id ? tx.findRecordById("records", row.id) : null;
 }
-
-/** @param {RecordModel} rec @param {string} field */
-function parseTimeMs(rec, field) {
-    const raw = rec.get(field);
-    if (!raw) return null;
-    const d = new Date(String(raw));
-    const t = d.getTime();
-    return Number.isNaN(t) ? null : t;
+function identity(tx, owner, key) {
+    if (!key) return [];
+    return tx.findRecordsByFilter("records", "user_id = {:u} && record_id = {:k}", "", 2, 0, {u:owner,k:key});
 }
-
-/** @param {RecordModel} rec */
-function effectiveEndMs(rec) {
-    const t = parseTimeMs(rec, "end_time");
-    if (t != null) return t;
-    return 8640000000000000;
+function remember(tx,r) {
+    tx.db().newQuery("INSERT OR REPLACE INTO lifeos_handoff_auto_ends(id,user_id,start_time,end_time) VALUES({:id},{:u},{:s},{:e})")
+        .bind({id:r.id,u:field(r,"user_id"),s:field(r,"start_time"),e:field(r,"end_time")}).execute();
 }
-
-/** @param {RecordModel} rec */
-function validateStartEndOrder(rec) {
-    const s = parseTimeMs(rec, "start_time");
-    if (s == null) return;
-    const e = parseTimeMs(rec, "end_time");
-    if (e == null) return;
-    if (e < s) {
-        throw new BadRequestError("end_time must be >= start_time");
-    }
+function stop(r,time) { r.set("end_time",time);r.set("status","stopped"); }
+function atomic(e, apply) {
+    const app = e.app;
+    try { app.runInTransaction(tx => { e.app=tx; apply(tx); }); }
+    finally { e.app=app; }
 }
-
-/** @param {core.App} app @param {RecordModel} subject @param {string} subjectId */
-function clampSubjectEndAgainstLaterStarts(app, subject, subjectId) {
-    const uid = fieldStr(subject, "user_id");
-    if (!uid) return;
-    const subStart = parseTimeMs(subject, "start_time");
-    if (subStart == null) return;
-    const subEnd = parseTimeMs(subject, "end_time");
-    if (subEnd == null) return;
-
-    let others = [];
-    try {
-        others = app.findRecordsByFilter(
-            "records",
-            "user_id = {:uid}",
-            "+start_time",
-            2000,
-            0,
-            { uid: uid },
-        );
-    } catch (_) {
-        return;
-    }
-
-    let minLaterStart = null;
-    for (let i = 0; i < others.length; i++) {
-        const o = others[i];
-        if (!isPrimaryRecord(o)) continue;
-        const oid = fieldStr(o, "id");
-        if (subjectId && oid === subjectId) continue;
-        const os = parseTimeMs(o, "start_time");
-        if (os == null || os <= subStart) continue;
-        if (minLaterStart == null || os < minLaterStart) minLaterStart = os;
-    }
-
-    if (minLaterStart == null || subEnd <= minLaterStart) return;
-    subject.set("end_time", new Date(minLaterStart).toISOString());
-    if (fieldStr(subject, "status") === "running") {
-        subject.set("status", "stopped");
-    }
-}
-
-/** @param {core.App} app @param {string} userId */
-function sanitizeAllPrimaryIntervalsForUser(app, userId) {
-    if (!userId) return;
-    let rows = [];
-    try {
-        rows = app.findRecordsByFilter(
-            "records",
-            "user_id = {:uid}",
-            "+start_time",
-            2000,
-            0,
-            { uid: userId },
-        );
-    } catch (_) {
-        return;
-    }
-
-    const primaries = [];
-    for (let i = 0; i < rows.length; i++) {
-        if (isPrimaryRecord(rows[i])) primaries.push(rows[i]);
-    }
-    if (primaries.length < 2) return;
-
-    for (let i = 1; i < primaries.length; i++) {
-        const prev = primaries[i - 1];
-        const cur = primaries[i];
-        const curStart = parseTimeMs(cur, "start_time");
-        if (curStart == null) continue;
-        if (effectiveEndMs(prev) <= curStart) continue;
-
-        prev.set("end_time", new Date(curStart).toISOString());
-        const st = fieldStr(prev, "status").toLowerCase();
-        if (st === "running" || st.length === 0) {
-            prev.set("status", "stopped");
+function create(e) {
+    const r=e.record;
+    validateStartEndOrder(r);
+    // Children, provider imports, and manually created completed intervals do
+    // not synthesize automatic starts or change anyone else's boundaries.
+    if (!primary(r) || field(r,"status")!=="running" || field(r,"end_time")) {e.next();return;}
+    atomic(e,tx => {
+        if (identity(tx,field(r,"user_id"),field(r,"record_id")).length) conflict("Existing activity identity");
+        const earlier=neighbor(tx,r,true), later=neighbor(tx,r,false), at=field(r,"start_time");
+        if (earlier) {
+            const end=field(earlier,"end_time");
+            if (!end && field(earlier,"status")!=="running") conflict("Previous activity has no confirmed end");
+            // The new activity owns its captured start, even if a previous
+            // manual end would overlap. Touch only this indexed predecessor;
+            // this is not a manual edit or a timeline repair pass.
+            if (!end || end>at) {
+                const access=r.getRaw("__lifeosGateInfo");
+                if (access && !(access.auth && access.auth.isSuperuser())) {
+                    // Evaluate the PATCH the service is about to perform,
+                    // under the creating client's actual collection rules.
+                    const oldBody=access.body, oldMethod=access.method;
+                    try {
+                        access.method="PATCH"; access.body={end_time:at,status:"stopped"};
+                        checkAccess(tx,earlier,access,earlier.collection().updateRule);
+                    } finally { access.body=oldBody; access.method=oldMethod; }
+                }
+                stop(earlier,at);
+                tx.save(earlier);
+                remember(tx,earlier);
+            }
         }
-        try {
-            app.saveNoValidate(prev);
-        } catch (_) {}
-    }
+        if (later) stop(r,field(later,"start_time"));
+        e.next();
+        if (later) remember(tx,r);
+    });
 }
-
-module.exports = {
-    fieldStr,
-    isPrimaryRecord,
-    validateStartEndOrder,
-    clampSubjectEndAgainstLaterStarts,
-    sanitizeAllPrimaryIntervalsForUser,
-};
+function update(e) {
+    const r=e.record;
+    atomic(e,tx => {
+        const input=r.original(), fresh=tx.findRecordById("records",r.id);
+        const changed=temporal.filter(k=>field(r,k)!==field(input,k));
+        // PocketBase writes a full model. Do not revive an auto-stopped row
+        // when a stale metadata-only request loaded a previous copy.
+        if (changed.length && temporal.some(k=>field(input,k)!==field(fresh,k))) conflict("Activity changed before this edit");
+        for (const k of temporal) if (!changed.includes(k)) r.set(k,field(fresh,k));
+        validateStartEndOrder(r);
+        const end=field(r,"end_time"), old=field(fresh,"end_time");
+        if (r.getBool("__lifeosExplicitTimeEdit") && primary(r) && old && (!end || end>old) && !changed.includes("start_time")) {
+            const next=neighbor(tx,r,false);
+            if (next && (!end || end>field(next,"start_time"))) conflict("Stop would overlap the following activity");
+        }
+        e.next();
+        if (r.getBool("__lifeosExplicitTimeEdit")) {
+            tx.db().newQuery("DELETE FROM lifeos_handoff_auto_ends WHERE id={:id}").bind({id:r.id}).execute();
+        }
+    });
+}
+function checkAccess(tx, row, info, rule) {
+    if (!tx.canAccessRecord(row, info, rule)) forbidden();
+}
+function checkRelated(tx, info, owner, name, id) {
+    if (!id) return;
+    if (typeof id!=="string") forbidden();
+    const matches=tx.findRecordsByFilter(name,"id={:id} && user_id={:u}","",1,0,{id:id,u:owner});
+    if (matches.length!==1) forbidden();
+    checkAccess(tx,matches[0],info,matches[0].collection().viewRule);
+}
+function start(e) {
+    const info=e.requestInfo(), owner=info.auth.id, data=info.body || {}, body=data.record;
+    if (!body || typeof body!=="object" || Array.isArray(body) ||
+        Object.keys(data).some(k=>k!=="record" && k!=="predecessorId") ||
+        Object.keys(body).some(k=>!allowed.includes(k))) throw new BadRequestError("Invalid activity payload");
+    if (body.user_id!==owner) forbidden();
+    if (body.parent_id || body.end_time || body.status!=="running" ||
+        typeof body.record_id!=="string" || !body.record_id.trim() ||
+        typeof body.start_time!=="string" || !body.start_time.trim()) throw new BadRequestError("Expected a primary activity start");
+    if (body.category_id && body.category_link && body.category_id!==body.category_link) throw new BadRequestError("Different category links");
+    let reply=null;
+    e.app.runInTransaction(tx=>{
+        const col=tx.findCollectionByNameOrId("records"), subject=new Record(col);
+        // Only whitelisted client data enters the model. The hint is never
+        // dereferenced: timeline position and all returned rows are owner-scoped.
+        for (const k of Object.keys(body)) subject.set(k,body[k]);
+        const at=field(subject,"start_time");
+        if (!at) throw new BadRequestError("Invalid start time");
+        const matches=identity(tx,owner,body.record_id);
+        if (matches.length>1) conflict("Ambiguous activity identity");
+        const replay=matches.length===1;
+        let created;
+        if (replay) {
+            created=matches[0];
+            if (field(created,"start_time")!==at || !primary(created)) conflict("Activity identity was manually changed");
+        } else {
+            info.body=body;
+            checkRelated(tx,info,owner,"categories",body.category_id || body.category_link);
+            checkRelated(tx,info,owner,"plans",body.source_plan_id);
+            subject.set("__lifeosGateInfo", info);
+            tx.save(subject);
+            created=subject;
+            // Evaluate this collection's native create rule on the new record.
+            // Failure rolls back both rows and the provenance journal.
+            checkAccess(tx,created,info,col.createRule);
+        }
+        checkAccess(tx,created,info,col.viewRule);
+        const earlier=neighbor(tx,created,true), following=neighbor(tx,created,false), updates=[];
+        if (earlier && field(earlier,"end_time")===at) {
+            checkAccess(tx,earlier,info,col.viewRule);
+            updates.push(earlier.publicExport());
+        }
+        if (following) {
+            checkAccess(tx,following,info,col.viewRule);
+            updates.push(following.publicExport());
+        }
+        reply={record:created.publicExport(),updatedRecords:updates,replayed:replay};
+    });
+    return e.json(200,reply);
+}
+module.exports={validateStartEndOrder,create,update,start};

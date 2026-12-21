@@ -394,6 +394,8 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required String restId,
     required Map<String, dynamic> fields,
     bool debugPbClientException = false,
+    ValueChanged<int>? onHttpFailure,
+    bool verifyReachability = true,
   }) async {
     _lastRecordsPatchSkippedDeadLetter = false;
     final rid = restId.trim();
@@ -409,7 +411,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     _requireAuthUserIdForWrite();
     var payloadForError = Map<String, dynamic>.from(fields);
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
       final mergedRaw = Map<String, dynamic>.from(fields);
       mergedRaw['user_id'] = _pidForPbFilter;
       CategoryServiceExtension._mergeBusinessRecordIdIntoFields(
@@ -432,6 +434,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true);
       return 200;
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       if (debugPbClientException) {
         final patchFallbackUrl = () {
           try {
@@ -466,6 +469,8 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   Future<int> _deleteRecordsRowWithFallback({
     required String originalQueryId,
     required String restId,
+    ValueChanged<int>? onHttpFailure,
+    bool verifyReachability = true,
   }) async {
     final rid = restId.trim();
     if (rid.isEmpty) return 400;
@@ -477,19 +482,24 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       return 404;
     }
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
       _logRecordsDeleteDispatch(rid);
       await _pb.collection(PbCollections.records).delete(rid);
       return 204;
     } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
       return e.statusCode;
     } catch (_) {
       return 500;
     }
   }
 
-  Future<String?> _createRecordPb(Map<String, dynamic> rawFields) async {
+  Future<String?> _createRecordPb(
+    Map<String, dynamic> rawFields, {
+    Set<String> deferredParentKeys = const {},
+  }) async {
     _lastRecordCreateFailureHttpCode = 0;
+    final report = _captureSyncFailure();
     try {
       await ensurePocketBaseReady(verifyReachability: false);
       // DATA_MAP: identity is pb.authStore.model.id — in SDK 0.21 [model] aliases [record].
@@ -497,6 +507,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       final authRowId = (authRec?.id ?? '').trim();
       if (authRowId.isEmpty || !_pb.authStore.isValid) {
         throw AuthenticatedUserIdRequiredException();
+      }
+      final submittedOwner = (rawFields['user_id'] ?? '').toString().trim();
+      if (submittedOwner.isNotEmpty && submittedOwner != authRowId) {
+        _lastRecordCreateFailureHttpCode = 401;
+        return null;
       }
       final businessId = (rawFields['record_id'] ?? '').toString().trim();
       if (kDebugMode) {
@@ -515,6 +530,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       )) {
         _lastRecordCreateFailureHttpCode = 400;
         // A synthetic 400 never reaches PocketBase.
+        report(SyncDiagnosticOperation.recordCategoryResolve);
         final key =
             (rawFields['category_id'] ?? rawFields['category_link'] ?? '')
                 .toString()
@@ -594,8 +610,12 @@ extension CategoryRecordBridgeExtension on DatabaseService {
           }
         }
         final parentId = parent?.id ?? '';
+        final parentBusinessId = parent?.getStringValue('record_id') ?? '';
         if (!DatabaseService._isLikelyPocketBaseRowId(parentId) ||
-            parent?.getStringValue('record_id') == businessId) {
+            parentBusinessId == businessId ||
+            deferredParentKeys.contains(parentId) ||
+            deferredParentKeys.contains(parentBusinessId)) {
+          report(SyncDiagnosticOperation.recordParentResolve);
           _lastRecordCreateFailureHttpCode = 400;
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.records,
@@ -623,6 +643,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       );
       return created.id;
     } on ClientException catch (e) {
+      report(SyncDiagnosticOperation.recordCreate, e.statusCode);
       _lastRecordCreateFailureHttpCode = e.statusCode;
       // Only fixed schema fields and machine validation codes, not values,
       // raw responses, personal data or auth information.
@@ -681,6 +702,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       }
       return null;
     } catch (e, st) {
+      report(SyncDiagnosticOperation.recordCreate);
       DatabaseService._log('RECORDS_PB create failed: $e');
       DatabaseService._log(st.toString());
       if (e is AuthenticatedUserIdRequiredException) {
@@ -792,36 +814,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     }
   }
 
-  /// Fresh server map `pocketbase_row_id -> row` for **primary** rows in sacred running state.
-  Future<Map<String, Map<String, dynamic>>>
-  _fetchServerRunningSacredPrimariesByPbId() async {
-    final rows = await _fetchRunningRecordsFromNoco();
-    final byId = <String, Map<String, dynamic>>{};
-    for (final r in rows) {
-      if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-      if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-      final id = CategoryServiceExtension.recordsTablePk(r);
-      if (id.isEmpty) continue;
-      byId[id] = r;
-    }
-    return byId;
-  }
 
-  /// `end_time` for stopping [serverRow] when handing off to a new record that starts at [handoffIsoUtc].
-  /// Never returns a value before the row's own [start_time] (avoids 400 / hook rejection).
-  String _highlanderStopIsoForServerRow({
-    required String handoffIsoUtc,
-    required Map<String, dynamic> serverRow,
-  }) {
-    final handoff =
-        CategoryServiceExtension._parseDateTimeUtc(handoffIsoUtc) ??
-        DatabaseService.getPlanetaryNow().toUtc();
-    final rowStart = CategoryServiceExtension._parseDateTimeUtc(serverRow['start_time']);
-    final t = rowStart != null && handoff.isBefore(rowStart)
-        ? rowStart
-        : handoff;
-    return t.toUtc().toIso8601String();
-  }
   /// Defers ghost sweep to after the current synchronous work yields — keeps init off the critical UI slice.
   Future<void> _runOneShotUntitledGhostRecordCleanDeferred() async {
     await Future<void>.delayed(Duration.zero);

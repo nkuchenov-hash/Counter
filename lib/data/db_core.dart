@@ -32,6 +32,18 @@ Future<void> lifeOsReadForegroundRecordsAndPlans({
   required Future<void> Function() readPlans,
 }) => Future.wait<void>([readPlans(), readRecords()]);
 
+/// Start each outbox independently, even if another takes time or throws.
+@visibleForTesting
+Future<void> lifeOsDrainIndependentOutboxes({
+  required Future<void> Function() records,
+  required Future<void> Function() plans,
+  required Future<void> Function() categories,
+}) => Future.wait<void>([
+  Future<void>.sync(records),
+  Future<void>.sync(plans),
+  Future<void>.sync(categories),
+]);
+
 /// Bootstrap, PocketBase init/health, lifecycle observer, realtime reconnect,
 /// loadInitialData, clearLocalStateOnSignOut.
 extension DbCoreExtension on DatabaseService {
@@ -134,7 +146,7 @@ extension DbCoreExtension on DatabaseService {
 
   Future<void> _maybeVerifyPocketBaseReachable() async {
     final now = DateTime.now();
-    final until = _pbNextAllowedNetworkAt;
+    final until = _pbReadBackoffUntil;
     if (until != null && now.isBefore(until)) {
       return;
     }
@@ -144,6 +156,7 @@ extension DbCoreExtension on DatabaseService {
         now.difference(lastProbe) < DatabaseService._kMinGapHealthWhenOk) {
       return;
     }
+    final report = _captureSyncFailure();
     try {
       await _pb.health.check().timeout(const Duration(seconds: 3));
       _clearPocketBaseConnectivityBackoff();
@@ -154,14 +167,23 @@ extension DbCoreExtension on DatabaseService {
         debugPrint('[PB] /api/health OK — $kPocketBaseUrl');
       }
     } catch (e) {
+      report(SyncDiagnosticOperation.serverCheck, e is ClientException ? e.statusCode : null);
       _registerPocketBaseUnreachable(e);
     }
   }
 
   void _registerPocketBaseUnreachable(Object e) {
-    _pbNextAllowedNetworkAt = DateTime.now().add(
+    final until = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
+    if (_androidSyncDiagnostics && e is TimeoutException) {
+      _pbAndroidHealthTimeoutUntil = until;
+    } else {
+      _pbNextAllowedNetworkAt = until;
+    }
+    if (_androidSyncDiagnostics) {
+      syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
+    }
     _pbLastHealthProbeAt = DateTime.now();
     final wasOk = _pbLastHealthOk;
     _pbLastHealthOk = false;
@@ -174,6 +196,8 @@ extension DbCoreExtension on DatabaseService {
 
   void _clearPocketBaseConnectivityBackoff() {
     _pbNextAllowedNetworkAt = null;
+    _pbAndroidHealthTimeoutUntil = null;
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
   }
 
   bool _isPbCircuitWorthyFailure(Object e) {
@@ -206,6 +230,7 @@ extension DbCoreExtension on DatabaseService {
     _pbNextAllowedNetworkAt = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
     if (kDebugMode) {
       debugPrint(
         '[PB] $reason — circuit ${DatabaseService._pbCircuitCooldownSeconds}s (404/connection): $e',
@@ -320,7 +345,7 @@ extension DbCoreExtension on DatabaseService {
 
   void _scheduleAppOpenSyncRetry() {
     _appOpenSyncRetryTimer?.cancel();
-    final until = _pbNextAllowedNetworkAt;
+    final until = _pbReadBackoffUntil;
     final remaining = until?.difference(DateTime.now()) ?? Duration.zero;
     final delay = remaining.isNegative ? Duration.zero : remaining;
     _appOpenSyncRetryTimer = Timer(
@@ -412,6 +437,7 @@ extension DbCoreExtension on DatabaseService {
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
       _planningOptimisticByDateKey.clear();
+      _pendingPlanMutationRevisionByBusinessId.clear();
       _primaryHighlanderNetworkChain = Future.value();
       _settingsController.add(_settings);
       _categoryController.add(List.from(_rules));
@@ -719,6 +745,12 @@ extension DbCoreExtension on DatabaseService {
     return run;
   }
 
+  // Allow the existing authenticated refresh to complete on Android links
+  // where TLS and proxy setup can exceed the optional 3s health probe.
+  Duration get _foregroundAuthDeadline => _androidSyncDiagnostics
+      ? const Duration(seconds: 8)
+      : const Duration(seconds: 3);
+
   Future<void> _refreshForegroundDataBody() async {
     if (!(currentProfileId?.isNotEmpty ?? false)) return;
     if (!_isInitialized) return;
@@ -743,9 +775,9 @@ extension DbCoreExtension on DatabaseService {
     // return 200 with zero visible rows for an unauthenticated request.
     try {
       await _pb
-.collection(PbCollections.profiles)
-.authRefresh()
-.timeout(const Duration(seconds: 3));
+          .collection(PbCollections.profiles)
+          .authRefresh()
+          .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
       if (isPocketBaseSessionRejected(e.statusCode)) {
         final handler = onSessionInvalid;
@@ -845,14 +877,14 @@ extension DbCoreExtension on DatabaseService {
   Future<void> retryAuthPausedOutgoingSync() async {
     if (!_isInitialized || !_hasAuthenticatedUserId ||
         !offlineSync.authPaused || offlineSync.pendingCount <= 0 ||
-        _pbHttpBackoffActive) {
+        _recordOutboxBackoffActive) {
       return;
     }
     final owner = (_pb.authStore.record?.id ?? '').trim();
     if (owner.isEmpty) return;
     try {
       await _pb.collection(PbCollections.profiles).authRefresh()
-          .timeout(const Duration(seconds: 3));
+          .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
       if ((_pb.authStore.record?.id ?? '').trim() != owner) return;
       if (isPocketBaseSessionRejected(e.statusCode)) {
@@ -884,13 +916,18 @@ extension DbCoreExtension on DatabaseService {
         }
       } catch (_) {}
     }
-    await flushPendingRecordMutations();
-    await flushPendingPlanMutations();
-    await flushPendingCategoryMutations();
-    await offlineSync.refreshPendingCount();
-    offlineSync.reconcileStuckSyncingBanner(
-      syncFlushInFlight: isSyncFlushInFlight,
-    );
-    offlineSync.reconcileAfterDrain();
+    try {
+      await lifeOsDrainIndependentOutboxes(
+        records: flushPendingRecordMutations,
+        plans: flushPendingPlanMutations,
+        categories: flushPendingCategoryMutations,
+      );
+    } finally {
+      await offlineSync.refreshPendingCount();
+      offlineSync.reconcileStuckSyncingBanner(
+        syncFlushInFlight: isSyncFlushInFlight,
+      );
+      offlineSync.reconcileAfterDrain();
+    }
   }
 }

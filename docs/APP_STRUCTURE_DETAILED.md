@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `2162de49` on 2026-12-18.**
+**Generated from input HEAD `d2a15fc` on 2026-12-21.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1046 — each appears **exactly once** below.
+**Tracked files:** 1055 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,17 +26,17 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 206 |
-| `test` | 153 |
-| `Brain/data` | 121 |
+| `production UI` | 207 |
+| `test` | 154 |
+| `Brain/data` | 127 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
-| `test fixture` | 33 |
-| `PocketBase migration` | 28 |
+| `test fixture` | 34 |
+| `PocketBase migration` | 29 |
 | `PocketBase backend` | 25 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
@@ -45,7 +45,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `installer` | 12 |
 | `Brain Voice` | 10 |
 | `shared time` | 9 |
-| `audit tool` | 8 |
+| `audit tool` | 7 |
 | `asset` | 6 |
 | `package metadata` | 6 |
 | `shared diagnostics` | 6 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 571 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 283 |
+| `PROVEN_REQUIRED` | 579 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 958 |
+| `HIGH` | 967 |
 | `MEDIUM` | 88 |
 
 ---
@@ -188,6 +188,7 @@ Evidence is computed from Dart import/export/`part` graphs, bounded path referen
 - [`test/fixtures/`](#folder-testfixtures)
 - [`test/notes/`](#folder-testnotes)
 - [`test/paths/`](#folder-testpaths)
+- [`test/pocketbase/`](#folder-testpocketbase)
 - [`test/services/`](#folder-testservices)
 - [`test/fixtures/desktop_voice_wav/`](#folder-testfixturesdesktop_voice_wav)
 - [`test/notes/fixtures/`](#folder-testnotesfixtures)
@@ -1676,6 +1677,30 @@ EN:
 RU:
 
 - **Что это за папка:** Каталог автоматических проверок `test/paths/`.
+- **Зачем нужна:** Собирает регрессионные тесты и их вспомогательные данные по одной области продукта.
+- **Что здесь лежит:** Тестовые Dart-файлы, фикстуры или вспомогательные данные; конкретный состав описан ниже.
+- **На что влияет в приложении:** Влияет на качество и проверки CI; в пользовательскую сборку не входит.
+- **Когда открывать:** Открывать при падении соответствующего теста или изменении покрываемого поведения.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связанные пути:** Matching production files under `lib/`.
+
+---
+
+## Folder: `test/pocketbase/`
+
+EN:
+
+- **What this folder is:** Flutter test files under `test/pocketbase/` — automated regression checks.
+- **Why it exists:** Each test file guards a specific behavior (voice, timezone, plan cards, perf).
+- **What lives here:** Dart `*_test.dart` files run by `flutter test`.
+- **What part of the app it affects:** CI quality gate — not shipped in user APK/web build.
+- **When to open it:** CI failure or changing code covered by tests in this folder.
+- **Can it be deleted?** No — required for tests.
+- **Main related paths:** Matching production files under `lib/`.
+
+RU:
+
+- **Что это за папка:** Каталог автоматических проверок `test/pocketbase/`.
 - **Зачем нужна:** Собирает регрессионные тесты и их вспомогательные данные по одной области продукта.
 - **Что здесь лежит:** Тестовые Dart-файлы, фикстуры или вспомогательные данные; конкретный состав описан ниже.
 - **На что влияет в приложении:** Влияет на качество и проверки CI; в пользовательскую сборку не входит.
@@ -5956,7 +5981,7 @@ EN:
 - **Why needed:** Android reads XML at install/run to grant mic, notifications, and launch the app.
 - **Contents:** `<uses-permission>`, application name, intent filters.
 - **Repository role:** platform build
-- **Evidence of use:** (1) Flutter/native project file `AndroidManifest.xml` under `android/app/src/main/`; required by platform build convention for this runner. (2) Also referenced by: `scripts/audit/critical_release_guard.py`, `scripts/manual/structure_file_ru_curated.py`, `scripts/manual/structure_folder_ru_curated.py`.
+- **Evidence of use:** (1) Flutter/native project file `AndroidManifest.xml` under `android/app/src/main/`; required by platform build convention for this runner. (2) Also referenced by: `scripts/manual/structure_file_ru_curated.py`, `scripts/manual/structure_folder_ru_curated.py`, `scripts/manual/structure_guide_data.py`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -11396,7 +11421,7 @@ EN:
 - **Why needed:** Without `Runner.entitlements`, ios compile or packaging step for this folder may fail.
 - **Contents:** Native/config source for `ios/Runner` (open file only when build errors cite it).
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `ios/Runner/` (individual role: `Runner.entitlements` for that platform project). (2) Also referenced by: `scripts/audit/critical_release_guard.py`.
+- **Evidence of use:** Tracked Flutter platform file under `ios/Runner/` (individual role: `Runner.entitlements` for that platform project).
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -15922,6 +15947,44 @@ RU:
 - **Связано с:** Category list UI, category CRUD.
 
 
+### `lib/data/categories/category_outbox_drain.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for categories: independent owner-scoped category-edit journal drain and revision acknowledgement. Maintains categories consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for categories: independent owner-scoped category-edit journal drain and revision acknowledgement.
+- **Why needed:** Maintains categories consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`CategoryOutboxDrainExtension`).
+- **Key code names:** `CategoryOutboxDrainExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Categories
+- **Responsibilities:** Independent owner-scoped category-edit journal drain and revision acknowledgement
+- **When to open:** Category data wrong: missing list, bad match, save/archive/reorder, default plan time.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Categories screen, record start, plan cards; APP_STRUCTURE role: Independent owner-scoped category-edit journal drain and revision acknowledgement
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для categories — файл `category_outbox_drain`. Держит categories согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для categories — файл `category_outbox_drain`.
+- **Зачем:** Держит categories согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`CategoryOutboxDrainExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — категории
+- **Обязанности:** Реализует назначение `category_outbox_drain.dart` для области `lib/data/categories`.
+- **Когда открывать:** Проблемы с категориями: список, match, сохранение, время по умолчанию.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Экран Categories, старт записи, карточки планов
+
+
 ### `lib/data/categories/category_record_bridge.dart`
 
 EN:
@@ -16461,9 +16524,9 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`
+- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/main.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16478,9 +16541,9 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`).
+- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/main.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -17780,6 +17843,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
 
 
+### `lib/data/plans/plan_outbox_drain.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for plans and lists: independent plan/note journal drain, session checks and acknowledgement. Maintains plans and lists consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for plans and lists: independent plan/note journal drain, session checks and acknowledgement.
+- **Why needed:** Maintains plans and lists consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`PlanOutboxDrainExtension`).
+- **Key code names:** `PlanOutboxDrainExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Plans
+- **Responsibilities:** Independent plan/note journal drain, session checks and acknowledgement
+- **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Independent plan/note journal drain, session checks and acknowledgement
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для plans and lists — файл `plan_outbox_drain`. Держит plans and lists согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для plans and lists — файл `plan_outbox_drain`.
+- **Зачем:** Держит plans and lists согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`PlanOutboxDrainExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — планы
+- **Обязанности:** Реализует назначение `plan_outbox_drain.dart` для области `lib/data/plans`.
+- **Когда открывать:** Планы/списки: сохранение, Time View, повтор, теги.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
+
+
 ### `lib/data/plans/plan_outbox_helpers.dart`
 
 EN:
@@ -17795,10 +17896,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Plans
-- **Responsibilities:** Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification
+- **Responsibilities:** Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification
 - **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Immediate update/delete network phase, offline enqueue, queued replay, mutation retry/auth classification
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Immediate update/delete network phase, offline enqueue, per-item replay and mutation retry/auth classification
 
 RU:
 
@@ -18576,6 +18677,43 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`
 
 
+### `lib/data/records/primary_handoff_projection.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: pure local projection for the incoming and adjacent primary intervals. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: pure local projection for the incoming and adjacent primary intervals.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (logic in `primary_handoff_projection`).
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** Pure local projection for the incoming and adjacent primary intervals
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Pure local projection for the incoming and adjacent primary intervals
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `primary_handoff_projection`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `primary_handoff_projection`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (logic in `primary_handoff_projection`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `primary_handoff_projection.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
 ### `lib/data/records/record_cache_helpers.dart`
 
 EN:
@@ -18629,10 +18767,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord`
+- **Responsibilities:** Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord`
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
 
 RU:
 
@@ -18781,10 +18919,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Highlander local apply, singleton reconcile, overlap probes
+- **Responsibilities:** Local handoff projection, running cache, overlap probes
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Highlander local apply, singleton reconcile, overlap probes
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Local handoff projection, running cache, overlap probes
 
 RU:
 
@@ -18799,6 +18937,44 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** Brain — записи
 - **Обязанности:** Реализует назначение `record_overlap_helpers.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
+### `lib/data/records/record_pending_projection.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`RecordPendingProjectionExtension`).
+- **Key code names:** `RecordPendingProjectionExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** Merge durable pending creates and handoffs into timeline rows
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Merge durable pending creates and handoffs into timeline rows
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_pending_projection`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_pending_projection`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`RecordPendingProjectionExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_pending_projection.dart` для области `lib/data/records`.
 - **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
@@ -18837,6 +19013,82 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** Brain — записи
 - **Обязанности:** Реализует назначение `record_realtime.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
+### `lib/data/records/record_replay_barriers.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: replay ordering for deferred record identities and parents. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: replay ordering for deferred record identities and parents.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`_RecordReplayBarriers`, `_RecordReplayProbe`).
+- **Key code names:** `_RecordReplayBarriers`, `_RecordReplayProbe`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** Replay ordering for deferred record identities and parents
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Replay ordering for deferred record identities and parents
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_replay_barriers`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_replay_barriers`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`_RecordReplayBarriers`, `_RecordReplayProbe`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_replay_barriers.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
+### `lib/data/records/record_stop.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: existing `stoprecord` entry point and stop persistence behavior. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: existing `stoprecord` entry point and stop persistence behavior.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`RecordStopExtension`).
+- **Key code names:** `RecordStopExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** Existing `stopRecord` entry point and stop persistence behavior
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Existing `stopRecord` entry point and stop persistence behavior
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_stop`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_stop`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`RecordStopExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_stop.dart` для области `lib/data/records`.
 - **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
@@ -20542,6 +20794,44 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** UI списков
 - **Обязанности:** Поддерживает поведение `lists_filters` в этой feature-зоне.
+- **Когда открывать:** Вкладка Lists: фильтры, done, экспорт.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** Вкладка Lists (shell index 3)
+
+
+### `lib/features/lists/lists_inline_note.dart`
+
+EN:
+
+- **Human purpose:** `lists_inline_note.dart` on Lists tab (fourth bottom tab) — Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field. Users see `lists_inline_note.dart` when using Lists tab (fourth bottom tab).
+- **What this is:** `lists_inline_note.dart` on Lists tab (fourth bottom tab) — Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field.
+- **Why needed:** Users see `lists_inline_note.dart` when using Lists tab (fourth bottom tab).
+- **Contents:** Primary symbols: `_InlineNoteNavigation`.
+- **Key code names:** `_InlineNoteNavigation`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/lists/lists_view.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/lists/lists_view.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Lists UI
+- **Responsibilities:** Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field
+- **When to open:** Lists tab: filters, done checkbox, bulk actions, export.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/lists/lists_view.dart` and broken related UI/data ops.
+- **Connected to:** Lists tab (shell index 3); APP_STRUCTURE role: Lists/backlog coordinator + filter/bulk/empty modules + card + export + Lists-only “All categories” filter field
+
+RU:
+
+- **Зачем файл человеку:** `lists_inline_note.dart` на вкладка Lists (четвёртая снизу) — Поддерживает поведение `lists_inline_note` в этой feature-зоне.. Пользователь видит UI из `lists_inline_note.dart` на вкладка Lists (четвёртая снизу).
+- **Что это:** `lists_inline_note.dart` на вкладка Lists (четвёртая снизу) — Поддерживает поведение `lists_inline_note` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `lists_inline_note.dart` на вкладка Lists (четвёртая снизу).
+- **Содержимое:** Dart-модуль `lists_inline_note.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/lists/lists_view.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/lists/lists_view.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI списков
+- **Обязанности:** Поддерживает поведение `lists_inline_note` в этой feature-зоне.
 - **Когда открывать:** Вкладка Lists: фильтры, done, экспорт.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** Вкладка Lists (shell index 3)
@@ -23625,8 +23915,8 @@ EN:
 - **Human purpose:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page. Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
 - **What this is:** `life_os_sync_status_page.dart` on More → Profile and settings — life os sync status page.
 - **Why needed:** Users see `life_os_sync_status_page.dart` when using More → Profile and settings.
-- **Contents:** Primary symbols: `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`.
-- **Key code names:** `LifeOsSyncStatusPage`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`
+- **Contents:** Primary symbols: `LifeOsSyncStatusPage`, `_LatestSyncFailureCard`, `_LatestSyncFailureCardState`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`.
+- **Key code names:** `LifeOsSyncStatusPage`, `_LatestSyncFailureCard`, `_LatestSyncFailureCardState`, `LifeOsExportLoader`, `LifeOsExportSaver`, `LifeOsDataExportSection`, `_LifeOsDataExportSectionState`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -33972,6 +34262,43 @@ RU:
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 
+### `pb_migrations/1797800001_record_handoff_provenance.js`
+
+EN:
+
+- **Human purpose:** JavaScript source `1797800001_record_handoff_provenance.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1797800001_record_handoff_provenance.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1797800001_record_handoff_provenance.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1797800001_record_handoff_provenance.js` for build, CI, or maintenance.
+- **Contents:** Open `1797800001_record_handoff_provenance.js` when working on `pb_migrations` (see folder section above).
+- **Repository role:** PocketBase migration
+- **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase migrations
+- **Responsibilities:** Supports `pb_migrations` workflow for `1797800001_record_handoff_provenance.js`.
+- **When to open:** When build output or maintenance cites `1797800001_record_handoff_provenance.js`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** `1797800001_record_handoff_provenance.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800001_record_handoff_provenance.js`.
+- **Что это:** `1797800001_record_handoff_provenance.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800001_record_handoff_provenance.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1797800001_record_handoff_provenance.js`.
+- **Роль в репозитории:** PocketBase migration
+- **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
+- **Уверенность:** HIGH
+- **Владелец / слой:** миграции PocketBase
+- **Обязанности:** Реализует JavaScript-часть сценария `1797800001_record_handoff_provenance.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1797800001_record_handoff_provenance.js`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+
 ### `pubspec.lock`
 
 EN:
@@ -34116,43 +34443,6 @@ RU:
 - **Владелец / слой:** аудит
 - **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
 - **Когда открывать:** Owner или CI запускает `canonical_navigation_law.py` по инструкции в repo docs.
-- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
-- **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
-
-
-### `scripts/audit/critical_release_guard.py`
-
-EN:
-
-- **Human purpose:** Developer script `critical_release_guard.py` — run manually for maintenance, smoke test, or deploy helper. Automates a repeatable task documented in repo notes or `DEPLOY.md`.
-- **What this is:** Developer script `critical_release_guard.py` — run manually for maintenance, smoke test, or deploy helper.
-- **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
-- **Contents:** PowerShell, Python, or Dart commands for `critical_release_guard.py`.
-- **Repository role:** audit tool
-- **Evidence of use:** Invoked or documented by: `.github/workflows/android-apk-build.yml`, `.github/workflows/architecture-guard.yml`, `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/windows-desktop-build.yml`, `AGENTS.md`.
-- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Broken audit/deploy/manual maintenance command.
-- **Confidence:** HIGH
-- **Owner / layer:** audit tooling
-- **Responsibilities:** See script header comments for exact behavior.
-- **When to open:** When workflow documented for `critical_release_guard.py` is needed.
-- **Can it be deleted?** No — part of documented dev workflow unless cleanup report removed it.
-- **Connected to:** `scripts/manual/`, `docs/DEPLOY.md`.
-
-RU:
-
-- **Зачем файл человеку:** Dev/CI скрипт `critical_release_guard.py` — повторяемая команда из repo docs. Автоматизирует deploy, audit или maintenance без ad-hoc notes.
-- **Что это:** Dev/CI скрипт `critical_release_guard.py` — повторяемая команда из repo docs.
-- **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
-- **Содержимое:** Команды PowerShell/Python/Dart в `critical_release_guard.py`.
-- **Роль в репозитории:** audit tool
-- **Доказательства использования:** Вызывается или описан в: `.github/workflows/android-apk-build.yml`, `.github/workflows/architecture-guard.yml`, `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/windows-desktop-build.yml`, `AGENTS.md`.
-- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
-- **Уверенность:** HIGH
-- **Владелец / слой:** аудит
-- **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
-- **Когда открывать:** Owner или CI запускает `critical_release_guard.py` по инструкции в repo docs.
 - **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
 - **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
 
@@ -40781,6 +41071,43 @@ RU:
 - **Связано с:** Production files под `lib/` с похожим именем.
 
 
+### `test/pocketbase/client_handoff_batch_test.py`
+
+EN:
+
+- **Human purpose:** Automated test `client_handoff_batch_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `client_handoff_batch_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test fixture
+- **Evidence of use:** Read/referenced by: `.github/workflows/deploy-pocketbase.yml`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken fixture-backed test or missing diagnostic sample.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `client_handoff_batch_test` scenario.
+- **When to open:** CI failure or changing code near `client_handoff_batch`.
+- **Can it be deleted?** Broken fixture-backed test or missing diagnostic sample.
+- **Connected to:** `test/` suite; production subject near `client_handoff_batch`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `client_handoff_batch_test` — проверяет поведение без ручных нажатий. Ловит регрессии при правках связанного production-кода.
+- **Что это:** Автотест `client_handoff_batch_test` — проверяет поведение без ручных нажатий.
+- **Зачем:** Ловит регрессии при правках связанного production-кода.
+- **Содержимое:** Тест-кейсы (символы: test groups).
+- **Роль в репозитории:** test fixture
+- **Доказательства использования:** Читается/упоминается: `.github/workflows/deploy-pocketbase.yml`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается тест на fixture или пропадёт диагностический образец.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Проверяет ожидаемое поведение сценария `client_handoff_batch_test`.
+- **Когда открывать:** Падение CI или правка кода около `client_handoff_batch`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Набор `test/`; production-субъект около `client_handoff_batch`.
+
+
 ### `test/pocketbase_production_origin_test.dart`
 
 EN:
@@ -40815,6 +41142,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `pocketbase_production_origin`.
 - **Когда открывать:** Падение CI или правка кода рядом с `pocketbase_production_origin`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/primary_handoff_projection_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `primary_handoff_projection_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `primary_handoff_projection_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** (1) Flutter test file; exercised via `flutter test test/primary_handoff_projection_test.dart` / CI when enabled. (2) Namesake production subject: `lib/data/records/primary_handoff_projection.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `primary_handoff_projection_test` scenario.
+- **When to open:** CI failure or changing code near `primary_handoff_projection`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `primary_handoff_projection`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `primary_handoff_projection` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `primary_handoff_projection` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `primary_handoff_projection`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** (1) Файл теста Flutter; запускается через `flutter test test/primary_handoff_projection_test.dart`. (2) Парный production-файл: `lib/data/records/primary_handoff_projection.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `primary_handoff_projection`.
+- **Когда открывать:** Падение CI или правка кода рядом с `primary_handoff_projection`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

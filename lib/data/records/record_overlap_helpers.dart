@@ -1,12 +1,44 @@
 part of '../database_service.dart';
 
+/// Render the single row that actually blocked an edit, without another read.
+@visibleForTesting
+String formatRecordTimeConflict(
+  Map<String, dynamic>? conflict, {
+  required String locale,
+  required DateTime Function(DateTime) toDisplay,
+}) {
+  if (conflict == null) return t(locale, 'time_conflict');
+  final title = (conflict['title'] ?? '').toString().trim();
+  final label = t(locale, 'time_conflict_with_title').replaceFirst(
+    '%s',
+    title.isEmpty ? t(locale, 'untitled') : title,
+  );
+  final start = CategoryServiceExtension.startTimeFromRecord(conflict);
+  if (start == null) return label;
+  final startLocal = toDisplay(start);
+  final time = DateFormat.Hm(locale);
+  final date = DateFormat.yMMMd(locale);
+  final startText = '${date.format(startLocal)} ${time.format(startLocal)}';
+  final end = CategoryServiceExtension.endTimeFromRecord(conflict);
+  if (end == null) {
+    return CategoryServiceExtension.isRecordMapActuallyRunning(conflict)
+        ? '$label $startText · ${t(locale, 'ongoing')}'
+        : '$label $startText';
+  }
+  final endLocal = toDisplay(end);
+  final endTime = time.format(endLocal);
+  final endText = DateUtils.isSameDay(startLocal, endLocal)
+      ? endTime
+      : '${date.format(endLocal)} $endTime';
+  return '$label $startText–$endText';
+}
+
 extension RecordOverlapExtension on DatabaseService {
   Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
     final m = <int, Map<String, dynamic>>{};
     for (var i = 0; i < _cachedFlatRecords.length; i++) {
       final r = _cachedFlatRecords[i];
-      final st = (r['status'] ?? '').toString().trim().toLowerCase();
-      if (st == 'running') {
+      if (CategoryServiceExtension._isNocoRowSacredStopTarget(r)) {
         m[i] = Map<String, dynamic>.from(r);
       }
     }
@@ -29,43 +61,20 @@ extension RecordOverlapExtension on DatabaseService {
   /// Verification: at most one `running` row should exist after local Highlander apply.
   void _printAtomicCheckRunningCount() {}
 
-  /// **Highlander** — local-only phase: every `status == running` row is forced to `stopped`
-  /// with [end_time]; then the new primary running row is appended. Single notifier happens
-  /// in the surrounding [_runBatchedRecordCacheTimelineNotify] after this returns.
-  ///
-  /// **startAtomicTaskSequence** (steps 1–3): memory stop-all-running → append pending POST row.
-  void _startAtomicTaskSequenceApplyLocalPrimary({
+  /// Use the actual new start instant, not the current phone clock. Only
+  /// its immediate predecessor may close; leave unrelated rows untouched.
+  bool _startAtomicTaskSequenceApplyLocalPrimary({
     required Map<String, dynamic> createBody,
-    required List<Map<String, String>> patchTargetsOut,
+    required Map<String, String> predecessorStop,
   }) {
-    patchTargetsOut.clear();
-    final nowIso = DatabaseService.getPlanetaryNow().toUtc().toIso8601String();
-    final next = <Map<String, dynamic>>[];
-    for (final row in _cachedFlatRecords) {
-      final copy = Map<String, dynamic>.from(row);
-      final st = (copy['status'] ?? '').toString().trim().toLowerCase();
-      if (st == 'running') {
-        final pk = CategoryServiceExtension.recordsTablePk(copy);
-        final biz = (copy['record_id'] ?? '').toString().trim();
-        if (pk.isNotEmpty) {
-          patchTargetsOut.add(<String, String>{
-            'rid': pk,
-            'oq': biz.isNotEmpty ? biz : pk,
-          });
-        }
-        copy['status'] = 'stopped';
-        copy['end_time'] = nowIso;
-      }
-      next.add(copy);
-    }
+    final next = List<Map<String, dynamic>>.of(_cachedFlatRecords);
     final pending = Map<String, dynamic>.from(createBody);
     final bizId = (pending['record_id'] ?? '').toString().trim();
     if (bizId.isEmpty) {
       DatabaseService._log(
         'HIGHLANDER: createBody missing record_id — aborting local append',
       );
-      _cachedFlatRecords = next;
-      return;
+      return false;
     }
     pending['id'] = bizId;
     pending['_pb_record_id'] = '';
@@ -73,8 +82,39 @@ extension RecordOverlapExtension on DatabaseService {
     pending['end_time'] = null;
     pending['_highlanderPendingPost'] = true;
     next.add(pending);
+    if (!_projectCachedPrimaryHandoff(next, next.length - 1)) return false;
+    for (var i = 0; i < _cachedFlatRecords.length; i++) {
+      if (identical(_cachedFlatRecords[i], next[i])) continue;
+      final previous = _cachedFlatRecords[i];
+      final businessId = (previous['record_id'] ?? '').toString().trim();
+      final pbId = CategoryServiceExtension.recordsTablePk(previous);
+      if (businessId.isEmpty && !DatabaseService._isLikelyPocketBaseRowId(pbId)) {
+        return false;
+      }
+      predecessorStop.addAll({
+        'businessId': businessId,
+        if (DatabaseService._isLikelyPocketBaseRowId(pbId)) 'pocketBaseId': pbId,
+        'end_time': next[i]['end_time'].toString(),
+      });
+      break;
+    }
+    createBody['end_time'] = next.last['end_time'];
+    createBody['status'] = next.last['status'];
     _cachedFlatRecords = next;
+    return true;
   }
+  bool _projectCachedPrimaryHandoff(
+    List<Map<String, dynamic>> rows,
+    int incomingIndex,
+  ) {
+    return projectPrimaryHandoff(
+      rows,
+      incomingIndex,
+      isPrimary: (row) => !_rowHasNonEmptyParent(row['parent_id']),
+      isOpen: CategoryServiceExtension._isNocoRowSacredStopTarget,
+    );
+  }
+
   Map<String, dynamic>? _canonicalPrimaryRunningFlatRow() {
     final pend = _optimisticPendingStartRecordMap;
     if (pend != null &&
@@ -132,41 +172,11 @@ extension RecordOverlapExtension on DatabaseService {
     _canonicalRunningBusinessIdCacheDirty = false;
   }
 
-  /// Sacred singleton: if multiple primaries are open, keep newest and stop older rows.
+  /// Refresh must not retroactively close historical rows at today's time.
+  /// The server serializes starts; a pending local start projects the same
+  /// single-predecessor handoff before the server acknowledgement.
   Future<void> _reconcileDuplicatePrimaryRunningRecords() async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return;
-    final primaries = <Map<String, dynamic>>[];
-    for (final row in _cachedFlatRecords) {
-      if (_rowHasNonEmptyParent(row['parent_id'])) continue;
-      if (!CategoryServiceExtension._isNocoRowActiveRunning(row)) continue;
-      primaries.add(row);
-    }
-    if (primaries.length <= 1) return;
-
-    primaries.sort((a, b) {
-      final ast = CategoryServiceExtension._parseDateTimeUtc(a['start_time']);
-      final bst = CategoryServiceExtension._parseDateTimeUtc(b['start_time']);
-      if (ast == null && bst == null) return 0;
-      if (ast == null) return 1;
-      if (bst == null) return -1;
-      return bst.compareTo(ast);
-    });
-
-    final now = DatabaseService.getPlanetaryNow();
-    for (var i = 1; i < primaries.length; i++) {
-      final loser = primaries[i];
-      final pk = CategoryServiceExtension.recordsTablePk(loser);
-      final biz = (loser['record_id'] ?? '').toString().trim();
-      for (final k in [pk, biz]) {
-        if (k.isNotEmpty) {
-          _optimisticEndByKey[k] = _OptimisticEndPatch(now);
-        }
-      }
-      if (pk.isNotEmpty) {
-        unawaited(stopRecordByDocId(pk));
-      }
-    }
-    _notifyTimelineAfterRecordCacheMutation();
+    _resetCanonicalRunningBusinessIdCache();
   }
   /// Keys that identify the same record row as [excludeRecordId] (UUID, REST id, system id).
   Set<String> _excludeOverlapIdentityKeys(String excludeRecordId) {
@@ -234,7 +244,7 @@ extension RecordOverlapExtension on DatabaseService {
     String? excludeRecordId,
   }) {
     try {
-      final now = DatabaseService.getPlanetaryNow();
+      final openEnd = DateTime.utc(9999);
       final excludeKeys =
           excludeRecordId == null || excludeRecordId.trim().isEmpty
           ? <String>{}
@@ -245,8 +255,9 @@ extension RecordOverlapExtension on DatabaseService {
         if (_recordMapOverlapsExcludeKeys(data, excludeKeys)) continue;
         final otherStart = CategoryServiceExtension.startTimeFromRecord(data);
         if (otherStart == null) continue;
-        final otherEnd =
-            CategoryServiceExtension.endTimeFromRecord(data) ?? now;
+        final otherEnd = CategoryServiceExtension.endTimeFromRecord(data) ??
+            (CategoryServiceExtension.isRecordMapActuallyRunning(data) ? openEnd : null);
+        if (otherEnd == null) continue;
         if (_rangesOverlap(start, end, otherStart, otherEnd)) return data;
       }
       return null;
@@ -262,7 +273,7 @@ extension RecordOverlapExtension on DatabaseService {
   }) async {
     try {
       final rows = await getRecords();
-      final now = DatabaseService.getPlanetaryNow();
+      final openEnd = DateTime.utc(9999);
       final excludeKeys =
           excludeRecordId == null || excludeRecordId.trim().isEmpty
           ? <String>{}
@@ -273,8 +284,9 @@ extension RecordOverlapExtension on DatabaseService {
         if (_recordMapOverlapsExcludeKeys(data, excludeKeys)) continue;
         final otherStart = CategoryServiceExtension.startTimeFromRecord(data);
         if (otherStart == null) continue;
-        final otherEnd =
-            CategoryServiceExtension.endTimeFromRecord(data) ?? now;
+        final otherEnd = CategoryServiceExtension.endTimeFromRecord(data) ??
+            (CategoryServiceExtension.isRecordMapActuallyRunning(data) ? openEnd : null);
+        if (otherEnd == null) continue;
         if (_rangesOverlap(start, end, otherStart, otherEnd)) return data;
       }
       return null;
@@ -283,18 +295,40 @@ extension RecordOverlapExtension on DatabaseService {
     }
   }
 
-  bool _rangesOverlap(DateTime a1, DateTime a2, DateTime b1, DateTime b2) {
-    final a = _truncateToMinuteUtc(a1);
-    final b = _truncateToMinuteUtc(a2);
-    final c = _truncateToMinuteUtc(b1);
-    final d = _truncateToMinuteUtc(b2);
-    return a.isBefore(d) && c.isBefore(b);
+  bool _rangesOverlap(DateTime a1, DateTime a2, DateTime b1, DateTime b2) =>
+      a1.isBefore(a2) && b1.isBefore(b2) && a1.isBefore(b2) && b1.isBefore(a2);
+
+  Map<String, dynamic>? _findRecordIntervalExpansionConflict({
+    required Map<String, dynamic> row,
+    required String id,
+    required DateTime? oldStart,
+    required DateTime? oldEnd,
+    required DateTime? newStart,
+    required DateTime? newEnd,
+  }) {
+    if (_rowHasNonEmptyParent(row['parent_id']) || newStart == null) return null;
+    final maxEnd = DateTime.utc(9999);
+    final end = newEnd ?? maxEnd;
+    // Shortening an existing interval is still allowed to repair legacy data.
+    if (oldStart != null && !newStart.isBefore(oldStart) &&
+        !end.isAfter(oldEnd ?? maxEnd)) return null;
+    return findFirstOverlappingRecordInCache(newStart, end, excludeRecordId: id);
   }
 
-  static DateTime _truncateToMinuteUtc(DateTime d) {
-    final u = d.toUtc();
-    return DateTime.utc(u.year, u.month, u.day, u.hour, u.minute);
+  /// Use the same profile clock as the Timeline editor.
+  String describeRecordTimeConflict(Map<String, dynamic>? conflict) =>
+      formatRecordTimeConflict(
+        conflict,
+        locale: currentLocale.value,
+        toDisplay: applyUserOffset,
+      );
+
+  void _reportRecordTimeConflict(Map<String, dynamic>? conflict) {
+    _brainSnackError(kIsWeb
+        ? describeRecordTimeConflict(conflict)
+        : t(currentLocale.value, 'time_conflict'));
   }
+
   Future<bool> stopAllRunningRecords() async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     try {
@@ -397,6 +431,14 @@ extension RecordOverlapExtension on DatabaseService {
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     if (_writeRecordMutationInFlight) return false;
+    final validInterval = startTime.isBefore(endTime);
+    final conflict = validInterval
+        ? findFirstOverlappingRecordInCache(startTime, endTime)
+        : null;
+    if (!validInterval || conflict != null) {
+      _reportRecordTimeConflict(conflict);
+      return false;
+    }
     _writeRecordMutationInFlight = true;
     try {
       final parsed = getCleanTitleAndTags(title);
