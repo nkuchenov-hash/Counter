@@ -1,6 +1,15 @@
 part of '../database_service.dart';
 
 extension CategoryOutboxDrainExtension on DatabaseService {
+  String? _verifiedCategoryMutationOwner() {
+    final record = _pocketBase?.authStore.record;
+    return CategoryMutationOutbox.resolveOwnerKey(
+      profileId: currentProfileId,
+      authRecordId: record?.id,
+      authBusinessId: record?.data['user_id']?.toString(),
+    );
+  }
+
   /// Retry happens through the existing SyncManager boot/reconnect drain.
   /// This function has no user-facing network error reporting.
   Future<void> flushPendingCategoryMutations() async {
@@ -10,13 +19,15 @@ extension CategoryOutboxDrainExtension on DatabaseService {
       return;
     _categoryMutationFlushInFlight = true;
     try {
-      final owner = (currentProfileId ?? _userIdForWhere ?? '').trim();
-      if (owner.isEmpty || !_isInitialized) return;
+      final owner = _verifiedCategoryMutationOwner();
+      if (owner == null || !_isInitialized || !_pb.authStore.isValid) return;
+      final authId = _pb.authStore.record!.id;
       final token = _pb.authStore.token;
       bool sameSession() =>
           _pb.authStore.isValid &&
           _pb.authStore.token == token &&
-          _pb.authStore.record?.id == owner;
+          _pb.authStore.record?.id == authId &&
+          _verifiedCategoryMutationOwner() == owner;
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final pending = await CategoryMutationOutbox.load(prefs, owner);
       for (final entry in pending) {
@@ -31,7 +42,9 @@ extension CategoryOutboxDrainExtension on DatabaseService {
           // Defer missing row resolution to online sync, never the editor.
           try {
             await ensurePocketBaseReady();
+            if (!sameSession()) break;
             await _loadRulesFromNoco();
+            if (!sameSession()) break;
             pbId =
                 _categoryBackendRowIdStrict(getCategoryRuleById(categoryId)) ??
                 '';
@@ -61,6 +74,7 @@ extension CategoryOutboxDrainExtension on DatabaseService {
             categoryId: categoryId,
             revision: (entry['revision'] as num).toInt(),
           );
+          if (!sameSession()) break;
           if (acknowledged) {
             final optimistic = _optimisticCategoryEdits[categoryId];
             // Never clear a local overlay if another color/name change

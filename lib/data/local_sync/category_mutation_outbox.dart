@@ -9,6 +9,22 @@ abstract final class CategoryMutationOutbox {
   static const _prefix = 'category_mutation_outbox_v1_';
   static Future<void> _barrier = Future<void>.value();
 
+  /// Keep the existing per-profile journal key, but only when it belongs to
+  /// the exact authenticated row. A profile business UUID is not its PB ID.
+  /// Never reinterpret an unverified legacy key as the current user's queue.
+  static String? resolveOwnerKey({
+    required String? profileId,
+    required String? authRecordId,
+    required String? authBusinessId,
+  }) {
+    final auth = (authRecordId ?? '').trim();
+    if (auth.isEmpty) return null;
+    final profile = (profileId ?? '').trim();
+    if (profile.isEmpty || profile == auth) return auth;
+    final business = (authBusinessId ?? '').trim();
+    return business.isNotEmpty && profile == business ? profile : null;
+  }
+
   static String _key(String owner) {
     final scoped = owner.trim();
     if (scoped.isEmpty) {

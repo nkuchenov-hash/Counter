@@ -201,8 +201,7 @@ String _dateKeyFromDate(DateTime date) =>
 
 class DatabaseService {
   DatabaseService._() {
-    offlineSync.categoryOwnerResolver = () =>
-        (currentProfileId ?? _userIdForWhere ?? '').trim();
+    offlineSync.categoryOwnerResolver = _verifiedCategoryMutationOwner;
   }
   static final DatabaseService instance = DatabaseService._();
 

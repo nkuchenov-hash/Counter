@@ -183,6 +183,7 @@ description: Revisions and corrections for DATA_MAP.md.
 ### 🛠 Operational Logic for `profiles`:
 1. **The Role of `user_id` vs `id`:**
    * PocketBase handles auth and relations via `id`. `user_id` acts as your business logic/offline master key. Relations from other tables should point to the system `id`.
+   * The local category mutation journal keeps the existing verified profile key (the business UUID when present). Replay session checks use the actual authenticated PocketBase row `id`, not that journal key; an unverified profile key cannot be read or sent under the current session.
 2. **Timezone Handling:**
    * **Preferred Timezone:** User-selected profile wall-clock authority. Manual preset labels and valid device IANA IDs are supported; IANA projection must follow DST. Device-auto mode is a per-device opt-in stored locally and must never infer location from VPN/IP. The profile preference is still saved through the existing Brain API.
    * **Timezone Offset:** Used for calculations to ensure the time is stored correctly in UTC.
