@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `10e47f2` on 2026-12-21.**
+**Generated from input HEAD `3ac71a91` on 2026-12-21.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -18767,10 +18767,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord`
+- **Responsibilities:** Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord`
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
 
 RU:
 
@@ -18946,8 +18946,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for timeline records: record pending projection. Maintains timeline records consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for timeline records: record pending projection.
+- **Human purpose:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows.
 - **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`RecordPendingProjectionExtension`).
 - **Key code names:** `RecordPendingProjectionExtension`
@@ -18957,10 +18957,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** record pending projection
+- **Responsibilities:** Merge durable pending creates and handoffs into timeline rows
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record pending projection
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Merge durable pending creates and handoffs into timeline rows
 
 RU:
 
@@ -19060,8 +19060,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for timeline records: record stop. Maintains timeline records consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for timeline records: record stop.
+- **Human purpose:** Focused brain module for timeline records: existing `stoprecord` entry point and stop persistence behavior. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: existing `stoprecord` entry point and stop persistence behavior.
 - **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`RecordStopExtension`).
 - **Key code names:** `RecordStopExtension`
@@ -19071,10 +19071,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** record stop
+- **Responsibilities:** Existing `stopRecord` entry point and stop persistence behavior
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record stop
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Existing `stopRecord` entry point and stop persistence behavior
 
 RU:
 
