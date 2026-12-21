@@ -695,6 +695,17 @@ void _webStoppedEditorTests() {
       db.debugResetRecordBrainTestHarness();
     });
 
+    test('end-only extension can repair a hidden overlap at the original start', () {
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureTarget, 'Editing', start, end),
+      );
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureNeighbor, 'Previous', utc(12, 11), earlierEnd),
+      );
+      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, utc(16, 9)),
+          (earlierEnd, utc(16, 9)));
+    });
+
     test('only an unambiguous single cached primary edge is eligible', () {
       db.debugSeedFlatRecordRowForTest(
         _fixtureRow(_fixtureTarget, 'Editing', start, end),
@@ -751,6 +762,7 @@ void _webStoppedEditorTests() {
           );
           db.debugSeedFlatRecordRowForTest(target);
           db.debugSeedFlatRecordRowForTest(neighbor);
+          var storedTarget = Map<String, dynamic>.from(target);
           final requests = <({String path, Map<String, dynamic> body})>[];
           final saved = <TimelineRecord>[];
           final expiry = (DateTime.now().millisecondsSinceEpoch ~/ 1000) + 3600;
@@ -841,12 +853,14 @@ void _webStoppedEditorTests() {
               expect(timeWrites, hasLength(1));
               for (final patch in timeWrites) {
                 expect(patch.path, endsWith('/$_fixtureTarget'));
-                expect(patch.body['start_time'], earlierEnd.toIso8601String());
+                expect(patch.body['start_time'], earlierEnd.toIso8601String(),
+                    reason: 'PATCH carries the exact preceding end');
                 expect(patch.body['end_time'], wanted.toIso8601String());
               }
               expect(saved.single.startTime, earlierEnd);
               expect(saved.single.endTime, wanted);
-              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], earlierEnd.toIso8601String());
+              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], earlierEnd.toIso8601String(),
+                  reason: 'subsequent metadata acknowledgement preserves the blended start');
               expect(find.textContaining('Previous activity'), findsNothing);
             }
             expect(db.debugFlatRecordRowForTestKey(_fixtureNeighbor)?['end_time'], neighbor['end_time']);
@@ -860,7 +874,8 @@ void _webStoppedEditorTests() {
             if (req.method == 'PATCH') {
               final body = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
               requests.add((path: req.url.path, body: body));
-              return http.Response(jsonEncode({...target, ...body}), 200);
+              storedTarget = {...storedTarget, ...body};
+              return http.Response(jsonEncode(storedTarget), 200);
             }
             final body = req.url.path.endsWith('/health')
                 ? {'code': 200, 'message': 'ok', 'data': {}}
