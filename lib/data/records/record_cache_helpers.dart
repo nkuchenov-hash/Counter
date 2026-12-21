@@ -1,6 +1,25 @@
 part of '../database_service.dart';
 
 extension RecordCacheProjectionExtension on DatabaseService {
+  /// A delayed network rejection must not restore a stale list index, revive
+  /// a deleted row, overwrite another account, or discard a newer edit.
+  void _restoreRecordIfUnchanged(
+    Map<String, dynamic>? before,
+    Map<String, dynamic>? expected,
+  ) {
+    if (before == null || expected == null) return;
+    final owner = before['user_id']?.toString();
+    final id = _pbSystemIdFromCachedRecordRow(before);
+    if (owner == null || owner != _userIdForWhere || id == null) return;
+    final index = _cachedFlatRecords.indexWhere(
+      (row) => _pbSystemIdFromCachedRecordRow(row) == id &&
+          row['user_id']?.toString() == owner,
+    );
+    if (index < 0 || !mapEquals(_cachedFlatRecords[index], expected)) return;
+    _cachedFlatRecords[index] = before;
+    _notifyTimelineAfterRecordCacheMutation();
+  }
+
   /// Context reconciliation reads already-hydrated records without a second
   /// full-user PocketBase query for each motion transition.
   List<Map<String, dynamic>> contextAwarenessCachedRecords() =>
@@ -285,6 +304,12 @@ extension RecordBrainTestBridge on DatabaseService {
   void debugSeedPendingStartRecordForTest(Map<String, dynamic> timelineRow) {
     _optimisticPendingStartRecordMap = Map<String, dynamic>.from(timelineRow);
   }
+
+  @visibleForTesting
+  void debugRestoreRecordIfUnchangedForTest(
+    Map<String, dynamic> before,
+    Map<String, dynamic> expected,
+  ) => _restoreRecordIfUnchanged(before, expected);
 
   @visibleForTesting
   void debugNotifyTimelineForTest() {

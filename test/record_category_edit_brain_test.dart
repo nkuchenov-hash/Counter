@@ -236,6 +236,30 @@ void main() {
     });
   });
 
+  test('late rejection restores only the matching unchanged record', () {
+    db.debugActivateRecordBrainTestHarness(userId: _testUserId, categories: []);
+    final other = <String, dynamic>{
+      'id': 'otherrecord0001', 'user_id': _testUserId, 'title': 'Other record',
+    };
+    final before = <String, dynamic>{
+      'id': _recordPbId, 'record_id': _recordBizId,
+      'user_id': _testUserId, 'title': 'Accepted title',
+    };
+    final expected = <String, dynamic>{...before, 'title': 'Rejected edit'};
+    // The target may have disappeared or moved behind another row during I/O.
+    db.debugSeedFlatRecordRowForTest(other);
+    db.debugRestoreRecordIfUnchangedForTest(before, expected);
+    expect(db.debugFlatRecordRowForTestKey(other['id'] as String), other);
+    expect(db.debugFlatRecordRowForTestKey(_recordPbId), isNull);
+    db.debugSeedFlatRecordRowForTest(expected);
+    db.debugRestoreRecordIfUnchangedForTest(before, expected);
+    expect(db.debugFlatRecordRowForTestKey(_recordPbId), before);
+    expect(db.debugFlatRecordRowForTestKey(other['id'] as String), other);
+    db.applyOptimisticRecordRowEdit(recordId: _recordPbId, title: 'Newer edit');
+    db.debugRestoreRecordIfUnchangedForTest(before, expected);
+    expect(db.debugFlatRecordRowForTestKey(_recordPbId)!['title'], 'Newer edit');
+  });
+
   group('D — pending optimistic start row + newly-created category', () {
     setUp(() {
       db.debugActivateRecordBrainTestHarness(
