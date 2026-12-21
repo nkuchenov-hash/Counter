@@ -329,9 +329,13 @@ extension RecordBrainTestBridge on DatabaseService {
   Future<Map<String, dynamic>> debugRecordPatchUpdatesForCategory({
     required int localCategoryId,
     String title = 'test',
+    DateTime? startTime,
+    DateTime? endTime,
   }) async {
     return _buildRecordPatchUpdates(
       title: title,
+      startTime: startTime,
+      endTime: endTime,
       categoryId: localCategoryId,
     );
   }

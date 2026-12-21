@@ -36,9 +36,7 @@ extension RecordCrudExtension on DatabaseService {
     }
     if (startTime != null) {
       updates['start_time'] = startTime.toUtc().toIso8601String();
-      if (endTime == null && !updates.containsKey('status')) {
-        updates['status'] = 'running';
-      }
+      // Editing only the start is not a request to restart the record.
     }
     if (shouldPatchCategory && categoryForPatch != null) {
       // @DATA_MAP: records.category_id AND records.category_link are BOTH
@@ -557,7 +555,6 @@ extension RecordCrudExtension on DatabaseService {
       } else {
         if (startTime != null) {
           row['start_time'] = startTime.toUtc().toIso8601String();
-          if (endTime == null && storedEnd == null) row['status'] = 'running';
         }
         if (endTime != null) {
           row['end_time'] = endTime.toUtc().toIso8601String();
@@ -610,13 +607,10 @@ extension RecordCrudExtension on DatabaseService {
       if (title != null) pend['title'] = title;
       if (startTime != null) {
         pend['startTime'] = startTime.toUtc();
-        if (endTime == null) pend['status'] = 'running';
       }
       if (endTime != null) {
         pend['endTime'] = endTime.toUtc();
         pend['status'] = 'stopped';
-      } else {
-        pend['endTime'] = null;
       }
       var resolvedCategoryId = categoryId;
       var shouldWriteCategory = categoryId != null;
