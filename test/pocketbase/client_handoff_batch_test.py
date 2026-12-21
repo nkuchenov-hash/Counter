@@ -118,31 +118,86 @@ def check(root):
                 state(person,r[0],at[2]);state(person,r[1])
             race(c);race(d,add(d,"a",at[0])["record"])
             same=add(c,"d",at[2])["record"];state(c,same)
-            # A manual end is never moved, even if an old client captured a
-            # different handoff. Retry retains its identity when user resolves.
-            first=add(e,"a",at[0])["record"]
-            patch(e,first,dict(end_time=at[2],status="stopped"))
-            add(e,"conflict",at[1],hint=first["id"],code=409)
-            state(e,first,at[2]);patch(e,first,dict(end_time=at[1]))
-            state(e,add(e,"conflict",at[1])["record"])
-            # An explicit manual save at the auto-stopped timestamp freezes it.
-            old=add(f,"a",at[0])["record"]; follow=add(f,"c",at[2])["record"]
-            patch(f,old,dict(end_time=at[2]))
-            add(f,"b",at[1],code=409); state(f,old,at[2]);state(f,follow)
-            # Moving a stopped end across the next start leaves both unchanged.
-            patch(f,old,dict(end_time=at[3]),code=409);state(f,old,at[2])
+            # User's observed case: a pending 14:10 start must shorten the
+            # one preceding 14:00 activity, despite its manually set 14:30
+            # end. These timestamps are UTC for UTC+03:00 local times.
+            actual=["2026-12-21 11:00:00.000Z","2026-12-21 11:10:00.000Z",
+                    "2026-12-21 11:30:00.000Z","2026-12-21 12:00:00.000Z"]
+            first=add(e,"manual",actual[0],title="Keep previous metadata")["record"]
+            patch(e,first,dict(end_time=actual[2],status="stopped"))
+            future=add(e,"following",actual[3])["record"]
+            add(e,"queued-draft",actual[1],user_id=a[0],code=403)
+            # If creating the new row is rejected, the handoff does not leave
+            # the previous manual end shortened or a partial new row behind.
+            add(e,"queued-draft",actual[1],title="NoCreate",code=403)
+            state(e,first,actual[2]);state(e,future)
+            assert len(api(ROWS,token=e[1])["items"])==2
+            response=add(e,"queued-draft",actual[1],hint=first["id"])
+            inserted=response["record"]
+            assert not response["replayed"] and inserted["record_id"]=="queued-draft"
+            assert [r["id"] for r in response["updatedRecords"]]==[first["id"],future["id"]]
+            state(e,first,actual[1]);state(e,inserted,actual[3]);state(e,future)
+            assert get(e,first)["title"]=="Keep previous metadata"
+            # Replay must not retrim a later explicit edit, add a duplicate,
+            # or restore the original time of the already stored new activity.
+            shortened="2026-12-21 11:05:00.000Z"
+            patch(e,first,dict(end_time=shortened))
+            again=add(e,"queued-draft",actual[1],hint=first["id"])
+            assert again["replayed"] and again["record"]["id"]==inserted["id"]
+            assert len(api(ROWS,token=e[1])["items"])==3
+            state(e,first,shortened);state(e,inserted,actual[3]);state(e,future)
+            add(e,"queued-draft",actual[2],code=409)
+            # A direct explicit stop edit still cannot overlap the next start.
+            patch(e,first,dict(end_time=actual[2]),code=409);state(e,first,shortened)
+
+            # Receipt order (including a very old draft between two newer
+            # records) cannot change final chronological placement. A manual
+            # save of the existing end at the same time is still a valid edit.
+            for person,order in ((f,[1,2]),(profile(11),[2,1])):
+                old=add(person,"a",at[0])["record"]
+                next_row=add(person,"d",at[3])["record"]
+                patch(person,old,dict(end_time=at[3]))
+                result={}
+                for i in order:
+                    result[i]=add(person,["a","b","c","d"][i],at[i],hint=old["id"])["record"]
+                state(person,old,at[1]);state(person,result[1],at[2])
+                state(person,result[2],at[3]);state(person,next_row)
+                patch(person,old,dict(end_time=at[2]),code=409);state(person,old,at[1])
+            # If the predecessor is not running and has no end, there is no
+            # valid interval to shorten. Do not repair malformed history here.
+            missing=profile(12)
+            bad=plain(missing,"unknown",at[0],status="stopped")
+            result=add(missing,"draft",at[1],code=409)
+            assert result["message"]=="Previous activity has no confirmed end."
+            assert get(missing,bad)["end_time"]==""
             # Direct old-client root POST follows the same transactional rule.
             direct=plain(g,"old",at[0]); child=plain(g,"child",at[1],parent_id=direct["id"])
             direct2=plain(g,"new",at[2]);state(g,direct,at[2]);state(g,child)
             directMid=plain(g,"middle",at[1]);state(g,direct,at[1]);state(g,directMid,at[2]);state(g,direct2)
-            # Shipping 2767 sends a plain PATCH followed by a plain POST.
-            # That PATCH is indistinguishable from a manual edit. A delayed
-            # competing start must remain unaccepted rather than undoing it.
+            # The old 2767 PATCH→POST client must interoperate with a
+            # delayed start in the atomic API; a plain POST can likewise split.
             legacy=profile(9); old=plain(legacy,"work",at[0])
             patch(legacy,old,dict(end_time=at[2],status="stopped"))
             latest=plain(legacy,"call",at[2])
-            add(legacy,"lunch",at[1],code=409)
-            state(legacy,old,at[2]);state(legacy,latest)
+            pending=add(legacy,"lunch",at[1])["record"]
+            state(legacy,old,at[1]);state(legacy,pending,at[2]);state(legacy,latest)
+            legacy_delayed=profile(13)
+            old2=add(legacy_delayed,"work",at[0])["record"]
+            patch(legacy_delayed,old2,dict(end_time=at[2],status="stopped"))
+            plain_pending=plain(legacy_delayed,"delayed",at[1])
+            state(legacy_delayed,old2,at[1]);state(legacy_delayed,plain_pending)
+            # Simultaneous queued starts, both overlapping a previously
+            # manual ended activity, serialize and keep each exact boundary.
+            manual_race=profile(14)
+            oldest=add(manual_race,"oldest",at[0])["record"]
+            patch(manual_race,oldest,dict(end_time=at[3],status="stopped"))
+            gate=threading.Barrier(2)
+            def race_manual(i):
+                gate.wait()
+                return add(manual_race,["b","c"][i],at[i+1])["record"]
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                mid1,mid2=pool.map(race_manual,[0,1])
+            state(manual_race,oldest,at[1]);state(manual_race,mid1,at[2]);state(manual_race,mid2)
             # Same business id can race before either client sees an ACK.
             replay_owner=profile(10);gate=threading.Barrier(2)
             def duplicate(_):
@@ -181,7 +236,7 @@ def check(root):
             status,_=http(START,{"record":{"user_id":a[0],"record_id":"fault","status":"running","start_time":"2026-12-21 01:00:00.000Z"}},a[1])
             assert status>=400;state(a,new)
             assert not db.execute("SELECT id FROM records WHERE record_id IN ('fault','deniedcreate','cannotclose')").fetchall()
-            print("PASS PocketBase: authenticated handoff, forward/reverse, midnight/milliseconds, simultaneous new starts, shared predecessor, replay, manual edits incl same-time, rollback, owner isolation, access rules, legacy create, 2101 untouched rows, bounded index seek")
+            print("PASS PocketBase: authenticated handoff, forward/reverse, midnight/milliseconds, simultaneous new starts, shared predecessor, replay, manual overlap placement, direct edits, unreachable predecessor conflict, legacy mixed clients, rollback, owner isolation, access rules, legacy create, 2101 untouched rows, bounded index seek")
         except Exception:
             log.flush(); print((root/"log").read_text()[-7000:]); raise
         finally:

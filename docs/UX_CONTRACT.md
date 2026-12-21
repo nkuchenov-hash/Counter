@@ -485,6 +485,13 @@ This document defines how Life OS behaves when people interact with it. It is th
 - Retriable network failures keep the optimistic state and enqueue where an outbox exists.
 - For records, successful local staging means the input is accepted even when PocketBase is slow/offline; rapid consecutive creates are distinct and never rejected because an earlier request is in flight.
 - A staged record remains visible across a full refresh or app restart until confirmed on the server; an uncertain POST retries against the same business ID without duplicating it.
+- For a valid new primary activity, its actual start ends its immediate earlier
+  activity if that earlier interval overlaps, including when its old end was
+  entered manually. The same rule applies to delayed sync; it never uses
+  upload time or asks for per-record confirmation. Starting in a gap does not
+  change an earlier end. An existing successor keeps its own start and end,
+  and caps the duration of a late start before it. This rule does not retroactively
+  scan history or turn edits and duplicate delivery into new starts.
 - Failed record create validation retains the original queued payload and shows a sync error rather than falsely showing server success. If device storage cannot persist the input, do not report it as accepted.
 - Other non-retriable validation/schema failures roll back and show one concise error.
 - Silent success is preferred; no success log spam for background sync.
