@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+// Tests replace the platform interface beneath the real sync manager.
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
@@ -675,6 +678,16 @@ Map<String, dynamic> _fixtureRow(
   'parent_id': parent,
 };
 
+class _EditorConnectivityFixture extends ConnectivityPlatform {
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async =>
+      [ConnectivityResult.wifi];
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
+      Stream.value([ConnectivityResult.wifi]);
+}
+
 void _webStoppedEditorTests() {
   DateTime utc(int hour, int minute, [int sec = 0, int ms = 0]) =>
       DateTime.utc(2026, 12, 21, hour, minute, sec, ms);
@@ -740,6 +753,12 @@ void _webStoppedEditorTests() {
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.windows;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final previousConnectivity = ConnectivityPlatform.instance;
+          ConnectivityPlatform.instance = _EditorConnectivityFixture();
+          addTearDown(() async {
+            await SyncManager.instance.dispose();
+            ConnectivityPlatform.instance = previousConnectivity;
+          });
           final previousExists = CategoryTreeSource.categoryExists;
           final previousPath = CategoryTreeSource.getCategoryPath;
           CategoryTreeSource.categoryExists = db.categoryExists;
@@ -770,6 +789,7 @@ void _webStoppedEditorTests() {
           await http.runWithClient(() async {
             await db.ensurePocketBaseReady(verifyReachability: false);
             db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': _fixtureOwner}));
+            addTearDown(db.pocketBase.authStore.clear);
             await tester.pumpWidget(MaterialApp(
               theme: ThemeData(dialogTheme: const DialogThemeData(
                 constraints: BoxConstraints.tightFor(width: 650))),
@@ -867,8 +887,6 @@ void _webStoppedEditorTests() {
             expect(requests.every((patch) => patch.path.endsWith('/$_fixtureTarget')), isTrue);
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pump(const Duration(seconds: 4));
-            db.pocketBase.authStore.clear();
-            await SyncManager.instance.dispose();
             debugDefaultTargetPlatformOverride = null;
           }, () => MockClient((req) async {
             if (req.method == 'PATCH') {
