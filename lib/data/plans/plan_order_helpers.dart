@@ -36,6 +36,10 @@ extension PlanOrderSyncExtension on DatabaseService {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     if (!_isPlansTableConfigured) return false;
 
+    final owner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    bool sameOwner() => _isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token;
+    if (!sameOwner()) return false;
     final baseline = _planReorderBaselineByPlanId;
     var patched = 0;
     var hardFailed = false;
@@ -43,6 +47,7 @@ extension PlanOrderSyncExtension on DatabaseService {
     try {
       await ensurePocketBaseReady();
       for (final t in ordered) {
+        if (!sameOwner()) return false;
         final input = t.planRowIdForBackend.trim();
         if (input.isEmpty || input.startsWith('optimistic-')) continue;
         if (input.startsWith('virt-')) {
@@ -75,6 +80,7 @@ extension PlanOrderSyncExtension on DatabaseService {
             planBusinessId: t.planRowId,
           );
         }
+        if (!sameOwner()) return false;
         if (!DatabaseService._isLikelyPocketBaseRowId(resolved)) {
           DatabaseService._log(
             'PLAN_REORDER_FAIL planId=$businessId pocketId=$resolved '
@@ -96,6 +102,7 @@ extension PlanOrderSyncExtension on DatabaseService {
           patchBody: patchBody,
           pocketBaseId: resolved,
         );
+        if (!sameOwner()) return false;
         final ok = await _patchPlanUpdateNetworkPhase(
           originalInput: input,
           resolvedPbId: resolved,
@@ -104,6 +111,7 @@ extension PlanOrderSyncExtension on DatabaseService {
           patchBody: patchBody,
           suppressAppSnack: true,
         );
+        if (!sameOwner()) return false;
         if (ok) {
           patched++;
         } else {

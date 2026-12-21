@@ -588,6 +588,10 @@ extension PlanServiceExtension on DatabaseService {
     void Function()? onCreateStaged,
     String? draftOwner,
   }) async {
+    final owner = _userIdForWhere;
+    final sessionToken = _pocketBase?.authStore.token;
+    bool sameOwner() => _isCurrentPlanOwner(owner) && sessionToken == _pocketBase?.authStore.token;
+    if (!sameOwner()) return false;
     var createTask = task;
     final requestedStart = task.startTime;
     if (requestedStart != null) {
@@ -636,12 +640,14 @@ extension PlanServiceExtension on DatabaseService {
         categoryFieldForPlan: categoryFieldForPlan,
       );
     } catch (e, st) {
+      if (!sameOwner()) return false;
       DatabaseService._log('ADD_PLAN_BUILD_BODY: $e');
       DatabaseService._log(st.toString());
       clearOptimisticPlanningForPlanRow(optimisticId);
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return false;
     }
+    if (!sameOwner()) return false;
     _directPlanCreatesInFlight.add(clientPlanId);
     try {
     // Write-ahead: persist the create intent before the asynchronous POST.
@@ -649,19 +655,24 @@ extension PlanServiceExtension on DatabaseService {
       body, businessId: clientPlanId, tags: task.tags,
       draftOwner: draftOwner,
     );
+    if (!sameOwner()) return writeAheadReceipt != null;
     if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
     onCreateStaged?.call();
     if (draftOwner != null) return true;
     await offlineSync.refreshPendingCount();
+    if (!sameOwner() || !(_pocketBase?.authStore.isValid ?? false)) return true;
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
       final record = await _pb
           .collection(PbCollections.plans)
           .create(body: body);
+      if (!sameOwner()) return true;
       if (task.tags.isNotEmpty) {
-        await _syncPlanTagsPocket(record.id, task.tags);
+        await _syncPlanTagsPocket(record.id, task.tags, canContinue: sameOwner);
       }
+      if (!sameOwner()) return true;
       final tagCatalog = await _fetchPlanAndListTagCatalog();
+      if (!sameOwner()) return true;
       final merged = task.tags.isNotEmpty
           ? await _pb
                 .collection(PbCollections.plans)
@@ -671,10 +682,12 @@ extension PlanServiceExtension on DatabaseService {
         merged,
         pocketTagCatalog: tagCatalog,
       );
+      if (!sameOwner()) return true;
       _upsertPlanInUserCache(fromServer);
       _rememberVerifiedPlanUntilListed(fromServer);
       _allPlansUserCacheFetchedAt = DateTime.now();
       await _acknowledgePlanMutation(writeAheadReceipt);
+      if (!sameOwner()) return true;
       if (!_hasPendingPlanMutationForBusinessId(clientPlanId)) {
         clearOptimisticPlanningForPlanRow(clientPlanId);
         _purgeOptimisticPlanRowsFromUserCache(clientPlanId);
@@ -682,6 +695,7 @@ extension PlanServiceExtension on DatabaseService {
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
       return true;
     } on ClientException catch (e, st) {
+      if (!sameOwner()) return true;
       DatabaseService._log('ADD_PLAN_PB: $e');
       DatabaseService._log(st.toString());
       final code = e.statusCode;
@@ -699,6 +713,7 @@ extension PlanServiceExtension on DatabaseService {
         operation: 'plan create', e: e, payload: body);
       return false;
     } catch (e, st) {
+      if (!sameOwner()) return true;
       DatabaseService._log('ADD_PLAN_PB: $e');
       DatabaseService._log(st.toString());
       offlineSync.setConnectivityOffline(true);
@@ -729,6 +744,10 @@ extension PlanServiceExtension on DatabaseService {
       AppSnack.failed();
       return false;
     }
+    final caller = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    bool sameOwner() => _isCurrentPlanOwner(caller) && token == _pocketBase?.authStore.token;
+    if (!sameOwner()) return false;
     try {
       final catRule = getCategoryRuleById(task.categoryId);
       if (catRule == null) {
@@ -742,7 +761,7 @@ extension PlanServiceExtension on DatabaseService {
       final categoryRelation = allowDeferredCategoryRelation
           ? categoryRelationIdForPlanCreate(catRule.id)
           : await resolvePlanCategoryRelationForCreate(catRule);
-      if (categoryRelation == null && !allowDeferredCategoryRelation) return false;
+      if (!sameOwner() || (categoryRelation == null && !allowDeferredCategoryRelation)) return false;
       final businessKey = _categoryStringPkForApi(catRule)?.trim();
       final categoryFieldForPlan = categoryRelation ??
           ((businessKey?.isNotEmpty ?? false) ? businessKey! : catRule.id.toString());
@@ -919,6 +938,10 @@ extension PlanServiceExtension on DatabaseService {
       );
       return false;
     }
+    final editOwner = _userIdForWhere;
+    final editToken = _pocketBase?.authStore.token;
+    bool sameEditOwner() => _isCurrentPlanOwner(editOwner) && editToken == _pocketBase?.authStore.token;
+    if (!sameEditOwner()) return false;
     final rid = planRowId.trim();
     if (rid.isEmpty) return false;
 
@@ -1080,6 +1103,17 @@ extension PlanServiceExtension on DatabaseService {
       pocketBaseId: shadowPb,
       tags: tags,
     );
+    if (!sameEditOwner()) return writeAheadReceipt != null;
+    if (writeAheadReceipt == null) {
+      // The previous draft is still available to the caller. Restore the
+      // previous visible task rather than pretending the edit was stored.
+      if (existingTask != null) {
+        applyOptimisticPlanningTask(existingTask);
+        notifyPlanningRefresh(scheduleNetworkRefresh: false);
+      }
+      if (!suppressAppSnack) AppSnack.failed();
+      return false;
+    }
     if (autoCategoryId != null &&
         oldCategoryId != null &&
         oldCategoryId != autoCategoryId &&
@@ -1112,6 +1146,7 @@ extension PlanServiceExtension on DatabaseService {
           rid,
           planBusinessId: planBusinessId,
         );
+        if (!sameEditOwner()) return;
         if (!DatabaseService._isLikelyPocketBaseRowId(restId)) {
           offlineSync.setConnectivityOffline(true);
           return;
@@ -1219,9 +1254,14 @@ extension PlanServiceExtension on DatabaseService {
         .toList();
     if (raw.isEmpty) return false;
 
+    final deleteOwner = _userIdForWhere;
+    final deleteToken = _pocketBase?.authStore.token;
+    bool sameDeleteOwner() => _isCurrentPlanOwner(deleteOwner) && deleteToken == _pocketBase?.authStore.token;
+    if (!sameDeleteOwner()) return false;
     var deferredNotify = false;
     var skipDeletedSnack = _beginOptimisticPlanBulkDeletion(raw);
     for (final id in raw) {
+      if (!sameDeleteOwner()) return false;
       final trimmed = id.trim();
       if (trimmed.startsWith('optimistic-')) {
         clearOptimisticPlanningForPlanRow(trimmed);
@@ -1263,12 +1303,18 @@ extension PlanServiceExtension on DatabaseService {
       }
       try {
         final restId = await _resolvePlanRestId(trimmed);
+        if (!sameDeleteOwner()) return false;
         if (!DatabaseService._isLikelyPocketBaseRowId(restId)) {
-          await _enqueuePlanDeleteMutation(
+          final receipt = await _enqueuePlanDeleteMutation(
             originalInput: trimmed,
             businessId: businessId,
             error: 'unresolved_pb_id',
           );
+          if (!sameDeleteOwner()) return false;
+          if (receipt == null) {
+            _rollbackOptimisticPlanBulkDeletion(raw);
+            return false;
+          }
           offlineSync.setConnectivityOffline(true);
           skipDeletedSnack = true;
           deferredNotify = true;
@@ -1286,27 +1332,38 @@ extension PlanServiceExtension on DatabaseService {
         if (del.queued) skipDeletedSnack = true;
         deferredNotify = true;
       } on ClientException catch (e, st) {
+        if (!sameDeleteOwner()) return false;
         DatabaseService._log('DELETE_PLAN_PB_BULK: $e');
         DatabaseService._log(st.toString());
         final code = e.statusCode;
         if (code == 401 || code == 403) {
-          await _enqueuePlanDeleteMutation(
+          final receipt = await _enqueuePlanDeleteMutation(
             originalInput: trimmed,
             businessId: businessId,
             error: code,
             syncStatus: PlanMutationOutbox.syncStatusPausedAuth,
           );
+          if (!sameDeleteOwner()) return false;
+          if (receipt == null) {
+            _rollbackOptimisticPlanBulkDeletion(raw);
+            return false;
+          }
           offlineSync.setAuthPaused(true, message: 'HTTP $code');
           skipDeletedSnack = true;
           deferredNotify = true;
           continue;
         }
         if (_planMutationRetriableHttpCode(code)) {
-          await _enqueuePlanDeleteMutation(
+          final receipt = await _enqueuePlanDeleteMutation(
             originalInput: trimmed,
             businessId: businessId,
             error: code,
           );
+          if (!sameDeleteOwner()) return false;
+          if (receipt == null) {
+            _rollbackOptimisticPlanBulkDeletion(raw);
+            return false;
+          }
           offlineSync.setConnectivityOffline(true);
           skipDeletedSnack = true;
           deferredNotify = true;
@@ -1315,14 +1372,20 @@ extension PlanServiceExtension on DatabaseService {
         _rollbackOptimisticPlanBulkDeletion(raw);
         return false;
       } catch (e, st) {
+        if (!sameDeleteOwner()) return false;
         DatabaseService._log('DELETE_PLAN_PB_BULK: $e');
         DatabaseService._log(st.toString());
         if (_planMutationRetriableHttpCode(0)) {
-          await _enqueuePlanDeleteMutation(
+          final receipt = await _enqueuePlanDeleteMutation(
             originalInput: trimmed,
             businessId: businessId,
             error: e,
           );
+          if (!sameDeleteOwner()) return false;
+          if (receipt == null) {
+            _rollbackOptimisticPlanBulkDeletion(raw);
+            return false;
+          }
           offlineSync.setConnectivityOffline(true);
           skipDeletedSnack = true;
           deferredNotify = true;
