@@ -395,6 +395,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required Map<String, dynamic> fields,
     bool debugPbClientException = false,
     ValueChanged<int>? onHttpFailure,
+    bool verifyReachability = true,
   }) async {
     _lastRecordsPatchSkippedDeadLetter = false;
     final rid = restId.trim();
@@ -410,7 +411,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     _requireAuthUserIdForWrite();
     var payloadForError = Map<String, dynamic>.from(fields);
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
       final mergedRaw = Map<String, dynamic>.from(fields);
       mergedRaw['user_id'] = _pidForPbFilter;
       CategoryServiceExtension._mergeBusinessRecordIdIntoFields(
@@ -469,6 +470,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     required String originalQueryId,
     required String restId,
     ValueChanged<int>? onHttpFailure,
+    bool verifyReachability = true,
   }) async {
     final rid = restId.trim();
     if (rid.isEmpty) return 400;
@@ -480,7 +482,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       return 404;
     }
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
       _logRecordsDeleteDispatch(rid);
       await _pb.collection(PbCollections.records).delete(rid);
       return 204;

@@ -146,7 +146,7 @@ extension DbCoreExtension on DatabaseService {
 
   Future<void> _maybeVerifyPocketBaseReachable() async {
     final now = DateTime.now();
-    final until = _pbNextAllowedNetworkAt;
+    final until = _pbReadBackoffUntil;
     if (until != null && now.isBefore(until)) {
       return;
     }
@@ -173,10 +173,17 @@ extension DbCoreExtension on DatabaseService {
   }
 
   void _registerPocketBaseUnreachable(Object e) {
-    _pbNextAllowedNetworkAt = DateTime.now().add(
+    final until = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbNextAllowedNetworkAt);
+    if (_androidSyncDiagnostics && e is TimeoutException) {
+      _pbAndroidHealthTimeoutUntil = until;
+    } else {
+      _pbNextAllowedNetworkAt = until;
+    }
+    if (_androidSyncDiagnostics) {
+      syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
+    }
     _pbLastHealthProbeAt = DateTime.now();
     final wasOk = _pbLastHealthOk;
     _pbLastHealthOk = false;
@@ -189,6 +196,7 @@ extension DbCoreExtension on DatabaseService {
 
   void _clearPocketBaseConnectivityBackoff() {
     _pbNextAllowedNetworkAt = null;
+    _pbAndroidHealthTimeoutUntil = null;
     if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
   }
 
@@ -222,7 +230,7 @@ extension DbCoreExtension on DatabaseService {
     _pbNextAllowedNetworkAt = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbNextAllowedNetworkAt);
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
     if (kDebugMode) {
       debugPrint(
         '[PB] $reason — circuit ${DatabaseService._pbCircuitCooldownSeconds}s (404/connection): $e',
@@ -337,7 +345,7 @@ extension DbCoreExtension on DatabaseService {
 
   void _scheduleAppOpenSyncRetry() {
     _appOpenSyncRetryTimer?.cancel();
-    final until = _pbNextAllowedNetworkAt;
+    final until = _pbReadBackoffUntil;
     final remaining = until?.difference(DateTime.now()) ?? Duration.zero;
     final delay = remaining.isNegative ? Duration.zero : remaining;
     _appOpenSyncRetryTimer = Timer(
@@ -737,6 +745,12 @@ extension DbCoreExtension on DatabaseService {
     return run;
   }
 
+  // Allow the existing authenticated refresh to complete on Android links
+  // where TLS and proxy setup can exceed the optional 3s health probe.
+  Duration get _foregroundAuthDeadline => _androidSyncDiagnostics
+      ? const Duration(seconds: 8)
+      : const Duration(seconds: 3);
+
   Future<void> _refreshForegroundDataBody() async {
     if (!(currentProfileId?.isNotEmpty ?? false)) return;
     if (!_isInitialized) return;
@@ -761,9 +775,9 @@ extension DbCoreExtension on DatabaseService {
     // return 200 with zero visible rows for an unauthenticated request.
     try {
       await _pb
-.collection(PbCollections.profiles)
-.authRefresh()
-.timeout(const Duration(seconds: 3));
+          .collection(PbCollections.profiles)
+          .authRefresh()
+          .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
       if (isPocketBaseSessionRejected(e.statusCode)) {
         final handler = onSessionInvalid;
@@ -863,14 +877,14 @@ extension DbCoreExtension on DatabaseService {
   Future<void> retryAuthPausedOutgoingSync() async {
     if (!_isInitialized || !_hasAuthenticatedUserId ||
         !offlineSync.authPaused || offlineSync.pendingCount <= 0 ||
-        _pbHttpBackoffActive) {
+        _recordOutboxBackoffActive) {
       return;
     }
     final owner = (_pb.authStore.record?.id ?? '').trim();
     if (owner.isEmpty) return;
     try {
       await _pb.collection(PbCollections.profiles).authRefresh()
-          .timeout(const Duration(seconds: 3));
+          .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
       if ((_pb.authStore.record?.id ?? '').trim() != owner) return;
       if (isPocketBaseSessionRejected(e.statusCode)) {

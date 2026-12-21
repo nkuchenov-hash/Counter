@@ -345,6 +345,21 @@ class DatabaseService {
   /// After **health** or **list-sync** failure (404 / connection-style): no bulk list HTTP until this instant.
   /// Fixed **15s** cooldown to stop millisecond-rate retries (**@POCKETBASE_MANIFEST** / VPS).
   DateTime? _pbNextAllowedNetworkAt;
+  // A slow Android health probe is not a failed authenticated record write.
+  // Limit read retries without blocking the durable record outbox.
+  DateTime? _pbAndroidHealthTimeoutUntil;
+  DateTime? get _pbReadBackoffUntil {
+    final network = _pbNextAllowedNetworkAt;
+    final health = _pbAndroidHealthTimeoutUntil;
+    return health != null && (network == null || health.isAfter(network))
+        ? health
+        : network;
+  }
+
+  bool get _recordOutboxBackoffActive {
+    final until = _pbNextAllowedNetworkAt;
+    return until != null && DateTime.now().isBefore(until);
+  }
   static const int _pbCircuitCooldownSeconds = 15;
 
   /// Skips redundant **records** `getFullList` after a successful sync (manual refresh uses [forceNetwork]).
@@ -357,7 +372,7 @@ class DatabaseService {
   static const Duration _kMinGapHealthWhenOk = Duration(seconds: 60);
 
   bool get _pbHttpBackoffActive {
-    final t = _pbNextAllowedNetworkAt;
+    final t = _pbReadBackoffUntil;
     if (t == null) return false;
     return DateTime.now().isBefore(t);
   }
