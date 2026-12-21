@@ -11,7 +11,8 @@ extension CategoryOutboxDrainExtension on DatabaseService {
   }
 
   /// Retry happens through the existing SyncManager boot/reconnect drain.
-  /// This function has no user-facing network error reporting.
+  /// Failed mutations remain durable, while independent category edits can
+  /// still be sent after a row-specific rejection.
   Future<void> flushPendingCategoryMutations() async {
     if (_categoryMutationFlushInFlight ||
         offlineSync.isOffline ||
@@ -30,6 +31,15 @@ extension CategoryOutboxDrainExtension on DatabaseService {
           _verifiedCategoryMutationOwner() == owner;
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final pending = await CategoryMutationOutbox.load(prefs, owner);
+      if (!sameSession() || pending.isEmpty) return;
+      if (offlineSync.pendingCount == 0) await offlineSync.refreshPendingCount();
+      if (!sameSession()) return;
+      bool attemptedMissingRowRefresh = false;
+      void reportFailure(String code) {
+        if (sameSession() && offlineSync.lastError != code) {
+          offlineSync.setLastError(code);
+        }
+      }
       for (final entry in pending) {
         if (offlineSync.isOffline ||
             offlineSync.authPaused ||
@@ -41,21 +51,31 @@ extension CategoryOutboxDrainExtension on DatabaseService {
         if (pbId.isEmpty) {
           // Defer missing row resolution to online sync, never the editor.
           try {
-            await ensurePocketBaseReady();
-            if (!sameSession()) break;
-            await _loadRulesFromNoco();
+            // One catalog refresh per pass, not one full read per queued row.
+            if (!attemptedMissingRowRefresh) {
+              attemptedMissingRowRefresh = true;
+              await ensurePocketBaseReady(verifyReachability: false);
+              if (!sameSession()) break;
+              await _loadRulesFromNoco(verifyReachability: false);
+            }
             if (!sameSession()) break;
             pbId =
                 _categoryBackendRowIdStrict(getCategoryRuleById(categoryId)) ??
                 '';
-          } catch (_) {}
-          if (pbId.isEmpty) break;
+          } catch (_) {
+            reportFailure('category_row_unresolved');
+            break;
+          }
+          if (pbId.isEmpty) {
+            reportFailure('category_row_unresolved');
+            continue;
+          }
         }
         final delta = Map<String, dynamic>.from(entry['fields'] as Map);
         final category = getCategoryRuleById(categoryId);
         final biz = category == null ? null : _categoryStringPkForApi(category);
         try {
-          await ensurePocketBaseReady();
+          await ensurePocketBaseReady(verifyReachability: false);
           if (!sameSession() || offlineSync.authPaused || _pbHttpBackoffActive)
             break;
           final fields = _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
@@ -85,9 +105,23 @@ extension CategoryOutboxDrainExtension on DatabaseService {
               _optimisticCategoryEdits.remove(categoryId);
             }
           }
+        } on ClientException catch (e) {
+          if (!sameSession()) break;
+          // Never acknowledge a rejected edit. Validation/deleted-row conflicts
+          // concern this row, not unrelated categories. Global failures still
+          // stop the pass and use the existing bounded SyncManager retry.
+          final code = e.statusCode;
+          if (code == 401 || code == 403) {
+            offlineSync.setAuthPaused(true, message: 'HTTP $code');
+            break;
+          }
+          reportFailure('category_update_failed_$code');
+          if (code == 400 || code == 404 || code == 409 || code == 422) {
+            continue;
+          }
+          break;
         } catch (_) {
-          // Offline, rejected connection, or expired auth: retain the exact
-          // journal entry; never roll back a user's visible local edit.
+          reportFailure('category_update_unavailable');
           break;
         }
       }

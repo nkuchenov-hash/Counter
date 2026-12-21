@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/local_sync/category_mutation_outbox.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,29 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  test('rejected category PATCH remains durable while another category syncs', () async {
+    final backend = _Backend()..rejectCategoryPatchId = 'testcategory001';
+    await _withAndroidRecordSync(backend, (db, prefs) async {
+      await SyncManager.instance.dispose();
+      await CategoryMutationOutbox.enqueue(prefs, _owner,
+          categoryId: 1, pocketBaseId: 'testcategory001', fields: {'name': 'Rejected'});
+      await CategoryMutationOutbox.enqueue(prefs, _owner,
+          categoryId: 2, pocketBaseId: 'testcategory002', fields: {'name': 'Accepted'});
+      await db.offlineSync.refreshPendingCount();
+      await db.flushPendingCategoryMutations();
+      expect(backend.categoryPatchIds, ['testcategory001', 'testcategory002']);
+      final queue = await CategoryMutationOutbox.load(prefs, _owner);
+      expect(queue, hasLength(1));
+      expect(queue.single['categoryId'], 1);
+      expect(queue.single['fields'], {'name': 'Rejected'});
+      expect(db.offlineSync.hasBlockingSyncError, isTrue);
+      backend.rejectCategoryPatchId = null;
+      await db.flushPendingCategoryMutations();
+      expect(await CategoryMutationOutbox.load(prefs, _owner), isEmpty);
+      expect(db.offlineSync.isFullySynced, isTrue);
+    });
+  });
 
   test('durable record dispatch does not depend on a health preflight', () {
     final outbox = File('lib/data/records/record_outbox_helpers.dart')
@@ -877,6 +901,8 @@ class _Backend {
   int completedHealth = 0;
   int inserts = 0;
   int patches = 0;
+  String? rejectCategoryPatchId;
+  final categoryPatchIds = <String>[];
 
   http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
 
@@ -963,6 +989,13 @@ class _Backend {
         ...stored['slow-health']!,
         ...jsonDecode(request.body) as Map,
       });
+    }
+    if (request.method == 'PATCH' && path.contains('/categories/records/')) {
+      expect(request.headers['authorization'], token);
+      final id = path.split('/').last;
+      categoryPatchIds.add(id);
+      if (id == rejectCategoryPatchId) return http.Response('{}', 400);
+      return ok({'id': id, ...jsonDecode(request.body) as Map});
     }
     if (path.startsWith('/api/collections/')) {
       return ok(_emptyList);

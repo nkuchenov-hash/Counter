@@ -7,7 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Global offline / sync indicator state rendered by shell presentation.
 ///
 /// **Invariant:** red sync-error banner for known pending failures or an
-/// unreadable/unowned plan journal. Other stale errors with empty queues are suppressed.
+/// unreadable local journal or unowned plan operation. Other stale errors with
+/// empty, readable queues are suppressed.
 class OfflineSyncController extends ChangeNotifier {
   bool isOffline = false;
   int pendingCount = 0;
@@ -15,6 +16,11 @@ class OfflineSyncController extends ChangeNotifier {
   int plansOutboxCount = 0;
   bool _planJournalUnavailable = false;
   bool _unownedPlansRetained = false;
+  bool _recordJournalUnavailable = false;
+  bool _categoryJournalUnavailable = false;
+  String? _countedCategoryOwner;
+  bool get journalNeedsAttention => planJournalNeedsAttention ||
+      _recordJournalUnavailable || _categoryJournalUnavailable;
   bool get planJournalNeedsAttention =>
       _planJournalUnavailable || _unownedPlansRetained;
 
@@ -34,7 +40,7 @@ class OfflineSyncController extends ChangeNotifier {
   /// Red sync-error banner: failed work or a journal that cannot safely drain.
   bool get hasBlockingSyncError =>
       !authPaused &&
-      (planJournalNeedsAttention || (pendingCount > 0 &&
+      (journalNeedsAttention || (pendingCount > 0 &&
       lastError != null && lastError!.isNotEmpty));
 
   bool get isFullySynced =>
@@ -214,7 +220,7 @@ class OfflineSyncController extends ChangeNotifier {
   Future<void> refreshPendingCount({bool reconcile = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final hadJournalIssue = planJournalNeedsAttention;
+      final hadJournalIssue = journalNeedsAttention;
       final owner = (categoryOwnerResolver?.call() ?? '').trim();
       try {
         final plansAll = await PlanMutationOutbox.load(prefs);
@@ -231,14 +237,29 @@ class OfflineSyncController extends ChangeNotifier {
         // Leave the last known count intact and show the existing error UI.
         _planJournalUnavailable = true;
       }
-      final records = await RecordMutationOutbox.load(prefs);
-      recordsOutboxCount = records.length;
-      final categories = owner.isEmpty
-          ? <Map<String, dynamic>>[]
-          : await CategoryMutationOutbox.load(prefs, owner);
-      categoriesOutboxCount = categories.length;
-      final next = records.length + plansOutboxCount + categories.length;
-      final countChanged = pendingCount != next || hadJournalIssue != planJournalNeedsAttention;
+      try {
+        final records = await RecordMutationOutbox.load(prefs);
+        recordsOutboxCount = records.length;
+        _recordJournalUnavailable = false;
+      } catch (_) {
+        _recordJournalUnavailable = true;
+      }
+      // Do not attribute a previously counted category journal to a new owner.
+      if (_countedCategoryOwner != owner) {
+        categoriesOutboxCount = 0;
+        _countedCategoryOwner = owner;
+      }
+      try {
+        final categories = owner.isEmpty
+            ? <Map<String, dynamic>>[]
+            : await CategoryMutationOutbox.load(prefs, owner);
+        categoriesOutboxCount = categories.length;
+        _categoryJournalUnavailable = false;
+      } catch (_) {
+        _categoryJournalUnavailable = true;
+      }
+      final next = recordsOutboxCount + plansOutboxCount + categoriesOutboxCount;
+      final countChanged = pendingCount != next || hadJournalIssue != journalNeedsAttention;
       pendingCount = next;
       if (pendingCount == 0) {
         final suppressed = suppressStaleErrorIfEmptyOutbox();
@@ -246,8 +267,13 @@ class OfflineSyncController extends ChangeNotifier {
       } else {
         notifyListeners();
       }
-    } catch (e) {
-      _syncDiagPrint('SYNC_REFRESH_PENDING_COUNT_FAIL: $e');
+    } catch (_) {
+      // A preferences failure is not proof that all queues are empty.
+      final alreadyUnavailable = journalNeedsAttention;
+      _planJournalUnavailable = true;
+      _recordJournalUnavailable = true;
+      _categoryJournalUnavailable = true;
+      if (!alreadyUnavailable) notifyListeners();
     }
   }
 

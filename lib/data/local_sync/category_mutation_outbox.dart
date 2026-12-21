@@ -34,9 +34,11 @@ abstract final class CategoryMutationOutbox {
   }
 
   static List<Map<String, dynamic>> _decode(String? raw) {
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null) return [];
     final data = jsonDecode(raw);
-    if (data is! List || data.any((item) => item is! Map)) {
+    if (data is! List || data.any((item) => item is! Map ||
+        item['categoryId'] is! int || item['revision'] is! int ||
+        (item['revision'] as int) < 1 || item['fields'] is! Map)) {
       throw const FormatException('Invalid category outbox journal');
     }
     return [for (final row in data) Map<String, dynamic>.from(row as Map)];

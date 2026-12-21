@@ -1,10 +1,48 @@
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/data/local_sync/category_mutation_outbox.dart';
+import 'package:counter/data/local_sync/offline_sync_state.dart';
+import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('unreadable journals stay visible without hiding healthy queue counts', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final sync = OfflineSyncController()..categoryOwnerResolver = () => 'account-a';
+    addTearDown(sync.dispose);
+    await CategoryMutationOutbox.enqueue(prefs, 'account-a', categoryId: 7,
+        pocketBaseId: 'row-7', fields: {'name': 'pending'});
+    await prefs.setString('record_mutation_outbox_v1', '{broken');
+    await sync.refreshPendingCount();
+    expect(sync.categoriesOutboxCount, 1);
+    expect(sync.pendingCount, 1);
+    expect(sync.hasBlockingSyncError, isTrue);
+    expect(sync.isFullySynced, isFalse);
+    expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
+    await prefs.remove('record_mutation_outbox_v1');
+    await RecordMutationOutbox.enqueue(prefs,
+        RecordMutationOutbox.newRecordUpdateItem(businessId: 'record-a',
+            originalQueryId: 'record-a', patchFields: {'title': 'pending'}));
+    const categoryKey = 'category_mutation_outbox_v1_account-a';
+    for (final damaged in ['', '[{}]']) {
+      await prefs.setString(categoryKey, damaged);
+      await sync.refreshPendingCount();
+      expect(sync.recordsOutboxCount, 1);
+      expect(sync.hasBlockingSyncError, isTrue);
+      await expectLater(CategoryMutationOutbox.enqueue(prefs, 'account-a',
+          categoryId: 8, pocketBaseId: 'row-8', fields: {'name': 'new'}),
+          throwsFormatException);
+      expect(prefs.getString(categoryKey), damaged);
+    }
+    // Synthetic repair proves the error clears only when the journal is readable.
+    await prefs.remove(categoryKey);
+    await prefs.remove('record_mutation_outbox_v1');
+    await sync.refreshPendingCount();
+    expect(sync.pendingCount, 0);
+    expect(sync.isFullySynced, isTrue);
+  });
 
   test('verified business profile UUID keeps its existing journal readable',
       () async {
