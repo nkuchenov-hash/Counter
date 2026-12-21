@@ -13,6 +13,8 @@ final class PlanMutationReceipt {
     required this.kind,
     required this.businessId,
     this.draftOwner,
+    this.owner,
+    this.legacyDraftOnly = false,
   });
 
   final String operationId;
@@ -20,6 +22,13 @@ final class PlanMutationReceipt {
   final String kind;
   final String businessId;
   final String? draftOwner;
+  final String? owner;
+  final bool legacyDraftOnly;
+
+  bool belongsTo(String? authOwner, String? verifiedDraftAlias) =>
+      authOwner != null &&
+      owner != null &&
+      (owner == authOwner || (legacyDraftOnly && owner == verifiedDraftAlias));
 }
 
 /// Local-only queue for PocketBase **plans** mutations (Planning + Lists).
@@ -33,10 +42,58 @@ abstract final class PlanMutationOutbox {
 
   // Top-level journal metadata; never part of a PocketBase request body.
   static const draftOwnerKey = 'androidListsDraftOwner';
+  static const ownerKey = 'owner_id';
   static const _draftOwnerPrefPrefix = 'android_lists_note_owner_v1:';
 
-  static bool visibleToOwner(Map<String, dynamic> item, String? owner) =>
-      item[draftOwnerKey] == null || item[draftOwnerKey] == owner;
+  /// Never infer ownership from the currently logged-in account. Old creates
+  /// contain their original owner in the request body; old draft rows have a
+  /// dedicated owner marker. Conflicting or unknown ownership is quarantined
+  /// in-place (retained, but never sent/coalesced/cancelled).
+  static String? ownerOf(Map<String, dynamic> item) {
+    final payload = item['payload'];
+    final candidates = <Object?>[
+      item[ownerKey],
+      if (payload is Map) payload['user_id'],
+    ];
+    final owners = <String>{};
+    for (final candidate in candidates) {
+      if (candidate == null) continue;
+      if (candidate is! String || candidate.trim().isEmpty) return null;
+      owners.add(candidate.trim());
+    }
+    if (owners.isNotEmpty) return owners.length == 1 ? owners.single : null;
+    final draft = item[draftOwnerKey];
+    return draft is String && draft.trim().isNotEmpty ? draft.trim() : null;
+  }
+
+  /// Profile.user_id can be a legacy business UUID, distinct from the PB auth
+  /// row ID. Only a verified alias on the signed-in auth record may identify
+  /// an old draft marker; it must never override a known canonical owner.
+  static bool isLegacyDraftOnly(Map<String, dynamic> item) {
+    final payload = item['payload'];
+    return item[ownerKey] == null &&
+        (payload is! Map || payload['user_id'] == null) &&
+        item[draftOwnerKey] is String;
+  }
+
+  static bool visibleToOwner(
+    Map<String, dynamic> item,
+    String? owner, {
+    String? legacyDraftOwner,
+  }) {
+    if (owner == null || owner.isEmpty) return false;
+    final recorded = ownerOf(item);
+    return recorded == owner ||
+        (recorded != null &&
+            isLegacyDraftOnly(item) &&
+            recorded == legacyDraftOwner);
+  }
+
+  static (String, String)? _scope(Map<String, dynamic> item) {
+    final owner = ownerOf(item);
+    final biz = _bizKey(item);
+    return owner == null || biz.isEmpty ? null : (owner, biz);
+  }
 
   static const String kindPlanCreate = 'plan_create';
   static const String kindPlanUpdate = 'plan_update';
@@ -64,17 +121,14 @@ abstract final class PlanMutationOutbox {
   }
 
   static List<Map<String, dynamic>> _decode(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return [];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
-      return [
-        for (final e in decoded)
-          if (e is Map) Map<String, dynamic>.from(e),
-      ];
-    } catch (_) {
-      return [];
+    if (raw == null) return [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List || decoded.any((entry) => entry is! Map)) {
+      throw const FormatException('Invalid plan outbox journal');
     }
+    return [
+      for (final entry in decoded) Map<String, dynamic>.from(entry as Map),
+    ];
   }
 
   /// Move BOTH old plan queues to IndexedDB atomically before removing any
@@ -82,21 +136,32 @@ abstract final class PlanMutationOutbox {
   static Future<void> _ensureWebMigration(SharedPreferences prefs) async {
     final current = prefs.getString(_prefsKey);
     final legacy = prefs.getString(_legacyCreateKey);
-    await WebRecordJournal.transactPlan<void>((raw, imported, put) async {
-      if (imported) return;
+    final importedNow = await WebRecordJournal.transactPlan<bool>((
+      raw,
+      imported,
+      put,
+    ) async {
+      if (imported) return false;
       final merged = coalesceQueue([
         ..._decode(raw),
         ..._decode(current),
         ..._legacyCreates(_decode(legacy)),
       ]);
       await put(jsonEncode(merged), true);
+      return true;
     });
+    if (!importedNow) return;
     for (final key in [_prefsKey, _legacyCreateKey]) {
-      try { await prefs.remove(key); } catch (_) {}
+      try {
+        await prefs.remove(key);
+      } catch (_) {}
     }
   }
 
-  static Future<List<Map<String, dynamic>>> load(
+  static Future<List<Map<String, dynamic>>> load(SharedPreferences prefs) =>
+      _withWriteLock(() => _loadUnlocked(prefs));
+
+  static Future<List<Map<String, dynamic>>> _loadUnlocked(
     SharedPreferences prefs,
   ) async {
     if (kIsWeb) {
@@ -109,19 +174,26 @@ abstract final class PlanMutationOutbox {
   }
 
   static List<Map<String, dynamic>> _legacyCreates(
-      List<Map<String, dynamic>> legacy) {
+    List<Map<String, dynamic>> legacy,
+  ) {
     final migrated = <Map<String, dynamic>>[];
     for (final item in legacy) {
       final wrapped = item['body'];
-      if (wrapped is! Map) continue;
+      if (wrapped is! Map) {
+        throw const FormatException('Invalid legacy plan payload');
+      }
       final body = Map<String, dynamic>.from(wrapped);
       final biz = (body['plan_id'] ?? '').toString().trim();
-      if (biz.isEmpty) continue;
-      migrated.add(newPlanCreateItem(
-        businessId: biz,
-        payload: body,
-        createdAt: (item['enqueuedAt'] as num?)?.toInt(),
-      ));
+      if (biz.isEmpty) {
+        throw const FormatException('Missing legacy plan identity');
+      }
+      migrated.add(
+        newPlanCreateItem(
+          businessId: biz,
+          payload: body,
+          createdAt: (item['enqueuedAt'] as num?)?.toInt(),
+        ),
+      );
     }
     return migrated;
   }
@@ -145,8 +217,9 @@ abstract final class PlanMutationOutbox {
   ) async {
     if (kIsWeb) {
       await _ensureWebMigration(prefs);
-      await WebRecordJournal.transactPlan<void>((_, imported, put) =>
-          put(jsonEncode(items), imported));
+      await WebRecordJournal.transactPlan<void>(
+        (_, imported, put) => put(jsonEncode(items), imported),
+      );
       return;
     }
     final saved = await prefs.setString(_prefsKey, jsonEncode(items));
@@ -158,7 +231,10 @@ abstract final class PlanMutationOutbox {
   static Future<void> replaceAll(
     SharedPreferences prefs,
     List<Map<String, dynamic>> items,
-  ) => _withWriteLock(() => save(prefs, items));
+  ) => _withWriteLock(() async {
+    await _loadUnlocked(prefs);
+    await save(prefs, items);
+  });
 
   static String _newOperationId() {
     final r = Random.secure();
@@ -196,15 +272,19 @@ abstract final class PlanMutationOutbox {
     List<Map<String, dynamic>> q,
   ) {
     final out = <Map<String, dynamic>>[];
-    final updateIndexByBiz = <String, int>{};
+    final updateIndexByBiz = <(String, String), int>{};
 
     for (final raw in q) {
       final item = Map<String, dynamic>.from(raw);
-      final biz = _bizKey(item);
+      final scope = _scope(item);
+      if (scope == null) {
+        out.add(item);
+        continue;
+      }
 
-      if (_isCreateItem(item) && biz.isNotEmpty) {
+      if (_isCreateItem(item)) {
         final existingIndex = out.indexWhere(
-          (e) => _bizKey(e) == biz && _isCreateItem(e),
+          (e) => _scope(e) == scope && _isCreateItem(e),
         );
         if (existingIndex >= 0) {
           final existing = out[existingIndex];
@@ -217,28 +297,26 @@ abstract final class PlanMutationOutbox {
       }
 
       if (_isDeleteItem(item)) {
-        if (biz.isNotEmpty) {
-          out.removeWhere((e) => _bizKey(e) == biz);
-          updateIndexByBiz.clear();
-          for (var i = 0; i < out.length; i++) {
-            final candidate = out[i];
-            if (_isUpdateItem(candidate)) {
-              updateIndexByBiz[_bizKey(candidate)] = i;
-            }
+        out.removeWhere((e) => _scope(e) == scope);
+        updateIndexByBiz.clear();
+        for (var i = 0; i < out.length; i++) {
+          final candidate = out[i];
+          if (_isUpdateItem(candidate)) {
+            final candidateScope = _scope(candidate);
+            if (candidateScope != null) updateIndexByBiz[candidateScope] = i;
           }
         }
         out.add(item);
         continue;
       }
 
-      if (biz.isNotEmpty &&
-          out.any((e) => _bizKey(e) == biz && _isDeleteItem(e))) {
+      if (out.any((e) => _scope(e) == scope && _isDeleteItem(e))) {
         continue;
       }
 
       if (_isUpdateItem(item)) {
-        if (biz.isNotEmpty && updateIndexByBiz.containsKey(biz)) {
-          final idx = updateIndexByBiz[biz]!;
+        if (updateIndexByBiz.containsKey(scope)) {
+          final idx = updateIndexByBiz[scope]!;
           final existing = Map<String, dynamic>.from(out[idx]);
           final prevPayload = existing['payload'] is Map
               ? Map<String, dynamic>.from(existing['payload'] as Map)
@@ -260,7 +338,7 @@ abstract final class PlanMutationOutbox {
           out[idx] = existing;
           continue;
         }
-        if (biz.isNotEmpty) updateIndexByBiz[biz] = out.length;
+        updateIndexByBiz[scope] = out.length;
         out.add(item);
         continue;
       }
@@ -277,6 +355,7 @@ abstract final class PlanMutationOutbox {
     required Map<String, dynamic> payload,
     String? pocketBaseId,
     String? originalQueryId,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
     int? createdAt,
@@ -285,6 +364,7 @@ abstract final class PlanMutationOutbox {
       'operationId': _newOperationId(),
       'revision': 1,
       'collection': 'plans',
+      if (owner != null) ownerKey: owner,
       'operationType': operationType,
       'businessId': businessId,
       if (pocketBaseId != null && pocketBaseId.isNotEmpty)
@@ -303,6 +383,7 @@ abstract final class PlanMutationOutbox {
   static Map<String, dynamic> newPlanCreateItem({
     required String businessId,
     required Map<String, dynamic> payload,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
     int? createdAt,
@@ -312,6 +393,7 @@ abstract final class PlanMutationOutbox {
     kind: kindPlanCreate,
     payload: payload,
     originalQueryId: businessId,
+    owner: owner,
     error: error,
     syncStatus: syncStatus,
     createdAt: createdAt,
@@ -322,6 +404,7 @@ abstract final class PlanMutationOutbox {
     required Map<String, dynamic> patchFields,
     String? pocketBaseId,
     required String originalQueryId,
+    String? owner,
     List<String>? tagsLinkPbIds,
     Object? error,
     String syncStatus = syncStatusPending,
@@ -335,6 +418,7 @@ abstract final class PlanMutationOutbox {
       businessId: businessId,
       pocketBaseId: pocketBaseId,
       originalQueryId: originalQueryId,
+      owner: owner,
       kind: kindPlanUpdate,
       payload: payload,
       error: error,
@@ -346,6 +430,7 @@ abstract final class PlanMutationOutbox {
     required String businessId,
     String? pocketBaseId,
     required String originalQueryId,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
   }) => _baseItem(
@@ -353,6 +438,7 @@ abstract final class PlanMutationOutbox {
     businessId: businessId,
     pocketBaseId: pocketBaseId,
     originalQueryId: originalQueryId,
+    owner: owner,
     kind: kindPlanDelete,
     payload: const <String, dynamic>{},
     error: error,
@@ -369,7 +455,11 @@ abstract final class PlanMutationOutbox {
       revision: _revisionOf(item),
       kind: kind,
       businessId: businessId,
-      draftOwner: item[draftOwnerKey] as String?,
+      draftOwner: item[draftOwnerKey] is String
+          ? item[draftOwnerKey] as String
+          : null,
+      owner: ownerOf(item),
+      legacyDraftOnly: isLegacyDraftOnly(item),
     );
   }
 
@@ -380,60 +470,101 @@ abstract final class PlanMutationOutbox {
       (item['operationId'] ?? '').toString() == receipt.operationId &&
       _revisionOf(item) == receipt.revision &&
       (item['kind'] ?? '').toString() == receipt.kind &&
-      _bizKey(item) == receipt.businessId;
+      _bizKey(item) == receipt.businessId &&
+      ownerOf(item) == receipt.owner;
 
   static Future<PlanMutationReceipt?> enqueue(
     SharedPreferences prefs,
     Map<String, dynamic> item, {
     bool Function(String owner)? canMutateDraft,
+    String? legacyDraftOwner,
   }) => _withWriteLock(() async {
-    final ownerKey = '$_draftOwnerPrefPrefix${_bizKey(item)}';
-    final remembered = kIsWeb ? null : prefs.getString(ownerKey);
+    final draftPrefKey = '$_draftOwnerPrefPrefix${_bizKey(item)}';
+    final remembered = kIsWeb ? null : prefs.getString(draftPrefKey);
     final declared = item[draftOwnerKey];
+    final explicit = ownerOf(item);
+    if (declared != null &&
+        (explicit == null ||
+            (declared != explicit && declared != legacyDraftOwner))) {
+      throw StateError('Conflicting plan mutation owner');
+    }
     if (declared is String && remembered != null && declared != remembered) {
       throw StateError('Conflicting Android note draft owner');
     }
-    if (!kIsWeb && declared is String && remembered == null &&
-        !await prefs.setString(ownerKey, declared)) {
+    if (!kIsWeb &&
+        declared is String &&
+        remembered == null &&
+        !await prefs.setString(draftPrefKey, declared)) {
       throw StateError('Unable to persist Android note draft owner');
     }
     PlanMutationReceipt? append(List<Map<String, dynamic>> q) {
-      final inheritedOwner = q
-          .where((queued) => _bizKey(queued) == _bizKey(item))
-          .map((queued) => queued[draftOwnerKey])
-          .whereType<String>()
-          .firstOrNull ?? remembered;
-      final owner = inheritedOwner ?? item[draftOwnerKey];
-      if (owner is String && canMutateDraft?.call(owner) == false) {
-        throw StateError('Android note draft account is no longer active');
+      if (explicit != null && legacyDraftOwner != null) {
+        for (var i = 0; i < q.length; i++) {
+          final old = q[i];
+          if (isLegacyDraftOnly(old) &&
+              ownerOf(old) == legacyDraftOwner &&
+              _bizKey(old) == _bizKey(item)) {
+            q[i] = {...old, ownerKey: explicit};
+          }
+        }
       }
-      if (inheritedOwner != null &&
-          item[draftOwnerKey] != null &&
-          inheritedOwner != item[draftOwnerKey]) {
+      final inheritedDraft =
+          q
+              .where(
+                (queued) =>
+                    _bizKey(queued) == _bizKey(item) &&
+                    (explicit == null || ownerOf(queued) == explicit),
+              )
+              .map((queued) => queued[draftOwnerKey])
+              .whereType<String>()
+              .firstOrNull ??
+          remembered;
+      // Remembered Android draft ownership is authoritative only for that
+      // draft identity. Never associate it with a different explicit owner.
+      if (inheritedDraft != null &&
+          explicit != null &&
+          inheritedDraft != explicit &&
+          inheritedDraft != legacyDraftOwner) {
         throw StateError('Conflicting Android note draft owner');
       }
-      q.add({
+      final owner = explicit ?? inheritedDraft;
+      if (owner == null || canMutateDraft?.call(owner) == false) {
+        throw StateError('Plan mutation owner is unknown or no longer active');
+      }
+      final owned = <String, dynamic>{
         ...item,
-        if (inheritedOwner != null) draftOwnerKey: inheritedOwner,
-      });
+        ownerKey: owner,
+        if (inheritedDraft != null) draftOwnerKey: inheritedDraft,
+      };
+      if (ownerOf(owned) != owner) {
+        throw StateError('Conflicting plan mutation owner');
+      }
+      q.add(owned);
       final next = coalesceQueue(q);
       return next.reversed
-          .where((candidate) => _bizKey(candidate) == _bizKey(item) &&
-              candidate['kind'] == item['kind'])
+          .where(
+            (candidate) =>
+                _scope(candidate) == _scope(owned) &&
+                candidate['kind'] == owned['kind'],
+          )
           .map(receiptForItem)
           .firstOrNull;
     }
+
     if (kIsWeb) {
       await _ensureWebMigration(prefs);
-      return WebRecordJournal.transactPlan<PlanMutationReceipt?>(
-          (raw, imported, put) async {
+      return WebRecordJournal.transactPlan<PlanMutationReceipt?>((
+        raw,
+        imported,
+        put,
+      ) async {
         final q = _decode(raw);
         final receipt = append(q);
         await put(jsonEncode(coalesceQueue(q)), imported);
         return receipt;
       });
     }
-    final q = await load(prefs);
+    final q = await _loadUnlocked(prefs);
     final receipt = append(q);
     await save(prefs, coalesceQueue(q));
     return receipt;
@@ -448,18 +579,52 @@ abstract final class PlanMutationOutbox {
       await _ensureWebMigration(prefs);
       return WebRecordJournal.transactPlan<bool>((raw, imported, put) async {
         final q = _decode(raw);
-        final next = q.where((item) => !_matchesReceipt(item, receipt)).toList();
+        final next = q
+            .where((item) => !_matchesReceipt(item, receipt))
+            .toList();
         if (next.length == q.length) return false;
         await put(jsonEncode(next), imported);
         return true;
       });
     }
-    final q = await load(prefs);
+    final q = await _loadUnlocked(prefs);
     final next = q.where((item) => !_matchesReceipt(item, receipt)).toList();
     if (next.length == q.length) return false;
     await save(prefs, next);
     return true;
   });
+
+  /// Replay only owned, independent work. False means not acknowledged
+  /// (including an in-flight create or an obsolete receipt); subsequent
+  /// mutations of that row and explicit dependent parent relations must wait.
+  static Future<void> replayIndependent(
+    List<Map<String, dynamic>> snapshot, {
+    required String owner,
+    String? legacyDraftOwner,
+    required bool Function() canContinue,
+    required Future<bool> Function(Map<String, dynamic>) replay,
+  }) async {
+    final blocked = <String>{};
+    Set<String> aliases(Map<String, dynamic> item) => {
+      for (final key in ['businessId', 'pocketBaseId', 'originalQueryId'])
+        if (item[key] is String && (item[key] as String).trim().isNotEmpty)
+          (item[key] as String).trim(),
+    };
+    for (final item in snapshot) {
+      if (!canContinue()) break;
+      if (!visibleToOwner(item, owner, legacyDraftOwner: legacyDraftOwner))
+        continue;
+      final ids = aliases(item);
+      final payload = item['payload'];
+      final parent = payload is Map ? payload['parent_plan_id'] : null;
+      if (ids.any(blocked.contains) ||
+          (parent is String && blocked.contains(parent))) {
+        blocked.addAll(ids);
+        continue;
+      }
+      if (!await replay(item)) blocked.addAll(ids);
+    }
+  }
 
   static Future<bool> markRetryIfCurrent(
     SharedPreferences prefs,
@@ -468,8 +633,10 @@ abstract final class PlanMutationOutbox {
     String? syncStatus,
   }) => _withWriteLock(() async {
     if (receipt == null) return false;
-    Future<bool> update(List<Map<String, dynamic>> q,
-        Future<void> Function(List<Map<String, dynamic>>) persist) async {
+    Future<bool> update(
+      List<Map<String, dynamic>> q,
+      Future<void> Function(List<Map<String, dynamic>>) persist,
+    ) async {
       var changed = false;
       for (final item in q) {
         if (!_matchesReceipt(item, receipt)) continue;
@@ -481,31 +648,48 @@ abstract final class PlanMutationOutbox {
       if (changed) await persist(q);
       return changed;
     }
+
     if (kIsWeb) {
       await _ensureWebMigration(prefs);
-      return WebRecordJournal.transactPlan<bool>((raw, imported, put) =>
-          update(_decode(raw), (q) => put(jsonEncode(q), imported)));
+      return WebRecordJournal.transactPlan<bool>(
+        (raw, imported, put) =>
+            update(_decode(raw), (q) => put(jsonEncode(q), imported)),
+      );
     }
-    return update(await load(prefs), (q) => save(prefs, q));
+    return update(await _loadUnlocked(prefs), (q) => save(prefs, q));
   });
 
   static Future<void> removePendingForBusinessId(
     SharedPreferences prefs,
-    String businessId,
-  ) => _withWriteLock(() async {
+    String businessId, {
+    required String owner,
+    String? legacyDraftOwner,
+  }) => _withWriteLock(() async {
     final biz = businessId.trim();
-    if (biz.isEmpty) return;
+    if (biz.isEmpty || owner.isEmpty) return;
     if (kIsWeb) {
       await _ensureWebMigration(prefs);
       await WebRecordJournal.transactPlan<void>((raw, imported, put) async {
         final q = _decode(raw);
-        final next = q.where((e) => _bizKey(e) != biz).toList();
+        final next = q
+            .where(
+              (e) =>
+                  _bizKey(e) != biz ||
+                  !visibleToOwner(e, owner, legacyDraftOwner: legacyDraftOwner),
+            )
+            .toList();
         if (next.length != q.length) await put(jsonEncode(next), imported);
       });
       return;
     }
-    final q = await load(prefs);
-    final next = q.where((e) => _bizKey(e) != biz).toList();
+    final q = await _loadUnlocked(prefs);
+    final next = q
+        .where(
+          (e) =>
+              _bizKey(e) != biz ||
+              !visibleToOwner(e, owner, legacyDraftOwner: legacyDraftOwner),
+        )
+        .toList();
     if (next.length != q.length) await save(prefs, next);
   });
 }
