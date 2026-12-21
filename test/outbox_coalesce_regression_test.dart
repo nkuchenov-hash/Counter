@@ -46,6 +46,40 @@ void main() {
     },
   );
 
+  test('record count excludes known foreign captures but retains legacy edits', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final a = RecordMutationOutbox.newRecordCreateItem(
+      businessId: 'capture-a', fields: {'user_id': 'a', 'record_id': 'capture-a'},
+    );
+    final b = RecordMutationOutbox.newRecordCreateItem(
+      businessId: 'capture-b', fields: {'user_id': 'b', 'record_id': 'capture-b'},
+    );
+    final legacy = RecordMutationOutbox.newRecordUpdateItem(
+      businessId: 'old', patchFields: {'title': 'keep'}, originalQueryId: 'old',
+    );
+    final malformed = RecordMutationOutbox.newRecordCreateItem(
+      businessId: 'unknown', fields: {'record_id': 'unknown'},
+    );
+    await RecordMutationOutbox.enqueueAll(prefs, [a, b, legacy, malformed]);
+    var owner = 'a';
+    final sync = OfflineSyncController()..recordOwnerResolver = () => owner;
+    addTearDown(sync.dispose);
+    await sync.refreshPendingCount();
+    expect(sync.recordsOutboxCount, 3);
+    expect(sync.hasBlockingSyncError, isTrue);
+    await RecordMutationOutbox.acknowledge(prefs, malformed['operationId'] as String);
+    await RecordMutationOutbox.acknowledge(prefs, legacy['operationId'] as String);
+    await RecordMutationOutbox.acknowledge(prefs, a['operationId'] as String);
+    await sync.refreshPendingCount();
+    expect(sync.isFullySynced, isTrue);
+    expect(await RecordMutationOutbox.load(prefs), hasLength(1));
+    owner = 'b';
+    await sync.refreshPendingCount();
+    expect(sync.recordsOutboxCount, 1);
+    expect(sync.isFullySynced, isFalse);
+  });
+
   test(
     'owner isolation preserves same-business mutations and unknown legacy rows',
     () async {
