@@ -163,7 +163,9 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `ai/viktor_voice_gateway.dart` | Signed-in transient BYOK cloud transcription and returned editable text |
 | `db_core.dart` | Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
-| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` / `stopRecord` *(part)* |
+| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
+| `records/record_stop.dart` | Existing `stopRecord` entry point and stop persistence behavior *(part)* |
+| `records/record_pending_projection.dart` | Merge durable pending creates and handoffs into timeline rows *(part)* |
 | `records/record_optimistic.dart` | Optimistic stop overlay, sacred handoff, pending-start map *(part)* |
 | `records/record_realtime.dart` | PocketBase records realtime subscribe/unsubscribe *(part)* |
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |
