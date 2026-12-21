@@ -1,4 +1,25 @@
+import 'dart:async';
+
 import 'package:sembast_web/sembast_web.dart';
+
+/// Share one in-flight open across callers, but never cache a failed open.
+class RetryableJournalOpen<T> {
+  RetryableJournalOpen(this._open);
+
+  final Future<T> Function() _open;
+  Future<T>? _opening;
+
+  Future<T> open() {
+    final existing = _opening;
+    if (existing != null) return existing;
+    final attempt = Future<T>.sync(_open);
+    _opening = attempt;
+    unawaited(attempt.then<void>((_) {}, onError: (Object _, StackTrace __) {
+      if (identical(_opening, attempt)) _opening = null;
+    }));
+    return attempt;
+  }
+}
 
 /// Browser-only durable journal. IndexedDB is separate from SharedPreferences
 /// (localStorage); a full settings/cache localStorage cannot reject record
@@ -9,10 +30,11 @@ import 'package:sembast_web/sembast_web.dart';
 abstract final class WebRecordJournal {
   static final _store = stringMapStoreFactory.store('record_mutations');
   static final _planStore = stringMapStoreFactory.store('plan_mutations');
-  static Future<Database>? _opening;
+  static final _opening = RetryableJournalOpen<Database>(
+    () => databaseFactoryWeb.openDatabase('lifeos_record_journal_v1'),
+  );
 
-  static Future<Database> _database() =>
-      _opening ??= databaseFactoryWeb.openDatabase('lifeos_record_journal_v1');
+  static Future<Database> _database() => _opening.open();
 
   // A read cache, deliberately separate from the durable mutation queues.
   static final _recordsSnapshotStore =

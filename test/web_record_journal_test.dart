@@ -206,6 +206,18 @@ void main() {
     expect(await WebRecordJournal.readDraft(draftKey), 'AGE Solutions SRP Help');
     expect(await WebRecordJournal.writeDraft(draftKey, ''), isTrue);
     expect(await WebRecordJournal.readDraft(draftKey), isNull);
+
+    // An earlier-tab version can write another legacy value after migration.
+    // The marker is not a receipt for this new value. Never silently delete it.
+    final laterLegacy = jsonEncode([RecordMutationOutbox.newRecordCreateItem(
+      businessId: 'legacy-after-marker',
+      fields: {'record_id': 'legacy-after-marker', 'title': 'Recovery fixture'},
+    )]);
+    await prefs.setString('record_mutation_outbox_v1', laterLegacy);
+    final stillActive = await RecordMutationOutbox.load(prefs);
+    expect(stillActive, hasLength(2));
+    expect(prefs.getString('record_mutation_outbox_v1'), laterLegacy);
+    await prefs.remove('record_mutation_outbox_v1');
   });
   testWidgets('timeline paints the restored owner snapshot before network reply',
       (tester) async {

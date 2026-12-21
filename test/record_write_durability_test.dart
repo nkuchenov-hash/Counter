@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -477,17 +479,42 @@ void main() {
     expect((pending.single['payload'] as Map)['title'], 'SNAP ADD SIN Questions');
   });
 
-  test('a corrupt journal is never silently treated as an empty queue', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'record_mutation_outbox_v1': '{invalid',
+  test('malformed or blank journal is never treated as an empty queue', () async {
+    for (final invalid in ['{invalid', '  ']) {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'record_mutation_outbox_v1': invalid,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await expectLater(RecordMutationOutbox.load(prefs), throwsFormatException);
+      await expectLater(
+        RecordMutationOutbox.enqueue(prefs, create('should-not-overwrite')),
+        throwsFormatException,
+      );
+      expect(prefs.getString('record_mutation_outbox_v1'), invalid);
+    }
+  });
+
+  test('journal opening retries failure and shares concurrent successful open',
+      () async {
+    final firstAttempt = Completer<int>();
+    final secondAttempt = Completer<int>();
+    var calls = 0;
+    final opener = RetryableJournalOpen<int>(() {
+      calls++;
+      return calls == 1 ? firstAttempt.future : secondAttempt.future;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await expectLater(RecordMutationOutbox.load(prefs), throwsFormatException);
-    await expectLater(
-      RecordMutationOutbox.enqueue(prefs, create('should-not-overwrite')),
-      throwsFormatException,
-    );
-    expect(prefs.getString('record_mutation_outbox_v1'), '{invalid');
+    final first = opener.open();
+    expect(opener.open(), same(first));
+    final failed = expectLater(first, throwsStateError);
+    firstAttempt.completeError(StateError('transient IndexedDB failure'));
+    await failed;
+    final second = opener.open();
+    expect(second, isNot(same(first)));
+    expect(opener.open(), same(second));
+    secondAttempt.complete(7);
+    expect(await second, 7);
+    expect(await opener.open(), 7);
+    expect(calls, 2);
   });
 
   test('unavailable category does not reject record before durable handoff', () {
