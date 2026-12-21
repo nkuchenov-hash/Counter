@@ -1,5 +1,38 @@
 part of '../database_service.dart';
 
+/// Render the single row that actually blocked an edit, without another read.
+@visibleForTesting
+String formatRecordTimeConflict(
+  Map<String, dynamic>? conflict, {
+  required String locale,
+  required DateTime Function(DateTime) toDisplay,
+}) {
+  if (conflict == null) return t(locale, 'time_conflict');
+  final title = (conflict['title'] ?? '').toString().trim();
+  final label = t(locale, 'time_conflict_with_title').replaceFirst(
+    '%s',
+    title.isEmpty ? t(locale, 'untitled') : title,
+  );
+  final start = CategoryServiceExtension.startTimeFromRecord(conflict);
+  if (start == null) return label;
+  final startLocal = toDisplay(start);
+  final time = DateFormat.Hm(locale);
+  final date = DateFormat.yMMMd(locale);
+  final startText = '${date.format(startLocal)} ${time.format(startLocal)}';
+  final end = CategoryServiceExtension.endTimeFromRecord(conflict);
+  if (end == null) {
+    return CategoryServiceExtension.isRecordMapActuallyRunning(conflict)
+        ? '$label $startText · ${t(locale, 'ongoing')}'
+        : '$label $startText';
+  }
+  final endLocal = toDisplay(end);
+  final endTime = time.format(endLocal);
+  final endText = DateUtils.isSameDay(startLocal, endLocal)
+      ? endTime
+      : '${date.format(endLocal)} $endTime';
+  return '$label $startText–$endText';
+}
+
 extension RecordOverlapExtension on DatabaseService {
   Map<int, Map<String, dynamic>> _snapshotRunningRowsForHighlanderRollback() {
     final m = <int, Map<String, dynamic>>{};
@@ -265,7 +298,7 @@ extension RecordOverlapExtension on DatabaseService {
   bool _rangesOverlap(DateTime a1, DateTime a2, DateTime b1, DateTime b2) =>
       a1.isBefore(a2) && b1.isBefore(b2) && a1.isBefore(b2) && b1.isBefore(a2);
 
-  bool _recordIntervalEditExpandsIntoConflict({
+  Map<String, dynamic>? _findRecordIntervalExpansionConflict({
     required Map<String, dynamic> row,
     required String id,
     required DateTime? oldStart,
@@ -273,13 +306,27 @@ extension RecordOverlapExtension on DatabaseService {
     required DateTime? newStart,
     required DateTime? newEnd,
   }) {
-    if (_rowHasNonEmptyParent(row['parent_id']) || newStart == null) return false;
+    if (_rowHasNonEmptyParent(row['parent_id']) || newStart == null) return null;
     final maxEnd = DateTime.utc(9999);
     final end = newEnd ?? maxEnd;
     // Shortening an existing interval is still allowed to repair legacy data.
     if (oldStart != null && !newStart.isBefore(oldStart) &&
-        !end.isAfter(oldEnd ?? maxEnd)) return false;
-    return findFirstOverlappingRecordInCache(newStart, end, excludeRecordId: id) != null;
+        !end.isAfter(oldEnd ?? maxEnd)) return null;
+    return findFirstOverlappingRecordInCache(newStart, end, excludeRecordId: id);
+  }
+
+  /// Use the same profile clock as the Timeline editor.
+  String describeRecordTimeConflict(Map<String, dynamic>? conflict) =>
+      formatRecordTimeConflict(
+        conflict,
+        locale: currentLocale.value,
+        toDisplay: applyUserOffset,
+      );
+
+  void _reportRecordTimeConflict(Map<String, dynamic>? conflict) {
+    _brainSnackError(kIsWeb
+        ? describeRecordTimeConflict(conflict)
+        : t(currentLocale.value, 'time_conflict'));
   }
 
   Future<bool> stopAllRunningRecords() async {
@@ -384,9 +431,12 @@ extension RecordOverlapExtension on DatabaseService {
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     if (_writeRecordMutationInFlight) return false;
-    if (!startTime.isBefore(endTime) ||
-        findFirstOverlappingRecordInCache(startTime, endTime) != null) {
-      _brainSnackError(t(currentLocale.value, 'time_conflict'));
+    final validInterval = startTime.isBefore(endTime);
+    final conflict = validInterval
+        ? findFirstOverlappingRecordInCache(startTime, endTime)
+        : null;
+    if (!validInterval || conflict != null) {
+      _reportRecordTimeConflict(conflict);
       return false;
     }
     _writeRecordMutationInFlight = true;
