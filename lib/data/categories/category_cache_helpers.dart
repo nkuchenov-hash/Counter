@@ -318,10 +318,12 @@ extension CategoryCacheExtension on DatabaseService {
   /// `null` means the network result is unknown (backoff/error). An empty list
   /// means PocketBase answered with zero visible rows, which is still not
   /// sufficient by itself to destroy a known local category catalog.
-  Future<List<Map<String, dynamic>>?> _fetchAllCategoryMapsForUser() async {
+  Future<List<Map<String, dynamic>>?> _fetchAllCategoryMapsForUser({
+    bool verifyReachability = true,
+  }) async {
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) {
+      await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (verifyReachability ? _pbHttpBackoffActive : _recordOutboxBackoffActive) {
         return null;
       }
       final ownerFilter = _categoryOwnerFilterClauseForRead();
@@ -424,10 +426,14 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
 
-  Future<void> _loadRulesFromNoco() async {
+  Future<void> _loadRulesFromNoco({
+    bool verifyReachability = true,
+  }) async {
     List<Map<String, dynamic>>? allRows;
     try {
-      final fetched = await _fetchAllCategoryMapsForUser();
+      final fetched = await _fetchAllCategoryMapsForUser(
+        verifyReachability: verifyReachability,
+      );
       if (fetched == null) {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
