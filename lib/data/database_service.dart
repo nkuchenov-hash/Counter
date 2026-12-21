@@ -203,6 +203,7 @@ String _dateKeyFromDate(DateTime date) =>
 class DatabaseService {
   DatabaseService._() {
     offlineSync.categoryOwnerResolver = _verifiedCategoryMutationOwner;
+    offlineSync.recordOwnerResolver = () => _userIdForWhere;
     offlineSync.planOwnerResolver = () => _isCurrentPlanOwner(_userIdForWhere) ? _userIdForWhere : null;
     offlineSync.planLegacyDraftOwnerResolver = () => _verifiedPlanDraftAlias;
   }

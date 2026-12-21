@@ -17,10 +17,13 @@ class OfflineSyncController extends ChangeNotifier {
   bool _planJournalUnavailable = false;
   bool _unownedPlansRetained = false;
   bool _recordJournalUnavailable = false;
+  bool _unownedRecordCapturesRetained = false;
+  String? _countedRecordOwner;
   bool _categoryJournalUnavailable = false;
   String? _countedCategoryOwner;
   bool get journalNeedsAttention => planJournalNeedsAttention ||
-      _recordJournalUnavailable || _categoryJournalUnavailable;
+      _recordJournalUnavailable || _unownedRecordCapturesRetained ||
+      _categoryJournalUnavailable;
   bool get planJournalNeedsAttention =>
       _planJournalUnavailable || _unownedPlansRetained;
 
@@ -32,6 +35,7 @@ class OfflineSyncController extends ChangeNotifier {
   int categoriesOutboxCount = 0;
   String? Function()? categoryOwnerResolver;
   String? Function()? planOwnerResolver;
+  String? Function()? recordOwnerResolver;
   String? Function()? planLegacyDraftOwnerResolver;
   bool isSyncing = false;
   bool authPaused = false;
@@ -237,9 +241,32 @@ class OfflineSyncController extends ChangeNotifier {
         // Leave the last known count intact and show the existing error UI.
         _planJournalUnavailable = true;
       }
+      final recordOwner = recordOwnerResolver?.call();
+      if (_countedRecordOwner != recordOwner) {
+        recordsOutboxCount = 0;
+        _countedRecordOwner = recordOwner;
+      }
       try {
         final records = await RecordMutationOutbox.load(prefs);
-        recordsOutboxCount = records.length;
+        final currentRecordOwner = recordOwnerResolver?.call();
+        _countedRecordOwner = currentRecordOwner;
+        // Create/start have a captured owner; their foreign entries are
+        // retained but the active profile cannot drain them. Older edit,
+        // stop and delete envelopes have no owner and must remain visible.
+        var visible = 0;
+        var unownedCaptures = false;
+        for (final item in records) {
+          final create = item['kind'] == RecordMutationOutbox.kindRecordCreate ||
+              item['kind'] == RecordMutationOutbox.kindHighlanderStart;
+          final payload = item['payload'];
+          final owner = create && payload is Map ?
+              (payload['user_id'] ?? '').toString().trim() : '';
+          if (create && owner.isEmpty) unownedCaptures = true;
+          if (!create || owner.isEmpty || recordOwnerResolver == null ||
+              owner == currentRecordOwner) visible++;
+        }
+        recordsOutboxCount = visible;
+        _unownedRecordCapturesRetained = unownedCaptures;
         _recordJournalUnavailable = false;
       } catch (_) {
         _recordJournalUnavailable = true;
