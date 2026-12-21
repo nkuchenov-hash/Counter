@@ -581,11 +581,11 @@ void main() {
     final realtime =
         File('lib/data/records/record_realtime.dart').readAsStringSync();
     expect(records, contains('_recordsFullFetchesInFlight++'));
-    expect(records, contains('_replayRecordRealtimeOverFetchedSnapshot()'));
+    expect(records, contains('_replayRecordRealtimeOverFetchedSnapshot(changeSequence, fetchOwner)'));
     expect(records, contains('_recordsFullFetchesInFlight--'));
     expect(records, contains('_recordsRealtimeDuringFullFetch.clear()'));
-    expect(realtime, contains('_recordsRealtimeDuringFullFetch[rec.id] = rec;'));
-    expect(realtime, contains('_recordsRealtimeDuringFullFetch[id] = null;'));
+    expect(realtime, contains('_recordsRealtimeDuringFullFetch[id] = ('));
+    expect(realtime, contains('_rememberConfirmedRecordChange(id, null);'));
     expect(realtime, contains('suppressTimelineNotify: true'));
   });
 
@@ -964,7 +964,7 @@ void main() {
     final realtime =
         File('lib/data/records/record_realtime.dart').readAsStringSync();
     final recStart = realtime.indexOf('void _recoverDroppedRealtimeEvent(');
-    final recEnd = realtime.indexOf('// Replay newest pushes', recStart);
+    final recEnd = realtime.indexOf('// Only versions confirmed', recStart);
     final recordHandler = realtime.substring(recStart, recEnd);
     expect(recordHandler, contains('final applied = _upsertFlatRecordFromPbModel('));
     expect(recordHandler, contains("records_invalid_payload"));
