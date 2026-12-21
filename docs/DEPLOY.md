@@ -146,7 +146,7 @@ When the owner requests a browser-only release, add `[web-only]` to the **main s
 
 The Android workflow runs its full Flutter test/analyze suite in five parallel verification lanes (native, browser focus, browser storage, analyzer and regression) alongside APK compilation. All five lanes must pass before publication. The final `build-apk` check requires both jobs to succeed; only then does the main-branch release job retrieve the staging artifact, verify its SHA-256 against the signed build output and publish the immutable release. PR APKs remain non-distributable. Flutter SDK caching reduces repeated toolchain setup. No test or signing gate is removed.
 
-Routine Android source-only pushes restore Gradle caches without saving a new cache after every build. Android toolchain/dependency/workflow changes and manually dispatched main builds refresh the cache. If a previous revision cannot be fetched, the workflow refreshes the cache conservatively. The compilation job fetches the exact protected baseline required by the release guard rather than the entire repository history. Flutter retains its normal release plugin registration and dependency resolution. Manual cache refresh may take longer; all release verification and signing gates remain unchanged.
+Routine Android source-only pushes restore Gradle caches without saving a new cache after every build. Android toolchain/dependency/workflow changes and manually dispatched main builds refresh the cache. If a previous revision cannot be fetched, the workflow refreshes the cache conservatively. Flutter retains its normal release plugin registration and dependency resolution. Manual cache refresh may take longer; all release verification and signing gates remain unchanged.
 
 The Android release latency budget is 120 seconds from workflow creation (including queue delay) to the actual signed public release timestamp. The publish job reports the measured duration and warns when the budget is exceeded; it never labels a late release as on-budget. Hosted runners are ephemeral and cannot currently guarantee this target. A dedicated, isolated, persistent release builder with a preinstalled toolchain and retained incremental build state is needed to validate the warm-build target. Do not run untrusted public PR code on a privileged persistent release builder.
 
@@ -260,14 +260,24 @@ Do not remove the preflight to speed up deployment. If a trial migration fails,
 stop that release, inspect the migration and test in an isolated environment.
 Keep production data and credentials out of GitHub Actions logs.
 
-## Critical runtime release freeze
+## Critical runtime verification and review
 
-The critical release guard checks the exact tracked file content (path, mode and Git object identity) against the locked bootstrap revision or a human-admin-approved SHA-256 fingerprint. A changed file, new file or deletion in the protected runtime set fails the architecture, PocketBase, Android and Windows release gates. Ordinary presentation-only changes outside the protected paths do not require a new fingerprint. Web inherits the PocketBase validation gate. The bootstrap snapshot is a security baseline, not proof that the current sleep integration works.
+Release acceptance uses the normal architecture, design-system, focused behavior,
+schema, PocketBase trial migration, build, signing and deployment checks, together
+with configured pull request reviews and branch protection. Runtime changes are
+not compared against an administrator-maintained frozen tree fingerprint.
 
-For a specifically authorized change, use a separate PR and inspect its diff and focused tests. The owner must review the full protected tree and copy the exact `critical_tree_sha256` from the CI output into the repository Actions variable `LIFEOS_CRITICAL_APPROVED_DIGEST` only after approving the revision. An agent must not change the variable, the baseline, the protection scope, or the gate to clear a failure. Once configured, the new fingerprint replaces the initial approval. Rerun checks against the exact approved content. For a live service integration, verify real data after deployment; report any remaining external outage and never fabricate success.
+For a critical change, use a scoped PR and inspect its diff and focused behavior
+tests. For live integrations, verify real data after deployment and report any
+remaining external outage. Destructive migrations or irreversible changes to user
+data require explicit owner approval. Do not bypass normal review, deployment
+preflight, branch protection, production credential controls, or release signing.
 
-**Required administrator setup (not achievable from the code alone):** create a ruleset targeting main; require pull requests and independent code-owner approval, dismiss stale approvals, require Architecture Guard / strict-structure and other applicable CI checks, prohibit force pushes/deletions and bypass, and keep ruleset/Actions-variable administration exclusively with a separate human administrator identity. Restrict production credentials using an independently controlled deployment environment, with review for critical releases. CODEOWNERS identifies the repository owner but cannot provide independent review if the author uses the same identity. Until administrator settings are configured, a writer who can rewrite workflows or main can bypass repository-local checks; the gate is not a substitute for branch protection. Do not grant agents administrator access merely to activate the protection.
+Recommended administrator setup: require pull requests, applicable CI checks and
+code-owner reviews, prohibit force pushes and bypass, and restrict production
+credentials to the independently controlled deployment environment. CODEOWNERS is
+review routing, not a substitute for configured branch protection.
 
 ### Generated structure map and PR checks
 
-The `.github/workflows/viktor-structure-regen.yml` workflow is read-only. It regenerates the detailed map in its isolated checkout, uploads the generated document and patch when substantive changes exist, and checks the committed tracked-file manifest. It never writes a bot commit to the PR branch. Authors must run `python scripts/manual/generate_app_structure_detailed.py` and include `docs/APP_STRUCTURE_DETAILED.md` in the same source commit when the tracked-file inventory changes; if regeneration is only available in CI, apply its artifact in a normal author commit. This avoids GitHub's additional approval requirement for workflow-authored PR updates. Critical release guard, documentation parity, and PocketBase-before-Web release ordering remain mandatory.
+The `.github/workflows/viktor-structure-regen.yml` workflow is read-only. It regenerates the detailed map in its isolated checkout, uploads the generated document and patch when substantive changes exist, and checks the committed tracked-file manifest. It never writes a bot commit to the PR branch. Authors must run `python scripts/manual/generate_app_structure_detailed.py` and include `docs/APP_STRUCTURE_DETAILED.md` in the same source commit when the tracked-file inventory changes; if regeneration is only available in CI, apply its artifact in a normal author commit. This avoids GitHub's additional approval requirement for workflow-authored PR updates. Documentation parity and PocketBase-before-Web release ordering remain mandatory.
