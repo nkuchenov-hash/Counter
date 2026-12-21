@@ -461,7 +461,7 @@ This document defines how Life OS behaves when people interact with it. It is th
 
 ## Lossless record capture
 
-- Web record create/update/stop/delete mutations persist to a transactional IndexedDB journal, not the small browser settings localStorage; migrate legacy queued writes atomically, then release old storage.
+- Web record create/update/stop/delete mutations persist to a transactional IndexedDB journal, not the small browser settings localStorage; migrate legacy queued writes atomically, then release only the unchanged legacy value imported by that transaction. An already-set marker is not a receipt for a newer legacy value: retain it for recovery rather than delete or blindly replay. Retry a transient IndexedDB-open failure without recreating or clearing the database.
 - Retry of one capture must reuse the same business UUID and original start time; a stale retry cannot submit a title once the input changed.
 - A new recording must not stop a running recording until the new capture is durably accepted.
 - Browser web tests must prove migration, persistence after reinitialization, draft recovery, and retry deduplication.
