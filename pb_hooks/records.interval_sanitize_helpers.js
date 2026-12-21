@@ -23,12 +23,6 @@ function identity(tx, owner, key) {
     if (!key) return [];
     return tx.findRecordsByFilter("records", "user_id = {:u} && record_id = {:k}", "", 2, 0, {u:owner,k:key});
 }
-function isAuto(tx,r) {
-    const row = new DynamicModel({found:0});
-    tx.db().newQuery("SELECT EXISTS(SELECT 1 FROM lifeos_handoff_auto_ends WHERE id={:id} AND user_id={:u} AND start_time={:s} AND end_time={:e}) AS found")
-        .bind({id:r.id,u:field(r,"user_id"),s:field(r,"start_time"),e:field(r,"end_time")}).one(row);
-    return row.found === 1;
-}
 function remember(tx,r) {
     tx.db().newQuery("INSERT OR REPLACE INTO lifeos_handoff_auto_ends(id,user_id,start_time,end_time) VALUES({:id},{:u},{:s},{:e})")
         .bind({id:r.id,u:field(r,"user_id"),s:field(r,"start_time"),e:field(r,"end_time")}).execute();
@@ -51,7 +45,9 @@ function create(e) {
         if (earlier) {
             const end=field(earlier,"end_time");
             if (!end && field(earlier,"status")!=="running") conflict("Previous activity has no confirmed end");
-            if (end && end>at && !isAuto(tx,earlier)) conflict("A manually set end would be changed");
+            // The new activity owns its captured start, even if a previous
+            // manual end would overlap. Touch only this indexed predecessor;
+            // this is not a manual edit or a timeline repair pass.
             if (!end || end>at) {
                 const access=r.getRaw("__lifeosGateInfo");
                 if (access && !(access.auth && access.auth.isSuperuser())) {
