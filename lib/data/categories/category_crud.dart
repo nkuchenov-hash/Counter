@@ -543,8 +543,8 @@ extension CategoryCrudExtension on DatabaseService {
     final existing = getCategoryRuleById(categoryId);
     if (existing == null) throw StateError('Category no longer exists');
     final rowId = _categoryBackendRowIdStrict(existing);
-    final owner = (currentProfileId ?? _userIdForWhere ?? '').trim();
-    if (owner.isEmpty) {
+    final owner = _verifiedCategoryMutationOwner();
+    if (owner == null) {
       throw StateError('Category edit cannot yet be journaled for this profile');
     }
     // A locally restored category may not have its PocketBase row id yet.

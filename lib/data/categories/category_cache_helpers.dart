@@ -99,15 +99,21 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
   Future<void> _restoreCategoryPendingEdits() async {
-    final owner = (currentProfileId ?? _userIdForWhere ?? '').trim();
+    final owner = _verifiedCategoryMutationOwner();
+    final authId = _pocketBase?.authStore.record?.id;
+    bool sameOwner() =>
+        _pocketBase?.authStore.record?.id == authId &&
+        _verifiedCategoryMutationOwner() == owner;
     if (_optimisticCategoryOwner != owner) {
       _optimisticCategoryEdits.clear();
       _optimisticCategoryOwner = owner;
     }
+    if (owner == null) return;
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
         final pending = await CategoryMutationOutbox.load(prefs, owner);
+        if (!sameOwner()) return;
         for (final row in pending) {
           final id = (row['categoryId'] as num).toInt();
           final delta = Map<String, dynamic>.from(row['fields'] as Map);
@@ -121,6 +127,7 @@ extension CategoryCacheExtension on DatabaseService {
         DatabaseService._log('CATEGORY_OUTBOX_RESTORE: $e');
       }
     }
+    if (!sameOwner()) return;
     for (final e in _optimisticCategoryEdits.entries) {
       final category = getCategoryRuleById(e.key);
       if (category != null) _applyOptimisticCategoryFields(category, e.value);
