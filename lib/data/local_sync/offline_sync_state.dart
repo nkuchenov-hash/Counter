@@ -250,20 +250,16 @@ class OfflineSyncController extends ChangeNotifier {
         final records = await RecordMutationOutbox.load(prefs);
         final currentRecordOwner = recordOwnerResolver?.call();
         _countedRecordOwner = currentRecordOwner;
-        // Create/start have a captured owner; their foreign entries are
-        // retained but the active profile cannot drain them. New stops also
-        // capture owner; legacy edit/stop/delete must remain visible.
+        // A known foreign operation stays durable but belongs to another
+        // account. Unknown legacy operations remain visible for recovery.
         var visible = 0;
         var unownedCaptures = false;
         for (final item in records) {
           final create = item['kind'] == RecordMutationOutbox.kindRecordCreate ||
               item['kind'] == RecordMutationOutbox.kindHighlanderStart;
-          final payload = item['payload'];
-          final owner = create && payload is Map ?
-              (payload['user_id'] ?? '').toString().trim() :
-              (item['owner_id'] ?? '').toString().trim();
-          if (create && owner.isEmpty) unownedCaptures = true;
-          if (owner.isEmpty || recordOwnerResolver == null ||
+          final owner = RecordMutationOutbox.ownerOf(item);
+          if (create && owner == null) unownedCaptures = true;
+          if (owner == null || recordOwnerResolver == null ||
               owner == currentRecordOwner) visible++;
         }
         recordsOutboxCount = visible;

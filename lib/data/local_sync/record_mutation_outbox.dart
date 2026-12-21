@@ -211,55 +211,74 @@ abstract final class RecordMutationOutbox {
     return kind == kindRecordUpdate;
   }
 
-  /// Collapse redundant pending work per record while preserving global FIFO order.
-  ///
-  /// Ordering rules (O1.4):
-  /// - **highlander_start → stop_patch:** both kept in order for the same `businessId`
-  ///   (Singleton Timeline: server stops old primaries on start replay, then stop PATCH).
-  /// - **record_update:** merges payloads per `businessId` (edits after start in queue order).
-  /// - **record_delete:** drops all earlier pending ops for the same `businessId`.
-  /// - Non-retriable HTTP codes drop the item on flush (no infinite retry loop).
+  /// Captured PocketBase auth row, never a business profile ID.
+  static String? ownerOf(Map<String, dynamic> item) {
+    final recorded = (item['owner_id'] ?? '').toString().trim();
+    final kind = item['kind'];
+    if (kind == kindRecordCreate || kind == kindHighlanderStart) {
+      final payload = item['payload'];
+      final captured = payload is Map ? (payload['user_id'] ?? '').toString().trim() : '';
+      if (captured.isEmpty || (recorded.isNotEmpty && recorded != captured)) return null;
+      return captured;
+    }
+    if (kind != kindStopPatch && kind != kindRecordUpdate && kind != kindRecordDelete) return null;
+    return recorded.isEmpty ? null : recorded;
+  }
+
+  static (String, String)? _ownedKey(Map<String, dynamic> item) {
+    final owner = ownerOf(item);
+    final business = _bizKey(item);
+    return owner == null || business.isEmpty ? null : (owner, business);
+  }
+
+  /// Collapse redundant work only for a proven owner/business pair.
+  /// Unknown legacy entries are retained independently, without destructive
+  /// merging, including during IndexedDB migration.
   static List<Map<String, dynamic>> coalesceQueue(List<Map<String, dynamic>> q) {
     final out = <Map<String, dynamic>>[];
-    final updateIndexByBiz = <String, int>{};
+    final updateIndexByKey = <(String, String), int>{};
 
     for (final raw in q) {
       final item = Map<String, dynamic>.from(raw);
-      final biz = _bizKey(item);
-      final kind = (item['kind'] ?? '').toString();
+      final key = _ownedKey(item);
+      final kind = item['kind'];
+      if (key == null) {
+        final biz = _bizKey(item);
+        updateIndexByKey.removeWhere((owned, _) => owned.$2 == biz);
+        out.add(item);
+        continue;
+      }
 
       if (_isDeleteItem(item)) {
-        if (biz.isNotEmpty) {
-          out.removeWhere((e) => _bizKey(e) == biz);
-          updateIndexByBiz.clear();
-          for (var i = 0; i < out.length; i++) {
-            final candidate = out[i];
-            if (_isRecordUpdateItem(candidate)) {
-              updateIndexByBiz[_bizKey(candidate)] = i;
-            }
+        out.removeWhere((e) => _ownedKey(e) == key);
+        updateIndexByKey.clear();
+        for (var i = 0; i < out.length; i++) {
+          final candidate = out[i];
+          final candidateKey = _ownedKey(candidate);
+          if (candidateKey == null) {
+            final biz = _bizKey(candidate);
+            updateIndexByKey.removeWhere((owned, _) => owned.$2 == biz);
+          } else if (_isRecordUpdateItem(candidate)) {
+            updateIndexByKey[candidateKey] = i;
+          } else if (candidate['kind'] == kindStopPatch || _isDeleteItem(candidate)) {
+            updateIndexByKey.remove(candidateKey);
           }
         }
         out.add(item);
         continue;
       }
 
-      if (biz.isNotEmpty &&
-          out.any((e) => _bizKey(e) == biz && _isDeleteItem(e))) {
-        continue;
-      }
+      if (out.any((e) => _ownedKey(e) == key && _isDeleteItem(e))) continue;
 
-      // A retry of the same capture cannot enqueue another create.
       if ((kind == kindHighlanderStart || kind == kindRecordCreate) &&
-          biz.isNotEmpty &&
-          out.any((e) => _bizKey(e) == biz &&
-              (e['kind'] == kindHighlanderStart ||
-                  e['kind'] == kindRecordCreate))) {
+          out.any((e) => _ownedKey(e) == key &&
+              (e['kind'] == kindHighlanderStart || e['kind'] == kindRecordCreate))) {
         continue;
       }
 
       if (_isRecordUpdateItem(item)) {
-        if (biz.isNotEmpty && updateIndexByBiz.containsKey(biz)) {
-          final idx = updateIndexByBiz[biz]!;
+        final idx = updateIndexByKey[key];
+        if (idx != null) {
           final existing = Map<String, dynamic>.from(out[idx]);
           final prevPayload = existing['payload'] is Map
               ? Map<String, dynamic>.from(existing['payload'] as Map)
@@ -268,21 +287,19 @@ abstract final class RecordMutationOutbox {
               ? Map<String, dynamic>.from(item['payload'] as Map)
               : <String, dynamic>{};
           existing['payload'] = <String, dynamic>{...prevPayload, ...nextPayload};
-          // A newer update must invalidate a stale in-flight acknowledgement.
+          // A newer revision invalidates stale in-flight acknowledgements.
           existing['operationId'] = item['operationId'];
           final pb = (item['pocketBaseId'] ?? '').toString().trim();
           if (pb.isNotEmpty) existing['pocketBaseId'] = pb;
           out[idx] = existing;
           continue;
         }
-        if (biz.isNotEmpty) updateIndexByBiz[biz] = out.length;
+        updateIndexByKey[key] = out.length;
         out.add(item);
         continue;
       }
 
-      if (kind == kindStopPatch && biz.isNotEmpty) {
-        updateIndexByBiz.remove(biz);
-      }
+      if (kind == kindStopPatch) updateIndexByKey.remove(key);
       out.add(item);
     }
     return out;
@@ -381,10 +398,11 @@ abstract final class RecordMutationOutbox {
     required Map<String, dynamic> patchFields,
     String? pocketBaseId,
     required String originalQueryId,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
-  }) =>
-      _baseItem(
+  }) => {
+      ..._baseItem(
         operationType: 'update',
         businessId: businessId,
         pocketBaseId: pocketBaseId,
@@ -393,16 +411,19 @@ abstract final class RecordMutationOutbox {
         payload: patchFields,
         error: error,
         syncStatus: syncStatus,
-      );
+      ),
+      if (owner != null && owner.isNotEmpty) 'owner_id': owner,
+  };
 
   static Map<String, dynamic> newRecordDeleteItem({
     required String businessId,
     String? pocketBaseId,
     required String originalQueryId,
+    String? owner,
     Object? error,
     String syncStatus = syncStatusPending,
-  }) =>
-      _baseItem(
+  }) => {
+      ..._baseItem(
         operationType: 'delete',
         businessId: businessId,
         pocketBaseId: pocketBaseId,
@@ -411,7 +432,9 @@ abstract final class RecordMutationOutbox {
         payload: const <String, dynamic>{},
         error: error,
         syncStatus: syncStatus,
-      );
+      ),
+      if (owner != null && owner.isNotEmpty) 'owner_id': owner,
+  };
 
   static Future<void> enqueue(
     SharedPreferences prefs,

@@ -1,5 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:counter/data/local_sync/offline_sync_state.dart';
 
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
@@ -9,6 +15,143 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'late failed edit retains original owner and unknown legacy edit needs exact owned row',
+    () async {
+      const a = 'testuserbrain01';
+      const b = 'testuserbrain02';
+      const aId = 'recpbrow0000001';
+      const bId = 'recpbrow0000002';
+      const biz = '11111111-2222-4333-8444-555555555555';
+      const otherBiz = '22222222-2222-4333-8444-555555555555';
+      final db = DatabaseService.instance;
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      Map<String, dynamic> record(
+        String owner,
+        String id,
+        String business,
+        String title,
+      ) => {
+        'id': id,
+        'record_id': business,
+        'user_id': owner,
+        'title': title,
+        'status': 'stopped',
+        'start_time': '2026-12-20T08:00:00Z',
+        'end_time': '2026-12-20T09:00:00Z',
+      };
+      final aRow = record(a, aId, biz, 'A original');
+      final bRow = record(b, bId, otherBiz, 'B original');
+      final dispatched = Completer<void>();
+      final reply = Completer<http.Response>();
+      final token =
+          'fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})))}.unused';
+      var bPatches = 0;
+      var legacyProofs = 0;
+      http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+      void activate(String owner, Map<String, dynamic> row) {
+        db.pocketBase.authStore.save(
+          token,
+          RecordModel.fromJson({'id': owner}),
+        );
+        db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+        db.debugSeedFlatRecordRowForTest(row);
+      }
+
+      addTearDown(() async {
+        if (!reply.isCompleted) reply.complete(http.Response('{}', 500));
+        await SyncManager.instance.dispose();
+        db.clearLocalStateOnSignOut();
+        db.debugResetRecordBrainTestHarness();
+        debugDefaultTargetPlatformOverride = null;
+      });
+      await http.runWithClient(
+        () async {
+          await db.ensurePocketBaseReady(verifyReachability: false);
+          activate(a, aRow);
+          expect(
+            await db.updateRecord(recordId: aId, title: 'A new title'),
+            isNotNull,
+          );
+          await dispatched.future.timeout(const Duration(seconds: 5));
+          db.clearLocalStateOnSignOut();
+          activate(b, bRow);
+          reply.complete(http.Response('{}', 500));
+          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          while ((await RecordMutationOutbox.load(prefs)).isEmpty &&
+              DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          final pending = (await RecordMutationOutbox.load(prefs)).single;
+          expect(pending['owner_id'], a);
+          expect(pending['payload'], containsPair('title', 'A new title'));
+          expect(db.debugFlatRecordRowForTestKey(bId)!['title'], 'B original');
+          await db.offlineSync.refreshPendingCount();
+          expect(db.offlineSync.recordsOutboxCount, 0);
+          expect(db.offlineSync.authPaused, isFalse);
+          // A legacy mutation with an exact owned row can still recover. One
+          // without that proof stays durable; it is never re-bound by UUID alone.
+          final legacyOwned = RecordMutationOutbox.newRecordUpdateItem(
+            businessId: otherBiz,
+            pocketBaseId: bId,
+            originalQueryId: otherBiz,
+            patchFields: {'title': 'Recovered B'},
+          );
+          final legacyUnknown = RecordMutationOutbox.newRecordUpdateItem(
+            businessId: biz,
+            originalQueryId: biz,
+            patchFields: {'title': 'Unknown'},
+          );
+          await RecordMutationOutbox.enqueueAll(prefs, [
+            legacyOwned,
+            legacyUnknown,
+          ]);
+          await db.flushPendingRecordMutations();
+          final remaining = await RecordMutationOutbox.load(prefs);
+          expect(remaining.map((item) => item['operationId']), [
+            pending['operationId'],
+            legacyUnknown['operationId'],
+          ]);
+          expect(bPatches, 1);
+          expect(legacyProofs, 1);
+          expect(db.offlineSync.lastError, 'record_legacy_owner_unverified');
+        },
+        () => MockClient((req) async {
+          if (req.url.path == '/api/health')
+            return ok({'code': 200, 'message': 'ok'});
+          if (req.method == 'PATCH' && req.url.path.endsWith('/records/$aId')) {
+            dispatched.complete();
+            return reply.future;
+          }
+          if (req.method == 'GET' && req.url.path.endsWith('/records/$bId')) {
+            legacyProofs++;
+            return ok(bRow);
+          }
+          if (req.method == 'PATCH' && req.url.path.endsWith('/records/$bId')) {
+            bPatches++;
+            return ok({
+              ...bRow,
+              ...jsonDecode(req.body) as Map<String, dynamic>,
+            });
+          }
+          if (req.url.path.endsWith('/records/records')) {
+            return ok({
+              'items': [bRow],
+              'totalItems': 1,
+              'totalPages': 1,
+              'page': 1,
+              'perPage': 100,
+            });
+          }
+          if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+          fail('Unexpected fixture request: ${req.method} ${req.url.path}');
+        }),
+      );
+    },
+  );
 
   test(
     'corrupt plan journal is retained and other queue counts stay visible',
@@ -340,20 +483,24 @@ void main() {
       final queue = <Map<String, dynamic>>[
         RecordMutationOutbox.newRecordUpdateItem(
           businessId: 'c',
+          owner: 'fixture-owner',
           patchFields: const <String, dynamic>{'title': 'c1'},
           originalQueryId: 'c1',
         ),
         RecordMutationOutbox.newRecordUpdateItem(
           businessId: 'a',
+          owner: 'fixture-owner',
           patchFields: const <String, dynamic>{'title': 'a1'},
           originalQueryId: 'a1',
         ),
         RecordMutationOutbox.newRecordDeleteItem(
           businessId: 'c',
+          owner: 'fixture-owner',
           originalQueryId: 'c1',
         ),
         RecordMutationOutbox.newRecordUpdateItem(
           businessId: 'a',
+          owner: 'fixture-owner',
           patchFields: const <String, dynamic>{'title': 'a2'},
           originalQueryId: 'a2',
         ),
@@ -366,6 +513,29 @@ void main() {
       expect(result[0]['payload'], <String, dynamic>{'title': 'a2'});
       expect(result[1]['kind'], RecordMutationOutbox.kindRecordDelete);
       expect(result[1]['businessId'], 'c');
+    });
+
+    test('record journal never coalesces across owners or unknown legacy entries', () {
+      Map<String, dynamic> edit(String? owner, String title) =>
+          RecordMutationOutbox.newRecordUpdateItem(owner: owner,
+            businessId: 'same', originalQueryId: 'same', patchFields: {'title': title});
+      final unknown = edit(null, 'legacy');
+      final b = edit('b', 'B');
+      final a = edit('a', 'A');
+      final aDelete = RecordMutationOutbox.newRecordDeleteItem(owner: 'a',
+        businessId: 'same', originalQueryId: 'same');
+      final result = RecordMutationOutbox.coalesceQueue([unknown, a, b, aDelete]);
+      expect(result.map((x) => x['operationId']),
+        [unknown['operationId'], b['operationId'], aDelete['operationId']]);
+      final stop = RecordMutationOutbox.newStopPatchItem(owner: 'b',
+        businessId: 'same', pocketBaseId: '', originalQueryId: 'same');
+      final unrelatedDelete = RecordMutationOutbox.newRecordDeleteItem(owner: 'a',
+        businessId: 'other', originalQueryId: 'other');
+      final newer = edit('b', 'newer');
+      final separate = RecordMutationOutbox.coalesceQueue([b, stop, unrelatedDelete, newer]);
+      expect(separate, hasLength(4));
+      expect(separate.first['operationId'], b['operationId']);
+      expect(separate.last['operationId'], newer['operationId']);
     });
 
     test('PlanMutationOutbox coalesceQueue rebuilds update indexes after delete shifts earlier items', () {
