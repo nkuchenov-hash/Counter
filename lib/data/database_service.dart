@@ -72,6 +72,8 @@ part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
 part 'plan_service.dart';
 part 'records/record_crud.dart';
+part 'records/record_stop.dart';
+part 'records/record_pending_projection.dart';
 part 'records/record_optimistic.dart';
 part 'records/record_realtime.dart';
 part 'records/record_timeline_vm.dart';

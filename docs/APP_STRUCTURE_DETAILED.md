@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `62f4a70` on 2026-12-21.**
+**Generated from input HEAD `10e47f2` on 2026-12-21.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1054 — each appears **exactly once** below.
+**Tracked files:** 1056 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -28,7 +28,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | :--- | ---: |
 | `production UI` | 207 |
 | `test` | 154 |
-| `Brain/data` | 125 |
+| `Brain/data` | 127 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 577 |
+| `PROVEN_REQUIRED` | 579 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 966 |
+| `HIGH` | 968 |
 | `MEDIUM` | 88 |
 
 ---
@@ -18942,6 +18942,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
 
 
+### `lib/data/records/record_pending_projection.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: record pending projection. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: record pending projection.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`RecordPendingProjectionExtension`).
+- **Key code names:** `RecordPendingProjectionExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** record pending projection
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record pending projection
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_pending_projection`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_pending_projection`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`RecordPendingProjectionExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_pending_projection.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
 ### `lib/data/records/record_realtime.dart`
 
 EN:
@@ -19013,6 +19051,44 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** Brain — записи
 - **Обязанности:** Реализует назначение `record_replay_barriers.dart` для области `lib/data/records`.
+- **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
+
+
+### `lib/data/records/record_stop.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for timeline records: record stop. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: record stop.
+- **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`RecordStopExtension`).
+- **Key code names:** `RecordStopExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Records
+- **Responsibilities:** record stop
+- **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: record stop
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для timeline records — файл `record_stop`. Держит timeline records согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для timeline records — файл `record_stop`.
+- **Зачем:** Держит timeline records согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`RecordStopExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — записи
+- **Обязанности:** Реализует назначение `record_stop.dart` для области `lib/data/records`.
 - **Когда открывать:** Timeline: старт/стоп, правка, офлайн, дубликат running.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`; Timeline, edit sheet, Wear
