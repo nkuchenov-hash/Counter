@@ -21,6 +21,7 @@ import 'package:counter/data/local_sync/offline_sync_state.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/health/sleep_foreground_reconcile_service.dart';
 import 'package:counter/data/context/context_awareness_coordinator.dart';
+import 'package:counter/data/records/unfilled_time_gap_service.dart';
 import 'package:counter/services/notification_service.dart';
 import 'package:counter/l10n/app_locales.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -562,6 +563,7 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
         _authMessageKey = 'auth_session_expired';
       });
     }
+    UnfilledTimeGapService.instance.stopForSignOut();
     await ContextAwarenessCoordinator.instance.stopForSignOut();
     try {
       await AuthBridge.signOut();
@@ -600,6 +602,7 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
   }
 
   void clearSession() {
+    UnfilledTimeGapService.instance.stopForSignOut();
     unawaited(ContextAwarenessCoordinator.instance.stopForSignOut());
     setState(() {
       _profileId = null;

@@ -1,8 +1,10 @@
 class TimelineGap {
-  const TimelineGap({required this.startUtc, required this.endUtc});
+  const TimelineGap({required this.startUtc, required this.endUtc, this.ownerId});
 
   final DateTime startUtc;
   final DateTime endUtc;
+  /// Set only when publishing an account-owned gap for user action.
+  final String? ownerId;
 
   Duration get duration => endUtc.difference(startUtc);
   String get key =>

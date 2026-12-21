@@ -128,6 +128,11 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<List<Map<String, dynamic>>> pendingTransportReviews() async {
     final owner = _ownerForReview;
     if (owner == null || owner.isEmpty) return const [];
+    final rows = await _transportReviewsFor(owner);
+    return _ownerForReview == owner ? rows : const [];
+  }
+
+  Future<List<Map<String, dynamic>>> _transportReviewsFor(String owner) async {
     final prefs = await SharedPreferences.getInstance();
     try {
       final rows = jsonDecode(prefs.getString(_transportReviewKey(owner)) ?? '[]');
@@ -144,7 +149,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<void> _queueTransportReview(
       String owner, ContextAwarenessEvent event, String recordId) async {
     final prefs = await SharedPreferences.getInstance();
-    final all = await pendingTransportReviews();
+    final all = await _transportReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     if (all.any((row) => row['eventId'] == event.id)) return;
     all.add({
       'eventId': event.id,
@@ -159,7 +165,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     final owner = _ownerForReview;
     if (owner == null) return;
     final prefs = await SharedPreferences.getInstance();
-    final all = await pendingTransportReviews();
+    final all = await _transportReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     all.removeWhere((row) => row['eventId'] == eventId);
     await prefs.setString(_transportReviewKey(owner), jsonEncode(all));
   }
@@ -168,15 +175,17 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     final owner = _ownerForReview;
     if (owner == null || owner != DatabaseService.instance.currentProfileId ||
         !ContextTimelinePolicy.isSpecificTransportTitle(title)) return false;
-    final all = await pendingTransportReviews();
+    final all = await _transportReviewsFor(owner);
     final found = all.where((row) => row['eventId'] == eventId);
     if (found.isEmpty) return false;
     final id = found.first['recordId']?.toString() ?? '';
-    if (id.isEmpty) return false;
+    if (id.isEmpty || owner != DatabaseService.instance.currentProfileId ||
+        owner != _ownerForReview) return false;
     final updated = await DatabaseService.instance.updateRecord(
       recordId: id, title: title,
     );
-    if (updated == null) return false;
+    if (updated == null || owner != _ownerForReview ||
+        owner != DatabaseService.instance.currentProfileId) return false;
     await dismissTransportReview(eventId);
     return true;
   }
@@ -185,6 +194,11 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<List<Map<String, dynamic>>> pendingDepartureReviews() async {
     final owner = _ownerForReview;
     if (owner == null || owner.isEmpty) return const [];
+    final rows = await _departureReviewsFor(owner);
+    return _ownerForReview == owner ? rows : const [];
+  }
+
+  Future<List<Map<String, dynamic>>> _departureReviewsFor(String owner) async {
     final prefs = await SharedPreferences.getInstance();
     try {
       final data = jsonDecode(prefs.getString(_departureReviewKey(owner)) ?? '[]');
@@ -201,7 +215,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<void> _queueDepartureReview(String owner,
       ContextAwarenessEvent event, String priorTitle, String tripId) async {
     final prefs = await SharedPreferences.getInstance();
-    final reviews = await pendingDepartureReviews();
+    final reviews = await _departureReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     if (reviews.any((row) => row['eventId'] == event.id)) return;
     reviews.add({
       'eventId': event.id,
@@ -217,7 +232,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     final owner = _ownerForReview;
     if (owner == null || owner.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final reviews = await pendingDepartureReviews();
+    final reviews = await _departureReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     reviews.removeWhere((row) => row['eventId'] == eventId);
     await prefs.setString(_departureReviewKey(owner), jsonEncode(reviews));
   }
@@ -229,16 +245,18 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     if (owner == null || owner != DatabaseService.instance.currentProfileId) {
       return false;
     }
-    final reviews = await pendingDepartureReviews();
+    final reviews = await _departureReviewsFor(owner);
     final match = reviews.where((row) => row['eventId'] == eventId);
     if (match.isEmpty) return false;
     final title = (match.first['priorTitle'] ?? '').toString().trim();
     final tripId = (match.first['tripId'] ?? '').toString().trim();
-    if (title.isEmpty || tripId.isEmpty) return false;
+    if (title.isEmpty || tripId.isEmpty ||
+        owner != DatabaseService.instance.currentProfileId || owner != _ownerForReview) return false;
     final updated = await DatabaseService.instance.updateRecord(
       recordId: tripId, title: title,
     );
-    if (updated == null) return false;
+    if (updated == null || owner != _ownerForReview ||
+        owner != DatabaseService.instance.currentProfileId) return false;
     // Once corrected, this is no longer an engine-owned travel segment.
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getString(_activeKey(owner)) == tripId) {
@@ -252,6 +270,11 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<List<Map<String, dynamic>>> pendingVisitReviews() async {
     final owner = _ownerForReview;
     if (owner == null || owner.isEmpty) return const [];
+    final rows = await _visitReviewsFor(owner);
+    return _ownerForReview == owner ? rows : const [];
+  }
+
+  Future<List<Map<String, dynamic>>> _visitReviewsFor(String owner) async {
     final prefs = await SharedPreferences.getInstance();
     try {
       final decoded = jsonDecode(prefs.getString(_visitReviewKey(owner)) ?? '[]');
@@ -268,7 +291,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
   Future<void> _queueVisitReview(
       String owner, ContextAwarenessEvent event, String recordId) async {
     final prefs = await SharedPreferences.getInstance();
-    final all = await pendingVisitReviews();
+    final all = await _visitReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     if (all.any((row) => row['eventId'] == event.id)) return;
     all.add({
       'eventId': event.id,
@@ -287,7 +311,8 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     final owner = _ownerForReview;
     if (owner == null) return;
     final prefs = await SharedPreferences.getInstance();
-    final all = await pendingVisitReviews();
+    final all = await _visitReviewsFor(owner);
+    if (owner != _ownerForReview) return;
     all.removeWhere((row) => row['eventId'] == eventId);
     await prefs.setString(_visitReviewKey(owner), jsonEncode(all));
   }
@@ -312,15 +337,17 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     final cleaned = title.trim();
     if (owner == null || cleaned.isEmpty || cleaned.length > 160 ||
         owner != DatabaseService.instance.currentProfileId) return false;
-    final reviews = await pendingVisitReviews();
+    final reviews = await _visitReviewsFor(owner);
     final matches = reviews.where((row) => row['eventId'] == eventId);
     if (matches.isEmpty) return false;
     final recordId = matches.first['recordId']?.toString() ?? '';
-    if (recordId.isEmpty) return false;
+    if (recordId.isEmpty || owner != DatabaseService.instance.currentProfileId ||
+        owner != _ownerForReview) return false;
     final updated = await DatabaseService.instance.updateRecord(
       recordId: recordId, title: cleaned,
     );
-    if (updated == null) return false;
+    if (updated == null || owner != _ownerForReview ||
+        owner != DatabaseService.instance.currentProfileId) return false;
     await dismissVisitReview(eventId);
     return true;
   }
@@ -331,25 +358,31 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     if (!supported || owner == null || _polling ||
         db.currentProfileId != owner || !db.isInitialized ||
         !db.pocketBase.authStore.isValid) return;
+    final authOwner = db.pocketBase.authStore.record?.id;
+    bool isCurrent() => _profileId == owner && db.currentProfileId == owner &&
+        db.isInitialized && authOwner != null &&
+        db.pocketBase.authStore.isValid && db.pocketBase.authStore.record?.id == authOwner;
     _polling = true;
     try {
       final nativeStatus = await status();
-      if (nativeStatus['enabled'] != true) return;
+      if (!isCurrent() || nativeStatus['enabled'] != true) return;
       final raw = await _channel.invokeMethod<String>(
         'events', {'profileId': owner},
       ) ?? '[]';
+      if (!isCurrent()) return;
       final events = ContextAwarenessEvent.decode(raw);
       // Hydrate only once per batch; never fetch all history for every signal.
       if (events.isNotEmpty) await db.fetchRecords();
       for (final event in events) {
+        if (!isCurrent()) return;
         // Old signals cannot be applied safely to an already-edited Timeline.
         final age = DateTime.now().toUtc().difference(event.atUtc);
         if (age.isNegative || age > _maxEventAge) {
           await _ack(owner, event.id);
           continue;
         }
-        final handled = await _reconcile(owner, event, db);
-        if (!handled) break; // transient failure: leave event in durable native queue
+        final handled = await _reconcile(owner, event, db, isCurrent);
+        if (!handled || !isCurrent()) break; // transient failure: leave event in durable native queue
         await _ack(owner, event.id);
       }
     } on PlatformException {
@@ -396,8 +429,10 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
     String owner,
     ContextAwarenessEvent event,
     DatabaseService db,
+    bool Function() isCurrent,
   ) async {
     final prefs = await SharedPreferences.getInstance();
+    if (!isCurrent()) return false;
     final autoId = prefs.getString(_activeKey(owner));
     final autoKind = prefs.getString(_kindKey(owner));
     // No full-history projection or refresh after each row mutation.
@@ -413,19 +448,21 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
             : autoKind == 'visit');
 
     Future<bool> endAuto() async {
+      if (!isCurrent()) return false;
       if (!ourActive || active == null) return true;
       final started = ContextTimelinePolicy.startedAt(active);
       if (started == null || !event.atUtc.isAfter(started)) return true;
       final changed = await db.updateRecord(
         recordId: activeId, endTime: event.atUtc,
       );
-      if (changed == null) return false;
+      if (changed == null || !isCurrent()) return false;
       await prefs.remove(_activeKey(owner));
       await prefs.remove(_kindKey(owner));
       return true;
     }
 
     Future<bool> startAuto(String kind, String title) async {
+      if (!isCurrent()) return false;
       if (_laterManualFactsExist(rows, event.atUtc, activeAutoId: autoId)) {
         return true;
       }
@@ -440,11 +477,12 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
         explicitStartTime: event.atUtc,
         stableCreateBusinessId: id,
       );
-      if (written == null) return false;
+      if (written == null || !isCurrent()) return false;
       if (kind == 'visit') await _queueVisitReview(owner, event, written);
       if (kind == 'travel' && event.mode == 'vehicle') {
         await _queueTransportReview(owner, event, written);
       }
+      if (!isCurrent()) return false;
       await prefs.setString(_activeKey(owner), written);
       await prefs.setString(_kindKey(owner), kind);
       return true;
@@ -467,13 +505,13 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
           final changed = await db.updateRecord(
             recordId: activeId, endTime: event.atUtc,
           );
-          if (changed == null) return false;
+          if (changed == null || !isCurrent()) return false;
         } else if (ourActive && !await endAuto()) {
           return false;
         }
         final created = await startAuto(
           'travel', ContextTimelinePolicy.titleForTravel('', russian: russian));
-        if (!created) return false;
+        if (!created || !isCurrent()) return false;
         if (priorManualTitle.isNotEmpty &&
             !ContextTimelinePolicy.isHomeBoundTitle(priorManualTitle)) {
           final tripId = prefs.getString(_activeKey(owner));
@@ -500,7 +538,7 @@ class ContextAwarenessCoordinator with WidgetsBindingObserver {
             final changed = await db.updateRecord(
               recordId: activeId, title: title,
             );
-            if (changed == null) return false;
+            if (changed == null || !isCurrent()) return false;
             if (event.mode == 'vehicle') {
               await _queueTransportReview(owner, event, activeId);
             }
