@@ -203,6 +203,8 @@ class DatabaseService {
   DatabaseService._() {
     offlineSync.categoryOwnerResolver = () =>
         (currentProfileId ?? _userIdForWhere ?? '').trim();
+    offlineSync.planOwnerResolver = () => _isCurrentPlanOwner(_userIdForWhere) ? _userIdForWhere : null;
+    offlineSync.planLegacyDraftOwnerResolver = () => _verifiedPlanDraftAlias;
   }
   static final DatabaseService instance = DatabaseService._();
 

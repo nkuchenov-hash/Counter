@@ -107,6 +107,7 @@ void main() {
 
   test('plans migrate to IndexedDB and save without localStorage writes', () async {
     final legacy = PlanMutationOutbox.newPlanCreateItem(
+      owner: 'profile-a',
       businessId: 'viktor-migrated-plan',
       payload: {'plan_id': 'viktor-migrated-plan', 'title': 'Old plan'},
     );
@@ -119,6 +120,7 @@ void main() {
     expect(prefs.getString('plan_mutation_outbox_v1'), isNull);
 
     final fresh = PlanMutationOutbox.newPlanCreateItem(
+      owner: 'profile-a',
       businessId: 'viktor-plan-with-full-local-storage',
       payload: {'plan_id': 'viktor-plan-with-full-local-storage',
         'title': 'LS Screening remind John to sign the Cover Letter',
@@ -142,7 +144,7 @@ void main() {
     expect(await PlanMutationOutbox.acknowledge(reopened, receipt), isTrue);
     expect((await PlanMutationOutbox.load(reopened)).length, 1);
     await PlanMutationOutbox.removePendingForBusinessId(reopened,
-      'viktor-migrated-plan');
+      'viktor-migrated-plan', owner: 'profile-a');
     expect(await PlanMutationOutbox.load(reopened), isEmpty);
   });
 

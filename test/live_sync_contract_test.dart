@@ -234,6 +234,7 @@ void main() {
     final first = await PlanMutationOutbox.enqueue(
       prefs,
       PlanMutationOutbox.newPlanUpdateItem(
+        owner: 'profile-a',
         businessId: 'plan-1',
         originalQueryId: 'plan-1',
         patchFields: <String, dynamic>{'title': 'First'},
@@ -242,6 +243,7 @@ void main() {
     final latest = await PlanMutationOutbox.enqueue(
       prefs,
       PlanMutationOutbox.newPlanUpdateItem(
+        owner: 'profile-a',
         businessId: 'plan-1',
         originalQueryId: 'plan-1',
         patchFields: <String, dynamic>{'title': 'Latest'},
@@ -643,9 +645,9 @@ void main() {
     expect(end, greaterThan(start));
     final createReplay = source.substring(start, end);
     final clientCatch = createReplay.substring(
-      createReplay.indexOf('on ClientException catch'),
+      createReplay.lastIndexOf('on ClientException catch'),
       createReplay.indexOf('} catch (e) {',
-          createReplay.indexOf('on ClientException catch')),
+          createReplay.lastIndexOf('on ClientException catch')),
     );
     expect(clientCatch, contains('fail('));
     final errorHandler = source.substring(
@@ -787,7 +789,10 @@ void main() {
     expect(enqueue, greaterThan(lock));
     expect(release, greaterThan(enqueue));
     expect(replay, contains('_directPlanCreatesInFlight.contains(receipt.businessId)'));
-    expect(replay, contains('break; // normal in-flight work'));
+    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains(receipt.businessId)');
+    expect(replay.substring(barrier, replay.indexOf('String? replayError', barrier)),
+        contains('return false;'));
+    expect(replay, contains('PlanMutationOutbox.replayIndependent('));
     final chat = File('lib/features/viktor/viktor_chat_page.dart')
         .readAsStringSync();
     final send = chat.substring(chat.indexOf('Future<void> _send() async {'));

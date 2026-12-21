@@ -5,11 +5,16 @@ extension PlanTagsExtension on DatabaseService {
     if (!tagCatalogKnown) await refreshTagCatalog();
     return cachedUserTagsCatalog;
   }
-  Future<void> _syncPlanTagsPocket(String planRecordId, List<Tag> tags) async {
+  Future<void> _syncPlanTagsPocket(String planRecordId, List<Tag> tags, {
+    bool Function()? canContinue,
+  }) async {
     final rid = planRecordId.trim();
     if (rid.isEmpty) return;
     try {
       final pbIds = await _pbTagRecordIdsFromTags(tags);
+      if (canContinue?.call() == false) {
+        throw StateError('Plan tag mutation session changed');
+      }
       if (tags.isNotEmpty &&
           pbIds.length < tags.where((t) => t.rendersAsChip).length &&
           kDebugMode) {
