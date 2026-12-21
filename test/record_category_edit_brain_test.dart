@@ -288,6 +288,19 @@ void main() {
       expect(path, contains('New Created Category'));
     });
 
+    test('partial edits preserve the end and status of a stopped pending row', () {
+      final end = DateTime.utc(2026, 7, 8, 15);
+      final start = DateTime.utc(2026, 7, 8, 14, 15);
+      db.applyOptimisticRecordRowEdit(recordId: _recordBizId, endTime: end);
+      db.applyOptimisticRecordRowEdit(recordId: _recordBizId, title: 'Edited');
+      db.applyOptimisticRecordRowEdit(recordId: _recordBizId, startTime: start);
+      final pending = db.debugPendingStartRecordForTest()!;
+      expect(pending['title'], 'Edited');
+      expect(pending['startTime'], start);
+      expect(pending['endTime'], end);
+      expect(pending['status'], 'stopped');
+    });
+
     test('false success when pending row cannot be matched', () {
       final result = db.applyOptimisticRecordRowEdit(
         recordId: 'unknown-record-key',
@@ -317,6 +330,22 @@ void main() {
           _cat(_newCat, 'New Created Category', _newPb),
         ],
       );
+    });
+
+    test('start-only PATCH does not restart a completed record', () async {
+      final start = DateTime.utc(2026, 7, 8, 14);
+      final patch = await db.debugRecordPatchUpdatesForCategory(
+        localCategoryId: _newCat, startTime: start,
+      );
+      expect(patch['start_time'], start.toIso8601String());
+      expect(patch.containsKey('status'), isFalse);
+      expect(patch.containsKey('end_time'), isFalse);
+      final end = start.add(const Duration(hours: 1));
+      final completed = await db.debugRecordPatchUpdatesForCategory(
+        localCategoryId: _newCat, startTime: start, endTime: end,
+      );
+      expect(completed['status'], 'stopped');
+      expect(completed['end_time'], end.toIso8601String());
     });
 
     test('explicit new category produces matching 15-char ids', () async {
