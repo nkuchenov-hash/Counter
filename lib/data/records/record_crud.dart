@@ -446,9 +446,11 @@ extension RecordCrudExtension on DatabaseService {
         cidForCompleted = _categoryIdResolvableForPbRecordPost(cidForCompleted)
             ? cidForCompleted
             : (cidForCompleted ?? _resolveColdStartRecordCategoryId(null));
-        if (!hasParent && endTime != null && endTime.isAfter(start) &&
-            findFirstOverlappingRecordInCache(start, endTime) != null) {
-          _brainSnackError(t(currentLocale.value, 'time_conflict'));
+        final conflict = !hasParent && endTime != null && endTime.isAfter(start)
+            ? findFirstOverlappingRecordInCache(start, endTime)
+            : null;
+        if (conflict != null) {
+          _reportRecordTimeConflict(conflict);
           return null;
         }
         final completedFields = _nocoFieldsForPatch(<String, dynamic>{
@@ -544,10 +546,10 @@ extension RecordCrudExtension on DatabaseService {
           effectiveStart != null &&
           effectiveEnd != null &&
           !effectiveEnd.isAfter(effectiveStart);
-      final timeConflict = hasTimePatch && _recordIntervalEditExpandsIntoConflict(
+      final timeConflict = hasTimePatch && _findRecordIntervalExpansionConflict(
         row: row, id: originalInput, oldStart: storedStart, oldEnd: storedEnd,
         newStart: effectiveStart, newEnd: effectiveEnd,
-      );
+      ) != null;
       if (invalidTimePatch || timeConflict) {
         DatabaseService._log(
           'applyOptimisticRecordRowEdit: rejected invalid interval end<=start record=$originalInput',
@@ -923,11 +925,18 @@ extension RecordCrudExtension on DatabaseService {
           );
           return _timelineRecordFromCacheInput(originalInput);
         }
-        if (existingRow != null && _recordIntervalEditExpandsIntoConflict(
-          row: existingRow, id: originalInput, oldStart: storedStart,
-          oldEnd: storedEnd, newStart: effectiveStart, newEnd: effectiveEnd,
-        )) {
-          _brainSnackError(t(currentLocale.value, 'time_conflict'));
+        final conflict = existingRow == null
+            ? null
+            : _findRecordIntervalExpansionConflict(
+                row: existingRow,
+                id: originalInput,
+                oldStart: storedStart,
+                oldEnd: storedEnd,
+                newStart: effectiveStart,
+                newEnd: effectiveEnd,
+              );
+        if (conflict != null) {
+          _reportRecordTimeConflict(conflict);
           return null;
         }
       }
