@@ -89,7 +89,7 @@ extension RecordCrudExtension on DatabaseService {
     required String businessId,
     required Map<String, dynamic> updates,
     Map<String, dynamic>? rollbackRow,
-    int rollbackIndex = -1,
+    Map<String, dynamic>? expectedRow,
   }) async {
     DatabaseService._log('PATCH_ID_TRACE: record update pb id=$resolvedPbId');
     final patchCode = await _patchRecordsRowWith404Recovery(
@@ -98,10 +98,6 @@ extension RecordCrudExtension on DatabaseService {
       fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
     );
     if (patchCode == 404) {
-      if (rollbackRow != null && rollbackIndex >= 0) {
-        _cachedFlatRecords[rollbackIndex] = rollbackRow;
-        _notifyTimelineAfterRecordCacheMutation();
-      }
       _purgeGhostRecordById(resolvedPbId);
       await _fetchRecordsIntoCache(forceNetwork: true);
       _notifyTimelineAfterRecordCacheMutation();
@@ -141,10 +137,7 @@ extension RecordCrudExtension on DatabaseService {
       offlineSync.setConnectivityOffline(true);
       return true;
     }
-    if (rollbackRow != null && rollbackIndex >= 0) {
-      _cachedFlatRecords[rollbackIndex] = rollbackRow;
-      _notifyTimelineAfterRecordCacheMutation();
-    }
+    _restoreRecordIfUnchanged(rollbackRow, expectedRow);
     AppSnack.failed();
     return false;
   }
@@ -779,7 +772,7 @@ extension RecordCrudExtension on DatabaseService {
           originalInput: t.originalInput,
           businessId: t.businessId,
           pocketBaseId: t.pbId,
-          rollbackIndex: t.index,
+          expectedRow: Map<String, dynamic>.from(_cachedFlatRecords[t.index]),
           rollbackRow: t.rollback,
           newCategoryId: newCategoryId,
         ),
@@ -791,7 +784,7 @@ extension RecordCrudExtension on DatabaseService {
     required String originalInput,
     required String businessId,
     required String? pocketBaseId,
-    required int rollbackIndex,
+    required Map<String, dynamic> expectedRow,
     required Map<String, dynamic> rollbackRow,
     required int newCategoryId,
   }) async {
@@ -852,10 +845,7 @@ extension RecordCrudExtension on DatabaseService {
         offlineSync.setConnectivityOffline(true);
         return;
       }
-      if (rollbackIndex >= 0 && rollbackIndex < _cachedFlatRecords.length) {
-        _cachedFlatRecords[rollbackIndex] = rollbackRow;
-        _notifyTimelineAfterRecordCacheMutation();
-      }
+      _restoreRecordIfUnchanged(rollbackRow, expectedRow);
     } catch (e, st) {
       DatabaseService._log('AUTO_RECAT_RECORD_LINKED: $e');
       DatabaseService._log(st.toString());
@@ -996,12 +986,14 @@ extension RecordCrudExtension on DatabaseService {
           );
         }
       }
+      final expectedIndex = _indexOfCachedRecordRow(cacheRid, originalInput);
+      final expectedRow = expectedIndex < 0 ? null :
+          Map<String, dynamic>.from(_cachedFlatRecords[expectedIndex]);
       final optimistic = _timelineRecordFromCacheInput(originalInput);
       final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
       if (shadowRid != null &&
           DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
         final rb = rollbackRow;
-        final ri = rollbackIndex;
         unawaited(
           _patchRecordUpdateNetworkPhase(
             originalInput: originalInput,
@@ -1009,7 +1001,7 @@ extension RecordCrudExtension on DatabaseService {
             businessId: businessId,
             updates: updates,
             rollbackRow: rb,
-            rollbackIndex: ri,
+            expectedRow: expectedRow,
           ).catchError((Object e, StackTrace st) async {
             DatabaseService._log('updateRecord shadow async: $e');
             DatabaseService._log(st.toString());
@@ -1049,10 +1041,7 @@ extension RecordCrudExtension on DatabaseService {
               offlineSync.setConnectivityOffline(true);
               return true;
             }
-            if (rb != null && ri >= 0 && ri < _cachedFlatRecords.length) {
-              _cachedFlatRecords[ri] = rb;
-              _notifyTimelineAfterRecordCacheMutation();
-            }
+            _restoreRecordIfUnchanged(rb, expectedRow);
             AppSnack.failed();
             return false;
           }),
@@ -1078,7 +1067,7 @@ extension RecordCrudExtension on DatabaseService {
             businessId: businessId,
             updates: updates,
             rollbackRow: rollbackRow,
-            rollbackIndex: rollbackIndex,
+            expectedRow: expectedRow,
           );
         } catch (e, st) {
           DatabaseService._log('updateRecord resolve async: $e');
@@ -1113,7 +1102,7 @@ extension RecordCrudExtension on DatabaseService {
     final sp = DatabaseService.pocketRelationIdOrNull(sourcePlanPocketRecordId);
     if (sp == null || sp.isEmpty) return false;
     Map<String, dynamic>? rollbackRow;
-    var rollbackIndex = -1;
+    Map<String, dynamic>? expectedRow;
     try {
       var rid = _tryResolveRecordIdFromCacheOnly(originalInput);
       if (rid == null ||
@@ -1139,7 +1128,7 @@ extension RecordCrudExtension on DatabaseService {
       if (shouldPatchCategory && pc != null) {
         updates['category_id'] = _recordCategoryBusinessPkForApi(pc);
       }
-      rollbackIndex = _indexOfCachedRecordRow(rid, originalInput);
+      final rollbackIndex = _indexOfCachedRecordRow(rid, originalInput);
       if (rollbackIndex >= 0) {
         rollbackRow = Map<String, dynamic>.from(
           _cachedFlatRecords[rollbackIndex],
@@ -1149,6 +1138,7 @@ extension RecordCrudExtension on DatabaseService {
         if (shouldPatchCategory && pc != null) {
           row['category_id'] = updates['category_id'];
         }
+        expectedRow = Map<String, dynamic>.from(row);
         _notifyTimelineAfterRecordCacheMutation();
       }
       final patchCode = await _patchRecordsRowWith404Recovery(
@@ -1157,18 +1147,11 @@ extension RecordCrudExtension on DatabaseService {
         fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
       );
       if (patchCode == 404) {
-        if (rollbackRow != null && rollbackIndex >= 0) {
-          _cachedFlatRecords[rollbackIndex] = rollbackRow;
-          _notifyTimelineAfterRecordCacheMutation();
-        }
         _purgeGhostRecordById(rid);
         return false;
       }
       if (patchCode < 200 || patchCode >= 300) {
-        if (rollbackRow != null && rollbackIndex >= 0) {
-          _cachedFlatRecords[rollbackIndex] = rollbackRow;
-          _notifyTimelineAfterRecordCacheMutation();
-        }
+        _restoreRecordIfUnchanged(rollbackRow, expectedRow);
         AppSnack.failed();
         return false;
       }
@@ -1177,12 +1160,7 @@ extension RecordCrudExtension on DatabaseService {
     } catch (e, st) {
       DatabaseService._log('patchRecordSourcePlanLink failed: $e');
       DatabaseService._log(st.toString());
-      if (rollbackRow != null && rollbackIndex >= 0) {
-        if (rollbackIndex < _cachedFlatRecords.length) {
-          _cachedFlatRecords[rollbackIndex] = rollbackRow;
-          _notifyTimelineAfterRecordCacheMutation();
-        }
-      }
+      _restoreRecordIfUnchanged(rollbackRow, expectedRow);
       AppSnack.failed();
       return false;
     }

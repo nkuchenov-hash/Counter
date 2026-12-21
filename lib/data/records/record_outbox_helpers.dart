@@ -13,7 +13,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
     required String businessId,
     required Map<String, dynamic> updates,
     Map<String, dynamic>? rollbackRow,
-    int rollbackIndex = -1,
+    Map<String, dynamic>? expectedRow,
   }) async {
     final previous = _recordPatchNetworkTails[resolvedPbId];
     final released = Completer<void>();
@@ -27,7 +27,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         businessId: businessId,
         updates: updates,
         rollbackRow: rollbackRow,
-        rollbackIndex: rollbackIndex,
+        expectedRow: expectedRow,
       );
     } finally {
       if (identical(_recordPatchNetworkTails[resolvedPbId], tail)) {
