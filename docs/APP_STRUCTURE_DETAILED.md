@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `3ac71a91` on 2026-12-21.**
+**Generated from input HEAD `d2a15fc` on 2026-12-21.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1056 — each appears **exactly once** below.
+**Tracked files:** 1055 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -45,7 +45,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `installer` | 12 |
 | `Brain Voice` | 10 |
 | `shared time` | 9 |
-| `audit tool` | 8 |
+| `audit tool` | 7 |
 | `asset` | 6 |
 | `package metadata` | 6 |
 | `shared diagnostics` | 6 |
@@ -58,7 +58,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Necessity | Count |
 | :--- | ---: |
 | `PROVEN_REQUIRED` | 579 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 968 |
+| `HIGH` | 967 |
 | `MEDIUM` | 88 |
 
 ---
@@ -5981,7 +5981,7 @@ EN:
 - **Why needed:** Android reads XML at install/run to grant mic, notifications, and launch the app.
 - **Contents:** `<uses-permission>`, application name, intent filters.
 - **Repository role:** platform build
-- **Evidence of use:** (1) Flutter/native project file `AndroidManifest.xml` under `android/app/src/main/`; required by platform build convention for this runner. (2) Also referenced by: `scripts/audit/critical_release_guard.py`, `scripts/manual/structure_file_ru_curated.py`, `scripts/manual/structure_folder_ru_curated.py`.
+- **Evidence of use:** (1) Flutter/native project file `AndroidManifest.xml` under `android/app/src/main/`; required by platform build convention for this runner. (2) Also referenced by: `scripts/manual/structure_file_ru_curated.py`, `scripts/manual/structure_folder_ru_curated.py`, `scripts/manual/structure_guide_data.py`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -11421,7 +11421,7 @@ EN:
 - **Why needed:** Without `Runner.entitlements`, ios compile or packaging step for this folder may fail.
 - **Contents:** Native/config source for `ios/Runner` (open file only when build errors cite it).
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `ios/Runner/` (individual role: `Runner.entitlements` for that platform project). (2) Also referenced by: `scripts/audit/critical_release_guard.py`.
+- **Evidence of use:** Tracked Flutter platform file under `ios/Runner/` (individual role: `Runner.entitlements` for that platform project).
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -34443,43 +34443,6 @@ RU:
 - **Владелец / слой:** аудит
 - **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
 - **Когда открывать:** Owner или CI запускает `canonical_navigation_law.py` по инструкции в repo docs.
-- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
-- **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
-
-
-### `scripts/audit/critical_release_guard.py`
-
-EN:
-
-- **Human purpose:** Developer script `critical_release_guard.py` — run manually for maintenance, smoke test, or deploy helper. Automates a repeatable task documented in repo notes or `DEPLOY.md`.
-- **What this is:** Developer script `critical_release_guard.py` — run manually for maintenance, smoke test, or deploy helper.
-- **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
-- **Contents:** PowerShell, Python, or Dart commands for `critical_release_guard.py`.
-- **Repository role:** audit tool
-- **Evidence of use:** Invoked or documented by: `.github/workflows/android-apk-build.yml`, `.github/workflows/architecture-guard.yml`, `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/windows-desktop-build.yml`, `AGENTS.md`.
-- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Broken audit/deploy/manual maintenance command.
-- **Confidence:** HIGH
-- **Owner / layer:** audit tooling
-- **Responsibilities:** See script header comments for exact behavior.
-- **When to open:** When workflow documented for `critical_release_guard.py` is needed.
-- **Can it be deleted?** No — part of documented dev workflow unless cleanup report removed it.
-- **Connected to:** `scripts/manual/`, `docs/DEPLOY.md`.
-
-RU:
-
-- **Зачем файл человеку:** Dev/CI скрипт `critical_release_guard.py` — повторяемая команда из repo docs. Автоматизирует deploy, audit или maintenance без ad-hoc notes.
-- **Что это:** Dev/CI скрипт `critical_release_guard.py` — повторяемая команда из repo docs.
-- **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
-- **Содержимое:** Команды PowerShell/Python/Dart в `critical_release_guard.py`.
-- **Роль в репозитории:** audit tool
-- **Доказательства использования:** Вызывается или описан в: `.github/workflows/android-apk-build.yml`, `.github/workflows/architecture-guard.yml`, `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/windows-desktop-build.yml`, `AGENTS.md`.
-- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
-- **Уверенность:** HIGH
-- **Владелец / слой:** аудит
-- **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
-- **Когда открывать:** Owner или CI запускает `critical_release_guard.py` по инструкции в repo docs.
 - **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
 - **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
 
