@@ -44,6 +44,45 @@ PlanningTask _materialized({
 }
 
 void main() {
+  test('calendar range grouping preserves daily and recurring results', () {
+    final db = DatabaseService.instance;
+    db.clearLocalStateOnSignOut();
+    addTearDown(db.clearLocalStateOnSignOut);
+    final first = DateTime(2026, 6, 23);
+    PlanningTask task(String key, DateTime start, {String? rule, List<String> exceptions = const []}) =>
+        PlanningTask(id: 0, title: key, categoryId: 1,
+          dateKey: '${start.year}-${start.month.toString().padLeft(2, '0')}-${start.day.toString().padLeft(2, '0')}',
+          startTime: start, endDateTime: start.add(const Duration(minutes: 30)),
+          planRowId: key, pocketRecordId: '${key.padRight(15, '0').substring(0, 15)}',
+          rrule: rule, exceptionDates: exceptions);
+    final input = [
+      task('first', first.add(const Duration(hours: 8))),
+      task('second', first.add(const Duration(days: 1, hours: 10))),
+      task('daily', first.subtract(const Duration(days: 1)).add(const Duration(hours: 9)), rule: 'FREQ=DAILY',
+          exceptions: ['2026-06-24']),
+      task('outside', first.subtract(const Duration(days: 2))),
+    ];
+    for (final item in input) { db.applyOptimisticPlanningTask(item); }
+    final cached = input.map((item) => db.getCachedPlanningTaskForEdit(item.planRowIdForBackend)!).toList();
+    final actual = db.planningTasksGroupedByWallDayForRange(first, first.add(const Duration(days: 2)));
+    expect(actual['2026-06-23']?.map((t) => t.title), contains('daily'));
+    expect(actual['2026-06-24']?.map((t) => t.title), isNot(contains('daily')));
+    for (var i = 0; i < 3; i++) {
+      final day = first.add(Duration(days: i));
+      final key = '2026-06-${(23 + i).toString().padLeft(2, '0')}';
+      final expected = <PlanningTask>[
+        ...cached.where((t) => (t.rrule?.trim().isEmpty ?? true) &&
+            t.startTime?.year == day.year && t.startTime?.month == day.month && t.startTime?.day == day.day),
+        ...db.expandRecurringPlans(cached, day, day),
+      ]..sort((a, b) => a.startTime!.compareTo(b.startTime!));
+      expect((actual[key] ?? []).map((t) => t.title), expected.map((t) => t.title));
+    }
+    db.clearLocalStateOnSignOut();
+    db.applyOptimisticPlanningTask(input.first);
+    final ordinary = db.planningTasksGroupedByWallDayForRange(first, first.add(const Duration(days: 2)));
+    expect(ordinary.keys, ['2026-06-23']);
+    expect(ordinary['2026-06-23']?.single.title, 'first');
+  });
   group('expandRecurringPlans dedupe guard', () {
     test('repeated virt rows collapse to one visible card', () {
       final virt = _virtOccurrence();
