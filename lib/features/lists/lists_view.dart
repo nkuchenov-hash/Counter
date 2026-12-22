@@ -162,12 +162,13 @@ class _ListsPageState extends State<ListsPage>
   }
   /// GLM v3 sort: unfinished first, pinned first, updated desc, stable fallback.
   void _notesLibrarySort(List<PlanningTask> list) {
-    if (_notesCheckboxesOn) return;
-    final db = DatabaseService.instance;
+    if (_notesCheckboxesOn || list.length < 2) return;
+    final pinned = {
+      for (final task in list) task: DatabaseService.instance.isNotePinned(task)};
     list.sort((a, b) {
       if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
-      final ap = db.isNotePinned(a);
-      final bp = db.isNotePinned(b);
+      final ap = pinned[a]!;
+      final bp = pinned[b]!;
       if (ap != bp) return ap ? -1 : 1;
       final au = a.updatedAt ?? a.createdAt;
       final bu = b.updatedAt ?? b.createdAt;
@@ -177,7 +178,6 @@ class _ListsPageState extends State<ListsPage>
       return _sortTasks(a, b);
     });
   }
-
   void _openNoteEditor(PlanningTask task) {
     unawaited(
       showNoteEditorPage(
@@ -953,8 +953,6 @@ class _ListsPageState extends State<ListsPage>
                 : listBeh == 'archive'
                 ? _listsArchiveDoneSlice(flat)
                 : const <PlanningTask>[];
-            final grouped = _groupByCategoryPath(forGrouping);
-            final flatRows = _listsFlattenGrouped(grouped);
             final listBodyEmpty = forGrouping.isEmpty && archiveSlice.isEmpty;
             _syncListsShellFabBulkReserve();
             return Scaffold(
