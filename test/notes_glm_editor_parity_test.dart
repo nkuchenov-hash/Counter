@@ -9,6 +9,21 @@ import 'notes/fixtures/notes_glm_parity_fixture.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Notes sort never decodes documents inside its comparator', () {
+    final source = File('lib/features/lists/lists_view.dart').readAsStringSync();
+    final start = source.indexOf('void _notesLibrarySort(');
+    final end = source.indexOf('void _openNoteEditor(', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final sort = source.substring(start, end);
+    final comparator = sort.substring(sort.indexOf('list.sort('));
+    expect(sort.substring(0, sort.indexOf('list.sort(')), contains('isNotePinned(task)'));
+    expect(comparator, isNot(contains('isNotePinned(')));
+    expect(comparator, isNot(contains('parseNoteDocument(')));
+    final build = source.substring(source.indexOf('Widget build(BuildContext context) {'));
+    expect(build, isNot(contains('_groupByCategoryPath(forGrouping)')));
+  });
+
   group('Notes GLM visual parity fixtures', () {
     testWidgets('editor fixture renders at 1156x821', (tester) async {
       tester.view.physicalSize = kNotesGlmParityViewport;
