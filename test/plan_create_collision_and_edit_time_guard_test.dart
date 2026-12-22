@@ -276,6 +276,117 @@ void main() {
     }));
   });
 
+  test('plan updates serialize across a held PATCH and a durable bulk schedule', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'testowner000001', a = 'testplan0000001', b = 'testplan0000002';
+    const bizA = 'business-a', bizB = 'business-b', cat = 'testcategory001';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final rows = <String, Map<String, dynamic>>{
+      a: {'id': a, 'plan_id': bizA, 'user_id': owner, 'title': 'A',
+        'category_id': cat, 'is_done': false, 'order': 0},
+      b: {'id': b, 'plan_id': bizB, 'user_id': owner, 'title': 'B',
+        'category_id': cat, 'is_done': false, 'order': 1},
+    };
+    final sent = Completer<void>();
+    final first = Completer<void>();
+    final calls = <Map<String, dynamic>>[];
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    addTearDown(() async {
+      if (!first.isCompleted) first.complete();
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: [
+        CategoryRule(id: 1, name: 'Notes', backendRowId: cat, normalizedId: 'notes'),
+      ]);
+      for (final row in rows.values) {
+        final task = PlanningTask(id: 1, title: row['title'] as String,
+          categoryId: 1, isDone: false, dateKey: '', order: row['order'] as int,
+          planRowId: row['plan_id'] as String, pocketRecordId: row['id'] as String);
+        db.applyOptimisticPlanningTask(task);
+        db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
+      }
+      expect(await db.updatePlanningTask(a, title: 'First edit'), isTrue);
+      await sent.future.timeout(const Duration(seconds: 2));
+      expect(await db.updatePlanningTask(a, title: 'Latest edit'), isTrue);
+      final start = DateTime(2026, 12, 23, 9);
+      expect(await db.bulkUpdatePlans([
+        PlanningBulkPatch(planRowId: a, planBusinessId: bizA, startTimeDisplay: start),
+        PlanningBulkPatch(planRowId: b, planBusinessId: bizB,
+          startTimeDisplay: start.add(const Duration(hours: 1))),
+      ]), isTrue);
+      final pending = await PlanMutationOutbox.load(prefs);
+      expect(pending.length, 2);
+      expect(pending.firstWhere((e) => e['businessId'] == bizA)['payload'],
+        containsPair('title', 'Latest edit'));
+      expect(calls.length, 1);
+      expect(db.getCachedPlanningTaskForEdit(a)?.title, 'Latest edit');
+      first.complete();
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await PlanMutationOutbox.load(prefs)).isNotEmpty && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await PlanMutationOutbox.load(prefs), isEmpty);
+      expect(calls.length, 3);
+      expect(rows[a]!['title'], 'Latest edit');
+      expect(rows[a]!['start_time'], isNotNull);
+      expect(rows[b]!['start_time'], isNotNull);
+      expect(db.getCachedPlanningTaskForEdit(a)?.title, 'Latest edit');
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.url.path.endsWith('/plans/records')) {
+        final filter = req.url.queryParameters['filter'] ?? '';
+        final selected = rows.values.where((r) => filter.contains(r['plan_id'] as String)).toList();
+        return ok({'items': selected, 'page': 1, 'perPage': 2, 'totalPages': 1, 'totalItems': selected.length});
+      }
+      if (req.method == 'PATCH' && rows.containsKey(req.url.pathSegments.last)) {
+        expect(req.headers['authorization'], token);
+        final id = req.url.pathSegments.last;
+        final fields = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+        calls.add(fields);
+        if (calls.length == 1) {
+          sent.complete();
+          await first.future;
+        }
+        rows[id]!.addAll(fields);
+        return ok(rows[id]!);
+      }
+      return ok({'items': [], 'page': 1, 'perPage': 200, 'totalPages': 0, 'totalItems': 0});
+    }));
+  });
+
+  test('atomic plan batch refuses a pending delete without partially changing other rows', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    const owner = 'testowner000001', other = 'testowner000002';
+    await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanDeleteItem(
+      businessId: 'b', owner: owner, originalQueryId: 'b',
+    ));
+    await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanUpdateItem(
+      businessId: 'a', owner: other, originalQueryId: 'a', patchFields: {'order': 7},
+    ));
+    final before = await PlanMutationOutbox.load(prefs);
+    final items = [
+      for (final biz in ['a', 'b']) PlanMutationOutbox.newPlanUpdateItem(
+        businessId: biz, owner: owner, originalQueryId: biz, patchFields: {'order': 2},
+      ),
+    ];
+    await expectLater(PlanMutationOutbox.enqueueUpdatesAtomically(
+      prefs, items, owner: owner, canMutateDraft: (id) => id == owner,
+    ), throwsStateError);
+    expect(await PlanMutationOutbox.load(prefs), before);
+  });
+
   test('new plan moves after an overlapping task and preserves duration', () {
     final day = DateTime(2026, 7, 30);
     final result = DatabaseService.instance.resolvePlanningCreateCollision(

@@ -41,110 +41,41 @@ extension PlanOrderSyncExtension on DatabaseService {
     bool sameOwner() => _isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token;
     if (!sameOwner()) return false;
     final baseline = _planReorderBaselineByPlanId;
-    var patched = 0;
-    var hardFailed = false;
-
-    try {
-      await ensurePocketBaseReady();
-      for (final t in ordered) {
-        if (!sameOwner()) return false;
-        final input = t.planRowIdForBackend.trim();
-        if (input.isEmpty || input.startsWith('optimistic-')) continue;
-        if (input.startsWith('virt-')) {
-          DatabaseService._log(
-            'PLAN_REORDER_FAIL planId=$input pocketId=- status=virtual '
-            'error=recurring_virtual_not_reorderable payload=order:${t.order}',
-          );
-          hardFailed = true;
-          continue;
-        }
-        final newOrder = t.order;
-        final oldOrder = baseline?[input];
-        if (oldOrder != null && oldOrder == newOrder) continue;
-
-        final businessId = _outboxBusinessPlanId(
-          input,
-          planBusinessId: t.planRowId,
-        );
-        final shadowPb = _tryResolvePlanPbIdFromCacheOnly(
-          input,
-          planBusinessId: t.planRowId,
-        );
-        final String resolved;
-        if (shadowPb != null &&
-            DatabaseService._isLikelyPocketBaseRowId(shadowPb)) {
-          resolved = shadowPb;
-        } else {
-          resolved = await _resolvePlanRestId(
-            input,
-            planBusinessId: t.planRowId,
-          );
-        }
-        if (!sameOwner()) return false;
-        if (!DatabaseService._isLikelyPocketBaseRowId(resolved)) {
-          DatabaseService._log(
-            'PLAN_REORDER_FAIL planId=$businessId pocketId=$resolved '
-            'status=resolve error=invalid_pb_id payload=order:$newOrder',
-          );
-          hardFailed = true;
-          continue;
-        }
-
-        DatabaseService._log(
-          'PLAN_REORDER_PATCH planId=$businessId pocketId=$resolved '
-          'oldOrder=${oldOrder ?? '-'} newOrder=$newOrder',
-        );
-
-        final patchBody = <String, dynamic>{'order': newOrder};
-        final writeAheadReceipt = await _stagePlanUpdateWriteAhead(
-          originalInput: input,
-          businessId: businessId,
-          patchBody: patchBody,
-          pocketBaseId: resolved,
-        );
-        if (!sameOwner()) return false;
-        final ok = await _patchPlanUpdateNetworkPhase(
-          originalInput: input,
-          resolvedPbId: resolved,
-          businessId: businessId,
-          writeAheadReceipt: writeAheadReceipt,
-          patchBody: patchBody,
-          suppressAppSnack: true,
-        );
-        if (!sameOwner()) return false;
-        if (ok) {
-          patched++;
-        } else {
-          DatabaseService._log(
-            'PLAN_REORDER_FAIL planId=$businessId pocketId=$resolved '
-            'status=patch error=network_phase_returned_false '
-            'payload=order:$newOrder',
-          );
-          hardFailed = true;
-        }
+    final changes = <({PlanningTask before, PlanningTask after, Map<String, dynamic> fields})>[];
+    for (final t in ordered) {
+      final id = t.planRowIdForBackend.trim();
+      if (id.isEmpty) continue;
+      if (id.startsWith('virt-')) {
+        _rollbackPlanningOrderBaseline(ordered);
+        return false;
       }
-    } catch (e, st) {
-      DatabaseService._log('PLAN_REORDER_FAIL error=$e');
-      DatabaseService._log(st.toString());
-      hardFailed = true;
+      final current = _findCachedPlanningTaskForEdit(id, planBusinessId: t.planRowId);
+      if (current == null || _isOptimisticPlanDeleted(current)) {
+        _rollbackPlanningOrderBaseline(ordered);
+        return false;
+      }
+      final old = baseline?[id];
+      if (old != null && old == t.order) continue;
+      changes.add((
+        before: current.copyWith(order: old ?? current.order),
+        after: current.copyWith(order: t.order, isSynced: false),
+        fields: {'order': t.order},
+      ));
     }
-
-    if (hardFailed && patched == 0) {
-      _rollbackPlanningOrderBaseline(ordered);
-      DatabaseService._log('PLAN_REORDER_ROLLBACK reason=all_patches_failed');
+    if (changes.isEmpty) return true;
+    final ok = await _stagePlanScalarBatch(changes);
+    if (!sameOwner()) return false;
+    if (!ok) {
+      DatabaseService._log('PLAN_REORDER_ROLLBACK reason=batch_stage_failed');
       try {
         final msg = t(currentLocale.value, 'plan_reorder_failed');
         if (!_notify.isClosed) _notify.add(msg);
       } catch (_) {}
       return false;
     }
-
-    if (patched > 0) {
-      DatabaseService._log('PLAN_REORDER_SUCCESS count=$patched');
-      _planReorderBaselineByPlanId = null;
-      notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    }
-    return !hardFailed || patched > 0;
+    _planReorderBaselineByPlanId = null;
+    DatabaseService._log('PLAN_REORDER_SUCCESS count=${changes.length}');
+    return true;
   }
 
   void _rollbackPlanningOrderBaseline(List<PlanningTask> ordered) {

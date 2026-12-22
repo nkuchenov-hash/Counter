@@ -176,6 +176,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         clearReminderOffset:
             patchPlanAlarmRecurrence && planReminderOffset == null,
         isSynced: false,
+        updatedAt: DateTime.now(),
         startUtcInstant: newStartWallInput != null
             ? _profileUtcFromWall(newStartWallInput).toUtc()
             : current.startUtcInstant,
@@ -223,30 +224,37 @@ extension PlanOutboxSyncExtension on DatabaseService {
     );
   }
 
-  Future<String?> _resolvePlanPbIdForOutboxReplay({
+  /// Resolve a mutation by an exact owned business identity. A system-ID-only
+  /// legacy caller may use that ID, but an ambiguous or foreign row never
+  /// authorizes PATCH/DELETE or a receipt.
+  Future<RecordModel?> _ownedPlanMutationTarget({
+    required String owner,
+    required String token,
     required String businessId,
-    String? pocketBaseId,
-    required String originalQueryId,
+    required String originalInput,
+    required bool Function() active,
   }) async {
-    final stored = pocketBaseId?.trim();
-    if (stored != null &&
-        stored.isNotEmpty &&
-        DatabaseService._isLikelyPocketBaseRowId(stored)) {
-      return stored;
+    final legacySystemId = DatabaseService._isLikelyPocketBaseRowId(businessId) &&
+        businessId == originalInput;
+    final result = await _pb.collection(PbCollections.plans).getList(
+      page: 1, perPage: 2,
+      fields: 'id,plan_id,user_id',
+      filter: 'user_id = "${_escapeForPbFilter(owner)}" && '
+          '(plan_id = "${_escapeForPbFilter(businessId)}"'
+          '${legacySystemId ? ' || id = "${_escapeForPbFilter(businessId)}"' : ''})',
+      headers: {'Authorization': token},
+    ).timeout(const Duration(seconds: 12));
+    if (!active() || _pb.authStore.token != token) throw ClientException(statusCode: 503);
+    if (result.items.isEmpty) return null;
+    if (result.items.length != 1) throw ClientException(statusCode: 409);
+    final row = result.items.single;
+    if (row.getStringValue('user_id') != owner ||
+        !DatabaseService._isLikelyPocketBaseRowId(row.id) ||
+        (row.getStringValue('plan_id') != businessId &&
+            !(legacySystemId && row.id == businessId))) {
+      throw ClientException(statusCode: 503);
     }
-    final cached = _tryResolvePlanPbIdFromCacheOnly(
-      originalQueryId,
-      planBusinessId: businessId,
-    );
-    if (cached != null && cached.isNotEmpty) return cached;
-    try {
-      final resolved = await _resolvePlanRestId(
-        originalQueryId,
-        planBusinessId: businessId,
-      );
-      if (DatabaseService._isLikelyPocketBaseRowId(resolved)) return resolved;
-    } catch (_) {}
-    return null;
+    return row;
   }
 
   void _rememberPendingPlanMutation(PlanMutationReceipt? receipt) {
@@ -581,61 +589,51 @@ extension PlanOutboxSyncExtension on DatabaseService {
       if (patchBody.isEmpty && tagsRaw == null && tagsSnapshot == null) {
         return true;
       }
-      final pbId = await _resolvePlanPbIdForOutboxReplay(
-        businessId: businessId,
-        pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
-        originalQueryId: originalInput,
-      );
-      if (!active()) return false;
-      if (pbId == null || pbId.isEmpty) {
-        fail('resolve_failed:plans/update');
-        DatabaseService.logSyncFlushFailure(
-          collection: PbCollections.plans,
-          operation: PlanMutationOutbox.kindPlanUpdate,
-          businessId: businessId,
-          message: 'unresolved_pb_id',
-        );
-        return false;
-      }
+      final token = _pb.authStore.token;
+      String? pbId;
       try {
+        final target = await _ownedPlanMutationTarget(
+          owner: owner, token: token, businessId: businessId,
+          originalInput: originalInput, active: active,
+        );
         if (!active()) return false;
-        if (patchBody.isNotEmpty) {
-          await _pb
-              .collection(PbCollections.plans)
-              .update(pbId, body: patchBody);
+        if (target == null) {
+          fail('resolve_failed:plans/update');
+          return false;
         }
-        if (!active()) return false;
+        pbId = target.id;
+        // A scalar edit may never rewrite business identity. Resolve tag
+        // changes before dispatch and PATCH both fields together.
+        patchBody.remove('plan_id');
         List<String>? replayTagIds;
         if (tagsRaw is List) {
           replayTagIds = [
             for (final e in tagsRaw)
               if (e != null) e.toString().trim(),
           ].where((s) => s.isNotEmpty).toList();
+          if (replayTagIds.any((id) => !DatabaseService._isLikelyPocketBaseRowId(id))) {
+            throw ClientException(statusCode: 503);
+          }
         } else if (tagsSnapshot is List) {
           replayTagIds = await _pbTagRecordIdsFromTags(
             _planTagsFromSnapshot(tagsSnapshot),
-          );
+          ).timeout(const Duration(seconds: 12));
         }
-        if (!active()) return false;
-        if (replayTagIds != null) {
-          await _pb
-              .collection(PbCollections.plans)
-              .update(
-                pbId,
-                body: <String, dynamic>{kPbPlanTagsExpand: replayTagIds},
-              );
+        if (!active() || _pb.authStore.token != token) return false;
+        if (replayTagIds != null) patchBody[kPbPlanTagsExpand] = replayTagIds;
+        if (patchBody.isEmpty) return true;
+        final merged = await _pb.collection(PbCollections.plans).update(
+          pbId, body: patchBody, expand: kPbPlanTagsExpand,
+          headers: {'Authorization': token},
+        ).timeout(const Duration(seconds: 12));
+        if (!active() || _pb.authStore.token != token) return false;
+        if (merged.id != pbId || merged.getStringValue('user_id') != owner ||
+            merged.getStringValue('plan_id') != target.getStringValue('plan_id')) {
+          throw ClientException(statusCode: 503);
         }
-        if (!active()) return false;
-        final tagCatalog = await _fetchPlanAndListTagCatalog();
-        if (!active()) return false;
-        final merged = await _pb
-            .collection(PbCollections.plans)
-            .getOne(pbId, expand: kPbPlanTagsExpand);
         final taskFromServer = _planningTaskFromPocketRecord(
-          merged,
-          pocketTagCatalog: tagCatalog,
+          merged, pocketTagCatalog: cachedUserTagsCatalog,
         );
-        if (!active()) return false;
         _upsertPlanInUserCache(taskFromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
         return true;
@@ -679,31 +677,18 @@ extension PlanOutboxSyncExtension on DatabaseService {
 
     if (kind == PlanMutationOutbox.kindPlanDelete) {
       final token = _pb.authStore.token;
-      final legacySystemId = DatabaseService._isLikelyPocketBaseRowId(businessId) &&
-          businessId == originalInput;
       late final String pbId;
       try {
-        final exact = await _pb.collection(PbCollections.plans).getList(
-          page: 1, perPage: 2,
-          filter: 'user_id = "${_escapeForPbFilter(owner)}" && '
-              '(plan_id = "${_escapeForPbFilter(businessId)}"'
-              '${legacySystemId ? ' || id = "${_escapeForPbFilter(businessId)}"' : ''})',
-          headers: {'Authorization': token},
-        ).timeout(const Duration(seconds: 12));
-        if (!active() || _pb.authStore.token != token) return false;
-        if (exact.items.length != 1) {
-          fail(exact.items.isEmpty ? 'resolve_failed:plans/delete' : 'plan_delete_ambiguous_identity');
+        final target = await _ownedPlanMutationTarget(
+          owner: owner, token: token, businessId: businessId,
+          originalInput: originalInput, active: active,
+        );
+        if (!active()) return false;
+        if (target == null) {
+          fail('resolve_failed:plans/delete');
           return false;
         }
-        final row = exact.items.single;
-        if (row.getStringValue('user_id') != owner ||
-            !DatabaseService._isLikelyPocketBaseRowId(row.id) ||
-            (row.getStringValue('plan_id') != businessId &&
-                !(legacySystemId && row.id == businessId))) {
-          fail('plan_delete_unverified_identity');
-          return false;
-        }
-        pbId = row.id;
+        pbId = target.id;
       } on ClientException catch (e) {
         if (!active()) return false;
         if (e.statusCode == 401 || e.statusCode == 403) {
@@ -796,88 +781,6 @@ extension PlanOutboxSyncExtension on DatabaseService {
     );
     await offlineSync.refreshPendingCount();
     return receipt;
-  }
-
-  // --- Immediate update/delete network phase (not flush/replay) ---
-
-  Future<bool> _patchPlanUpdateNetworkPhase({
-    required String originalInput,
-    required String resolvedPbId,
-    required String businessId,
-    required PlanMutationReceipt? writeAheadReceipt,
-    required Map<String, dynamic> patchBody,
-    List<Tag>? tags,
-    bool suppressAppSnack = false,
-  }) async {
-    if (writeAheadReceipt == null) {
-      if (!suppressAppSnack) AppSnack.failed();
-      return false;
-    }
-    final sessionToken = _pocketBase?.authStore.token;
-    bool sameSession() => _ownsPlanReceipt(writeAheadReceipt) &&
-        sessionToken == _pocketBase?.authStore.token &&
-        (_pocketBase?.authStore.isValid ?? false);
-    if (!sameSession()) return true; // retained for original owner
-    final scalarBody = Map<String, dynamic>.from(patchBody);
-    scalarBody.remove('user_id');
-    try {
-      if (scalarBody.isNotEmpty) {
-        await _pb
-            .collection(PbCollections.plans)
-            .update(resolvedPbId, body: scalarBody);
-      }
-      if (!sameSession()) return true;
-      if (tags != null) {
-        await _syncPlanTagsPocket(resolvedPbId, tags, canContinue: sameSession);
-      }
-      if (!sameSession()) return true;
-      final tagCatalog = await _fetchPlanAndListTagCatalog();
-      if (!sameSession()) return true;
-      final merged = await _pb
-          .collection(PbCollections.plans)
-          .getOne(resolvedPbId, expand: kPbPlanTagsExpand);
-      final taskFromServer = _planningTaskFromPocketRecord(
-        merged,
-        pocketTagCatalog: tagCatalog,
-      );
-      if (!sameSession()) return true;
-      _upsertPlanInUserCache(taskFromServer);
-      _allPlansUserCacheFetchedAt = DateTime.now();
-      final acknowledged = await _acknowledgePlanMutation(writeAheadReceipt);
-      if (!sameSession()) return true;
-      if (acknowledged) {
-        clearOptimisticPlanningForPlanRow(originalInput);
-        clearOptimisticPlanningForPlanRow(resolvedPbId);
-      }
-      notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      return true;
-    } on ClientException catch (e) {
-      if (!sameSession()) return true;
-      final code = e.statusCode;
-      if (code == 401 || code == 403) {
-        offlineSync.setAuthPaused(true, message: 'HTTP $code');
-        if (!suppressAppSnack) AppSnack.failed();
-        return true;
-      }
-      if (_planMutationRetriableHttpCode(code)) {
-        offlineSync.setConnectivityOffline(true);
-        return true;
-      }
-      offlineSync.setLastError('HTTP $code');
-      if (!suppressAppSnack) AppSnack.failed();
-      return false;
-    } catch (e, st) {
-      if (!sameSession()) return true;
-      DatabaseService._log('PATCH_PLAN_NETWORK: $e');
-      DatabaseService._log(st.toString());
-      if (_planMutationRetriableHttpCode(0)) {
-        offlineSync.setConnectivityOffline(true);
-        return true;
-      }
-      offlineSync.setLastError('plan_update_failed');
-      if (!suppressAppSnack) AppSnack.failed();
-      return false;
-    }
   }
 
   /// Reject an unstable plan create before issuing any remote request.

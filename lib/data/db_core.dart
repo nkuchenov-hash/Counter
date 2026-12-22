@@ -400,6 +400,13 @@ extension DbCoreExtension on DatabaseService {
     _planAlarmRescheduleDebounceTimer = null;
     _planningNotifyNetworkDebounceTimer?.cancel();
     _planningNotifyNetworkDebounceTimer = null;
+    _planningLocalRefreshDebounceTimer?.cancel();
+    _planningLocalRefreshDebounceTimer = null;
+    _planningHeavySideEffectsDebounceTimer?.cancel();
+    _planningHeavySideEffectsDebounceTimer = null;
+    _activeNotesEditorSessions = 0;
+    _planningHeavySideEffectsDeferredForNotes = false;
+    _planningRefreshWantsNetworkPump = false;
     unawaited(NotificationService.instance.cancelAllPlanReminders());
     unawaited(_cancelPlansRealtimeSubscription());
     unawaited(_cancelCatalogRealtimeSubscriptions());

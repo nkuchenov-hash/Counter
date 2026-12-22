@@ -360,13 +360,15 @@ extension PlanStreamRefreshExtension on DatabaseService {
   /// Marks a live Notes editing session. Lists uses [planningRefreshNotifications]
   /// and is intentionally isolated from autosave/realtime refresh fan-out until
   /// the last editor closes. Raw Planning streams continue to receive cache pokes.
-  void beginNotesEditorSession() {
+  int beginNotesEditorSession() {
     _activeNotesEditorSessions++;
+    return _recordsSessionGeneration;
   }
 
   /// Ends a Notes editing session and publishes one consolidated refresh so the
   /// library can reconcile its cards once typing has stopped.
-  void endNotesEditorSession() {
+  void endNotesEditorSession(int generation) {
+    if (generation != _recordsSessionGeneration) return;
     if (_activeNotesEditorSessions > 0) {
       _activeNotesEditorSessions--;
     }

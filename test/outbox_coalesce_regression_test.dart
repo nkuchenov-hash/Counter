@@ -16,6 +16,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('PocketBase error diagnostics retain field codes but not account data', () {
+    final result = DatabaseService.formatPocketBaseFailureForDiagnostics(
+      operation: 'plan update',
+      e: ClientException(statusCode: 400,
+        url: Uri.parse('https://example.test/api/collections/plans/records?filter=private-owner'),
+        response: {'message': 'private note', 'data': {
+          'notes_delta': {'code': 'validation_required', 'message': 'private note'},
+        }}),
+      payload: {'notes_delta': 'private note', 'user_id': 'private-owner',
+        'attachment': List.filled(100, 'private-media')},
+    );
+    expect(result, contains('status=400'));
+    expect(result, contains('notes_delta:validation_required'));
+    expect(result, isNot(contains('private')));
+  });
+
   test(
     'late failed edit retains original owner and unknown legacy edit needs exact owned row',
     () async {

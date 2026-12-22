@@ -89,19 +89,6 @@ extension PlanningBulkEditActions on _PlanningPageState {
         anchorKey: initialKey,
         newScheduleKey: newKey,
       );
-      final endKey = wall.end != null
-          ? _dateKeyFromDate(wall.end!)
-          : null;
-      db.applyOptimisticPlanningTask(task.copyWith(
-        dateKey: newKey,
-        date: DateTime.utc(d.year, d.month, d.day),
-        startTime: wall.start,
-        endDateTime: wall.end,
-        endDateKey: endKey,
-        clearEnd: wall.end == null,
-        initialDateKey: initialKey,
-        isPostponed: postponed,
-      ));
       patches.add(PlanningBulkPatch(
         planRowId: task.planRowIdForBackend,
         planBusinessId: task.planRowId,
@@ -126,8 +113,6 @@ extension PlanningBulkEditActions on _PlanningPageState {
       }
     }
     if (patches.isEmpty) return;
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    if (mounted) setState(() {});
     final ok = await db.bulkUpdatePlans(patches, suppressAppSnack: true);
     if (!mounted) return;
     if (ok) {
