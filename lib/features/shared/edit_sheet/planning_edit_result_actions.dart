@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 abstract final class PlanningEditResultActions {
-  static const String _optimisticPurgeDateKey = '2099-12-31';
 
   static DateTime? _dateFromKey(String raw) {
     final parts = raw.trim().split('-');
@@ -75,11 +74,6 @@ abstract final class PlanningEditResultActions {
       date: task.date,
       tags: task.tags,
     );
-    final db = DatabaseService.instance;
-    db.applyOptimisticPlanningTask(
-      task.copyWith(dateKey: _optimisticPurgeDateKey),
-    );
-    db.notifyPlanningRefresh();
     unawaited(_deletePersistedFollowUp(context, task, backup));
   }
 
@@ -102,13 +96,8 @@ abstract final class PlanningEditResultActions {
 
     final ok = await db.deletePlanningTasksBulk([backendId]);
     if (!context.mounted) return;
-    db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
-    db.notifyPlanningRefresh();
-
     final loc = currentLocale.value;
     if (!ok) {
-      db.applyOptimisticPlanningTask(task);
-      db.notifyPlanningRefresh();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(t(loc, 'plan_save_failed'))));

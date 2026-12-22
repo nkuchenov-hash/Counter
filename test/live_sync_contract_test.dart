@@ -359,7 +359,7 @@ void main() {
     );
     expect(
       notesSource,
-      contains('await addPlanningTask(created, clientPlanId: clientPlanId)'),
+      contains('onCreateStaged: () {'),
     );
 
     expect(planSource, contains('if (titleTrimmed.isEmpty)'));
@@ -388,7 +388,7 @@ void main() {
     );
     expect(
       source,
-      contains('materialized?.planRowIdForBackend ?? optimisticId'),
+      contains('staged.complete(sameSession() ? optimisticId : null)'),
     );
   });
 

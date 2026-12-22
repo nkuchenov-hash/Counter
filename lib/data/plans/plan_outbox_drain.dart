@@ -72,6 +72,15 @@ extension PlanOutboxDrainExtension on DatabaseService {
               }
             }
             notifyPlanningRefresh(scheduleNetworkRefresh: false);
+          } else if (receipt.kind == PlanMutationOutbox.kindPlanDelete &&
+              !_hasPendingPlanMutationForBusinessId(receipt.businessId)) {
+            final original = (item['originalQueryId'] ?? receipt.businessId).toString();
+            final row = (item['pocketBaseId'] ?? '').toString();
+            clearOptimisticPlanningForPlanRow(original);
+            clearOptimisticPlanningForPlanRow(receipt.businessId);
+            clearOptimisticPlanningForPlanRow(row);
+            _clearOptimisticPlanDeletion(original, receipt.businessId, row);
+            notifyPlanningRefresh(scheduleNetworkRefresh: false);
           }
           return true;
         },

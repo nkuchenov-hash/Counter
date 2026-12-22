@@ -73,7 +73,6 @@ class _ListsPageState extends State<ListsPage>
   final ScrollController _chipBarScrollController = ScrollController();
   final ScrollController _tagFilterScrollController = ScrollController();
   static const double _kShellBulkBarReservePx = 56;
-  static const String _kOptimisticPurgeDateKey = '2099-12-31';
   late final TextEditingController _inlineController;
   final FocusNode _inlineFocus = FocusNode();
   bool _listsSelectMode = false;
@@ -256,38 +255,9 @@ class _ListsPageState extends State<ListsPage>
   Future<void> _listsBulkDelete(List<PlanningTask> display) async {
     final tasks = _tasksMatchingSelectedKeys(display);
     if (tasks.isEmpty) return;
-    final ids = <String>[];
+    final ids = tasks.map((task) => task.planRowIdForBackend).toList();
     final db = DatabaseService.instance;
-    final backups = <PlanningTask>[];
-    for (final t in tasks) {
-      if (t.planRowIdForBackend.startsWith('optimistic-')) {
-        db.clearOptimisticPlanningForPlanRow(t.planRowIdForBackend);
-        continue;
-      }
-      final pid = t.planRowIdForBackend.trim();
-      if (pid.isNotEmpty) ids.add(pid);
-      backups.add(t);
-      db.applyOptimisticPlanningTask(
-        t.copyWith(dateKey: _kOptimisticPurgeDateKey),
-      );
-    }
-    if (ids.isEmpty) {
-      db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      setState(() {});
-      _exitListsSelectMode();
-      return;
-    }
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
-    final ok = await db.deletePlanningTasksBulk(ids);
-    if (!ok && mounted) {
-      for (final t in backups) {
-        db.applyOptimisticPlanningTask(t);
-      }
-      db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      setState(() {});
-      AppSnack.failed();
-    }
+    await db.deletePlanningTasksBulk(ids);
     if (mounted) _exitListsSelectMode();
   }
 
@@ -890,7 +860,6 @@ class _ListsPageState extends State<ListsPage>
       title = gt.title.trim();
     }
 
-    if (!openAfterLocalStaging) _inlineController.clear();
     setState(() => _creatingNote = true);
 
     unawaited(() async {
@@ -903,7 +872,7 @@ class _ListsPageState extends State<ListsPage>
           openAfterLocalStaging: openAfterLocalStaging,
         );
         await _openCreatedInlineNote(
-          db, owner, rowId, cat, input, openAfterLocalStaging,
+          db, owner, rowId, input,
         );
       } finally {
         if (mounted) {
@@ -939,29 +908,7 @@ class _ListsPageState extends State<ListsPage>
   void _onDelete(PlanningTask task) {
     final id = task.planRowIdForBackend.trim();
     final db = DatabaseService.instance;
-    if (id.startsWith('optimistic-')) {
-      db.clearOptimisticPlanningForPlanRow(id);
-      db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      setState(() {});
-      return;
-    }
-
-    final backup = task;
-    db.applyOptimisticPlanningTask(
-      task.copyWith(dateKey: _kOptimisticPurgeDateKey),
-    );
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
-    unawaited(() async {
-      final ok = await db.deletePlanningTasksBulk([id]);
-      if (!mounted) return;
-      if (!ok) {
-        db.applyOptimisticPlanningTask(backup);
-        db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-        setState(() {});
-        AppSnack.failed();
-      }
-    }());
+    unawaited(db.deletePlanningTasksBulk([id]));
   }
 
   @override

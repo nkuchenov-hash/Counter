@@ -617,7 +617,6 @@ class _PlanningPageState extends State<PlanningPage>
         }
       }
       if (match == null) continue;
-      if (match.planRowIdForBackend.startsWith('optimistic-')) continue;
       final rid = match.recordIdForBackend.trim();
       if (rid.isEmpty) continue;
       ids.add(rid);

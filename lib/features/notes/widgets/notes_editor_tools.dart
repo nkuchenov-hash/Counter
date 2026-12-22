@@ -5,6 +5,28 @@ import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:flutter/material.dart';
 
+/// The same canonical confirmation buttons used by the full-screen editor.
+Future<bool?> showNotesDeleteConfirmation({
+  required BuildContext context,
+  required String deleteLabel,
+  required String cancelLabel,
+}) => showDialog<bool>(
+  context: context,
+  builder: (dialogContext) => AlertDialog(
+    title: Text(deleteLabel),
+    actions: [
+      AppButton.ghost(
+        label: cancelLabel, size: AppButtonSize.s,
+        onPressed: () => Navigator.of(dialogContext).pop(false),
+      ),
+      AppButton.destructive(
+        label: deleteLabel, size: AppButtonSize.s,
+        onPressed: () => Navigator.of(dialogContext).pop(true),
+      ),
+    ],
+  ),
+);
+
 enum NotesTableEditCommand {
   addRowAbove,
   addRowBelow,
