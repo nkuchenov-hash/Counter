@@ -36,11 +36,22 @@ function atomic(e, apply) {
 function create(e) {
     const r=e.record;
     validateStartEndOrder(r);
-    // Children, provider imports, and manually created completed intervals do
-    // not synthesize automatic starts or change anyone else's boundaries.
-    if (!primary(r) || field(r,"status")!=="running" || field(r,"end_time")) {e.next();return;}
+    // All owned UUID captures share one identity check within the write
+    // transaction. Plain completed/child POSTs cannot race past the client's
+    // read-before-retry and insert two copies. No legacy rows are repaired.
+    const owner=field(r,"user_id"), key=field(r,"record_id");
+    const running=primary(r) && field(r,"status")==="running" && !field(r,"end_time");
+    const access=r.getRaw("__lifeosGateInfo");
+    if (!running && (!owner || !key) && !access) {e.next();return;}
     atomic(e,tx => {
-        if (identity(tx,field(r,"user_id"),field(r,"record_id")).length) conflict("Existing activity identity");
+        if (access && access.auth && !access.auth.isSuperuser()) {
+            checkRecordRelations(tx,r,access,owner);
+            if (field(r,"category_id") && field(r,"category_link") && field(r,"category_id")!==field(r,"category_link")) throw new BadRequestError("Different category links");
+        }
+        if (owner && key && identity(tx,owner,key).length) conflict("Existing activity identity");
+        // Children, provider imports, and manually created completed intervals
+        // do not synthesize automatic starts or change other boundaries.
+        if (!running) {e.next();return;}
         const earlier=neighbor(tx,r,true), later=neighbor(tx,r,false), at=field(r,"start_time");
         if (earlier) {
             const end=field(earlier,"end_time");
@@ -78,6 +89,23 @@ function update(e) {
         // when a stale metadata-only request loaded a previous copy.
         if (changed.length && temporal.some(k=>field(input,k)!==field(fresh,k))) conflict("Activity changed before this edit");
         for (const k of temporal) if (!changed.includes(k)) r.set(k,field(fresh,k));
+        const access=r.getRaw("__lifeosGateInfo");
+        if (access && access.auth && !access.auth.isSuperuser()) {
+            // Native PATCH loads a full model before acquiring this write
+            // transaction. Preserve newer fields that were not in its body.
+            if (field(fresh,"user_id")!==access.auth.id) forbidden();
+            if (changed.includes("record_id")) {
+                if (field(fresh,"record_id")) conflict("Activity identity cannot change");
+                if (identity(tx,field(r,"user_id"),field(r,"record_id")).length) conflict("Existing activity identity");
+            }
+            const body=access.body || {};
+            const submitted=k=>[k,k+"+",k+"-","+"+k,"-"+k].some(name=>Object.prototype.hasOwnProperty.call(body,name));
+            for (const k of ["title","type","category_id","category_link","source_plan_id","tags","tags_link","note","notes_delta","checklist","sleep_source","sleep_external_id","external_source","external_id","external_kind","external_updated_at"]) {
+                if (!submitted(k) && r.collection().fields.getByName(k)) r.set(k,fresh.getRaw(k));
+            }
+            checkRecordRelations(tx,r,access,field(r,"user_id"),fresh);
+            if (submitted("category_id") && submitted("category_link") && field(r,"category_id")!==field(r,"category_link")) throw new BadRequestError("Different category links");
+        }
         validateStartEndOrder(r);
         const end=field(r,"end_time"), old=field(fresh,"end_time");
         if (r.getBool("__lifeosExplicitTimeEdit") && primary(r) && old && (!end || end>old) && !changed.includes("start_time")) {
@@ -99,6 +127,19 @@ function checkRelated(tx, info, owner, name, id) {
     const matches=tx.findRecordsByFilter(name,"id={:id} && user_id={:u}","",1,0,{id:id,u:owner});
     if (matches.length!==1) forbidden();
     checkAccess(tx,matches[0],info,matches[0].collection().viewRule);
+}
+// Native collection rules remain in force. A relation ID must not permit
+// a REST caller to associate its owned record with another account's data.
+function checkRecordRelations(tx,r,info,owner,original) {
+    if (owner!==info.auth.id) forbidden();
+    const checked={};
+    for (const [k,name] of [["category_id","categories"],["category_link","categories"],
+                           ["source_plan_id","plans"],["parent_id","records"]]) {
+        const value=field(r,k), key=name+":"+value;
+        if (value && !checked[key] && (!original || value!==field(original,k))) {
+            checkRelated(tx,info,owner,name,value);checked[key]=true;
+        }
+    }
 }
 function start(e) {
     const info=e.requestInfo(), owner=info.auth.id, data=info.body || {}, body=data.record;
@@ -127,8 +168,6 @@ function start(e) {
             if (field(created,"start_time")!==at || !primary(created)) conflict("Activity identity was manually changed");
         } else {
             info.body=body;
-            checkRelated(tx,info,owner,"categories",body.category_id || body.category_link);
-            checkRelated(tx,info,owner,"plans",body.source_plan_id);
             subject.set("__lifeosGateInfo", info);
             tx.save(subject);
             created=subject;

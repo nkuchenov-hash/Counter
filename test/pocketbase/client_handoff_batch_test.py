@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from urllib import error, request
+from urllib import error, request, parse
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = '''migrate((app)=>{
@@ -25,7 +25,7 @@ FIXTURE = '''migrate((app)=>{
  {name:"user_id",type:"relation",collectionId:p.id,required:true,maxSelect:1},
  {name:"record_id",type:"text",required:true},{name:"start_time",type:"date",required:true},
  {name:"end_time",type:"date"},{name:"status",type:"select",values:["running","stopped","completed"],maxSelect:1},
- {name:"title",type:"text"},{name:"category_id",type:"relation",collectionId:ct.id,maxSelect:1},
+ {name:"title",type:"text"},{name:"note",type:"text"},{name:"category_id",type:"relation",collectionId:ct.id,maxSelect:1},
  {name:"category_link",type:"relation",collectionId:ct.id,maxSelect:1},
  {name:"source_plan_id",type:"relation",collectionId:pl.id,maxSelect:1},
  {name:"updated",type:"autodate",onCreate:true,onUpdate:true}]});app.save(r);
@@ -207,6 +207,23 @@ def check(root):
                 duplicates=list(pool.map(duplicate,[0,1]))
             assert duplicates[0]["record"]["id"]==duplicates[1]["record"]["id"]
             assert sorted([d["replayed"] for d in duplicates])==[False,True]
+            # Plain completed/child POSTs also race on the same business id.
+            # Native REST stays compatible: the second write receives 409 and
+            # the retry client confirms the unique already persisted row.
+            plain_owner=profile(16)
+            parent=plain(plain_owner,"parent",at[0])
+            for key,extra in (("completed-once",dict(status="completed",end_time=at[2])),
+                              ("child-once",dict(parent_id=parent["id"]))):
+                gate=threading.Barrier(2)
+                def duplicate_plain(_):
+                    gate.wait()
+                    return http(ROWS,{"user_id":plain_owner[0],"record_id":key,
+                        "start_time":at[1],"status":"running",**extra},plain_owner[1])
+                with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                    attempts=list(pool.map(duplicate_plain,[0,1]))
+                assert sorted(status for status,_ in attempts)==[200,409],attempts
+                result=api(ROWS+"?filter="+parse.quote('record_id = "'+key+'"'),token=plain_owner[1])
+                assert result["totalItems"]==1,result
             # A delayed explicit stop cannot re-extend a timer another device
             # already closed. An earlier captured stop may shorten only a
             # still-proven automatic boundary, never a later manual edit.
@@ -246,6 +263,29 @@ def check(root):
             add(a,"foreignplan",at[3],source_plan_id=foreignplan["id"],code=403)
             add(a,"foreigncat",at[3],category_id=foreigncat["id"],code=403)
             add(a,"spoof",at[3],external_source="forged",code=400)
+            # REST create/update must not associate owned rows with foreign
+            # parents, sources or category relations, or transfer ownership.
+            own_row=api(ROWS,{"user_id":a[0],"record_id":"owned-plain","status":"completed",
+                              "start_time":at[0],"end_time":at[1]},a[1])
+            foreign_parent=api(ROWS,{"user_id":b[0],"record_id":"foreign-parent","status":"completed",
+                                  "start_time":at[0],"end_time":at[1]},b[1])
+            for relation,value in (("source_plan_id",foreignplan["id"]),("category_id",foreigncat["id"]),
+                                   ("category_link",foreigncat["id"]),("parent_id",foreign_parent["id"])):
+                api(ROWS,{"user_id":a[0],"record_id":"blocked-"+relation,"status":"completed",
+                          "start_time":at[0],"end_time":at[1],relation:value},a[1],code=403)
+                patch(a,own_row,{relation:value},code=403)
+            patch(a,own_row,{"user_id":b[0]},code=403)
+            assert get(a,own_row)["user_id"]==a[0]
+            patch(a,own_row,{"record_id":"different-identity"},code=409)
+            gate=threading.Barrier(2)
+            def metadata_patch(body):
+                gate.wait();return patch(a,own_row,body)
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                list(pool.map(metadata_patch,[{"title":"New title"},{"note":"New note"}]))
+            final=get(a,own_row)
+            assert final["title"]=="New title" and final["note"]=="New note",final
+
+
             # Room for a long archive, plus write-failure rollback.
             db=sqlite3.connect(data/"data.db")
             db.executemany("INSERT INTO records (id,user_id,record_id,start_time,end_time,status) VALUES (?,?,?,'2020-01-01 01:00:00.000Z','2020-01-01 02:00:00.000Z','stopped')",
