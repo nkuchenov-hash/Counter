@@ -150,4 +150,55 @@ function start(e) {
     });
     return e.json(200,reply);
 }
-module.exports={validateStartEndOrder,create,update,start};
+// A timer stop is not a manual interval edit. The historical, durable
+// captured end may arrive after another device has already closed the row.
+function stopOwned(e) {
+    const info=e.requestInfo(), owner=info.auth.id, data=info.body || {};
+    if (Object.keys(data).some(k=>!["recordId","businessId","endTime"].includes(k)) ||
+        typeof data.recordId!=="string" || !data.recordId.trim() ||
+        typeof data.businessId!=="string" || !data.businessId.trim() ||
+        typeof data.endTime!=="string" || !data.endTime.trim()) throw new BadRequestError("Invalid stop payload");
+    let reply=null;
+    e.app.runInTransaction(tx=>{
+        const col=tx.findCollectionByNameOrId("records");
+        const matches=tx.findRecordsByFilter("records","id={:id} && user_id={:u}","",1,0,{id:data.recordId,u:owner});
+        if (matches.length!==1) throw new NotFoundError("Activity not found");
+        const row=matches[0];
+        if (data.businessId!==field(row,"record_id") && data.businessId!==row.id) conflict("Activity identity changed");
+        // Preserve the native owner-scoped view/update rule, even for an
+        // idempotent no-op. No unrestricted server-side writes.
+        checkAccess(tx,row,info,col.viewRule);
+        const probe=new Record(col);
+        probe.set("end_time",data.endTime);
+        const end=field(probe,"end_time"), begin=field(row,"start_time"), prior=field(row,"end_time");
+        if (!end || !begin) throw new BadRequestError("Invalid activity boundary");
+        info.method="PATCH";
+        info.body={user_id:owner,record_id:field(row,"record_id"),status:"stopped",end_time:end};
+        checkAccess(tx,row,info,col.updateRule);
+
+        let write=field(row,"status")==="running" && !prior;
+        if (prior && end<prior) {
+            const provenance=new DynamicModel({id:""});
+            tx.db().newQuery("SELECT COALESCE((SELECT id FROM lifeos_handoff_auto_ends WHERE id={:id} AND user_id={:u} AND start_time={:s} AND end_time={:end}),'') AS id")
+                .bind({id:row.id,u:owner,s:begin,end:prior}).one(provenance);
+            // An earlier captured stop may shorten an automatic handoff, but
+            // never overwrite a later manual edit or a prior explicit stop.
+            write=!!provenance.id;
+        }
+        if (!prior && !write) conflict("Activity has no confirmed end");
+        if (write) {
+            if (end<begin) throw new BadRequestError("end_time must be >= start_time");
+            if (primary(row)) {
+                const following=neighbor(tx,row,false);
+                if (following && end>field(following,"start_time")) conflict("Stop would overlap the following activity");
+            }
+            stop(row,end);
+            row.set("__lifeosExplicitTimeEdit",true);
+            tx.save(row);
+        }
+        checkAccess(tx,row,info,col.viewRule);
+        reply={record:row.publicExport(),replayed:!write};
+    });
+    return e.json(200,reply);
+}
+module.exports={validateStartEndOrder,create,update,start,stopOwned};

@@ -20,3 +20,6 @@ onRecordUpdateExecute((e) => {
 routerAdd("POST", "/api/lifeos/record-handoff/start", (e) => {
     return require(`${__hooks}/records.interval_sanitize_helpers.js`).start(e);
 }, $apis.requireAuth("profiles"));
+routerAdd("POST", "/api/lifeos/record-handoff/stop", (e) => {
+    return require(`${__hooks}/records.interval_sanitize_helpers.js`).stopOwned(e);
+}, $apis.requireAuth("profiles"));
