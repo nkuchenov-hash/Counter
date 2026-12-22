@@ -23,7 +23,6 @@ extension RecordPendingProjectionExtension on DatabaseService {
       _optimisticDeletedKeys.addAll(recordOutboxIdentityKeys(item));
     }
     final localStarts = <String>{};
-    final capturedStops = <({String successor, Map<dynamic, dynamic> stop})>[];
     for (final item in queue) {
       final kind = (item['kind'] ?? '').toString();
       if (kind != RecordMutationOutbox.kindHighlanderStart &&
@@ -41,14 +40,6 @@ extension RecordPendingProjectionExtension on DatabaseService {
       if (kind == RecordMutationOutbox.kindHighlanderStart &&
           item['lastError'] == 'record_start HTTP 409') {
         continue;
-      }
-      if (kind == RecordMutationOutbox.kindHighlanderStart) {
-        final stop = item['predecessorStop'];
-        if (item['handoffVersion'] != 1) {
-          localStarts.add(businessId);
-        } else if (stop is Map) {
-          capturedStops.add((successor: businessId, stop: stop));
-        }
       }
       Map<String, dynamic>? shadow;
       for (final existing in _cachedFlatRecords) {
@@ -76,6 +67,11 @@ extension RecordPendingProjectionExtension on DatabaseService {
         }
         continue;
       }
+      if (kind == RecordMutationOutbox.kindHighlanderStart) {
+        // Only an uncommitted successor has a locally projected edge.
+        // A server-confirmed identity may have been manually moved.
+        localStarts.add(businessId);
+      }
       rows.add(<String, dynamic>{
         ...fields,
         if (shadow != null) ...shadow,
@@ -90,6 +86,9 @@ extension RecordPendingProjectionExtension on DatabaseService {
         item['kind'] == RecordMutationOutbox.kindStopPatch &&
         item['owner_id'] == currentOwner).toList();
     if (stops.isNotEmpty) {
+      final boundaries = primaryStopBoundaries(rows,
+        isPrimary: (row) => row['user_id'] == currentOwner &&
+            !_rowHasNonEmptyParent(row['parent_id']) && !_optimisticRowDeletedRaw(row));
       final byKey = <String, int>{};
       for (var index = 0; index < rows.length; index++) {
         final row = rows[index];
@@ -107,9 +106,11 @@ extension RecordPendingProjectionExtension on DatabaseService {
         final index = byKey[business] ?? byKey[pb];
         if (index == null) continue;
         final row = rows[index];
-        final end = DateTime.tryParse((payload['end_time'] ?? '').toString());
+        final capturedEnd = DateTime.tryParse((payload['end_time'] ?? '').toString());
         final start = primaryHandoffStart(row);
-        if (end == null || start == null || !end.isAfter(start)) continue;
+        if (capturedEnd == null || start == null || capturedEnd.isBefore(start)) continue;
+        final rowBusiness = (row['record_id'] ?? '').toString().trim();
+        final end = capPrimaryStop(capturedEnd, boundaries[rowBusiness.isEmpty ? pb : rowBusiness]);
         final localHandoff = row['_localHandoffSuccessor'] != null;
         final existingEnd = DateTime.tryParse((row['end_time'] ?? '').toString());
         if (!CategoryServiceExtension._isNocoRowSacredStopTarget(row) &&
@@ -123,35 +124,6 @@ extension RecordPendingProjectionExtension on DatabaseService {
     }
     // With no in-memory shadow after restart, replay local start in cache
     // using the stored start_time. Do not recreate multiple running rows.
-    if (capturedStops.isNotEmpty) {
-      final byBusinessId = <String, int>{};
-      final byPocketId = <String, int>{};
-      for (var index = 0; index < rows.length; index++) {
-        final r = rows[index];
-        final business = (r['record_id'] ?? '').toString().trim();
-        final pocket = CategoryServiceExtension.recordsTablePk(r);
-        if (business.isNotEmpty) byBusinessId[business] = index;
-        if (pocket.isNotEmpty) byPocketId[pocket] = index;
-      }
-      for (final capture in capturedStops) {
-        final stop = capture.stop;
-        final index = byBusinessId[stop['businessId']] ??
-            byPocketId[stop['pocketBaseId']];
-        if (index == null) continue;
-        final r = rows[index];
-        final end = DateTime.tryParse((stop['end_time'] ?? '').toString());
-        final start = primaryHandoffStart(r);
-        if (end == null || start == null || end.isBefore(start) ||
-            _rowHasNonEmptyParent(r['parent_id']) ||
-            !CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-        rows[index] = {
-          ...r,
-          'status': 'stopped',
-          'end_time': end.toUtc().toIso8601String(),
-          '_localHandoffSuccessor': capture.successor,
-        };
-      }
-    }
     projectPendingPrimaryHandoffs(
       rows,
       localStarts,

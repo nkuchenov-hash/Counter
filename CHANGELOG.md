@@ -1,3 +1,9 @@
+## [2026-12-22] — Primary Timeline interval integrity [verification pending deployment]
+
+- Enforce the half-open UTC interval invariant in PocketBase and SQLite, including completed offline captures, delayed stops, explicit time edits and provider revisions. Exact touching is valid. Prevent direct storage writes from introducing overlap; preserve valid gaps and unrelated history.
+- Local pending start and stop projection uses the same chronological boundaries; global stops never extend older activities to one common end through a known successor. Existing corruption needs a separately reviewed repair, not a background archive rewrite.
+- Real PocketBase regression suite covers both devices, legacy REST, direct SQLite writes, provider reconciliation, ownership, replay and the indexed long archive. No visual restyling.
+
 ## [2026-11-25] — Viktor forwarded appointment reliability [pending verification]
 
 - Recognize standalone Russian appointment and booking messages with explicit dates and clocks before provider inference; preserve source details as plan notes and require a preview for the tentative 30-minute duration. Persist single-plan preparation notes as canonical NoteDocument blocks with heading, divider and interactive checklist mirrors. Normalize equivalent provider clock/duration representations before the strict action contract; retain existing Brain conflict, category, deduplication and write verification.
