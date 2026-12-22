@@ -484,8 +484,15 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
       if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
+      final dispatchOwner = _pb.authStore.record?.id ?? '';
+      final generation = _recordsSessionGeneration;
       _logRecordsDeleteDispatch(rid);
       await _pb.collection(PbCollections.records).delete(rid);
+      if (generation == _recordsSessionGeneration &&
+          _isCurrentRecordCreateOwner(dispatchOwner)) {
+        _rememberConfirmedRecordChange(rid, null);
+        _removeCachedFlatRecordByPk(rid);
+      }
       return 204;
     } on ClientException catch (e) {
       onHttpFailure?.call(e.statusCode);

@@ -5,13 +5,16 @@ Future<void>? _realtimeRecoveryConnectSubscribeFuture;
 bool _realtimeTransportGapDetected = false;
 Timer? _realtimeGapCatchUpTimer;
 Future<void>? _realtimeGapCatchUpInFlight;
-// Keep SSE writes while an older full-list HTTP response is still pending.
+// Keep confirmed REST and SSE changes while an older full-list response is pending.
 // Monotonic request order: an older REST response cannot replace a newer
 // successfully applied full-list snapshot even when no SSE event was emitted.
 int _recordsNetworkFetchSequence = 0;
 int _recordsLastAppliedFetchSequence = 0;
 int _recordsFullFetchesInFlight = 0;
-final Map<String, RecordModel?> _recordsRealtimeDuringFullFetch = {};
+int _recordsChangeSequence = 0;
+int _recordsSessionGeneration = 0;
+final Map<String, ({int sequence, String owner, RecordModel? row})>
+    _recordsRealtimeDuringFullFetch = {};
 
 
 extension RecordRealtimeExtension on DatabaseService {
@@ -37,9 +40,9 @@ extension RecordRealtimeExtension on DatabaseService {
         _recoverDroppedRealtimeEvent('records_delete_missing_id');
         return;
       }
-      if (_recordsFullFetchesInFlight > 0) {
-        _recordsRealtimeDuringFullFetch[id] = null;
-      }
+      final owner = DatabaseService._pbRecordRowUserIdString(e.record!);
+      if (owner.isNotEmpty && !_isCurrentRecordCreateOwner(owner)) return;
+      _rememberConfirmedRecordChange(id, null);
       _removeCachedFlatRecordByPk(id);
       return;
     }
@@ -53,9 +56,6 @@ extension RecordRealtimeExtension on DatabaseService {
       return;
     }
     try {
-      if (_recordsFullFetchesInFlight > 0) {
-        _recordsRealtimeDuringFullFetch[rec.id] = rec;
-      }
       final applied = _upsertFlatRecordFromPbModel(
         rec,
         preserveExpand: true,
@@ -70,19 +70,36 @@ extension RecordRealtimeExtension on DatabaseService {
     }
   }
 
-  // Replay newest pushes on top of a potentially stale full-list snapshot.
-  // The caller emits one consolidated timeline refresh after the replay.
-  void _replayRecordRealtimeOverFetchedSnapshot() {
+  // Only versions confirmed after this particular GET began may overlay it.
+  // Never replay across accounts; never overwrite a newer server revision.
+  void _rememberConfirmedRecordChange(String id, RecordModel? row) {
+    if (_recordsFullFetchesInFlight == 0) return;
+    final owner = _pb.authStore.record?.id ?? '';
+    if (!_isCurrentRecordCreateOwner(owner)) return;
+    _recordsRealtimeDuringFullFetch[id] = (
+      sequence: ++_recordsChangeSequence, owner: owner, row: row,
+    );
+  }
+
+  bool _recordModelIsOlderThanRow(RecordModel model, Map<String, dynamic> row) {
+    final incoming = CategoryServiceExtension._parseDateTimeUtc(model.data['updated']);
+    final current = CategoryServiceExtension._parseDateTimeUtc(row['updated']);
+    return incoming != null && current != null && incoming.isBefore(current);
+  }
+
+  void _replayRecordRealtimeOverFetchedSnapshot(int afterSequence, String owner) {
     for (final change in _recordsRealtimeDuringFullFetch.entries) {
-      if (change.value == null) {
+      final value = change.value;
+      if (value.sequence <= afterSequence || value.owner != owner) continue;
+      if (value.row == null) {
         _cachedFlatRecords = [
           for (final row in _cachedFlatRecords)
             if (CategoryServiceExtension.recordsTablePk(row) != change.key) row,
         ];
       } else {
-        _upsertFlatRecordFromPbModel(change.value!,
+        _upsertFlatRecordFromPbModel(value.row!,
             preserveExpand: true, suppressTimelineNotify: true,
-            logSuccessLine: false);
+            logSuccessLine: false, rememberDuringFetch: false);
       }
     }
   }

@@ -387,6 +387,8 @@ extension DbCoreExtension on DatabaseService {
   // ---------------------------------------------------------------------------
 
   void clearLocalStateOnSignOut() {
+    _recordsSessionGeneration++;
+    _recordsRealtimeDuringFullFetch.clear();
     _unregisterAppLifecycleObserver();
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;

@@ -176,7 +176,7 @@ Viktor's model may propose a different application action after a **pre-write** 
 
 - **Voice / STT:** Immutable rules in **§9 Voice Input Protocol** — do not “clean up” without preserving bilingual toggle, session persistence, and web BCP-47 bypass semantics.
 - **Biometrics and other capabilities:** guard with `kIsWeb` and platform capabilities as in `app_shell` / services.
-- **Records realtime:** After a valid session, the Brain subscribes to `records` (`subscribe('*', …)`) so **Web and mobile** share the same in-memory cache updates from server pushes; login flows must re-arm this subscription if init ran before auth.
+- **Records realtime:** After a valid session, the Brain subscribes to `records` (`subscribe('*', …)`) so **Web and mobile** share the same in-memory cache updates from server pushes; login flows must re-arm this subscription if init ran before auth. A full-list response must not overwrite REST or SSE confirmations received after that GET began; compare available server `updated` revisions, preserve confirmed deletion tombstones during concurrent reads, and discard responses from previous auth sessions. This requires no extra network requests.
 - **Server sleep:** Xiaomi sleep ingestion is not a client/hardware feature path; it is a PocketBase server subsystem governed by **SERVER_SLEEP_SYNC_LAW** and `docs/SERVER_SLEEP_SYNC_DEPLOY.md`. Client lifecycle hooks may refresh/reconcile presentation but cannot become the primary scheduler.
 
 ### 8.1 Omni-Picker (UI Iron Rule)

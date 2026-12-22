@@ -158,6 +158,7 @@ extension RecordServiceExtension on DatabaseService {
     bool preserveExpand = true,
     bool suppressTimelineNotify = false,
     bool logSuccessLine = true,
+    bool rememberDuringFetch = true,
   }) {
     try {
       final owner = DatabaseService._pbRecordRowUserIdString(r);
@@ -168,6 +169,9 @@ extension RecordServiceExtension on DatabaseService {
       final m = _recordMapFromPb(r);
       final pk = CategoryServiceExtension.recordsTablePk(m);
       if (pk.isEmpty) return false;
+      final confirmed = _recordsRealtimeDuringFullFetch[pk];
+      if (rememberDuringFetch && confirmed != null && confirmed.row == null &&
+          confirmed.owner == _pb.authStore.record?.id) return true;
       final biz = (m['record_id'] ?? '').toString().trim();
       final next = List<Map<String, dynamic>>.from(_cachedFlatRecords);
       for (var i = 0; i < next.length; i++) {
@@ -177,6 +181,8 @@ extension RecordServiceExtension on DatabaseService {
         final same =
             rpk == pk || (biz.isNotEmpty && (rbiz == biz || rpk == biz));
         if (same) {
+          if (_recordModelIsOlderThanRow(r, row)) return true;
+          if (rememberDuringFetch) _rememberConfirmedRecordChange(pk, r);
           if (preserveExpand) {
             if (m['_expanded_category'] == null &&
                 row['_expanded_category'] != null) {
@@ -235,6 +241,7 @@ extension RecordServiceExtension on DatabaseService {
           return true;
         }
       }
+      if (rememberDuringFetch) _rememberConfirmedRecordChange(pk, r);
       next.add(m);
       _cachedFlatRecords = next;
       if (!suppressTimelineNotify) {
@@ -286,10 +293,14 @@ extension RecordServiceExtension on DatabaseService {
     }
     final report = _captureSyncFailure();
     final requestSequence = ++_recordsNetworkFetchSequence;
+    final changeSequence = _recordsChangeSequence;
+    final sessionGeneration = _recordsSessionGeneration;
+    final authOwner = _pocketBase?.authStore.record?.id;
     _recordsFullFetchesInFlight++;
     try {
       await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) {
+      if (_pbHttpBackoffActive || sessionGeneration != _recordsSessionGeneration ||
+          (authOwner != null && _pb.authStore.record?.id != authOwner)) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
       final filterClause = _pocketBaseOwnerFilterClauseForRecords();
@@ -298,6 +309,7 @@ extension RecordServiceExtension on DatabaseService {
         _resetCanonicalRunningBusinessIdCache();
         return [];
       }
+      final fetchOwner = _pb.authStore.record?.id ?? '';
       final expandRel = '$kPbRecordCategoryExpand,$kPbRecordTagsExpand';
       List<RecordModel> list;
       final pbSw = Stopwatch()..start();
@@ -306,6 +318,10 @@ extension RecordServiceExtension on DatabaseService {
             .collection(PbCollections.records)
             .getFullList(filter: filterClause, expand: expandRel);
       } on ClientException catch (_) {
+        if (sessionGeneration != _recordsSessionGeneration ||
+            !_isCurrentRecordCreateOwner(fetchOwner)) {
+          return List<Map<String, dynamic>>.from(_cachedFlatRecords);
+        }
         list = await _pb
             .collection(PbCollections.records)
             .getFullList(filter: filterClause, expand: kPbRecordCategoryExpand);
@@ -350,10 +366,15 @@ extension RecordServiceExtension on DatabaseService {
         DatabaseService._log('fetchRecords: mapping loop failed: $e');
         DatabaseService._log(st.toString());
       }
+      if (sessionGeneration != _recordsSessionGeneration ||
+          !_isCurrentRecordCreateOwner(fetchOwner)) {
+        return List<Map<String, dynamic>>.from(_cachedFlatRecords);
+      }
       final outboxPrefs = _prefs ?? await SharedPreferences.getInstance();
       await _mergePendingRecordCreatesIntoRows(kept, outboxPrefs);
       // Reject older REST responses and responses from a previous account.
-      if (currentProfileId != pid ||
+      if (currentProfileId != pid || sessionGeneration != _recordsSessionGeneration ||
+          !_isCurrentRecordCreateOwner(fetchOwner) ||
           requestSequence < _recordsLastAppliedFetchSequence) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
@@ -366,7 +387,7 @@ extension RecordServiceExtension on DatabaseService {
       final beforeCount = _cachedFlatRecords.length;
       _cachedFlatRecords = kept;
       _recordsLastAppliedFetchSequence = requestSequence;
-      _replayRecordRealtimeOverFetchedSnapshot();
+      _replayRecordRealtimeOverFetchedSnapshot(changeSequence, fetchOwner);
       _markTimelineDayIndexDirty();
       _pruneRecord404DeadletterUsingCache();
       _lastSuccessfulRecordsNetworkFetchAt = DateTime.now();
@@ -386,12 +407,17 @@ extension RecordServiceExtension on DatabaseService {
       );
       final keptJson = await compute(
           _encodeRecordsFlatForPrefs, _cachedFlatRecords);
-      if (currentProfileId == pid &&
+      if (currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
+          _isCurrentRecordCreateOwner(fetchOwner) &&
           requestSequence == _recordsLastAppliedFetchSequence) {
         unawaited(_persistRecordsBootCache(cacheKey, keptJson));
       }
       return _cachedFlatRecords;
     } catch (e) {
+      if (sessionGeneration != _recordsSessionGeneration ||
+          (authOwner != null && _pb.authStore.record?.id != authOwner)) {
+        return List<Map<String, dynamic>>.from(_cachedFlatRecords);
+      }
       report(SyncDiagnosticOperation.recordsRead, e is ClientException ? e.statusCode : null);
       _maybeOpenPbCircuitFromListFailure(e, 'fetchRecords');
       await _hydrateRecordsCacheFromPrefsIfEmpty();
