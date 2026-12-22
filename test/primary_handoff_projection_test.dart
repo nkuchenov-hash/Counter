@@ -77,6 +77,15 @@ void main() {
     },
   );
 
+  test('local new start immediately shortens a closed overlapping predecessor', () {
+    final prior = row('a', '2026-12-22T14:50:00+03:00',
+        end: '2026-12-22T20:46:00+03:00');
+    final rows = [prior, row('b', '2026-12-22T14:54:00+03:00')];
+    expect(projectPrimaryHandoff(rows, 1, isPrimary: primary, isOpen: open), isTrue);
+    expect(end(rows[0]), utc('2026-12-22T14:54:00+03:00'));
+    expect(open(rows[1]), isTrue);
+  });
+
   test('local start refuses a legacy overlap without modifying either row', () {
     final older = row('old', '2026-12-19T13:02:00+03:00');
     final previous = row('a', '2026-12-20T15:00:00+03:00');
@@ -87,6 +96,20 @@ void main() {
     );
     expect(identical(rows[0], older), isTrue);
     expect(identical(rows[1], previous), isTrue);
+  });
+
+  test('global stop caps every old open record at its own next start', () {
+    final rows = [
+      row('a', '2026-12-22T14:50:00+03:00'),
+      row('b', '2026-12-22T14:54:00+03:00'),
+      row('c', '2026-12-22T15:10:00+03:00'),
+      row('child', '2026-12-22T14:51:00+03:00', parent: 'a'),
+    ];
+    final caps = primaryStopBoundaries(rows.reversed, isPrimary: primary);
+    final stop = utc('2026-12-22T20:46:00+03:00');
+    expect(capPrimaryStop(stop, caps['a']), utc('2026-12-22T14:54:00+03:00'));
+    expect(capPrimaryStop(stop, caps['b']), utc('2026-12-22T15:10:00+03:00'));
+    expect(capPrimaryStop(stop, caps['c']), stop);
   });
 
   test('equal starts pick a stable winner independent of delivery order', () {

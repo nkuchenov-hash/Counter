@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `d2a15fc` on 2026-12-21.**
+**Generated from input HEAD `4e86a79` on 2026-12-22.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1055 — each appears **exactly once** below.
+**Tracked files:** 1056 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -36,7 +36,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
 | `test fixture` | 34 |
-| `PocketBase migration` | 29 |
+| `PocketBase migration` | 30 |
 | `PocketBase backend` | 25 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 579 |
+| `PROVEN_REQUIRED` | 580 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 967 |
+| `HIGH` | 968 |
 | `MEDIUM` | 88 |
 
 ---
@@ -12441,8 +12441,8 @@ EN:
 - **Human purpose:** Foundation module `app_snackbar.dart` (core) — AppSnack. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
 - **What this is:** Foundation module `app_snackbar.dart` (core) — AppSnack.
 - **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
-- **Contents:** Primary symbols: `AppSnack`.
-- **Key code names:** `AppSnack`
+- **Contents:** Primary symbols: `AppSnack`, `WebAppSnackLayer`, `_AppSnackLayer`, `_AppSnackLayerState`.
+- **Key code names:** `AppSnack`, `WebAppSnackLayer`, `_AppSnackLayer`, `_AppSnackLayerState`
 - **Repository role:** shared foundation
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/timezone_quick_picker.dart`, `lib/data/database_service.dart`, `lib/features/lists/lists_export.dart`, `lib/features/lists/lists_view.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16524,7 +16524,7 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`
+- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`
 - **Repository role:** Brain/data
 - **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16541,7 +16541,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`, `SyncDiagnostics`).
+- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -16675,8 +16675,8 @@ EN:
 - **Human purpose:** Focused brain module for offline sync: browser indexeddb record mutation journal + recovery drafts. Maintains offline sync consistency between PocketBase and the UI cache.
 - **What this is:** Focused brain module for offline sync: browser indexeddb record mutation journal + recovery drafts.
 - **Why needed:** Maintains offline sync consistency between PocketBase and the UI cache.
-- **Contents:** Dart helpers and extensions (`WebRecordJournal`).
-- **Key code names:** `WebRecordJournal`
+- **Contents:** Dart helpers and extensions (`RetryableJournalOpen`, `WebRecordJournal`).
+- **Key code names:** `RetryableJournalOpen`, `WebRecordJournal`
 - **Repository role:** Brain/data
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16693,7 +16693,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `web_record_journal`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `web_record_journal`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`WebRecordJournal`).
+- **Содержимое:** Dart-код (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -20996,8 +20996,8 @@ EN:
 - **Human purpose:** `note_editor_page.dart` on notes area — Full-screen block editor (primary Notes editing experience). Users see `note_editor_page.dart` when using notes area.
 - **What this is:** `note_editor_page.dart` on notes area — Full-screen block editor (primary Notes editing experience).
 - **Why needed:** Users see `note_editor_page.dart` when using notes area.
-- **Contents:** Primary symbols: `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorPage`, `_NoteEditorPageState`.
-- **Key code names:** `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorPage`, `_NoteEditorPageState`
+- **Contents:** Primary symbols: `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorSaveGuard`, `NoteEditorPage`, `_NoteEditorPageState`.
+- **Key code names:** `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorSaveGuard`, `NoteEditorPage`, `_NoteEditorPageState`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/lists_view.dart`, `lib/features/notes/widgets/notes_library_body.dart`, `lib/features/notes/widgets/notes_library_production_shell.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -25504,7 +25504,7 @@ EN:
 - **What this is:** `validateRecordEditSave` / `RecordEditSaveMode` — Timeline record edit Save classify/validate policy.
 - **Why needed:** Save must distinguish create-completed vs running metadata vs stopped interval without guessing from empty UUID filters.
 - **Contents:** Mode enum, validation result, classify/validate helpers (UI-free).
-- **Key code names:** `RecordEditSaveMode`, `RecordEditSaveValidation`, `RecordAutosaveTimePatch`, `RunningRecordMetadataSaveDraft`, `RunningRecordCategorySaveUiOutcome`
+- **Key code names:** `RecordEditSaveMode`, `RecordEditSaveValidation`, `RecordAutosaveTimePatch`, `WebStoppedRecordTime`, `RunningRecordMetadataSaveDraft`, `RunningRecordCategorySaveUiOutcome`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/shared/shared_widgets.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -28520,7 +28520,7 @@ EN:
 - **Why needed:** UTC and profile wall-clock rules must stay identical for Brain, header, Plans, and settings.
 - **Contents:** Time helper or injectable clock hook (logic in `wall_clock`).
 - **Repository role:** shared time
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/data/people/people_service.dart`, `lib/services/plan_alarm_schedule.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/data/people/people_service.dart`, `lib/features/shared/edit_sheet/record_edit_save_policy.dart`, `lib/services/plan_alarm_schedule.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -28537,7 +28537,7 @@ RU:
 - **Зачем:** UTC и profile wall-clock должны совпадать для Brain, header, Plans и settings.
 - **Содержимое:** Time helper или injectable clock hook (logic in `wall_clock`).
 - **Роль в репозитории:** shared time
-- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/data/people/people_service.dart`, `lib/services/plan_alarm_schedule.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/data/people/people_service.dart`, `lib/features/shared/edit_sheet/record_edit_save_policy.dart`, `lib/services/plan_alarm_schedule.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -34299,6 +34299,43 @@ RU:
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
 
+### `pb_migrations/1797800002_primary_interval_barrier.js`
+
+EN:
+
+- **Human purpose:** JavaScript source `1797800002_primary_interval_barrier.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1797800002_primary_interval_barrier.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1797800002_primary_interval_barrier.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1797800002_primary_interval_barrier.js` for build, CI, or maintenance.
+- **Contents:** Open `1797800002_primary_interval_barrier.js` when working on `pb_migrations` (see folder section above).
+- **Repository role:** PocketBase migration
+- **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase migrations
+- **Responsibilities:** Supports `pb_migrations` workflow for `1797800002_primary_interval_barrier.js`.
+- **When to open:** When build output or maintenance cites `1797800002_primary_interval_barrier.js`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** `1797800002_primary_interval_barrier.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800002_primary_interval_barrier.js`.
+- **Что это:** `1797800002_primary_interval_barrier.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1797800002_primary_interval_barrier.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1797800002_primary_interval_barrier.js`.
+- **Роль в репозитории:** PocketBase migration
+- **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
+- **Уверенность:** HIGH
+- **Владелец / слой:** миграции PocketBase
+- **Обязанности:** Реализует JavaScript-часть сценария `1797800002_primary_interval_barrier.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1797800002_primary_interval_barrier.js`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+
 ### `pubspec.lock`
 
 EN:
@@ -38519,14 +38556,14 @@ EN:
 - **Contents:** Test cases (symbols: main).
 - **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** Flutter test file; exercised via `flutter test test/edit_sheet_autosave_test.dart` / CI when enabled.
+- **Evidence of use:** Referenced by tests/tooling: `test/app_control_consistency_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Lost automated coverage for its contract.
+- **Deletion consequence:** Missing test coverage or broken manual benchmark/smoke harness.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
 - **Responsibilities:** Assert expected behavior for `edit_sheet_autosave_test` scenario.
 - **When to open:** CI failure or changing code near `edit_sheet_autosave`.
-- **Can it be deleted?** Lost automated coverage for its contract.
+- **Can it be deleted?** Missing test coverage or broken manual benchmark/smoke harness.
 - **Connected to:** `test/` suite; production subject near `edit_sheet_autosave`.
 
 RU:
@@ -38536,9 +38573,9 @@ RU:
 - **Зачем:** Ловит регрессии при изменении связанного production-кода.
 - **Содержимое:** Test cases для сценария `edit_sheet_autosave`.
 - **Роль в репозитории:** test
-- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/edit_sheet_autosave_test.dart`.
+- **Доказательства использования:** Нужен тестам/инструментам: `test/app_control_consistency_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Что будет, если удалить:** Пропадёт покрытие тестами или сломается benchmark/smoke.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `edit_sheet_autosave`.
@@ -41916,14 +41953,14 @@ EN:
 - **Contents:** Test cases (symbols: main).
 - **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** Flutter test file; exercised via `flutter test test/timeline_record_edit_save_test.dart` / CI when enabled.
+- **Evidence of use:** Referenced by tests/tooling: `test/app_control_consistency_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Lost automated coverage for its contract.
+- **Deletion consequence:** Missing test coverage or broken manual benchmark/smoke harness.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
 - **Responsibilities:** Assert expected behavior for `timeline_record_edit_save_test` scenario.
 - **When to open:** CI failure or changing code near `timeline_record_edit_save`.
-- **Can it be deleted?** Lost automated coverage for its contract.
+- **Can it be deleted?** Missing test coverage or broken manual benchmark/smoke harness.
 - **Connected to:** `test/` suite; production subject near `timeline_record_edit_save`.
 
 RU:
@@ -41933,9 +41970,9 @@ RU:
 - **Зачем:** Ловит регрессии при изменении связанного production-кода.
 - **Содержимое:** Test cases для сценария `timeline_record_edit_save`.
 - **Роль в репозитории:** test
-- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/timeline_record_edit_save_test.dart`.
+- **Доказательства использования:** Нужен тестам/инструментам: `test/app_control_consistency_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Что будет, если удалить:** Пропадёт покрытие тестами или сломается benchmark/smoke.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `timeline_record_edit_save`.

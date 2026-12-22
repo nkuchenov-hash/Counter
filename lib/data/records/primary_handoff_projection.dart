@@ -35,13 +35,14 @@ bool projectPrimaryHandoff(
     }
   }
   final newEnd = followingStart;
-  // Empty intervals do not occupy time. For a real timer, only its open
-  // predecessor may be shortened; don't overwrite a different saved range.
+  // Empty intervals do not occupy time. Match the server: the new start
+  // may shorten its immediate predecessor, including an overlapping saved end.
+  // Never repair unrelated historical corruption during an ordinary start.
   if (newEnd == null || newEnd.isAfter(start)) {
     for (var index = 0; index < rows.length; index++) {
       if (index == incomingIndex || !isPrimary(rows[index])) continue;
       final other = rows[index];
-      if (index == preceding && isOpen(other)) continue;
+      if (index == preceding) continue;
       final otherStart = primaryHandoffStart(other);
       if (otherStart == null ||
           (newEnd != null && !otherStart.isBefore(newEnd))) {
@@ -72,7 +73,7 @@ bool projectPrimaryHandoff(
 }
 
 /// One chronological pass after sorting, even if a cold start restores many
-/// queued starts. Completed manual history and child intervals are untouched.
+/// queued starts. Only adjacent pending handoff edges may shorten a range.
 void projectPendingPrimaryHandoffs(
   List<Map<String, dynamic>> rows,
   Set<String> pendingBusinessIds, {
@@ -120,10 +121,12 @@ void _finishHandoffRow(
   String? successor,
 }) {
   final row = rows[index];
-  if (!isOpen(row)) return;
+  final existingEnd = _primaryHandoffEnd(row);
+  if (!isOpen(row) &&
+      (existingEnd == null || !existingEnd.isAfter(end))) return;
   rows[index] = {
     ...row,
-    'status': 'stopped',
+    'status': row['status'] == 'completed' ? 'completed' : 'stopped',
     'end_time': end.toUtc().toIso8601String(),
     if (successor != null) '_localHandoffSuccessor': successor,
   };
@@ -146,3 +149,33 @@ DateTime? _primaryHandoffEnd(Map<String, dynamic> record) {
   if (raw is DateTime) return raw.toUtc();
   return DateTime.tryParse(raw?.toString() ?? '')?.toUtc();
 }
+
+
+// Capture chronological stop caps once for a cache/replay batch. Each stop
+// ends at its own successor if one exists, never at the common wall clock.
+Map<String, DateTime> primaryStopBoundaries(
+  Iterable<Map<String, dynamic>> rows, {
+  required bool Function(Map<String, dynamic>) isPrimary,
+}) {
+  final ordered = <({String key, DateTime start})>[];
+  final keys = <String>{};
+  for (final row in rows) {
+    if (!isPrimary(row)) continue;
+    final start = primaryHandoffStart(row);
+    final business = (row['record_id'] ?? '').toString().trim();
+    final key = business.isEmpty ? (row['id'] ?? '').toString() : business;
+    if (start == null || key.isEmpty || !keys.add(key)) continue;
+    ordered.add((key: key, start: start));
+  }
+  ordered.sort((a, b) {
+    final t = a.start.compareTo(b.start);
+    return t == 0 ? a.key.compareTo(b.key) : t;
+  });
+  return {
+    for (var i = 0; i + 1 < ordered.length; i++)
+      ordered[i].key: ordered[i + 1].start,
+  };
+}
+
+DateTime capPrimaryStop(DateTime captured, DateTime? nextStart) =>
+    nextStart != null && nextStart.isBefore(captured) ? nextStart : captured;

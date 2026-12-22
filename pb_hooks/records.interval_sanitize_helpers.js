@@ -14,7 +14,7 @@ function neighbor(tx, r, previous) {
     const row = new DynamicModel({id:""});
     // Tuple bounds seek directly within one owner's primary records, even for
     // old offline submissions. No count, list of history, or repair pass.
-    tx.db().newQuery("SELECT COALESCE((SELECT id FROM records WHERE user_id={:u} AND parent_id='' AND (start_time,record_id,id) "+cmp+
+    tx.db().newQuery("SELECT COALESCE((SELECT id FROM records WHERE user_id={:u} AND parent_id='' AND id<>{:id} AND (start_time,record_id,id) "+cmp+
         " ({:t},{:k},{:id}) AND start_time<>'' ORDER BY start_time"+dir+",record_id"+dir+",id"+dir+" LIMIT 1),'') AS id")
         .bind({u:field(r,"user_id"),t:field(r,"start_time"),k:field(r,"record_id"),id:r.id}).one(row);
     return row.id ? tx.findRecordById("records", row.id) : null;
@@ -33,51 +33,61 @@ function atomic(e, apply) {
     try { app.runInTransaction(tx => { e.app=tx; apply(tx); }); }
     finally { e.app=app; }
 }
+// A captured primary interval owns its actual start. A later start always
+// wins at the right boundary. Existing earlier gaps are never enlarged.
+function placePrimary(tx,r,access) {
+    const earlier=neighbor(tx,r,true), later=neighbor(tx,r,false), at=field(r,"start_time");
+    if (earlier && (!field(earlier,"end_time") || field(earlier,"end_time")>at)) {
+        if (access && !(access.auth && access.auth.isSuperuser())) {
+            const oldBody=access.body, oldMethod=access.method;
+            try {
+                access.method="PATCH"; access.body={end_time:at,status:"stopped"};
+                checkAccess(tx,earlier,access,earlier.collection().updateRule);
+            } finally { access.body=oldBody; access.method=oldMethod; }
+        }
+        stop(earlier,at);
+        earlier.set("__lifeosHandoffShorten",true);
+        tx.save(earlier);
+        remember(tx,earlier);
+    }
+    const finish=field(r,"end_time");
+    if (later && (!finish || finish>field(later,"start_time"))) {
+        const boundary=field(later,"start_time");
+        if (finish && field(r,"status")==="completed") r.set("end_time",boundary);
+        else stop(r,boundary);
+        return true;
+    }
+    return false;
+}
+function validatePrimaryShape(r) {
+    if (!primary(r)) return;
+    if (!field(r,"end_time") && field(r,"status")!=="running") throw new BadRequestError("A primary activity must have an end or be running");
+    if (field(r,"end_time") && field(r,"status")==="running") r.set("status","stopped");
+}
+function checkPrimaryNeighbors(tx,r) {
+    const start=field(r,"start_time"), end=field(r,"end_time");
+    const previous=neighbor(tx,r,true), following=neighbor(tx,r,false);
+    if (previous && (!field(previous,"end_time") || field(previous,"end_time")>start)) conflict("Activity overlaps the preceding activity");
+    if (following && (!end || end>field(following,"start_time"))) conflict("Activity overlaps the following activity");
+}
 function create(e) {
     const r=e.record;
     validateStartEndOrder(r);
-    // All owned UUID captures share one identity check within the write
-    // transaction. Plain completed/child POSTs cannot race past the client's
-    // read-before-retry and insert two copies. No legacy rows are repaired.
-    const owner=field(r,"user_id"), key=field(r,"record_id");
-    const running=primary(r) && field(r,"status")==="running" && !field(r,"end_time");
-    const access=r.getRaw("__lifeosGateInfo");
-    if (!running && (!owner || !key) && !access) {e.next();return;}
+    validatePrimaryShape(r);
+    // Every primary create, even an already-completed offline capture or a
+    // provider import, goes through the same chronological writer.
+    const owner=field(r,"user_id"), key=field(r,"record_id"), access=r.getRaw("__lifeosGateInfo");
+    if (!primary(r) && (!owner || !key) && !access) {e.next();return;}
     atomic(e,tx => {
         if (access && access.auth && !access.auth.isSuperuser()) {
             checkRecordRelations(tx,r,access,owner);
             if (field(r,"category_id") && field(r,"category_link") && field(r,"category_id")!==field(r,"category_link")) throw new BadRequestError("Different category links");
         }
         if (owner && key && identity(tx,owner,key).length) conflict("Existing activity identity");
-        // Children, provider imports, and manually created completed intervals
-        // do not synthesize automatic starts or change other boundaries.
-        if (!running) {e.next();return;}
-        const earlier=neighbor(tx,r,true), later=neighbor(tx,r,false), at=field(r,"start_time");
-        if (earlier) {
-            const end=field(earlier,"end_time");
-            if (!end && field(earlier,"status")!=="running") conflict("Previous activity has no confirmed end");
-            // The new activity owns its captured start, even if a previous
-            // manual end would overlap. Touch only this indexed predecessor;
-            // this is not a manual edit or a timeline repair pass.
-            if (!end || end>at) {
-                const access=r.getRaw("__lifeosGateInfo");
-                if (access && !(access.auth && access.auth.isSuperuser())) {
-                    // Evaluate the PATCH the service is about to perform,
-                    // under the creating client's actual collection rules.
-                    const oldBody=access.body, oldMethod=access.method;
-                    try {
-                        access.method="PATCH"; access.body={end_time:at,status:"stopped"};
-                        checkAccess(tx,earlier,access,earlier.collection().updateRule);
-                    } finally { access.body=oldBody; access.method=oldMethod; }
-                }
-                stop(earlier,at);
-                tx.save(earlier);
-                remember(tx,earlier);
-            }
-        }
-        if (later) stop(r,field(later,"start_time"));
+        const wasRunning=primary(r) && field(r,"status")==="running" && !field(r,"end_time");
+        const capped=primary(r) && placePrimary(tx,r,access);
         e.next();
-        if (later) remember(tx,r);
+        if (capped && wasRunning) remember(tx,r);
     });
 }
 function update(e) {
@@ -107,10 +117,23 @@ function update(e) {
             if (submitted("category_id") && submitted("category_link") && field(r,"category_id")!==field(r,"category_link")) throw new BadRequestError("Different category links");
         }
         validateStartEndOrder(r);
+        validatePrimaryShape(r);
         const end=field(r,"end_time"), old=field(fresh,"end_time");
-        if (r.getBool("__lifeosExplicitTimeEdit") && primary(r) && old && (!end || end>old) && !changed.includes("start_time")) {
-            const next=neighbor(tx,r,false);
-            if (next && (!end || end>field(next,"start_time"))) conflict("Stop would overlap the following activity");
+        const touched=temporal.some(k=>field(r,k)!==field(fresh,k));
+        if (primary(r) && touched && !r.getBool("__lifeosHandoffShorten")) {
+            // Provider revisions use the same chronology as imports. A
+            // provider may extend a night only up to the following activity.
+            const provider=!access && (field(r,"sleep_source") || field(r,"external_kind")==="sleep");
+            if (provider) {
+                placePrimary(tx,r,null);
+            } else if (primary(fresh) && !old && end && field(r,"start_time")===field(fresh,"start_time")) {
+                // Older clients PATCH a stop. A delayed captured stop cannot
+                // run through a successor already stored by another device.
+                const following=neighbor(tx,r,false);
+                if (following && end>field(following,"start_time")) stop(r,field(following,"start_time"));
+            } else {
+                checkPrimaryNeighbors(tx,r);
+            }
         }
         e.next();
         if (r.getBool("__lifeosExplicitTimeEdit")) {
@@ -233,9 +256,9 @@ function stopOwned(e) {
             if (end<begin) throw new BadRequestError("end_time must be >= start_time");
             if (primary(row)) {
                 const following=neighbor(tx,row,false);
-                if (following && end>field(following,"start_time")) conflict("Stop would overlap the following activity");
+                if (following && end>field(following,"start_time")) probe.set("end_time",field(following,"start_time"));
             }
-            stop(row,end);
+            stop(row,field(probe,"end_time"));
             row.set("__lifeosExplicitTimeEdit",true);
             tx.save(row);
         }

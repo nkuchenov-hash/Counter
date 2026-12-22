@@ -23,7 +23,10 @@ extension RecordStopExtension on DatabaseService {
     final cachedId = _tryResolveRecordIdFromCacheOnly(originalInput);
     final candidate = cachedId ?? originalInput;
     final pbId = DatabaseService._isLikelyPocketBaseRowId(candidate) ? candidate : '';
-    final end = DatabaseService.getPlanetaryNow().toUtc();
+    final bounds = primaryStopBoundaries(_cachedFlatRecords,
+      isPrimary: (row) => row['user_id'] == owner &&
+          !_rowHasNonEmptyParent(row['parent_id']) && !_optimisticRowDeletedRaw(row));
+    final end = capPrimaryStop(DatabaseService.getPlanetaryNow().toUtc(), bounds[businessId]);
     _stopRecordInFlightKeys.add(businessId);
     _applyOptimisticStopUiSnapshot(originalInput, end);
     try {

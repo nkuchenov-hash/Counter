@@ -436,6 +436,12 @@ extension RecordOverlapExtension on DatabaseService {
         }
       }
       stale.sort((a, b) => primaryHandoffStart(a)!.compareTo(primaryHandoffStart(b)!));
+      final boundaries = primaryStopBoundaries(
+        [...rows, ..._cachedFlatRecords],
+        isPrimary: (row) => row['user_id'] == owner &&
+            !_rowHasNonEmptyParent(row['parent_id']) &&
+            !_optimisticRowDeletedRaw(row),
+      );
       final entries = <Map<String, dynamic>>[];
       final applied = <String>[];
       for (final row in [...today, ...stale]) {
@@ -453,15 +459,16 @@ extension RecordOverlapExtension on DatabaseService {
         if (_stopRecordInFlightKeys.contains(biz)) continue;
         seen.add(biz);
         if (isStale) staleCount++;
+        final boundary = capPrimaryStop(end, boundaries[biz]);
         entries.add(RecordMutationOutbox.newStopPatchItem(
           businessId: biz, pocketBaseId: pb, originalQueryId: biz,
-          endTimeIso: end.toIso8601String(), owner: owner,
+          endTimeIso: boundary.toIso8601String(), owner: owner,
         ));
         _stopRecordInFlightKeys.add(biz);
         // Don't replace an existing earlier optimistic stop, or roll it back
         // merely because this additional journal write failed.
         if (!_optimisticEndByKey.containsKey(biz)) {
-          _applyOptimisticStopUiSnapshot(biz, end);
+          _applyOptimisticStopUiSnapshot(biz, boundary);
           applied.add(biz);
         }
       }

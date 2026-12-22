@@ -25,7 +25,7 @@ FIXTURE = '''migrate((app)=>{
  {name:"user_id",type:"relation",collectionId:p.id,required:true,maxSelect:1},
  {name:"record_id",type:"text",required:true},{name:"start_time",type:"date",required:true},
  {name:"end_time",type:"date"},{name:"status",type:"select",values:["running","stopped","completed"],maxSelect:1},
- {name:"title",type:"text"},{name:"note",type:"text"},{name:"category_id",type:"relation",collectionId:ct.id,maxSelect:1},
+ {name:"title",type:"text"},{name:"note",type:"text"},{name:"external_kind",type:"text"},{name:"sleep_source",type:"text"},{name:"category_id",type:"relation",collectionId:ct.id,maxSelect:1},
  {name:"category_link",type:"relation",collectionId:ct.id,maxSelect:1},
  {name:"source_plan_id",type:"relation",collectionId:pl.id,maxSelect:1},
  {name:"updated",type:"autodate",onCreate:true,onUpdate:true}]});app.save(r);
@@ -44,10 +44,11 @@ def check(root):
     # (not a REST edit). No connection to Xiaomi or production data.
     (hooks/"fixture_provider.pb.js").write_text("""routerAdd("POST","/fixture/provider/{id}",e=>{
         const r=e.app.findRecordById("records",e.request.pathValue("id"));
-        r.set("end_time", e.requestInfo().body.end_time); e.app.save(r);
+        r.set("sleep_source","xiaomi"); r.set("external_kind","sleep"); r.set("end_time", e.requestInfo().body.end_time); e.app.save(r);
         return e.json(200,r.publicExport());
     });""")
     shutil.copy(ROOT/"pb_migrations/1797800001_record_handoff_provenance.js",mig)
+    shutil.copy(ROOT/"pb_migrations/1797800002_primary_interval_barrier.js",mig)
     (mig/"1700000000_fixture.js").write_text(FIXTURE)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0)); port=sock.getsockname()[1]
@@ -211,10 +212,8 @@ def check(root):
             # If the predecessor is not running and has no end, there is no
             # valid interval to shorten. Do not repair malformed history here.
             missing=profile(12)
-            bad=plain(missing,"unknown",at[0],status="stopped")
-            result=add(missing,"draft",at[1],code=409)
-            assert result["message"]=="Previous activity has no confirmed end."
-            assert get(missing,bad)["end_time"]==""
+            api(ROWS,{"user_id":missing[0],"record_id":"unknown","start_time":at[0],"status":"stopped"},missing[1],code=400)
+            state(missing,add(missing,"draft",at[1])["record"])
             # A child with an identical business key is not a primary start
             # receipt. Never acknowledge or mutate the wrong kind of record.
             child_owner=profile(17)
@@ -306,10 +305,16 @@ def check(root):
             stop_request(h,blocked,at[1],code=403);state(h,blocked)
             api(ROWS,{"user_id":h[0],"record_id":"legacy-denied","start_time":at[1],"status":"running"},h[1],code=403)
             state(h,blocked)
-            provider=api(ROWS,{"user_id":h[0],"record_id":"provider","start_time":at[1],"end_time":at[2],"status":"completed"},h[1])
-            plain(h,"after-provider",at[2])
+            provider_owner=profile(118)
+            provider=api(ROWS,{"user_id":provider_owner[0],"record_id":"provider","start_time":at[1],"end_time":at[2],"status":"completed"},provider_owner[1])
+            plain(provider_owner,"after-provider",at[2])
             imported=api("/fixture/provider/"+provider["id"],{"end_time":at[3]})
-            assert imported["end_time"]==at[3] and imported["status"]=="completed"
+            assert imported["end_time"]==at[2] and imported["status"]=="completed"
+            # Provider revisions may extend when there is no later overlap.
+            provider_free=profile(119)
+            night=plain(provider_free,"night",at[0],status="completed",end_time=at[1])
+            imported=api("/fixture/provider/"+night["id"],{"end_time":at[2]})
+            assert imported["end_time"]==at[2] and imported["status"]=="completed"
             foreignplan=api("/api/collections/plans/records",{"user_id":b[0]},b[1])
             foreigncat=api("/api/collections/categories/records",{"user_id":b[0]},b[1])
             add(a,"foreignplan",at[3],source_plan_id=foreignplan["id"],code=403)
@@ -338,13 +343,61 @@ def check(root):
             assert final["title"]=="New title" and final["note"]=="New note",final
 
 
+            # Three production failure classes: completed offline creates,
+            # start edits crossing an existing predecessor, and raw late
+            # stops/updates. Same boundaries, reversed arrival, no duplicates.
+            regression=profile(120)
+            later=add(regression,"later",at[2])["record"]
+            older=plain(regression,"older",at[0],status="stopped",end_time=at[3])
+            state(regression,older,at[2])
+            patch(regression,later,dict(start_time=at[1]),code=409)
+            state(regression,older,at[2]);state(regression,later)
+            middle=plain(regression,"middle",at[1],status="completed",end_time=at[3])
+            state(regression,older,at[1])
+            assert get(regression,middle)["end_time"]==at[2]
+            # Direct SQLite cannot bypass app hooks to insert or widen.
+            rawdb=sqlite3.connect(data/"data.db")
+            for sql,args in (
+                ("INSERT INTO records(id,user_id,record_id,start_time,end_time,status) VALUES(?,?,?,?,?,?)",
+                 ("directbad000001",regression[0],"raw",at[0],at[3],"stopped")),
+                ("UPDATE records SET end_time=? WHERE id=?",(at[3],older["id"])),
+                ("UPDATE records SET start_time=? WHERE id=?",(at[0],later["id"])),
+            ):
+                try:
+                    rawdb.execute(sql,args)
+                    raise AssertionError("SQLite accepted overlapping write")
+                except sqlite3.IntegrityError as exc:
+                    assert "primary interval overlap" in str(exc),exc
+                finally: rawdb.rollback()
+            # Simulate legacy damage already present before migration using
+            # a disposable fixture only. In prod the trigger is never removed.
+            old=profile(121)
+            first=add(old,"first",at[0])["record"]
+            second=add(old,"second",at[1])["record"]
+            guard=rawdb.execute("SELECT sql FROM sqlite_master WHERE name='lifeos_primary_interval_update'").fetchone()[0]
+            rawdb.execute("DROP TRIGGER lifeos_primary_interval_update")
+            rawdb.execute("UPDATE records SET end_time='',status='running' WHERE id=?",(first["id"],))
+            rawdb.execute(guard);rawdb.commit()
+            patch(old,first,dict(end_time=at[3],status="stopped"))
+            state(old,first,at[1]);state(old,second)
+            # Even direct conditional stop of a preexisting corrupt open row
+            # must cap at its chronological successor, not stop-all time.
+            rawdb.execute("DROP TRIGGER lifeos_primary_interval_update")
+            rawdb.execute("UPDATE records SET end_time='',status='running' WHERE id=?",(first["id"],))
+            rawdb.execute(guard);rawdb.commit()
+            stop_request(old,first,at[3]);state(old,first,at[1])
+            assert not rawdb.execute("SELECT a.id,b.id FROM records a JOIN records b ON a.user_id=b.user_id AND a.id<b.id WHERE a.user_id IN (?,?) AND a.parent_id='' AND b.parent_id='' AND (a.end_time='' OR a.end_time>a.start_time) AND (b.end_time='' OR b.end_time>b.start_time) AND (a.end_time='' OR b.start_time<a.end_time) AND (b.end_time='' OR a.start_time<b.end_time)",(regression[0],old[0])).fetchall()
+            print("PASS database barrier: completed replay, manual move, legacy late stops, direct SQL, provider revision, exact touching")
             # Room for a long archive, plus write-failure rollback.
             db=sqlite3.connect(data/"data.db")
-            db.executemany("INSERT INTO records (id,user_id,record_id,start_time,end_time,status) VALUES (?,?,?,'2020-01-01 01:00:00.000Z','2020-01-01 02:00:00.000Z','stopped')",
-                [(f"fixture{i:08d}",a[0],str(i)) for i in range(2101)])
+            from datetime import datetime, timedelta, timezone
+            archive_base=datetime(2020,1,1,tzinfo=timezone.utc)
+            iso=lambda t:t.strftime("%Y-%m-%d %H:%M:%S.000Z")
+            db.executemany("INSERT INTO records (id,user_id,record_id,start_time,end_time,status) VALUES (?,?,?,?,?,'stopped')",
+                [(f"fixture{i:08d}",a[0],str(i),iso(archive_base+timedelta(minutes=i)),iso(archive_base+timedelta(minutes=i+1))) for i in range(2101)])
             db.commit()
             new=add(a,"after-archive",at[3])["record"];state(a,new)
-            assert db.execute("SELECT COUNT(*) FROM records WHERE record_id GLOB '[0-9]*' AND end_time='2020-01-01 02:00:00.000Z'").fetchone()[0]==2101
+            assert db.execute("SELECT COUNT(*) FROM records WHERE record_id GLOB '[0-9]*' AND end_time>start_time AND julianday(end_time)-julianday(start_time) BETWEEN 0.00069 AND 0.00070").fetchone()[0]==2101
             query="SELECT id FROM records WHERE user_id=? AND parent_id='' AND (start_time,record_id,id) < (?,?,?) AND start_time<>'' ORDER BY start_time DESC,record_id DESC,id DESC LIMIT 1"
             plan=str(db.execute("EXPLAIN QUERY PLAN "+query,(a[0],at[2],"b",new["id"])).fetchall())
             assert "SEARCH" in plan and "idx_lifeos_handoff_neighbors_v2" in plan and "TEMP B-TREE" not in plan,plan
