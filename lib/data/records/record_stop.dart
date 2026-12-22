@@ -1,9 +1,9 @@
 part of '../database_service.dart';
 
 extension RecordStopExtension on DatabaseService {
-  /// Accept an explicit stop locally before any REST identity lookup or PATCH.
+  /// Accept an explicit stop locally before any REST identity lookup or conditional stop request.
   /// The durable operation captures the original stop time and auth owner.
-  /// Remote acknowledgement is independent of the visible timer transition.
+  /// The server preserves an already-final manual boundary. Remote acknowledgement is independent of the visible timer transition.
   Future<bool> stopRecordByDocId(String recordId) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) {
       _brainSnackError(t(currentLocale.value, 'error_stop_brain_not_ready'));
