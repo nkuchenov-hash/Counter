@@ -18,6 +18,7 @@ import 'package:counter/features/calendar/calendar_helpers.dart';
 import 'package:counter/features/calendar/calendar_month_grid.dart';
 import 'package:counter/features/calendar/calendar_week_grid.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 /// Calendar tab: Google Calendar–style browsing + focused-day details.
@@ -26,12 +27,14 @@ class CalendarView extends StatefulWidget {
     super.key,
     required this.selectedDate,
     required this.focusedDay,
+    this.activeTab,
     required this.onSelectDate,
     required this.onEditTask,
     required this.onStartRecordFromTask,
   });
   final DateTime selectedDate;
   final DateTime focusedDay;
+  final ValueListenable<int>? activeTab;
   final Future<void> Function(DateTime selectedDay, DateTime focusedDay)
   onSelectDate;
   final void Function(PlanningTask task) onEditTask;
@@ -59,6 +62,8 @@ class _CalendarViewState extends State<CalendarView>
   DateTime? _lastCalendarPlanDragEnd;
   Stream<List<PlanningTask>>? _dayStream;
   StreamSubscription<void>? _planningRefreshSub;
+  bool _cacheWarmStarted = false;
+  bool get _isActive => widget.activeTab?.value == 2 || widget.activeTab == null;
   final TextEditingController _calendarSearchController = TextEditingController();
   @override
   bool get wantKeepAlive => true;
@@ -70,10 +75,11 @@ class _CalendarViewState extends State<CalendarView>
     _focusedMonth = DateTime(widget.focusedDay.year, widget.focusedDay.month);
     _weekAnchor = calendarWeekStartMonday(_selectedDay);
     _dayStream = _createDayStream(_selectedDay);
-    unawaited(_warmAndReloadIndicators());
+    widget.activeTab?.addListener(_onTabActivityChanged);
+    _onTabActivityChanged();
     _planningRefreshSub = DatabaseService.instance.planningRefreshEvents.listen(
       (_) {
-        if (!mounted) return;
+        if (!mounted || !_isActive) return;
         unawaited(_reloadIndicators());
       },
     );
@@ -81,9 +87,33 @@ class _CalendarViewState extends State<CalendarView>
 
   @override
   void dispose() {
+    widget.activeTab?.removeListener(_onTabActivityChanged);
     _planningRefreshSub?.cancel();
     _calendarSearchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant CalendarView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeTab != widget.activeTab) {
+      oldWidget.activeTab?.removeListener(_onTabActivityChanged);
+      widget.activeTab?.addListener(_onTabActivityChanged);
+      _onTabActivityChanged();
+    }
+  }
+
+  void _onTabActivityChanged() {
+    if (!mounted || !_isActive) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isActive) return;
+      unawaited(_reloadIndicators());
+      if (!_cacheWarmStarted) {
+        _cacheWarmStarted = true;
+        unawaited(_warmAndReloadIndicators());
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Stream<List<PlanningTask>> _createDayStream(DateTime day) {
@@ -95,7 +125,7 @@ class _CalendarViewState extends State<CalendarView>
 
   Future<void> _warmAndReloadIndicators() async {
     await DatabaseService.instance.warmPlanningCacheForCalendar();
-    if (!mounted) return;
+    if (!mounted || !_isActive) return;
     await _reloadIndicators();
   }
 
@@ -124,7 +154,7 @@ class _CalendarViewState extends State<CalendarView>
   }
 
   Future<void> _reloadIndicators() async {
-    if (!mounted) return;
+    if (!mounted || !_isActive) return;
     setState(() => _monthIndicatorsLoading = true);
     final range = _visibleDataRange();
     final grouped = DatabaseService.instance

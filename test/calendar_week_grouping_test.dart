@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:counter/data/models.dart';
+import 'package:counter/data/database_service.dart';
 import 'package:counter/features/calendar/calendar_helpers.dart';
 import 'package:counter/features/calendar/calendar_week_grouping.dart';
 import 'package:counter/features/calendar/calendar_month_grid.dart';
+import 'package:counter/features/calendar/calendar_view.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +25,39 @@ PlanningTask makeTask(String title, int category, int hour, int minute,
 }
 
 void main() {
+  testWidgets('hidden calendar stays idle and refreshes on reactivation', (tester) async {
+    await initializeDateFormatting('ru');
+    await initializeDateFormatting('en');
+    final active = ValueNotifier<int>(2);
+    addTearDown(active.dispose);
+    final day = DateTime(2026, 10, 19);
+    await tester.pumpWidget(MaterialApp(home: CalendarView(
+      selectedDate: day, focusedDay: day, activeTab: active,
+      onSelectDate: (_, __) async {}, onEditTask: (_) {},
+      onStartRecordFromTask: (_, __, ___, {sourcePlanPocketRecordId}) async {},
+    )));
+    await tester.pump();
+    active.value = 1;
+    await tester.pump();
+    final hiddenGrid = tester.widget<CalendarMonthGrid>(find.byType(CalendarMonthGrid));
+    final db = DatabaseService.instance;
+    db.applyOptimisticPlanningTask(makeTask('Calendar test', 1, 10, 0).copyWith(
+      planRowId: 'calendar-visibility-test',
+    ));
+    db.notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+    await tester.pump();
+    expect(tester.widget<CalendarMonthGrid>(find.byType(CalendarMonthGrid)), same(hiddenGrid));
+    active.value = 2;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<CalendarMonthGrid>(find.byType(CalendarMonthGrid)), isNot(same(hiddenGrid)));
+    expect(tester.widget<CalendarMonthGrid>(find.byType(CalendarMonthGrid))
+        .tasksByDay['2026-10-19']?.map((t) => t.title), contains('Calendar test'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    db.clearLocalStateOnSignOut();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 3));
+  });
   test('nearby tasks in same parent category create one visual block', () {
     final tasks = [
       makeTask('A', 11, 9, 0),

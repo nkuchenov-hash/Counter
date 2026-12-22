@@ -77,6 +77,7 @@ mixin ShellTabHost on ShellTaskActions, ShellEditHosts {
     return CalendarView(
       selectedDate: selectedDate,
       focusedDay: focusedDay,
+      activeTab: shellPageIndexListenable,
       onSelectDate: (d, f) async {
         // Calendar day selection opens that day's Plans, not the new-plan sheet.
         // Update the shared date before switching the tab's rendered content.
