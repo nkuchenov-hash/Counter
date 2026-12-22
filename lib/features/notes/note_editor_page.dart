@@ -62,6 +62,13 @@ Future<void> showNoteEditorPage({
   );
 }
 
+/// A desktop library must await the current editor's local staging before
+/// replacing it with another note. No PocketBase latency is involved.
+class NoteEditorSaveGuard {
+  Future<bool> Function()? _flush;
+  Future<bool> flush() => _flush?.call() ?? Future<bool>.value(true);
+}
+
 class NoteEditorPage extends StatefulWidget {
   const NoteEditorPage({
     super.key,
@@ -72,6 +79,7 @@ class NoteEditorPage extends StatefulWidget {
     this.inlineKeyboardActive = false,
     this.initialDocument,
     this.onDocumentChanged,
+    this.saveGuard,
   });
 
   final PlanningTask task;
@@ -92,6 +100,7 @@ class NoteEditorPage extends StatefulWidget {
   /// Delegates persistence to the host. When null, normal plan-backed Notes
   /// persistence remains unchanged.
   final ValueChanged<NoteDocument>? onDocumentChanged;
+  final NoteEditorSaveGuard? saveGuard;
 
   @override
   State<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -122,13 +131,22 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   Timer? _secondarySelectionGuardTimer;
   bool _secondarySelectionGuardActive = false;
   bool _dirty = false;
-  bool _notesEditorSessionRegistered = false;
+  int _draftRevision = 0;
+  int? _dispatchedRevision;
+  Future<bool>? _saveInFlight;
+  bool _closing = false;
+  late final String? _draftOwner;
+  late final Future<bool> Function() _flushDraft;
+  int? _notesEditorSessionGeneration;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _task = widget.task;
+    _draftOwner = DatabaseService.instance.currentProfileId;
+    _flushDraft = _flushBeforeLeave;
+    widget.saveGuard?._flush = _flushDraft;
     _sourceDocument =
         widget.initialDocument ?? DatabaseService.instance.parseNoteDocument(_task);
     _editor = NotesEditorDocumentController(_sourceDocument);
@@ -137,8 +155,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     _audioPlayback = NotesAudioPlaybackController()
       ..addListener(_onAudioPlaybackChanged);
     if (!widget.parityPreview) {
-      DatabaseService.instance.beginNotesEditorSession();
-      _notesEditorSessionRegistered = true;
+      _notesEditorSessionGeneration = DatabaseService.instance.beginNotesEditorSession();
     }
     _syncEditorsWithDocument();
     // Existing documents open in the v45 reading state, without stealing
@@ -183,6 +200,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     if (_dirty && !widget.parityPreview) {
       _gate.flush(_syncToBrain, force: true);
     }
+    if (identical(widget.saveGuard?._flush, _flushDraft)) {
+      widget.saveGuard?._flush = null;
+    }
     _gate.dispose();
     _blockScrollController.dispose();
     _audioPlayback
@@ -198,9 +218,10 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     for (final node in _focusNodes.values) {
       node.dispose();
     }
-    if (_notesEditorSessionRegistered) {
-      DatabaseService.instance.endNotesEditorSession();
-      _notesEditorSessionRegistered = false;
+    final generation = _notesEditorSessionGeneration;
+    if (generation != null) {
+      DatabaseService.instance.endNotesEditorSession(generation);
+      _notesEditorSessionGeneration = null;
     }
     widget.onClosed?.call();
     super.dispose();
@@ -212,6 +233,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
 
   void _scheduleSave([String? _]) {
     _dirty = true;
+    _draftRevision++;
     if (widget.onDocumentChanged != null) {
       _syncToBrain(); // Record host only caches this draft.
     } else {
@@ -220,7 +242,15 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   }
 
   void _syncToBrain() {
-    if (!_dirty || widget.parityPreview) return;
+    unawaited(_saveCurrentDraft());
+  }
+
+  Future<bool> _saveCurrentDraft() {
+    if (!_dirty || widget.parityPreview) return Future<bool>.value(true);
+    final revision = _draftRevision;
+    final previous = _saveInFlight;
+    if (previous != null && _dispatchedRevision == revision) return previous;
+    // Capture before any await, including a forced lifecycle dispose.
     final title = _titleController.text.trim();
     final document = _editor.document;
     final delegated = widget.onDocumentChanged;
@@ -228,30 +258,64 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       delegated(document);
       _sourceDocument = document;
       _dirty = false;
-      return;
+      return Future<bool>.value(true);
     }
-    DatabaseService.instance.applyNoteEdit(
-      planRowIdForBackend: _task.planRowIdForBackend,
-      doc: document,
-      title: title,
-      categoryId: _task.categoryId,
-      tags: _task.tags,
-      isDone: _task.isDone,
-    );
-    _sourceDocument = document;
-    _task = _task.copyWith(
-      title: title,
-      notesDeltaJson: document.encode(),
-      updatedAt: DateTime.now(),
-    );
-    _dirty = false;
+    final task = _task;
+    final brain = DatabaseService.instance;
+    _dispatchedRevision = revision;
+    late final Future<bool> flight;
+    flight = (() async {
+      if (previous != null) await previous;
+      if (_draftOwner == null || brain.currentProfileId != _draftOwner) return false;
+      final accepted = await brain.applyNoteEdit(
+        planRowIdForBackend: task.planRowIdForBackend,
+        doc: document,
+        title: title,
+      );
+      if (accepted && _draftRevision == revision) {
+        _sourceDocument = document;
+        _task = task.copyWith(
+          title: title,
+          notesDeltaJson: document.encode(),
+          updatedAt: DateTime.now(),
+        );
+        _dirty = false;
+      } else if (!accepted && mounted && _draftRevision == revision) {
+        AppSnack.failed();
+      }
+      return accepted;
+    })().catchError((Object error, StackTrace stack) {
+      if (mounted && _draftRevision == revision) AppSnack.failed();
+      return false;
+    }).whenComplete(() {
+      if (identical(_saveInFlight, flight)) _saveInFlight = null;
+    });
+    _saveInFlight = flight;
+    return flight;
   }
 
-  void _close() {
-    if (_dirty && !widget.parityPreview) {
-      _gate.flush(_syncToBrain, force: true);
+  Future<bool> _flushBeforeLeave() async {
+    _gate.flush(() {}, force: true);
+    while (_dirty && !widget.parityPreview) {
+      if (!await _saveCurrentDraft()) return false;
     }
-    Navigator.of(context).pop();
+    return true;
+  }
+
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    try {
+      if (!await _flushBeforeLeave() || !mounted) return;
+      final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
+      if (embeddedScope != null) {
+        embeddedScope.onClose();
+      } else {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _closing = false;
+    }
   }
 
   NotesTextEditingController _textControllerFor(NoteBlock block) {
@@ -900,7 +964,7 @@ wholeBlockBest = List<NoteBlock>.from(window);
     late OverlayEntry entry;
     void dismiss() => entry.remove();
     entry = OverlayEntry(
-      builder: (overlayContext) => _NotesBlockCircularMenuOverlay(
+      builder: (overlayContext) => NotesBlockCircularMenuOverlay(
         anchorCenter: anchorCenter,
         selected: _selectedBlockIds.contains(block.id),
         onDismiss: dismiss,
@@ -1641,7 +1705,7 @@ Positioned(
       _task.categoryId,
     );
 
-    return NotesEditorScreen(
+    final screen = NotesEditorScreen(
       bodyOnly: widget.inlineBodyOnly,
       showInlineToolbar: widget.inlineKeyboardActive || _blockSelectionMode || _focusNodes.values.any((node) => node.hasFocus),
       titleController: _titleController,
@@ -1726,106 +1790,17 @@ activeType == NoteBlockType.bulletedList
     ),
       ),
     );
-  }
-}
-
-class _NotesBlockCircularMenuOverlay extends StatelessWidget {
-  const _NotesBlockCircularMenuOverlay({
-    required this.anchorCenter,
-    required this.selected,
-    required this.onDismiss,
-    required this.onSelect,
-    required this.onDelete,
-  });
-
-  final Offset anchorCenter;
-  final bool selected;
-  final VoidCallback onDismiss;
-  final VoidCallback onSelect;
-  final VoidCallback onDelete;
-
-  double _left(double centerX, double width) =>
-      (centerX - 21).clamp(8.0, width - 50).toDouble();
-
-  double _top(double centerY, double height) =>
-      (centerY - 21).clamp(8.0, height - 50).toDouble();
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final selectCenter = anchorCenter + const Offset(-48, -42);
-    final deleteCenter = anchorCenter + const Offset(-64, 14);
-    return Material(
-      color: Colors.transparent,
-      child: Stack(
-        children: [
-Positioned.fill(
-  child: GestureDetector(
-    behavior: HitTestBehavior.translucent,
-    onTap: onDismiss,
-    child: const SizedBox.expand(),
-  ),
-),
-Positioned(
-  left: _left(selectCenter.dx, size.width),
-  top: _top(selectCenter.dy, size.height),
-  child: _NotesBlockRadialAction(
-    tooltip: selected ? 'Deselect' : 'Select',
-    icon: selected
-        ? Icons.remove_done_rounded
-        : Icons.check_circle_outline_rounded,
-    onPressed: onSelect,
-  ),
-),
-Positioned(
-  left: _left(deleteCenter.dx, size.width),
-  top: _top(deleteCenter.dy, size.height),
-  child: _NotesBlockRadialAction(
-    tooltip: 'Delete',
-    icon: Icons.delete_outline_rounded,
-    destructive: true,
-    onPressed: onDelete,
-  ),
-),
-        ],
-      ),
-    );
-  }
-}
-
-class _NotesBlockRadialAction extends StatelessWidget {
-  const _NotesBlockRadialAction({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-    this.destructive = false,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = destructive ? scheme.error : scheme.onSurface;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        elevation: 5,
-        shadowColor: Colors.black.withValues(alpha: 0.18),
-        color: scheme.surface,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-onTap: onPressed,
-child: SizedBox.square(
-  dimension: 42,
-  child: Icon(icon, size: 20, color: foreground),
-),
-        ),
-      ),
+    final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
+    if (embeddedScope != null) {
+      return NotesEmbeddedEditorScope(onClose: _close, child: screen);
+    }
+    if (widget.inlineBodyOnly || widget.parityPreview) return screen;
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_close());
+      },
+      child: screen,
     );
   }
 }

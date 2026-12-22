@@ -5,7 +5,9 @@ const String _plansToTagsLinkColumnSystemId = 'cnmo43ed26h293n';
 bool get _isPlansTableConfigured => true;
 
 bool _planMutationOutboxFlushInFlight = false;
-final Set<String> _directPlanCreatesInFlight = <String>{};
+bool _planMutationDrainRequested = false;
+Completer<void>? _planMutationDrainCompletion;
+final Set<(String, String)> _directPlanCreatesInFlight = <(String, String)>{};
 final Map<String, int> _pendingPlanMutationRevisionByBusinessId =
     <String, int>{};
 
@@ -648,7 +650,8 @@ extension PlanServiceExtension on DatabaseService {
       return false;
     }
     if (!sameOwner()) return false;
-    _directPlanCreatesInFlight.add(clientPlanId);
+    final inFlightKey = (owner!, clientPlanId);
+    _directPlanCreatesInFlight.add(inFlightKey);
     try {
     // Write-ahead: persist the create intent before the asynchronous POST.
     final writeAheadReceipt = await _enqueuePlanCreateMutation(
@@ -720,9 +723,9 @@ extension PlanServiceExtension on DatabaseService {
       return true;
     }
     } finally {
-      _directPlanCreatesInFlight.remove(clientPlanId);
-      if (draftOwner != null && currentProfileId == draftOwner) {
-        unawaited(flushPendingPlanMutations());
+      _directPlanCreatesInFlight.remove(inFlightKey);
+      if (sameOwner() && _hasPendingPlanMutationForBusinessId(clientPlanId)) {
+        _requestPlanMutationDrain();
       }
     }
   }
@@ -1124,120 +1127,129 @@ extension PlanServiceExtension on DatabaseService {
         newCategoryId: autoCategoryId,
       );
     }
-    if (shadowPb != null &&
-        DatabaseService._isLikelyPocketBaseRowId(shadowPb)) {
-      unawaited(
-        _patchPlanUpdateNetworkPhase(
-          originalInput: rid,
-          resolvedPbId: shadowPb,
-          businessId: businessId,
-          writeAheadReceipt: writeAheadReceipt,
-          patchBody: patchBody,
-          tags: tags,
-          suppressAppSnack: suppressAppSnack,
-        ),
-      );
-      return true;
-    }
-
-    unawaited(() async {
-      try {
-        final restId = await _resolvePlanRestId(
-          rid,
-          planBusinessId: planBusinessId,
-        );
-        if (!sameEditOwner()) return;
-        if (!DatabaseService._isLikelyPocketBaseRowId(restId)) {
-          offlineSync.setConnectivityOffline(true);
-          return;
-        }
-        await _patchPlanUpdateNetworkPhase(
-          originalInput: rid,
-          resolvedPbId: restId,
-          businessId: businessId,
-          writeAheadReceipt: writeAheadReceipt,
-          patchBody: patchBody,
-          tags: tags,
-          suppressAppSnack: suppressAppSnack,
-        );
-      } catch (e, st) {
-        DatabaseService._log('UPDATE_PLANNING_TASK_PB async: $e');
-        DatabaseService._log(st.toString());
-        if (_planMutationRetriableHttpCode(0)) {
-          offlineSync.setConnectivityOffline(true);
-        } else if (!suppressAppSnack) {
-          AppSnack.failed();
-        }
-      }
-    }());
-    return true;
+    _requestPlanMutationDrain();
+    return true; // durable local acceptance; the worker owns remote ordering
   }
 
-  /// Multiple scalar `plans` PATCH calls; clears optimistic overlays per row; **one** [notifyPlanningRefresh] at end.
-  ///
-  /// Each [PlanningBulkPatch] carries the **final** wall times to persist. Callers may combine a calendar
-  /// move and a time delta in one batch by precomputing `start_time` / `end_time` on the destination day.
-  /// No per-row tag sync — use [updatePlanningTask] when tags change.
+  /// Stage the entire scalar batch in one device transaction; no partial
+  /// journal on storage/ownership failure. Remote propagation is replayed by
+  /// the single plan worker. Agent paths may additionally require server ACK.
   Future<bool> bulkUpdatePlans(
     List<PlanningBulkPatch> patches, {
     bool suppressAppSnack = false,
+    bool requireServerAck = false,
   }) async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
-      return false;
+    if (!_isInitialized || !_hasAuthenticatedUserId || !_isPlansTableConfigured ||
+        patches.isEmpty) return false;
+    final changes = <({PlanningTask before, PlanningTask after, Map<String, dynamic> fields})>[];
+    for (final p in patches) {
+      final id = p.planRowId.trim();
+      final task = _findCachedPlanningTaskForEdit(id, planBusinessId: p.planBusinessId);
+      if (id.isEmpty || id.startsWith('virt-') || task == null ||
+          _isOptimisticPlanDeleted(task)) return false;
+      final fields = _scalarPatchBodyForPlanningRow(
+        startTimeDisplay: p.startTimeDisplay,
+        endDateTimeDisplay: p.endDateTimeDisplay,
+        clearEnd: p.clearEnd,
+        planInitialDateKey: p.initialDateKey,
+        planIsPostponed: p.isPostponed,
+      );
+      if (fields.isEmpty) continue;
+      final next = _coalescePlanningTaskWallUtcFields(task.copyWith(
+        startTime: p.startTimeDisplay,
+        endDateTime: p.endDateTimeDisplay,
+        clearEnd: p.clearEnd,
+        startUtcInstant: p.startTimeDisplay == null ? task.startUtcInstant :
+            _profileUtcFromWall(p.startTimeDisplay!).toUtc(),
+        endUtcInstant: p.clearEnd ? null : p.endDateTimeDisplay == null ?
+            task.endUtcInstant : _profileUtcFromWall(p.endDateTimeDisplay!).toUtc(),
+        clearEndUtc: p.clearEnd,
+        initialDateKey: p.initialDateKey,
+        isPostponed: p.isPostponed,
+        updatedAt: DateTime.now(),
+        isSynced: false,
+      ));
+      changes.add((before: task, after: next, fields: fields));
     }
-    if (!_isPlansTableConfigured) {
-      DatabaseService._log('TABLE_GUARD: blocked bulkUpdatePlans.');
-      return false;
-    }
-    if (patches.isEmpty) return false;
-    var allOk = true;
-    try {
-      for (final p in patches) {
-        final rid = p.planRowId.trim();
-        if (rid.isEmpty || rid.startsWith('optimistic-')) continue;
-        if (rid.startsWith('virt-')) {
-          allOk = false;
-          DatabaseService._log(
-            'BULK_UPDATE_PLANS: skipped virtual clone $rid — use single-row update or exception_dates flow.',
-          );
-          continue;
-        }
-        final patchBody = _scalarPatchBodyForPlanningRow(
-          planBusinessId: p.planBusinessId,
-          startTimeDisplay: p.startTimeDisplay,
-          endDateTimeDisplay: p.endDateTimeDisplay,
-          clearEnd: p.clearEnd,
-          planInitialDateKey: p.initialDateKey,
-          planIsPostponed: p.isPostponed,
-        );
-        if (patchBody.isEmpty) continue;
-        try {
-          final restId = await _resolvePlanRestId(
-            rid,
-            planBusinessId: p.planBusinessId,
-          );
-          await _pb
-              .collection(PbCollections.plans)
-              .update(restId, body: patchBody);
-          clearOptimisticPlanningForPlanRow(rid);
-          clearOptimisticPlanningForPlanRow(restId);
-        } catch (e, st) {
-          allOk = false;
-          DatabaseService._log('BULK_UPDATE_PLAN_PB: $e');
-          DatabaseService._log(st.toString());
-        }
-      }
-    } finally {
-      notifyPlanningRefresh();
-    }
+    final ok = await _stagePlanScalarBatch(changes, requireServerAck: requireServerAck);
     if (!suppressAppSnack) {
-      if (allOk) {
-        AppSnack.updated();
-      } else {
-        AppSnack.failed();
-      }
+      if (ok) { AppSnack.updated(); } else { AppSnack.failed(); }
     }
-    return allOk;
+    return ok;
+  }
+
+  Future<bool> _stagePlanScalarBatch(
+    List<({PlanningTask before, PlanningTask after, Map<String, dynamic> fields})> changes,
+    {bool requireServerAck = false}
+  ) async {
+    if (changes.isEmpty) return false;
+    final owner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    bool sameOwner() => _isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token;
+    if (owner == null || !sameOwner()) return false;
+    final items = <Map<String, dynamic>>[];
+    final keys = <String>{};
+    for (final change in changes) {
+      final id = change.before.planRowIdForBackend;
+      final biz = _outboxBusinessPlanId(id, planBusinessId: change.before.planRowId);
+      if (biz.isEmpty || !keys.add(biz) || _isOptimisticPlanDeleted(change.before)) return false;
+      items.add(PlanMutationOutbox.newPlanUpdateItem(
+        businessId: biz, owner: owner, originalQueryId: id,
+        pocketBaseId: _tryResolvePlanPbIdFromCacheOnly(id, planBusinessId: biz),
+        patchFields: change.fields,
+      ));
+    }
+    final optimistic = <String, PlanningTask?>{};
+    for (final change in changes) {
+      applyOptimisticPlanningTask(change.after);
+      final id = change.before.planRowIdForBackend;
+      optimistic[id] = _findCachedPlanningTaskForEdit(id, planBusinessId: change.before.planRowId);
+    }
+    notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+    late final SharedPreferences prefs;
+    try {
+      prefs = _prefs ?? await SharedPreferences.getInstance();
+      final receipts = await PlanMutationOutbox.enqueueUpdatesAtomically(
+        prefs, items, owner: owner,
+        canMutateDraft: (id) => id == owner && sameOwner(),
+        legacyDraftOwner: _verifiedPlanDraftAlias,
+      );
+      if (!sameOwner()) return false;
+      for (final receipt in receipts) {
+        _rememberPendingPlanMutation(receipt);
+      }
+    } catch (e) {
+      if (!sameOwner()) return false;
+      offlineSync.markPlanJournalUnavailable();
+      for (final change in changes) {
+        final id = change.before.planRowIdForBackend;
+        final current = _findCachedPlanningTaskForEdit(id, planBusinessId: change.before.planRowId);
+        if (identical(current, optimistic[id])) applyOptimisticPlanningTask(change.before);
+      }
+      notifyPlanningRefresh(scheduleNetworkRefresh: false);
+      DatabaseService._log('PLAN_BULK_STAGE_FAILED: ${e.runtimeType}');
+      return false;
+    }
+    unawaited(offlineSync.refreshPendingCount());
+    _requestPlanMutationDrain();
+    if (!requireServerAck) return true;
+    // Viktor's dependent operation must not mistake local acceptance for
+    // confirmation of all preceding moves. Await the active pass and at most
+    // one requested successor, then consult the durable queue.
+    try {
+      for (var pass = 0; pass < 2; pass++) {
+        final completion = _planMutationDrainCompletion;
+        if (completion == null) break;
+        await completion.future.timeout(const Duration(seconds: 45));
+      }
+      if (!sameOwner()) return false;
+      final remaining = await PlanMutationOutbox.load(prefs);
+      return sameOwner() && !remaining.any((item) =>
+          PlanMutationOutbox.visibleToOwner(item, owner, legacyDraftOwner: _verifiedPlanDraftAlias) &&
+          keys.contains(item['businessId']));
+    } catch (_) {
+      return false;
+    }
   }
 
   /// PocketBase [plans] rows: each id is a **record id** string.
@@ -1277,7 +1289,7 @@ extension PlanServiceExtension on DatabaseService {
         if (!sameDeleteOwner()) return false;
         if (!ok) {
           _rollbackOptimisticPlanBulkDeletion(remaining);
-          if (queued) unawaited(flushPendingPlanMutations());
+          if (queued) _requestPlanMutationDrain();
           return false;
         }
       } else {
@@ -1289,7 +1301,7 @@ extension PlanServiceExtension on DatabaseService {
         if (!sameDeleteOwner()) return false;
         if (receipt == null) {
           _rollbackOptimisticPlanBulkDeletion(remaining);
-          if (queued) unawaited(flushPendingPlanMutations());
+          if (queued) _requestPlanMutationDrain();
           return false;
         }
         queued = true;
@@ -1298,7 +1310,7 @@ extension PlanServiceExtension on DatabaseService {
     }
     notifyPlanningRefresh(scheduleNetworkRefresh: false);
     _notifyTimelineAfterRecordCacheMutation();
-    if (queued) unawaited(flushPendingPlanMutations());
+    if (queued) _requestPlanMutationDrain();
     AppSnack.deleted(); // local acceptance, not confirmation of server DELETE
     return true;
   }
@@ -1317,56 +1329,30 @@ extension PlanServiceExtension on DatabaseService {
         .toList();
     if (raw.isEmpty) return false;
 
-    const chunkSize = 10;
+    final owner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    bool sameOwner() => _isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token;
+    if (!sameOwner()) return false;
     var allOk = true;
-    var needsNotify = false;
-    for (var i = 0; i < raw.length; i += chunkSize) {
-      final end = min(i + chunkSize, raw.length);
-      final chunk = raw.sublist(i, end);
-      for (final id in chunk) {
-        try {
-          final trimmed = id.trim();
-          final virt = _parseVirtualPlanRowId(trimmed);
-          if (virt != null) {
-            final bool ok;
-            if (completed) {
-              ok = await _completeVirtualRecurringInstance(
-                parentPlanPocketId: virt.parentPocketId,
-                instanceDateKey: virt.instanceDateKey,
-                suppressAppSnack: true,
-                deferPlanningNotify: true,
-              );
-            } else {
-              ok = await _patchRecurringTemplateExceptionDates(
-                parentPlanPocketId: virt.parentPocketId,
-                instanceDateKey: virt.instanceDateKey,
-                addException: false,
-                suppressAppSnack: true,
-                deferPlanningNotify: true,
-              );
-            }
-            if (!ok) {
-              allOk = false;
-            } else {
-              needsNotify = true;
-            }
-            continue;
-          }
-          final restId = await _resolvePlanRestId(id);
-          await _pb
-              .collection(PbCollections.plans)
-              .update(restId, body: <String, dynamic>{'is_done': completed});
-          needsNotify = true;
-        } catch (e, st) {
-          allOk = false;
-          DatabaseService._log('MARK_PLANS_DONE_PB: $e');
-          DatabaseService._log(st.toString());
-        }
+    final changes = <({PlanningTask before, PlanningTask after, Map<String, dynamic> fields})>[];
+    final virtual = <String>[];
+    for (final id in raw) {
+      if (id.startsWith('virt-')) {
+        virtual.add(id);
+        continue;
       }
+      final task = _findCachedPlanningTaskForEdit(id);
+      if (task == null || _isOptimisticPlanDeleted(task)) return false;
+      changes.add((before: task, after: task.copyWith(
+        isDone: completed, isSynced: false, updatedAt: DateTime.now(),
+      ), fields: {'is_done': completed}));
     }
-    if (needsNotify) {
-      notifyPlanningRefresh();
-      _notifyTimelineAfterRecordCacheMutation();
+    if (changes.isNotEmpty && !await _stagePlanScalarBatch(changes)) return false;
+    for (final id in virtual) {
+      if (!sameOwner()) return false;
+      final accepted = await updatePlanningTask(id, isDone: completed, suppressAppSnack: true);
+      if (!sameOwner()) return false;
+      if (!accepted) allOk = false;
     }
     if (allOk) {
       AppSnack.updated();

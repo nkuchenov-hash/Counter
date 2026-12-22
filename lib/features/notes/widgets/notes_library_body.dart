@@ -54,6 +54,8 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
   PlanningTask? _selectedTask;
   List<String>? _editingOrder;
   double _lastWorkspaceWidth = 0;
+  final NoteEditorSaveGuard _saveGuard = NoteEditorSaveGuard();
+  bool _switchingNote = false;
 
   @override
   void initState() {
@@ -67,7 +69,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
     if (widget.tasks.any(
       (task) => task.createdAt == null || task.updatedAt == null,
     )) {
-      unawaited(_hydrateTimestamps(force: true));
+      unawaited(_hydrateTimestamps());
     }
 
     final selectedId = _selectedTask?.planRowIdForBackend;
@@ -192,6 +194,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
                       'embedded-note-${selected.planRowIdForBackend}',
                     ),
                     task: selected,
+                    saveGuard: _saveGuard,
                   ),
                 ),
               ),
@@ -354,17 +357,24 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
     if (mounted) setState(() {});
   }
 
-  void _openNote(BuildContext context, PlanningTask task) {
+  Future<void> _openNote(BuildContext context, PlanningTask task) async {
     if (!notesUsesEmbeddedWorkspace(_lastWorkspaceWidth)) {
       widget.onTap(task);
       return;
     }
-    setState(() {
-      _editingOrder = [
-        for (final row in widget.tasks) row.planRowIdForBackend,
-      ];
-      _selectedTask = task;
-    });
+    if (_switchingNote || _selectedTask?.planRowIdForBackend == task.planRowIdForBackend) return;
+    _switchingNote = true;
+    try {
+      if (!await _saveGuard.flush() || !mounted) return;
+      setState(() {
+        _editingOrder = [
+          for (final row in widget.tasks) row.planRowIdForBackend,
+        ];
+        _selectedTask = task;
+      });
+    } finally {
+      _switchingNote = false;
+    }
   }
 
   void _closeEmbeddedEditor() {

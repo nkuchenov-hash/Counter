@@ -636,7 +636,7 @@ class ViktorExecutor {
           ),
       ];
       if (patches.isNotEmpty &&
-          !await db.bulkUpdatePlans(patches, suppressAppSnack: true)) {
+          !await db.bulkUpdatePlans(patches, suppressAppSnack: true, requireServerAck: true)) {
         throw StateError('Сдвиг планов сохранён не полностью. '
             'Проверьте расписание перед повтором; встреча не создана.');
       }
@@ -656,7 +656,7 @@ class ViktorExecutor {
                 ),
           ];
           final restored = await db.bulkUpdatePlans(
-              rollback, suppressAppSnack: true);
+              rollback, suppressAppSnack: true, requireServerAck: true);
           if (!restored) {
             throw StateError('Создание встречи не удалось, а откат '
                 'перенесённых планов неполный. Проверьте расписание.');
@@ -736,7 +736,7 @@ class ViktorExecutor {
     if (patches.isNotEmpty) {
       // The existing multi-row Brain write is not fully atomic. Never claim
       // full success if one patch fails.
-      final ok = await db.bulkUpdatePlans(patches, suppressAppSnack: true);
+      final ok = await db.bulkUpdatePlans(patches, suppressAppSnack: true, requireServerAck: true);
       if (!ok) {
         throw StateError('Сохранение не завершено. Часть изменений могла '
             'примениться — проверьте расписание.');

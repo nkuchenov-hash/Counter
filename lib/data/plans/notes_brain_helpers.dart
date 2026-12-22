@@ -210,54 +210,39 @@ extension NotesBrainExtension on DatabaseService {
     final next = doc.copyWith(
       meta: doc.meta.copyWith(pinned: !doc.meta.pinned),
     );
-    _applyNoteDocument(
-      task,
-      next,
-      title: task.title,
-      categoryId: task.categoryId,
-    );
+    unawaited(_applyNoteDocument(task, next).then((accepted) {
+      if (!accepted) AppSnack.failed();
+    }));
   }
 
-  /// Toggle a note's whole-note done state. Local-first.
+  /// Toggle a note's whole-note done state. Use the same durable plan update.
   void toggleNoteDone(String planRowIdForBackend) {
     final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
     if (task == null) return;
-    final updated = task.copyWith(
+    unawaited(updatePlanningTask(
+      task.planRowIdForBackend,
+      planBusinessId: task.planRowId,
       isDone: !task.isDone,
-      updatedAt: DateTime.now(),
-    );
-    applyOptimisticPlanningTask(updated);
-    notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    unawaited(
-      updatePlanningTask(
-        updated.planRowIdForBackend,
-        planBusinessId: updated.planRowId,
-        isDone: updated.isDone,
-        suppressAppSnack: true,
-      ),
-    );
+      suppressAppSnack: true,
+    ).then((accepted) {
+      if (!accepted) AppSnack.failed();
+    }));
   }
 
-  /// Applies a full note document edit (blocks, meta, title, category, tags,
-  /// done) to the Brain cache and schedules a single debounced PATCH.
-  ///
-  /// Called by the editor on every block mutation / title edit / metadata
-  /// change. The [EditSheetAutosaveGate] in the editor owns the debounce; this
-  /// helper performs the local apply + the network sync.
-  ///
-  /// [title], [categoryId], [tags], [isDone] are the latest scalar values
-  /// (passed from the editor's live state). Only [doc] is required.
-  void applyNoteEdit({
+  /// Returns durable local acceptance, not remote acknowledgement. The editor
+  /// retains its draft on failure. The canonical plan update owns both the
+  /// optimistic patch and rollback to the actual preceding cached document.
+  Future<bool> applyNoteEdit({
     required String planRowIdForBackend,
     required NoteDocument doc,
     String? title,
     int? categoryId,
     List<Tag>? tags,
     bool? isDone,
-  }) {
+  }) async {
     final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
-    if (task == null) return;
-    _applyNoteDocument(
+    if (task == null || _isOptimisticPlanDeleted(task)) return false;
+    return _applyNoteDocument(
       task,
       doc,
       title: title,
@@ -267,9 +252,7 @@ extension NotesBrainExtension on DatabaseService {
     );
   }
 
-  /// Internal: encodes the document, updates the Brain cache with mirrored
-  /// projections (notes_plain, checklist), then fires a background PATCH.
-  void _applyNoteDocument(
+  Future<bool> _applyNoteDocument(
     PlanningTask task,
     NoteDocument doc, {
     String? title,
@@ -278,36 +261,17 @@ extension NotesBrainExtension on DatabaseService {
     bool? isDone,
   }) {
     final visibleTitle = _notesVisibleTitle(title ?? task.title).trim();
-    final encoded = doc.encode();
-    final plain = doc.toPlainText(title: visibleTitle);
-    final checklistProjection = doc.toChecklistProjection();
-
-    final updated = task.copyWith(
-      title: visibleTitle,
+    return updatePlanningTask(
+      task.planRowIdForBackend,
+      planBusinessId: task.planRowId,
+      title: _notesPersistenceTitle(visibleTitle),
       categoryId: categoryId ?? task.categoryId,
-      isDone: isDone ?? task.isDone,
-      notesDeltaJson: encoded,
-      notesPlain: plain,
-      checklist: checklistProjection,
-      tags: tags ?? task.tags,
-      updatedAt: DateTime.now(),
-    );
-    applyOptimisticPlanningTask(updated);
-    notifyPlanningRefresh(scheduleNetworkRefresh: false);
-
-    unawaited(
-      updatePlanningTask(
-        updated.planRowIdForBackend,
-        planBusinessId: updated.planRowId,
-        title: _notesPersistenceTitle(updated.title),
-        categoryId: updated.categoryId,
-        notesPlain: plain,
-        notesDeltaJson: encoded,
-        checklist: updated.checklist,
-        isDone: updated.isDone,
-        tags: updated.tags,
-        suppressAppSnack: true,
-      ),
+      notesPlain: doc.toPlainText(title: visibleTitle),
+      notesDeltaJson: doc.encode(),
+      checklist: doc.toChecklistProjection(),
+      isDone: isDone,
+      tags: tags,
+      suppressAppSnack: true,
     );
   }
 

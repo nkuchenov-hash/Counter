@@ -1,3 +1,4 @@
+import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/models.dart';
@@ -646,3 +647,104 @@ bool _isConvertibleText(NoteBlockType type) {
 }
 
 void _noop() {}
+
+class NotesBlockCircularMenuOverlay extends StatelessWidget {
+  const NotesBlockCircularMenuOverlay({
+    required this.anchorCenter,
+    required this.selected,
+    required this.onDismiss,
+    required this.onSelect,
+    required this.onDelete,
+  });
+
+  final Offset anchorCenter;
+  final bool selected;
+  final VoidCallback onDismiss;
+  final VoidCallback onSelect;
+  final VoidCallback onDelete;
+
+  double _left(double centerX, double width) =>
+      (centerX - 21).clamp(8.0, width - 50).toDouble();
+
+  double _top(double centerY, double height) =>
+      (centerY - 21).clamp(8.0, height - 50).toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final selectCenter = anchorCenter + const Offset(-48, -42);
+    final deleteCenter = anchorCenter + const Offset(-64, 14);
+    return Material(
+      color: AppNeutralTones.transparent,
+      child: Stack(
+        children: [
+Positioned.fill(
+  child: GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onTap: onDismiss,
+    child: const SizedBox.expand(),
+  ),
+),
+Positioned(
+  left: _left(selectCenter.dx, size.width),
+  top: _top(selectCenter.dy, size.height),
+  child: _NotesBlockRadialAction(
+    tooltip: selected ? 'Deselect' : 'Select',
+    icon: selected
+        ? Icons.remove_done_rounded
+        : Icons.check_circle_outline_rounded,
+    onPressed: onSelect,
+  ),
+),
+Positioned(
+  left: _left(deleteCenter.dx, size.width),
+  top: _top(deleteCenter.dy, size.height),
+  child: _NotesBlockRadialAction(
+    tooltip: 'Delete',
+    icon: Icons.delete_outline_rounded,
+    destructive: true,
+    onPressed: onDelete,
+  ),
+),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotesBlockRadialAction extends StatelessWidget {
+  const _NotesBlockRadialAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.destructive = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = destructive ? scheme.error : scheme.onSurface;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        elevation: 5,
+        shadowColor: AppNeutralTones.black.withValues(alpha: 0.18),
+        color: scheme.surface,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+onTap: onPressed,
+child: SizedBox.square(
+  dimension: 42,
+  child: Icon(icon, size: 20, color: foreground),
+),
+        ),
+      ),
+    );
+  }
+}

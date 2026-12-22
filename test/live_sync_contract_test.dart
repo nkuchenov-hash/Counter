@@ -329,14 +329,14 @@ void main() {
       updateStart,
     );
     final updateDispatch = service.indexOf(
-      '_patchPlanUpdateNetworkPhase(',
+      '_requestPlanMutationDrain()',
       updateStage,
     );
     expect(updateStage, greaterThan(updateStart));
     expect(updateStage, lessThan(updateDispatch));
     expect(
-      outbox,
-      contains('await _acknowledgePlanMutation(writeAheadReceipt)'),
+      File('lib/data/plans/plan_outbox_drain.dart').readAsStringSync(),
+      contains('await _acknowledgePlanMutation(receipt)'),
     );
     expect(outbox, isNot(contains('await _pbTagRecordIdsFromTags(tags);')));
   });
@@ -380,11 +380,11 @@ void main() {
     expect(source, contains('final visibleTitle = _notesVisibleTitle('));
     expect(
       source,
-      contains('final plain = doc.toPlainText(title: visibleTitle);'),
+      contains('notesPlain: doc.toPlainText(title: visibleTitle),'),
     );
     expect(
       source,
-      contains('title: _notesPersistenceTitle(updated.title),'),
+      contains('title: _notesPersistenceTitle(visibleTitle),'),
     );
     expect(
       source,
@@ -399,7 +399,7 @@ void main() {
           File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
       final handlerStart = service.indexOf('void _onPbPlansSubscriptionEvent(');
       final handlerEnd = service.indexOf(
-        'void beginNotesEditorSession()',
+        'int beginNotesEditorSession()',
         handlerStart,
       );
       final handler = service.substring(handlerStart, handlerEnd);
@@ -831,14 +831,14 @@ void main() {
       plan.indexOf('Future<bool> _addPlanningTaskPocket('),
       plan.indexOf('Future<bool> addPlanningTask('),
     );
-    final lock = direct.indexOf('_directPlanCreatesInFlight.add(clientPlanId)');
+    final lock = direct.indexOf('_directPlanCreatesInFlight.add(inFlightKey)');
     final enqueue = direct.indexOf('final writeAheadReceipt =');
-    final release = direct.indexOf('_directPlanCreatesInFlight.remove(clientPlanId)');
+    final release = direct.indexOf('_directPlanCreatesInFlight.remove(inFlightKey)');
     expect(lock, greaterThanOrEqualTo(0));
     expect(enqueue, greaterThan(lock));
     expect(release, greaterThan(enqueue));
-    expect(replay, contains('_directPlanCreatesInFlight.contains(receipt.businessId)'));
-    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains(receipt.businessId)');
+    expect(replay, contains('_directPlanCreatesInFlight.contains((sessionOwner, receipt.businessId))'));
+    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains((sessionOwner, receipt.businessId))');
     expect(replay.substring(barrier, replay.indexOf('String? replayError', barrier)),
         contains('return false;'));
     expect(replay, contains('PlanMutationOutbox.replayIndependent('));
@@ -951,7 +951,7 @@ void main() {
         File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
     final planStart = plans.indexOf('void _onPbPlansSubscriptionEvent(');
     final planEnd = plans.indexOf(
-      'void beginNotesEditorSession()',
+      'int beginNotesEditorSession()',
       planStart,
     );
     final planHandler = plans.substring(planStart, planEnd);

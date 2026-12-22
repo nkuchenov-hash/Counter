@@ -183,7 +183,6 @@ Future<bool> calendarReschedulePlans(
     return false;
   }
   final patches = <PlanningBulkPatch>[];
-  final staged = <PlanningTask>[];
   for (final change in result.patches) {
     final task = change.task;
     if (!calendarPlanCanMove(task) ||
@@ -213,17 +212,6 @@ Future<bool> calendarReschedulePlans(
     final postponed = !original.isDone && db.planningShouldMarkPostponed(
       anchorKey: initial, newScheduleKey: key,
     );
-    db.applyOptimisticPlanningTask(original.copyWith(
-      dateKey: key,
-      date: DateTime.utc(day.year, day.month, day.day),
-      startTime: st,
-      endDateTime: end,
-      endDateKey: end == null ? null : _dayKey(end),
-      clearEnd: end == null,
-      initialDateKey: initial,
-      isPostponed: postponed,
-    ));
-    staged.add(original);
     patches.add(PlanningBulkPatch(
       planRowId: original.planRowIdForBackend,
       planBusinessId: original.planRowId,
@@ -236,14 +224,7 @@ Future<bool> calendarReschedulePlans(
   }
 
   if (patches.isEmpty) return true;
-  db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
   final ok = await db.bulkUpdatePlans(patches, suppressAppSnack: true);
-  if (!ok) {
-    for (final task in staged) {
-      db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
-    }
-    db.notifyPlanningRefresh();
-  }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok

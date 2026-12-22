@@ -473,6 +473,59 @@ abstract final class PlanMutationOutbox {
       _bizKey(item) == receipt.businessId &&
       ownerOf(item) == receipt.owner;
 
+  static Map<String, dynamic> _appendOwnedMutation(
+    List<Map<String, dynamic>> q,
+    Map<String, dynamic> item, {
+    required String? remembered,
+    required String? legacyDraftOwner,
+    required bool Function(String owner)? canMutateDraft,
+  }) {
+    final explicit = ownerOf(item);
+    if (explicit != null && legacyDraftOwner != null) {
+      for (var i = 0; i < q.length; i++) {
+        final old = q[i];
+        if (isLegacyDraftOnly(old) &&
+            ownerOf(old) == legacyDraftOwner &&
+            _bizKey(old) == _bizKey(item)) {
+          q[i] = {...old, ownerKey: explicit};
+        }
+      }
+    }
+    final inheritedDraft =
+        q
+            .where(
+              (queued) =>
+                  _bizKey(queued) == _bizKey(item) &&
+                  (explicit == null || ownerOf(queued) == explicit),
+            )
+            .map((queued) => queued[draftOwnerKey])
+            .whereType<String>()
+            .firstOrNull ??
+        remembered;
+    // Remembered Android draft ownership is authoritative only for that
+    // draft identity. Never associate it with a different explicit owner.
+    if (inheritedDraft != null &&
+        explicit != null &&
+        inheritedDraft != explicit &&
+        inheritedDraft != legacyDraftOwner) {
+      throw StateError('Conflicting Android note draft owner');
+    }
+    final owner = explicit ?? inheritedDraft;
+    if (owner == null || canMutateDraft?.call(owner) == false) {
+      throw StateError('Plan mutation owner is unknown or no longer active');
+    }
+    final owned = <String, dynamic>{
+      ...item,
+      ownerKey: owner,
+      if (inheritedDraft != null) draftOwnerKey: inheritedDraft,
+    };
+    if (ownerOf(owned) != owner) {
+      throw StateError('Conflicting plan mutation owner');
+    }
+    q.add(owned);
+    return owned;
+  }
+
   static Future<PlanMutationReceipt?> enqueue(
     SharedPreferences prefs,
     Map<String, dynamic> item, {
@@ -498,48 +551,9 @@ abstract final class PlanMutationOutbox {
       throw StateError('Unable to persist Android note draft owner');
     }
     PlanMutationReceipt? append(List<Map<String, dynamic>> q) {
-      if (explicit != null && legacyDraftOwner != null) {
-        for (var i = 0; i < q.length; i++) {
-          final old = q[i];
-          if (isLegacyDraftOnly(old) &&
-              ownerOf(old) == legacyDraftOwner &&
-              _bizKey(old) == _bizKey(item)) {
-            q[i] = {...old, ownerKey: explicit};
-          }
-        }
-      }
-      final inheritedDraft =
-          q
-              .where(
-                (queued) =>
-                    _bizKey(queued) == _bizKey(item) &&
-                    (explicit == null || ownerOf(queued) == explicit),
-              )
-              .map((queued) => queued[draftOwnerKey])
-              .whereType<String>()
-              .firstOrNull ??
-          remembered;
-      // Remembered Android draft ownership is authoritative only for that
-      // draft identity. Never associate it with a different explicit owner.
-      if (inheritedDraft != null &&
-          explicit != null &&
-          inheritedDraft != explicit &&
-          inheritedDraft != legacyDraftOwner) {
-        throw StateError('Conflicting Android note draft owner');
-      }
-      final owner = explicit ?? inheritedDraft;
-      if (owner == null || canMutateDraft?.call(owner) == false) {
-        throw StateError('Plan mutation owner is unknown or no longer active');
-      }
-      final owned = <String, dynamic>{
-        ...item,
-        ownerKey: owner,
-        if (inheritedDraft != null) draftOwnerKey: inheritedDraft,
-      };
-      if (ownerOf(owned) != owner) {
-        throw StateError('Conflicting plan mutation owner');
-      }
-      q.add(owned);
+      final owned = _appendOwnedMutation(q, item,
+        remembered: remembered, legacyDraftOwner: legacyDraftOwner,
+        canMutateDraft: canMutateDraft);
       final next = coalesceQueue(q);
       return next.reversed
           .where(
@@ -568,6 +582,54 @@ abstract final class PlanMutationOutbox {
     final receipt = append(q);
     await save(prefs, coalesceQueue(q));
     return receipt;
+  });
+
+  /// An entire scalar schedule edit is one local transaction. The batch is
+  /// all-or-none if ownership, a pending delete, decoding or persistence fails.
+  /// Only update items are accepted; creation retains its separate draft contract.
+  static Future<List<PlanMutationReceipt>> enqueueUpdatesAtomically(
+    SharedPreferences prefs,
+    List<Map<String, dynamic>> items, {
+    required String owner,
+    required bool Function(String owner) canMutateDraft,
+    String? legacyDraftOwner,
+  }) => _withWriteLock(() async {
+    ({List<Map<String, dynamic>> queue, List<PlanMutationReceipt> receipts})
+        appendBatch(List<Map<String, dynamic>> queue) {
+      final keys = <String>{};
+      for (final item in items) {
+        final biz = _bizKey(item);
+        if (!_isUpdateItem(item) || ownerOf(item) != owner ||
+            biz.isEmpty || !keys.add(biz) || item[draftOwnerKey] != null) {
+          throw StateError('Invalid plan update batch');
+        }
+        final remembered = kIsWeb ? null : prefs.getString('$_draftOwnerPrefPrefix$biz');
+        _appendOwnedMutation(queue, item, remembered: remembered,
+          legacyDraftOwner: legacyDraftOwner, canMutateDraft: canMutateDraft);
+      }
+      final next = coalesceQueue(queue);
+      final receipts = next.where((entry) => ownerOf(entry) == owner &&
+          keys.contains(_bizKey(entry)) && _isUpdateItem(entry))
+          .map(receiptForItem).whereType<PlanMutationReceipt>().toList();
+      if (receipts.length != keys.length || !canMutateDraft(owner)) {
+        throw StateError('Plan update batch rejected');
+      }
+      return (queue: next, receipts: receipts);
+    }
+
+    if (kIsWeb) {
+      await _ensureWebMigration(prefs);
+      return WebRecordJournal.transactPlan<List<PlanMutationReceipt>>(
+        (raw, imported, put) async {
+          final result = appendBatch(_decode(raw));
+          await put(jsonEncode(result.queue), imported);
+          return result.receipts;
+        },
+      );
+    }
+    final result = appendBatch(await _loadUnlocked(prefs));
+    await save(prefs, result.queue);
+    return result.receipts;
   });
 
   static Future<bool> acknowledge(

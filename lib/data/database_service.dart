@@ -414,10 +414,14 @@ class DatabaseService {
     String? message,
   }) {
     final now = DateTime.now();
+    final rawMessage = message ?? '';
+    final safeMessage = rawMessage.isEmpty ? '-' :
+        RegExp(r'^(?:HTTP [0-9]{3}|(?:resolve_failed|unresolved_pb_id|durable_create_retained|deferred_existing_backoff|server_validation|local_category_relation_unresolved)[a-z0-9_:,./-]{0,112})$')
+            .hasMatch(rawMessage) ? rawMessage : 'details_redacted';
     final line =
         'SYNC_FLUSH_FAIL collection=$collection op=$operation '
         'businessId=${businessId ?? '-'} pbId=${pocketBaseId ?? '-'} '
-        'http=${httpStatus ?? '-'} msg=${message ?? '-'}';
+        'http=${httpStatus ?? '-'} msg=$safeMessage';
     if (_lastSyncFlushFailLog == line &&
         _lastSyncFlushFailLogAt != null &&
         now.difference(_lastSyncFlushFailLogAt!) < _syncFlushFailLogDebounce) {
@@ -532,45 +536,46 @@ class DatabaseService {
 
   PocketBase get _pb => pocketBase;
 
-  /// PocketBase [ClientException] diagnostics (terminal): URL, body, status, full `response` + `data`, auth id.
+  /// Keep release diagnostics useful without serializing private notes,
+  /// attachments, request filters, auth identifiers or arbitrary server text.
+  @visibleForTesting
+  static String formatPocketBaseFailureForDiagnostics({
+    required String operation,
+    required ClientException e,
+    required Map<String, dynamic> payload,
+    String? fallbackUrl,
+  }) {
+    final path = Uri.tryParse(e.url?.toString() ?? fallbackUrl ?? '')?.pathSegments ?? const <String>[];
+    final identifier = RegExp(r'^[a-zA-Z0-9_]{1,48}$');
+    final collection = path.length >= 3 && path[0] == 'api' &&
+        path[1] == 'collections' && identifier.hasMatch(path[2]) ? path[2] : '-';
+    final fields = payload.keys.where(identifier.hasMatch).take(32).join(',');
+    final validation = <String>[];
+    final data = e.response['data'];
+    if (data is Map) {
+      for (final entry in data.entries.take(24)) {
+        final field = entry.key;
+        final code = entry.value is Map ? (entry.value as Map)['code'] : null;
+        if (field is String && identifier.hasMatch(field) &&
+            code is String && RegExp(r'^validation_[a-z0-9_]{1,48}$').hasMatch(code)) {
+          validation.add('$field:$code');
+        }
+      }
+    }
+    return 'PB ClientException [$operation] collection=$collection '
+        'status=${e.statusCode} fields=$fields validation=${validation.join(",")} '
+        'transport=${e.originalError?.runtimeType ?? "-"}';
+  }
+
   void _debugPrintPocketBaseClientException({
     required String operation,
     required ClientException e,
     required Map<String, dynamic> payload,
     String? fallbackUrl,
   }) {
-    String pretty(dynamic v) {
-      if (v == null) return 'null';
-      try {
-        return const JsonEncoder.withIndent('  ').convert(v);
-      } catch (_) {
-        return v.toString();
-      }
-    }
-
-    final url = (e.url != null && e.url.toString().trim().isNotEmpty)
-        ? e.url.toString()
-        : (fallbackUrl ?? '(unknown URL)');
-
-    final authId = () {
-      try {
-        return _pocketBase?.authStore.record?.id.trim() ?? '';
-      } catch (_) {
-        return '';
-      }
-    }();
-
-    debugPrint('=== PB ClientException [$operation] ===');
-    debugPrint('URL: $url');
-    debugPrint('PAYLOAD: ${pretty(payload)}');
-    debugPrint('STATUS: ${e.statusCode}');
-    debugPrint('RESPONSE: ${pretty(e.response)}');
-    debugPrint("RESPONSE['data']: ${pretty(e.response['data'])}");
-    if (e.originalError != null) {
-      debugPrint('ORIGINAL_ERROR: ${e.originalError}');
-    }
-    debugPrint('AUTH_ID: $authId');
-    debugPrint('=== end PB ClientException ===');
+    debugPrint(formatPocketBaseFailureForDiagnostics(
+      operation: operation, e: e, payload: payload, fallbackUrl: fallbackUrl,
+    ));
   }
 
   Stream<void> get timeUpdates => _timeUpdateController.stream;
