@@ -514,10 +514,11 @@ extension CategoryRecordBridgeExtension on DatabaseService {
         throw AuthenticatedUserIdRequiredException();
       }
       final submittedOwner = (rawFields['user_id'] ?? '').toString().trim();
-      if (submittedOwner.isNotEmpty && submittedOwner != authRowId) {
+      if (submittedOwner != authRowId) {
         _lastRecordCreateFailureHttpCode = 401;
         return null;
       }
+      final token = _pb.authStore.token;
       final businessId = (rawFields['record_id'] ?? '').toString().trim();
       if (kDebugMode) {
         debugPrint(
@@ -580,7 +581,10 @@ extension CategoryRecordBridgeExtension on DatabaseService {
             filter:
                 'user_id = "$owner" && '
                 '$field = "${_escapeForPbFilter(key)}"',
-          );
+            headers: {'Authorization': token},
+          ).timeout(const Duration(seconds: 12));
+          if (!_isCurrentRecordCreateOwner(authRowId)) throw ClientException(statusCode: 401);
+          if (_pb.authStore.token != token) throw ClientException(statusCode: 503);
           if (result.items.length != 1) return null;
           final candidate = result.items.single;
           final candidateKey = field == 'id'
@@ -604,7 +608,7 @@ extension CategoryRecordBridgeExtension on DatabaseService {
         if (parent == null && (isSystemId || legacyId)) {
           final cachedBusinessIds = <String>{
             for (final row in _cachedFlatRecords)
-              if (CategoryServiceExtension.recordsTablePk(row) == parentKey)
+              if (row['user_id'] == authRowId && CategoryServiceExtension.recordsTablePk(row) == parentKey)
                 (row['record_id'] ?? '').toString().trim(),
           };
           if (cachedBusinessIds.length == 1) {
@@ -637,15 +641,28 @@ extension CategoryRecordBridgeExtension on DatabaseService {
         _lastRecordCreateFailureHttpCode = 401;
         return null;
       }
+      if (_pb.authStore.token != token) {
+        _lastRecordCreateFailureHttpCode = 503;
+        return null;
+      }
       merged['user_id'] = authRowId;
-      final created = await _pb
-          .collection(PbCollections.records)
-          .create(body: merged);
-      _upsertFlatRecordFromPbModel(
-        created,
-        preserveExpand: false,
-        suppressTimelineNotify: true,
-      );
+      final created = await _pb.collection(PbCollections.records).create(
+        body: merged, headers: {'Authorization': token},
+      ).timeout(const Duration(seconds: 12));
+      if (!_isCurrentRecordCreateOwner(authRowId)) {
+        _lastRecordCreateFailureHttpCode = 401;
+        return null;
+      }
+      if (_pb.authStore.token != token ||
+          !DatabaseService._isLikelyPocketBaseRowId(created.id) ||
+          DatabaseService._pbRecordRowUserIdString(created) != authRowId ||
+          created.getStringValue('record_id') != businessId ||
+          !_upsertFlatRecordFromPbModel(created, preserveExpand: false, suppressTimelineNotify: true)) {
+        // A 2xx with an unverified/misdirected payload cannot acknowledge
+        // the durable intent. Re-read the exact UUID on the next pass.
+        _lastRecordCreateFailureHttpCode = 503;
+        return null;
+      }
       return created.id;
     } on ClientException catch (e) {
       report(SyncDiagnosticOperation.recordCreate, e.statusCode);

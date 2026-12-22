@@ -973,21 +973,26 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   Future<RecordModel?> _existingRecordForCreate(String businessId) async {
     final userId = (_pb.authStore.record?.id ?? '').trim();
-    if (userId.isEmpty) throw AuthenticatedUserIdRequiredException();
+    if (!_isCurrentRecordCreateOwner(userId)) throw AuthenticatedUserIdRequiredException();
+    final token = _pb.authStore.token;
     final result = await _pb.collection(PbCollections.records).getList(
       page: 1,
-      perPage: 1,
+      perPage: 2,
       filter:
           'user_id = "${_escapeForPbFilter(userId)}" && '
           'record_id = "${_escapeForPbFilter(businessId)}"',
-    );
+      headers: {'Authorization': token},
+    ).timeout(const Duration(seconds: 12));
     if (!_isCurrentRecordCreateOwner(userId)) {
       throw ClientException(statusCode: 401);
     }
+    if (_pb.authStore.token != token) throw ClientException(statusCode: 503);
     if (result.items.isEmpty) return null;
-    final found = result.items.first;
+    if (result.items.length != 1) throw ClientException(statusCode: 409);
+    final found = result.items.single;
     if (DatabaseService._pbRecordRowUserIdString(found) != userId ||
-        found.getStringValue('record_id') != businessId) {
+        found.getStringValue('record_id') != businessId ||
+        !DatabaseService._isLikelyPocketBaseRowId(found.id)) {
       throw ClientException(statusCode: 403);
     }
     return found;
