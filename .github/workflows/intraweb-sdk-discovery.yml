@@ -20,7 +20,12 @@ jobs:
           if raw[:2]==b'\x1f\x8b': raw=gzip.decompress(raw)
           print('Package bytes:',len(raw),'signature:',raw[:4].hex())
           with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              for n in z.namelist():
+                  if n.lower() in ('extension/license.txt','extension/license.md','extension/license','extension/intraweb/license.txt'):
+                      print('--- LICENSE:', n, '---')
+                      print(z.read(n).decode('utf-8-sig',errors='replace'))
               p=json.loads(z.read('extension/package.json'))
+              print('Declared package license:', p.get('license'))
               print(json.dumps({k:p.get(k) for k in ['name','publisher','version','engines','main','activationEvents']},indent=2))
               print('Official contributed commands:',json.dumps(p.get('contributes',{}).get('commands',[]),indent=2))
               print('Runtime/build/template candidates:')
