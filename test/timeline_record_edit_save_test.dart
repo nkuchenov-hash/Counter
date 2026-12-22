@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 // Tests replace the platform interface beneath the real sync manager.
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
@@ -6,6 +7,7 @@ import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
+import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/features/shared/activity_detail_sheet.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
@@ -28,6 +30,79 @@ import 'package:intl/date_symbol_data_local.dart';
 // live in category_edit_draft.dart; picker create lives in shared/categories/picker.
 
 void main() {
+  test('plain create retains journal until one exact owned server receipt', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final db = DatabaseService.instance;
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const owner = 'testowner000001', other = 'testowner000002', cat = 'testcategory001';
+    const pbId = 'testrecord00001';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    Map<String, dynamic>? stored;
+    var posts = 0;
+    var unique = false;
+    var observedBadReceipt = false;
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    addTearDown(() async {
+      await SyncManager.instance.dispose(); db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness(); debugDefaultTargetPlatformOverride = null;
+    });
+    Future<void> waitFor(String error) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (DateTime.now().isBefore(deadline)) {
+        final queue = await RecordMutationOutbox.load(prefs);
+        if (queue.length == 1 && queue.single['lastError'] == error) return;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      fail('No expected retained receipt error: $error');
+    }
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: [
+        CategoryRule(id: 101, name: 'Fixture', backendRowId: cat, normalizedId: 'fixture'),
+      ]);
+      final start = DateTime.utc(2026, 12, 19, 9);
+      expect(await db.writeCompletedRecord('Receipt test', start,
+        start.add(const Duration(minutes: 10)), categoryId: 101), isTrue);
+      await waitFor('record_create HTTP 409');
+      expect(observedBadReceipt, isTrue);
+      expect(posts, 1);
+      final biz = stored!['record_id'] as String;
+      expect(db.debugFlatRecordRowForTestKey(biz)?['id'], isNot('testrecord00002'));
+      unique = true;
+      await db.flushPendingRecordMutations();
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await RecordMutationOutbox.load(prefs)).isNotEmpty && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+      expect(db.debugFlatRecordRowForTestKey(biz)?['id'], pbId);
+      expect(posts, 1);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.url.path.endsWith('/records/records')) {
+        if (req.method == 'POST') {
+          posts++;
+          stored = {...Map<String,dynamic>.from(jsonDecode(req.body) as Map), 'id': pbId};
+          expect(req.headers['authorization'], token);
+          return ok({...stored!, 'id': 'testrecord00002', 'user_id': other});
+        }
+        if (stored != null && !unique && !observedBadReceipt) {
+          final queue = await RecordMutationOutbox.load(prefs);
+          expect(queue.single['lastError'], 'record_create HTTP 503');
+          observedBadReceipt = true;
+        }
+        final rows = stored == null ? [] : [stored!, if (!unique) {...stored!, 'id': 'testrecord00003'}];
+        return ok({'items': rows, 'page': 1, 'perPage': 2, 'totalPages': 1, 'totalItems': rows.length});
+      }
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected receipt fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
   _webStoppedEditorTests();
   group('Web Timeline conflict details', () {
     final start = DateTime.utc(2026, 12, 21, 14, 30);

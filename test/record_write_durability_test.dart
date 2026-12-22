@@ -184,7 +184,7 @@ void main() {
     expect(body, contains("final data = e.response['data']"));
     expect(body, contains('validation_[a-z0-9_]'));
     expect(body.indexOf("message: 'local_category_relation_unresolved"),
-        lessThan(body.indexOf('.create(body: merged)')));
+        lessThan(body.indexOf('.create(\n        body: merged, headers:')));
     expect(body.indexOf("'server_rejected_no_field_details'"),
         greaterThan(body.indexOf('on ClientException catch (e)')));
   });
@@ -196,7 +196,7 @@ void main() {
     final start = source.indexOf('Future<String?> _createRecordPb(');
     final end = source.indexOf('static String _categoryDisplayNameFromRow(', start);
     final body = source.substring(start, end);
-    final post = body.indexOf('.create(body: merged)');
+    final post = body.indexOf('.create(\n        body: merged, headers:');
     expect(body, contains('perPage: 2'));
     expect(body, contains('result.items.length != 1'));
     expect(
