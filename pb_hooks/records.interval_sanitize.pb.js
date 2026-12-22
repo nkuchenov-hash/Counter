@@ -8,7 +8,9 @@ onRecordCreateExecute((e) => {
     require(`${__hooks}/records.interval_sanitize_helpers.js`).create(e);
 }, "records");
 onRecordUpdateRequest((e) => {
-    const body = e.requestInfo().body || {};
+    const info = e.requestInfo();
+    e.record.set("__lifeosGateInfo", info);
+    const body = info.body || {};
     e.record.set("__lifeosExplicitTimeEdit",
         Object.prototype.hasOwnProperty.call(body, "end_time") ||
         Object.prototype.hasOwnProperty.call(body, "start_time"));
