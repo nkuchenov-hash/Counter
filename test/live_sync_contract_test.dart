@@ -831,14 +831,14 @@ void main() {
       plan.indexOf('Future<bool> _addPlanningTaskPocket('),
       plan.indexOf('Future<bool> addPlanningTask('),
     );
-    final lock = direct.indexOf('_directPlanCreatesInFlight.add(clientPlanId)');
+    final lock = direct.indexOf('_directPlanCreatesInFlight.add(inFlightKey)');
     final enqueue = direct.indexOf('final writeAheadReceipt =');
-    final release = direct.indexOf('_directPlanCreatesInFlight.remove(clientPlanId)');
+    final release = direct.indexOf('_directPlanCreatesInFlight.remove(inFlightKey)');
     expect(lock, greaterThanOrEqualTo(0));
     expect(enqueue, greaterThan(lock));
     expect(release, greaterThan(enqueue));
-    expect(replay, contains('_directPlanCreatesInFlight.contains(receipt.businessId)'));
-    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains(receipt.businessId)');
+    expect(replay, contains('_directPlanCreatesInFlight.contains((sessionOwner, receipt.businessId))'));
+    final barrier = replay.indexOf('_directPlanCreatesInFlight.contains((sessionOwner, receipt.businessId))');
     expect(replay.substring(barrier, replay.indexOf('String? replayError', barrier)),
         contains('return false;'));
     expect(replay, contains('PlanMutationOutbox.replayIndependent('));

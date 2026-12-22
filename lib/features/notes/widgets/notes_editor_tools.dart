@@ -1,3 +1,4 @@
+import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/models.dart';
@@ -674,7 +675,7 @@ class NotesBlockCircularMenuOverlay extends StatelessWidget {
     final selectCenter = anchorCenter + const Offset(-48, -42);
     final deleteCenter = anchorCenter + const Offset(-64, 14);
     return Material(
-      color: Colors.transparent,
+      color: AppNeutralTones.transparent,
       child: Stack(
         children: [
 Positioned.fill(
@@ -732,7 +733,7 @@ class _NotesBlockRadialAction extends StatelessWidget {
       message: tooltip,
       child: Material(
         elevation: 5,
-        shadowColor: Colors.black.withValues(alpha: 0.18),
+        shadowColor: AppNeutralTones.black.withValues(alpha: 0.18),
         color: scheme.surface,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
