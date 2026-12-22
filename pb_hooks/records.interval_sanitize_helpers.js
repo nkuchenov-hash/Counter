@@ -165,7 +165,11 @@ function start(e) {
         let created;
         if (replay) {
             created=matches[0];
-            if (field(created,"start_time")!==at || !primary(created)) conflict("Activity identity was manually changed");
+            // The owned, unique business identity proves this start was already
+            // committed. A subsequent edit can legitimately move its start
+            // while an older captured start remains in another device's journal.
+            // Acknowledge the canonical row without relocating it or its neighbors.
+            if (!primary(created)) conflict("Activity identity was manually changed");
         } else {
             info.body=body;
             subject.set("__lifeosGateInfo", info);
@@ -177,7 +181,7 @@ function start(e) {
         }
         checkAccess(tx,created,info,col.viewRule);
         const earlier=neighbor(tx,created,true), following=neighbor(tx,created,false), updates=[];
-        if (earlier && field(earlier,"end_time")===at) {
+        if (earlier && field(earlier,"end_time")===field(created,"start_time")) {
             checkAccess(tx,earlier,info,col.viewRule);
             updates.push(earlier.publicExport());
         }

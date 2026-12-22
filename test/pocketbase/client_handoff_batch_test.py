@@ -105,7 +105,12 @@ def check(root):
                 again=add(person,"lunch",at[1])
                 assert again["replayed"] and again["record"]["id"]==rows[1]["id"] and again["record"]["end_time"]==at[2]
                 assert x["id"] in [r["id"] for r in again["updatedRecords"]]
-                add(person,"lunch",at[3],code=409)
+                # A stale start for the same stable identity is a read-only
+                # receipt, even if its capture differs from the stored start.
+                stale=add(person,"lunch",at[3])
+                assert stale["replayed"] and stale["record"]["id"]==rows[1]["id"]
+                assert stale["record"]["start_time"]==at[1]
+                state(person,x,at[1]);state(person,rows[1],at[2]);state(person,rows[2])
             # Concurrent independent requests from two devices, first without
             # and then with a common predecessor. Equal starts use business id.
             def race(person, first=None):
@@ -147,7 +152,46 @@ def check(root):
             assert again["replayed"] and again["record"]["id"]==inserted["id"]
             assert len(api(ROWS,token=e[1])["items"])==3
             state(e,first,shortened);state(e,inserted,actual[3]);state(e,future)
-            add(e,"queued-draft",actual[2],code=409)
+            # Device B edits the committed start; device A lost its POST
+            # response and resends its old captured instant. Acknowledging
+            # this old request must not overwrite any server interval.
+            moved="2026-12-21 11:12:00.000Z"
+            patch(e,inserted,dict(start_time=moved))
+            before=[get(e,row) for row in (first,inserted,future)]
+            replay=add(e,"queued-draft",actual[1],hint=first["id"])
+            assert replay["replayed"] and replay["record"]["id"]==inserted["id"]
+            assert replay["record"]["start_time"]==moved
+            assert [get(e,row) for row in (first,inserted,future)]==before
+            # The next durable start in the queue can now proceed.
+            queued=add(e,"next-durable-start",actual[2])["record"]
+            state(e,first,shortened);state(e,inserted,actual[2])
+            state(e,queued,actual[3]);state(e,future)
+            assert len(api(ROWS,token=e[1])["items"])==4
+            # Two authenticated devices, one lost response followed by eight
+            # offline captures. The server already has a later running row.
+            mobile=profile(18)
+            web=(mobile[0],api("/api/collections/profiles/auth-with-password",
+                dict(identity="test18@example.com",password="test-only-secret"))["token"])
+            batch_times=[f"2026-12-22 12:{i:02d}:00.000Z" for i in range(10,19)]
+            base=add(web,"before-batch","2026-12-22 12:00:00.000Z")["record"]
+            original=add(mobile,"offline-0",batch_times[0])["record"]
+            latest=add(web,"web-latest","2026-12-22 12:30:00.000Z")["record"]
+            edited="2026-12-22 12:10:30.000Z"
+            patch(web,original,dict(start_time=edited,title="edited on web"))
+            committed=add(mobile,"offline-0",batch_times[0])
+            assert committed["replayed"] and committed["record"]["id"]==original["id"]
+            assert committed["record"]["start_time"]==edited
+            assert committed["record"]["title"]=="edited on web"
+            backlog=[add(mobile,f"offline-{i}",start)["record"]
+                     for i,start in enumerate(batch_times[1:],1)]
+            for i,row in enumerate(backlog):
+                end=batch_times[i+2] if i+2<len(batch_times) else latest["start_time"]
+                state(web,row,end)
+            state(web,base,batch_times[0]);state(web,original,batch_times[1]);state(web,latest)
+            assert len(api(ROWS,token=mobile[1])["items"])==11
+            assert add(mobile,"offline-8",batch_times[-1])["replayed"]
+            assert len(api(ROWS,token=web[1])["items"])==11
+
             # A direct explicit stop edit still cannot overlap the next start.
             patch(e,first,dict(end_time=actual[2]),code=409);state(e,first,shortened)
 
@@ -171,6 +215,14 @@ def check(root):
             result=add(missing,"draft",at[1],code=409)
             assert result["message"]=="Previous activity has no confirmed end."
             assert get(missing,bad)["end_time"]==""
+            # A child with an identical business key is not a primary start
+            # receipt. Never acknowledge or mutate the wrong kind of record.
+            child_owner=profile(17)
+            root_row=add(child_owner,"parent",at[0])["record"]
+            child_row=plain(child_owner,"child-only",at[1],parent_id=root_row["id"])
+            add(child_owner,"child-only",at[2],code=409)
+            state(child_owner,root_row);state(child_owner,child_row)
+
             # Direct old-client root POST follows the same transactional rule.
             direct=plain(g,"old",at[0]); child=plain(g,"child",at[1],parent_id=direct["id"])
             direct2=plain(g,"new",at[2]);state(g,direct,at[2]);state(g,child)
@@ -300,7 +352,7 @@ def check(root):
             status,_=http(START,{"record":{"user_id":a[0],"record_id":"fault","status":"running","start_time":"2026-12-21 01:00:00.000Z"}},a[1])
             assert status>=400;state(a,new)
             assert not db.execute("SELECT id FROM records WHERE record_id IN ('fault','deniedcreate','cannotclose')").fetchall()
-            print("PASS PocketBase: authenticated handoff, forward/reverse, midnight/milliseconds, simultaneous new starts, shared predecessor, replay, manual overlap placement, direct edits, unreachable predecessor conflict, legacy mixed clients, rollback, owner isolation, access rules, legacy create, 2101 untouched rows, bounded index seek")
+            print("PASS PocketBase: authenticated handoff, forward/reverse, midnight/milliseconds, simultaneous new starts, shared predecessor, replay, manual overlap placement, edited-start receipts, nine queued starts, direct edits, unreachable predecessor conflict, legacy mixed clients, rollback, owner isolation, access rules, legacy create, 2101 untouched rows, bounded index seek")
         except Exception:
             log.flush(); print((root/"log").read_text()[-7000:]); raise
         finally:
