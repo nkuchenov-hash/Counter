@@ -279,6 +279,87 @@ void main() {
     },
   );
 
+  test('completed record editor stages all fields before POST and restores pending record', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const owner = _testUserId;
+    const category = 'testcategory001';
+    final rules = [_cat(101, 'Fixture', category)];
+    final from = DateTime.utc(2026, 12, 19, 9);
+    final to = from.add(const Duration(minutes: 25));
+    final dispatched = Completer<Map<String, dynamic>>();
+    final response = Completer<http.Response>();
+    Map<String, dynamic>? stored;
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    addTearDown(() async {
+      if (!response.isCompleted) response.complete(http.Response('{}', 500));
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: rules);
+      const note = 'Editor note';
+      const delta = '[{"insert":"Editor note"}]';
+      final checklist = <Map<String, dynamic>>[{'text': 'Check', 'done': false}];
+      await prefs.setString('record_mutation_outbox_v1', '{broken');
+      expect(await db.writeCompletedRecord('Completed fixture', from, to,
+          categoryId: 101, note: note, notesDeltaJson: delta, checklist: checklist), isFalse);
+      expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
+      expect(dispatched.isCompleted, isFalse);
+      await prefs.remove('record_mutation_outbox_v1');
+      expect(await db.writeCompletedRecord('Completed fixture', from, to,
+          categoryId: 101, note: note, notesDeltaJson: delta, checklist: checklist), isTrue);
+      final post = await dispatched.future.timeout(const Duration(seconds: 5));
+      final item = (await RecordMutationOutbox.load(prefs)).single;
+      final fields = item['payload'] as Map;
+      expect(item['kind'], RecordMutationOutbox.kindRecordCreate);
+      expect(fields['user_id'], owner);
+      expect(fields['note'], note);
+      expect(fields['notes_delta'], jsonDecode(delta));
+      expect(fields['checklist'], checklist);
+      expect(fields['end_time'], to.toIso8601String());
+      final business = fields['record_id'] as String;
+      expect(post['record_id'], business);
+      expect(db.debugFlatRecordRowForTestKey(business)?['title'], 'Completed fixture');
+      db.debugResetRecordBrainTestHarness();
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: rules);
+      await db.fetchRecords(forceNetwork: true);
+      expect(db.debugFlatRecordRowForTestKey(business)?['note'], note);
+      stored = {...post, 'id': _recordPbId};
+      response.complete(ok(stored!));
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await RecordMutationOutbox.load(prefs)).isNotEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+      expect(db.debugFlatRecordRowForTestKey(_recordPbId)?['title'], 'Completed fixture');
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.url.path.endsWith('/records/records')) {
+        if (req.method == 'POST') {
+          final payload = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+          expect((await RecordMutationOutbox.load(prefs)).single['kind'],
+              RecordMutationOutbox.kindRecordCreate);
+          dispatched.complete(payload);
+          return response.future;
+        }
+        final rows = stored == null ? [] : [stored];
+        return ok({'items': rows, 'totalItems': rows.length, 'totalPages': 1,
+          'page': 1, 'perPage': 100});
+      }
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected completed fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
+
   group('A — existing category B (pre-seeded, not create)', () {
     setUp(() {
       db.debugActivateRecordBrainTestHarness(

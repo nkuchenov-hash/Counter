@@ -500,6 +500,7 @@ extension RecordOverlapExtension on DatabaseService {
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
     if (_writeRecordMutationInFlight) return false;
+    final owner = _pidForPbFilter;
     final validInterval = startTime.isBefore(endTime);
     final conflict = validInterval
         ? findFirstOverlappingRecordInCache(startTime, endTime)
@@ -514,12 +515,10 @@ extension RecordOverlapExtension on DatabaseService {
       var cid = categoryId ?? defaultCategoryId;
       cid = identifyCategory(parsed.title)?.id ?? cid;
       cid = _resolveRecordCategoryIdWithSmartLink(parsed.title, cid);
-      cid = _resolveColdStartRecordCategoryId(cid);
-      if (!_categoryIdResolvableForPbRecordPost(cid)) {
-        DatabaseService._log('writeCompletedRecord: no resolvable category_id');
-        AppSnack.failed();
-        return false;
-      }
+      // Category hydration is a replay dependency, not a reason to discard
+      // an explicitly selected category or the user's completed interval.
+      cid = _categoryIdResolvableForPbRecordPost(cid)
+          ? cid : (cid ?? _resolveColdStartRecordCategoryId(null));
       dynamic notesDelta;
       final nd = notesDeltaJson?.trim() ?? '';
       if (nd.isNotEmpty) {
@@ -529,14 +528,14 @@ extension RecordOverlapExtension on DatabaseService {
           notesDelta = null;
         }
       }
-      final newId = await _createRecordPb(<String, dynamic>{
-        'user_id': _pidForPbFilter,
+      final completedFields = _nocoFieldsForPatch(<String, dynamic>{
+        'user_id': owner,
         'record_id': DatabaseService._newClientRecordUuid(),
         'status': 'completed',
         'title': parsed.title,
         'start_time': startTime.toUtc().toIso8601String(),
         'end_time': endTime.toUtc().toIso8601String(),
-        'category_id': _recordCategoryBusinessPkForApi(cid),
+        'category_id': _recordCategoryKeyForDurableCreate(cid),
         'type': 'record',
         'parent_id': null,
         'checklist': checklist ?? <Map<String, dynamic>>[],
@@ -544,12 +543,21 @@ extension RecordOverlapExtension on DatabaseService {
         if (notesDelta != null) 'notes_delta': notesDelta,
         if (parsed.tags.isNotEmpty) 'tags': parsed.tags.join(','),
       });
-      if (newId == null) {
-        DatabaseService._log('writeCompletedRecord PocketBase create failed');
+      // The detail sheet may close as soon as the local receipt is durable.
+      // Let the same idempotent create replay used by Quick Capture submit it.
+      _appendPendingRecordCreateShadow(completedFields);
+      if (!await _enqueueRecordCreateMutation(completedFields)) {
+        if (_userIdForWhere == owner) {
+          final businessId = completedFields['record_id'];
+          _cachedFlatRecords = [
+            for (final row in _cachedFlatRecords)
+              if (row['record_id'] != businessId) row,
+          ];
+          _notifyTimelineAfterRecordCacheMutation();
+        }
         return false;
       }
-      await _finalizeRecordCreateHandshake(pocketCreatedRecordId: newId);
-      _notifyTimelineAfterRecordCacheMutation();
+      if (_userIdForWhere == owner) unawaited(flushPendingRecordMutations());
       return true;
     } catch (e, st) {
       DatabaseService._log('writeCompletedRecord failed: $e');
