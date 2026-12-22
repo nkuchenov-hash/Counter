@@ -18,6 +18,7 @@ Map<String, dynamic> create(String id) =>
       businessId: id,
       runningFields: <String, dynamic>{
         'record_id': id,
+        'user_id': 'fixture-owner',
         'title': 'Entry $id',
         'status': 'running',
       },
@@ -396,11 +397,13 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final earlier = RecordMutationOutbox.newRecordUpdateItem(
       businessId: 'record',
+      owner: 'fixture-owner',
       originalQueryId: 'record',
       patchFields: <String, dynamic>{'title': 'Earlier'},
     );
     final later = RecordMutationOutbox.newRecordUpdateItem(
       businessId: 'record',
+      owner: 'fixture-owner',
       originalQueryId: 'record',
       patchFields: <String, dynamic>{'title': 'Latest'},
     );
@@ -672,6 +675,7 @@ void main() {
           prefs,
           RecordMutationOutbox.newRecordUpdateItem(
             businessId: 'slow-health',
+            owner: _owner,
             pocketBaseId: 'testrecord00001',
             originalQueryId: 'slow-health',
             patchFields: {'title': 'Edited fixture'},

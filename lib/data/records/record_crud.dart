@@ -84,6 +84,7 @@ extension RecordCrudExtension on DatabaseService {
   }
 
   Future<bool> _patchRecordUpdateNetworkPhaseInOrder({
+    required String owner,
     required String originalInput,
     required String resolvedPbId,
     required String businessId,
@@ -93,13 +94,27 @@ extension RecordCrudExtension on DatabaseService {
   }) async {
     DatabaseService._log('PATCH_ID_TRACE: record update pb id=$resolvedPbId');
     final patchCode = await _patchRecordsRowWith404Recovery(
+      expectedOwnerId: owner,
       originalQueryId: originalInput,
       restId: resolvedPbId,
       fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
     );
+    if (_userIdForWhere != owner) {
+      if (patchCode < 200 || patchCode >= 300) {
+        await _enqueueRecordUpdateMutation(
+          owner: owner,
+          originalInput: originalInput, businessId: businessId,
+          pocketBaseId: resolvedPbId,
+        patchFields: updates,
+          error: patchCode,
+        );
+      }
+      return true;
+    }
     if (patchCode == 404) {
       _purgeGhostRecordById(resolvedPbId);
       await _fetchRecordsIntoCache(forceNetwork: true);
+      if (_userIdForWhere != owner) return false;
       _notifyTimelineAfterRecordCacheMutation();
       AppSnack.failed();
       return false;
@@ -111,6 +126,7 @@ extension RecordCrudExtension on DatabaseService {
     }
     if (patchCode == 401 || patchCode == 403) {
       await _enqueueRecordUpdateMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         patchFields: updates,
@@ -118,6 +134,7 @@ extension RecordCrudExtension on DatabaseService {
         error: patchCode,
         syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
       );
+      if (_userIdForWhere != owner) return true;
       offlineSync.setAuthPaused(true, message: 'HTTP $patchCode');
       final loc = currentLocale.value;
       final msg = patchCode == 401
@@ -128,13 +145,14 @@ extension RecordCrudExtension on DatabaseService {
     }
     if (_recordMutationRetriableHttpCode(patchCode)) {
       await _enqueueRecordUpdateMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         patchFields: updates,
         pocketBaseId: resolvedPbId,
         error: patchCode,
       );
-      offlineSync.setConnectivityOffline(true);
+      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
       return true;
     }
     _restoreRecordIfUnchanged(rollbackRow, expectedRow);
@@ -143,6 +161,7 @@ extension RecordCrudExtension on DatabaseService {
   }
 
   Future<bool> _deleteRecordNetworkPhase({
+    required String owner,
     required String originalInput,
     required String resolvedPbId,
     required String businessId,
@@ -150,9 +169,21 @@ extension RecordCrudExtension on DatabaseService {
   }) async {
     DatabaseService._log('DELETE_ID_TRACE: deleteRecord pb id=$resolvedPbId');
     final delCode = await _deleteRecordsRowWithFallback(
+      expectedOwnerId: owner,
       originalQueryId: originalInput,
       restId: resolvedPbId,
     );
+    if (_userIdForWhere != owner) {
+      if (delCode < 200 || delCode >= 300) {
+        await _enqueueRecordDeleteMutation(
+          owner: owner,
+          originalInput: originalInput, businessId: businessId,
+          pocketBaseId: resolvedPbId,
+          error: delCode,
+        );
+      }
+      return true;
+    }
     if (delCode == 404) {
       _purgeGhostRecordById(resolvedPbId);
       for (final k in delKeys) {
@@ -166,6 +197,7 @@ extension RecordCrudExtension on DatabaseService {
       try {
         await _fetchRecordsIntoCache(forceNetwork: true);
       } catch (_) {}
+      if (_userIdForWhere != owner) return true;
       for (final k in delKeys) {
         _optimisticDeletedKeys.remove(k);
       }
@@ -175,24 +207,27 @@ extension RecordCrudExtension on DatabaseService {
     }
     if (delCode == 401 || delCode == 403) {
       await _enqueueRecordDeleteMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         pocketBaseId: resolvedPbId,
         error: delCode,
         syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
       );
+      if (_userIdForWhere != owner) return true;
       offlineSync.setAuthPaused(true, message: 'HTTP $delCode');
       _snackDeleteHttpFailure(delCode);
       return true;
     }
     if (_recordMutationRetriableHttpCode(delCode)) {
       await _enqueueRecordDeleteMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         pocketBaseId: resolvedPbId,
         error: delCode,
       );
-      offlineSync.setConnectivityOffline(true);
+      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
       return true;
     }
     for (final k in delKeys) {
@@ -215,6 +250,7 @@ extension RecordCrudExtension on DatabaseService {
     String? stableCreateBusinessId,
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return null;
+    final owner = _pidForPbFilter;
     // Retrying an accepted local capture reuses its business UUID, not a new
     // record. Avoid duplicating an already-visible optimistic/server shadow.
     if (stableCreateBusinessId != null &&
@@ -430,6 +466,7 @@ extension RecordCrudExtension on DatabaseService {
           final pc = await _resolveCategoryIdFromSourcePlanPbId(
             sourcePlanForPayload,
           );
+          if (_userIdForWhere != owner) return null;
           if (_planLocalCategoryIdIsConcrete(pc)) {
             cidForCompleted = pc;
           }
@@ -788,6 +825,7 @@ extension RecordCrudExtension on DatabaseService {
     required Map<String, dynamic> rollbackRow,
     required int newCategoryId,
   }) async {
+    final owner = _pidForPbFilter;
     final updates = <String, dynamic>{
       'category_id': _recordCategoryBusinessPkForApi(newCategoryId),
     };
@@ -801,29 +839,42 @@ extension RecordCrudExtension on DatabaseService {
           pocketBaseId: pocketBaseId,
         );
       }
-      if (rid == null ||
+      if (_userIdForWhere != owner || rid == null ||
           rid.isEmpty ||
           !DatabaseService._isLikelyPocketBaseRowId(rid)) {
         await _enqueueRecordUpdateMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           patchFields: updates,
           error: 'unresolved_pb_id',
         );
-        offlineSync.setConnectivityOffline(true);
+        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
         return;
       }
       final code = await _patchRecordsRowWith404Recovery(
+        expectedOwnerId: owner,
         originalQueryId: originalInput,
         restId: rid,
         fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
       );
+      if (_userIdForWhere != owner) {
+        if (code < 200 || code >= 300) {
+          await _enqueueRecordUpdateMutation(
+            owner: owner,
+            originalInput: originalInput, businessId: businessId,
+            patchFields: updates, pocketBaseId: rid, error: code,
+          );
+        }
+        return;
+      }
       if (code >= 200 && code < 300) {
         unawaited(offlineSync.refreshPendingCount());
         return;
       }
       if (code == 401 || code == 403) {
         await _enqueueRecordUpdateMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           patchFields: updates,
@@ -831,18 +882,19 @@ extension RecordCrudExtension on DatabaseService {
           error: code,
           syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
         );
-        offlineSync.setAuthPaused(true, message: 'HTTP $code');
+        if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
         return;
       }
       if (_recordMutationRetriableHttpCode(code)) {
         await _enqueueRecordUpdateMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           patchFields: updates,
           pocketBaseId: rid,
           error: code,
         );
-        offlineSync.setConnectivityOffline(true);
+        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
         return;
       }
       _restoreRecordIfUnchanged(rollbackRow, expectedRow);
@@ -850,13 +902,14 @@ extension RecordCrudExtension on DatabaseService {
       DatabaseService._log('AUTO_RECAT_RECORD_LINKED: $e');
       DatabaseService._log(st.toString());
       await _enqueueRecordUpdateMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         patchFields: updates,
         pocketBaseId: pocketBaseId,
         error: e,
       );
-      offlineSync.setConnectivityOffline(true);
+      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
     }
   }
 
@@ -878,6 +931,7 @@ extension RecordCrudExtension on DatabaseService {
     bool alreadyAppliedOptimistically = false,
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return null;
+    final owner = _pidForPbFilter;
     final originalInput = recordId.trim();
     if (originalInput.isEmpty) return null;
     final businessId = _outboxBusinessIdForRecord(originalInput);
@@ -947,6 +1001,7 @@ extension RecordCrudExtension on DatabaseService {
         clearSourcePlan: clearSourcePlan,
         sourcePlanPocketRecordId: sourcePlanPocketRecordId,
       );
+      if (_userIdForWhere != owner) return null;
       if (updates.isEmpty) {
         return _timelineRecordFromCacheInput(originalInput);
       }
@@ -996,6 +1051,7 @@ extension RecordCrudExtension on DatabaseService {
         final rb = rollbackRow;
         unawaited(
           _patchRecordUpdateNetworkPhase(
+            owner: owner,
             originalInput: originalInput,
             resolvedPbId: shadowRid,
             businessId: businessId,
@@ -1009,6 +1065,7 @@ extension RecordCrudExtension on DatabaseService {
               final code = e.statusCode;
               if (code == 401 || code == 403) {
                 await _enqueueRecordUpdateMutation(
+                  owner: owner,
                   originalInput: originalInput,
                   businessId: businessId,
                   patchFields: updates,
@@ -1016,31 +1073,34 @@ extension RecordCrudExtension on DatabaseService {
                   error: code,
                   syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
                 );
-                offlineSync.setAuthPaused(true, message: 'HTTP $code');
+                if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
                 return true;
               }
               if (_recordMutationRetriableHttpCode(code)) {
                 await _enqueueRecordUpdateMutation(
+                  owner: owner,
                   originalInput: originalInput,
                   businessId: businessId,
                   patchFields: updates,
                   pocketBaseId: shadowRid,
                   error: code,
                 );
-                offlineSync.setConnectivityOffline(true);
+                if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
                 return true;
               }
             } else if (_recordMutationRetriableHttpCode(0)) {
               await _enqueueRecordUpdateMutation(
+                owner: owner,
                 originalInput: originalInput,
                 businessId: businessId,
                 patchFields: updates,
                 pocketBaseId: shadowRid,
                 error: e,
               );
-              offlineSync.setConnectivityOffline(true);
+              if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
               return true;
             }
+            if (_userIdForWhere != owner) return false;
             _restoreRecordIfUnchanged(rb, expectedRow);
             AppSnack.failed();
             return false;
@@ -1051,17 +1111,19 @@ extension RecordCrudExtension on DatabaseService {
       unawaited(() async {
         try {
           final rid = await _resolveRecordIdForRestUrl(originalInput);
-          if (!DatabaseService._isLikelyPocketBaseRowId(rid)) {
+          if (_userIdForWhere != owner || !DatabaseService._isLikelyPocketBaseRowId(rid)) {
             await _enqueueRecordUpdateMutation(
+              owner: owner,
               originalInput: originalInput,
               businessId: businessId,
               patchFields: updates,
               error: 'unresolved_pb_id',
             );
-            offlineSync.setConnectivityOffline(true);
+            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
             return;
           }
           await _patchRecordUpdateNetworkPhase(
+            owner: owner,
             originalInput: originalInput,
             resolvedPbId: rid,
             businessId: businessId,
@@ -1074,17 +1136,19 @@ extension RecordCrudExtension on DatabaseService {
           DatabaseService._log(st.toString());
           if (_recordMutationRetriableHttpCode(0)) {
             await _enqueueRecordUpdateMutation(
+              owner: owner,
               originalInput: originalInput,
               businessId: businessId,
               patchFields: updates,
               error: e,
             );
-            offlineSync.setConnectivityOffline(true);
+            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
           }
         }
       }());
       return optimistic;
     } catch (_) {
+      if (_userIdForWhere != owner) return null;
       AppSnack.failed();
       return _timelineRecordFromCacheInput(originalInput);
     }
@@ -1097,6 +1161,7 @@ extension RecordCrudExtension on DatabaseService {
     required String sourcePlanPocketRecordId,
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
+    final owner = _pidForPbFilter;
     final originalInput = recordId.trim();
     if (originalInput.isEmpty) return false;
     final sp = DatabaseService.pocketRelationIdOrNull(sourcePlanPocketRecordId);
@@ -1113,6 +1178,7 @@ extension RecordCrudExtension on DatabaseService {
             ? resolved
             : null;
       }
+      if (_userIdForWhere != owner) return false;
       if (rid == null || rid.isEmpty) {
         DatabaseService._log(
           'patchRecordSourcePlanLink: no PocketBase id yet for recordId=$originalInput',
@@ -1123,6 +1189,7 @@ extension RecordCrudExtension on DatabaseService {
         'PATCH_ID_TRACE: patchRecordSourcePlanLink pb id=$rid',
       );
       final pc = await _resolveCategoryIdFromSourcePlanPbId(sp);
+      if (_userIdForWhere != owner) return false;
       final shouldPatchCategory = _planLocalCategoryIdIsConcrete(pc);
       final updates = <String, dynamic>{'source_plan_id': sp};
       if (shouldPatchCategory && pc != null) {
@@ -1142,10 +1209,12 @@ extension RecordCrudExtension on DatabaseService {
         _notifyTimelineAfterRecordCacheMutation();
       }
       final patchCode = await _patchRecordsRowWith404Recovery(
+        expectedOwnerId: owner,
         originalQueryId: originalInput,
         restId: rid,
         fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
       );
+      if (_userIdForWhere != owner) return false;
       if (patchCode == 404) {
         _purgeGhostRecordById(rid);
         return false;
@@ -1160,6 +1229,7 @@ extension RecordCrudExtension on DatabaseService {
     } catch (e, st) {
       DatabaseService._log('patchRecordSourcePlanLink failed: $e');
       DatabaseService._log(st.toString());
+      if (_userIdForWhere != owner) return false;
       _restoreRecordIfUnchanged(rollbackRow, expectedRow);
       AppSnack.failed();
       return false;
@@ -1199,6 +1269,7 @@ extension RecordCrudExtension on DatabaseService {
 
   Future<bool> deleteRecordByDocId(String recordId) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
+    final owner = _pidForPbFilter;
     final originalInput = recordId.trim();
     if (originalInput.isEmpty) return false;
     final businessId = _outboxBusinessIdForRecord(originalInput);
@@ -1214,6 +1285,7 @@ extension RecordCrudExtension on DatabaseService {
         DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
       unawaited(
         _deleteRecordNetworkPhase(
+          owner: owner,
           originalInput: originalInput,
           resolvedPbId: shadowRid,
           businessId: businessId,
@@ -1225,35 +1297,39 @@ extension RecordCrudExtension on DatabaseService {
             final code = e.statusCode;
             if (code == 401 || code == 403) {
               await _enqueueRecordDeleteMutation(
+                owner: owner,
                 originalInput: originalInput,
                 businessId: businessId,
                 pocketBaseId: shadowRid,
                 error: code,
                 syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
               );
-              offlineSync.setAuthPaused(true, message: 'HTTP $code');
+              if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
               return true;
             }
             if (_recordMutationRetriableHttpCode(code)) {
               await _enqueueRecordDeleteMutation(
+                owner: owner,
                 originalInput: originalInput,
                 businessId: businessId,
                 pocketBaseId: shadowRid,
                 error: code,
               );
-              offlineSync.setConnectivityOffline(true);
+              if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
               return true;
             }
           } else if (_recordMutationRetriableHttpCode(0)) {
             await _enqueueRecordDeleteMutation(
+              owner: owner,
               originalInput: originalInput,
               businessId: businessId,
               pocketBaseId: shadowRid,
               error: e,
             );
-            offlineSync.setConnectivityOffline(true);
+            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
             return true;
           }
+          if (_userIdForWhere != owner) return false;
           for (final k in delKeys) {
             _optimisticDeletedKeys.remove(k);
           }
@@ -1274,7 +1350,16 @@ extension RecordCrudExtension on DatabaseService {
 
     try {
       final rid = await _resolveRecordIdForStopOrDelete(originalInput);
+      if (_userIdForWhere != owner) {
+        await _enqueueRecordDeleteMutation(
+          owner: owner,
+          originalInput: originalInput, businessId: businessId,
+          error: 'owner_changed_during_resolution',
+        );
+        return true;
+      }
       return await _deleteRecordNetworkPhase(
+        owner: owner,
         originalInput: originalInput,
         resolvedPbId: rid,
         businessId: businessId,
@@ -1284,11 +1369,12 @@ extension RecordCrudExtension on DatabaseService {
       DatabaseService._log('deleteRecordByDocId: $e');
       DatabaseService._log(st.toString());
       await _enqueueRecordDeleteMutation(
+        owner: owner,
         originalInput: originalInput,
         businessId: businessId,
         error: e,
       );
-      offlineSync.setConnectivityOffline(true);
+      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
       return true;
     } on ClientException catch (e, st) {
       DatabaseService._log('deleteRecordByDocId failed: $e');
@@ -1296,24 +1382,28 @@ extension RecordCrudExtension on DatabaseService {
       final code = e.statusCode;
       if (code == 401 || code == 403) {
         await _enqueueRecordDeleteMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           error: code,
           syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
         );
+        if (_userIdForWhere != owner) return true;
         offlineSync.setAuthPaused(true, message: 'HTTP $code');
         _snackDeleteHttpFailure(code);
         return true;
       }
       if (_recordMutationRetriableHttpCode(code)) {
         await _enqueueRecordDeleteMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           error: code,
         );
-        offlineSync.setConnectivityOffline(true);
+        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
         return true;
       }
+      if (_userIdForWhere != owner) return false;
       for (final k in delKeys) {
         _optimisticDeletedKeys.remove(k);
       }
@@ -1325,13 +1415,15 @@ extension RecordCrudExtension on DatabaseService {
       DatabaseService._log(st.toString());
       if (_recordMutationRetriableHttpCode(0)) {
         await _enqueueRecordDeleteMutation(
+          owner: owner,
           originalInput: originalInput,
           businessId: businessId,
           error: e,
         );
-        offlineSync.setConnectivityOffline(true);
+        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
         return true;
       }
+      if (_userIdForWhere != owner) return false;
       for (final k in delKeys) {
         _optimisticDeletedKeys.remove(k);
       }

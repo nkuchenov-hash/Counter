@@ -8,6 +8,7 @@ final Map<String, Future<void>> _recordPatchNetworkTails =
 
 extension RecordOutboxSyncExtension on DatabaseService {
   Future<bool> _patchRecordUpdateNetworkPhase({
+    required String owner,
     required String originalInput,
     required String resolvedPbId,
     required String businessId,
@@ -22,6 +23,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
     try {
       if (previous != null) await previous;
       return await _patchRecordUpdateNetworkPhaseInOrder(
+        owner: owner,
         originalInput: originalInput,
         resolvedPbId: resolvedPbId,
         businessId: businessId,
@@ -217,6 +219,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
   }
 
   Future<void> _enqueueRecordUpdateMutation({
+    required String owner,
     required String originalInput,
     required String businessId,
     required Map<String, dynamic> patchFields,
@@ -232,6 +235,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       await RecordMutationOutbox.enqueue(
         prefs,
         RecordMutationOutbox.newRecordUpdateItem(
+          owner: owner,
           businessId: businessId.trim(),
           patchFields: normalized,
           pocketBaseId: pocketBaseId?.trim(),
@@ -247,6 +251,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
   }
 
   Future<void> _enqueueRecordDeleteMutation({
+    required String owner,
     required String originalInput,
     required String businessId,
     String? pocketBaseId,
@@ -259,6 +264,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
       await RecordMutationOutbox.enqueue(
         prefs,
         RecordMutationOutbox.newRecordDeleteItem(
+          owner: owner,
           businessId: businessId.trim(),
           pocketBaseId: pocketBaseId?.trim(),
           originalQueryId: originalInput.trim(),
@@ -334,21 +340,57 @@ extension RecordOutboxSyncExtension on DatabaseService {
       var blocked = false;
       var bypassChecksRemaining = 8;
       var refreshAfterReplay = false;
-      for (final item in pending) {
+      final legacyProofs = <String, bool>{};
+      for (final original in pending) {
         if (offlineSync.authPaused || _recordOutboxBackoffActive ||
             !_pb.authStore.isValid || _pb.authStore.record?.id != ownerId) {
           break;
         }
-        final createFields = item['payload'];
+        var item = original;
         final kind = item['kind'];
-        final recordedOwner = (item['owner_id'] ?? '').toString().trim();
-        if (recordedOwner.isNotEmpty && recordedOwner != ownerId) continue;
-        if ((kind == RecordMutationOutbox.kindHighlanderStart ||
-                kind == RecordMutationOutbox.kindRecordCreate) &&
-            (createFields is! Map || createFields['user_id'] != ownerId)) {
-          // A shared legacy journal can contain another profile's capture.
-          // Preserve it, but never replay or block this owner's lane with it.
-          continue;
+        final owner = RecordMutationOutbox.ownerOf(item);
+        if (owner != null && owner != ownerId) continue;
+        if (owner == null) {
+          if (kind == RecordMutationOutbox.kindHighlanderStart ||
+              kind == RecordMutationOutbox.kindRecordCreate) {
+            // Missing or conflicting capture identity is never guessed.
+            continue;
+          }
+          // Legacy mutations must prove the original exact PocketBase row,
+          // not merely resolve an equal business UUID in the current account.
+          final stored = (item['pocketBaseId'] ?? '').toString().trim();
+          final originalId = (item['originalQueryId'] ?? '').toString().trim();
+          final exact = DatabaseService._isLikelyPocketBaseRowId(stored) ? stored : originalId;
+          var proved = legacyProofs[exact] ?? false;
+          if (!legacyProofs.containsKey(exact) &&
+              DatabaseService._isLikelyPocketBaseRowId(exact)) {
+            try {
+              final row = await _pb.collection(PbCollections.records).getOne(exact);
+              proved = row.id == exact &&
+                  DatabaseService._pbRecordRowUserIdString(row) == ownerId;
+            } on ClientException catch (e) {
+              if (e.statusCode == 401) {
+                if (_isCurrentRecordCreateOwner(ownerId)) offlineSync.setAuthPaused(true, message: 'HTTP 401');
+                break;
+              }
+              if (e.statusCode != 404 && e.statusCode != 403) {
+                if (_isCurrentRecordCreateOwner(ownerId)) offlineSync.setLastError('record_owner_proof_unavailable');
+                break;
+              }
+            } catch (_) {
+              if (_isCurrentRecordCreateOwner(ownerId)) offlineSync.setLastError('record_owner_proof_unavailable');
+              break;
+            }
+          }
+          if (!_isCurrentRecordCreateOwner(ownerId)) break;
+          legacyProofs[exact] = proved;
+          if (!proved) {
+            offlineSync.setLastError('record_legacy_owner_unverified');
+            blocked = true;
+            barriers.defer(item);
+            continue;
+          }
+          item = {...item, 'pocketBaseId': exact};
         }
         final operationId = (item['operationId'] ?? '').toString().trim();
         final keys = recordOutboxIdentityKeys(item);
@@ -394,7 +436,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         final ok = await _flushOneRecordOutboxEntry(
           item,
           expectedOwner: ownerId,
-          allowIdentityRecovery: !blocked,
+          allowIdentityRecovery: !blocked && owner != null,
           deferredParentKeys: {
             ...deferredKeys, ...barriers.parentKeys,
           },
