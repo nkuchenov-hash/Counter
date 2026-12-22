@@ -174,6 +174,7 @@ void main() {
         businessId: 'web-new-capture',
         runningFields: <String, dynamic>{
           'record_id': 'web-new-capture',
+          'user_id': 'web-owner-fixture',
           'title': 'AGE Solutions SRP Help',
           'status': 'running',
         },
@@ -185,6 +186,7 @@ void main() {
         businessId: 'web-new-capture',
         runningFields: <String, dynamic>{
           'record_id': 'web-new-capture',
+          'user_id': 'web-owner-fixture',
           'title': 'AGE Solutions SRP Help',
           'status': 'running',
         },
