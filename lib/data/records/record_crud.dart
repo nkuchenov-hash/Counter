@@ -160,84 +160,6 @@ extension RecordCrudExtension on DatabaseService {
     return false;
   }
 
-  Future<bool> _deleteRecordNetworkPhase({
-    required String owner,
-    required String originalInput,
-    required String resolvedPbId,
-    required String businessId,
-    required Set<String> delKeys,
-  }) async {
-    DatabaseService._log('DELETE_ID_TRACE: deleteRecord pb id=$resolvedPbId');
-    final delCode = await _deleteRecordsRowWithFallback(
-      expectedOwnerId: owner,
-      originalQueryId: originalInput,
-      restId: resolvedPbId,
-    );
-    if (_userIdForWhere != owner) {
-      if (delCode < 200 || delCode >= 300) {
-        await _enqueueRecordDeleteMutation(
-          owner: owner,
-          originalInput: originalInput, businessId: businessId,
-          pocketBaseId: resolvedPbId,
-          error: delCode,
-        );
-      }
-      return true;
-    }
-    if (delCode == 404) {
-      _purgeGhostRecordById(resolvedPbId);
-      for (final k in delKeys) {
-        _optimisticDeletedKeys.remove(k);
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      return true;
-    }
-    final ok = delCode >= 200 && delCode < 300;
-    if (ok) {
-      try {
-        await _fetchRecordsIntoCache(forceNetwork: true);
-      } catch (_) {}
-      if (_userIdForWhere != owner) return true;
-      for (final k in delKeys) {
-        _optimisticDeletedKeys.remove(k);
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      unawaited(offlineSync.refreshPendingCount());
-      return true;
-    }
-    if (delCode == 401 || delCode == 403) {
-      await _enqueueRecordDeleteMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        pocketBaseId: resolvedPbId,
-        error: delCode,
-        syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-      );
-      if (_userIdForWhere != owner) return true;
-      offlineSync.setAuthPaused(true, message: 'HTTP $delCode');
-      _snackDeleteHttpFailure(delCode);
-      return true;
-    }
-    if (_recordMutationRetriableHttpCode(delCode)) {
-      await _enqueueRecordDeleteMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        pocketBaseId: resolvedPbId,
-        error: delCode,
-      );
-      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-      return true;
-    }
-    for (final k in delKeys) {
-      _optimisticDeletedKeys.remove(k);
-    }
-    _notifyTimelineAfterRecordCacheMutation();
-    _snackDeleteHttpFailure(delCode);
-    return false;
-  }
-
   Future<String?> writeRecord(
     String dateKey,
     String taskText, {
@@ -1263,167 +1185,31 @@ extension RecordCrudExtension on DatabaseService {
     final originalInput = recordId.trim();
     if (originalInput.isEmpty) return false;
     final businessId = _outboxBusinessIdForRecord(originalInput);
-    final delKeys = _collectRecordKeysFromCache(originalInput);
-    for (final k in delKeys) {
-      if (k.isNotEmpty) _optimisticDeletedKeys.add(k);
+    final resolved = _tryResolveRecordIdFromCacheOnly(originalInput) ?? originalInput;
+    final pbId = DatabaseService._isLikelyPocketBaseRowId(resolved) ? resolved : null;
+    final keys = _collectRecordKeysFromCache(originalInput)..add(businessId);
+    final newlyHidden = <String>{};
+    for (final k in keys) {
+      if (k.isNotEmpty && _optimisticDeletedKeys.add(k)) newlyHidden.add(k);
     }
     _notifyTimelineAfterRecordCacheMutation();
-    AppSnack.deleted();
-
-    final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
-    if (shadowRid != null &&
-        DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
-      unawaited(
-        _deleteRecordNetworkPhase(
-          owner: owner,
-          originalInput: originalInput,
-          resolvedPbId: shadowRid,
-          businessId: businessId,
-          delKeys: delKeys,
-        ).catchError((Object e, StackTrace st) async {
-          DatabaseService._log('deleteRecordByDocId shadow async: $e');
-          DatabaseService._log(st.toString());
-          if (e is ClientException) {
-            final code = e.statusCode;
-            if (code == 401 || code == 403) {
-              await _enqueueRecordDeleteMutation(
-                owner: owner,
-                originalInput: originalInput,
-                businessId: businessId,
-                pocketBaseId: shadowRid,
-                error: code,
-                syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-              );
-              if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
-              return true;
-            }
-            if (_recordMutationRetriableHttpCode(code)) {
-              await _enqueueRecordDeleteMutation(
-                owner: owner,
-                originalInput: originalInput,
-                businessId: businessId,
-                pocketBaseId: shadowRid,
-                error: code,
-              );
-              if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-              return true;
-            }
-          } else if (_recordMutationRetriableHttpCode(0)) {
-            await _enqueueRecordDeleteMutation(
-              owner: owner,
-              originalInput: originalInput,
-              businessId: businessId,
-              pocketBaseId: shadowRid,
-              error: e,
-            );
-            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-            return true;
-          }
-          if (_userIdForWhere != owner) return false;
-          for (final k in delKeys) {
-            _optimisticDeletedKeys.remove(k);
-          }
-          _notifyTimelineAfterRecordCacheMutation();
-          if (e is ClientException) {
-            _snackDeleteHttpFailure(e.statusCode);
-          } else {
-            AppSnack.show(
-              t(currentLocale.value, 'error_prefix').replaceAll('%s', '$e'),
-              error: true,
-            );
-          }
-          return false;
-        }),
-      );
-      return true;
-    }
-
-    try {
-      final rid = await _resolveRecordIdForStopOrDelete(originalInput);
-      if (_userIdForWhere != owner) {
-        await _enqueueRecordDeleteMutation(
-          owner: owner,
-          originalInput: originalInput, businessId: businessId,
-          error: 'owner_changed_during_resolution',
-        );
-        return true;
+    final staged = await _enqueueRecordDeleteMutation(
+      owner: owner, originalInput: originalInput, businessId: businessId,
+      pocketBaseId: pbId,
+    );
+    if (!staged) {
+      if (_userIdForWhere == owner) {
+        _optimisticDeletedKeys.removeAll(newlyHidden);
+        _notifyTimelineAfterRecordCacheMutation();
+        AppSnack.failed();
       }
-      return await _deleteRecordNetworkPhase(
-        owner: owner,
-        originalInput: originalInput,
-        resolvedPbId: rid,
-        businessId: businessId,
-        delKeys: delKeys,
-      );
-    } on LegacyIdResolutionException catch (e, st) {
-      DatabaseService._log('deleteRecordByDocId: $e');
-      DatabaseService._log(st.toString());
-      await _enqueueRecordDeleteMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        error: e,
-      );
-      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-      return true;
-    } on ClientException catch (e, st) {
-      DatabaseService._log('deleteRecordByDocId failed: $e');
-      DatabaseService._log(st.toString());
-      final code = e.statusCode;
-      if (code == 401 || code == 403) {
-        await _enqueueRecordDeleteMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          error: code,
-          syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-        );
-        if (_userIdForWhere != owner) return true;
-        offlineSync.setAuthPaused(true, message: 'HTTP $code');
-        _snackDeleteHttpFailure(code);
-        return true;
-      }
-      if (_recordMutationRetriableHttpCode(code)) {
-        await _enqueueRecordDeleteMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          error: code,
-        );
-        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-        return true;
-      }
-      if (_userIdForWhere != owner) return false;
-      for (final k in delKeys) {
-        _optimisticDeletedKeys.remove(k);
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      _snackDeleteHttpFailure(code);
-      return false;
-    } catch (e, st) {
-      DatabaseService._log('deleteRecordByDocId failed: $e');
-      DatabaseService._log(st.toString());
-      if (_recordMutationRetriableHttpCode(0)) {
-        await _enqueueRecordDeleteMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          error: e,
-        );
-        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-        return true;
-      }
-      if (_userIdForWhere != owner) return false;
-      for (final k in delKeys) {
-        _optimisticDeletedKeys.remove(k);
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      AppSnack.show(
-        t(currentLocale.value, 'error_prefix').replaceAll('%s', '$e'),
-        error: true,
-      );
       return false;
     }
+    if (_userIdForWhere == owner) {
+      AppSnack.deleted();
+      unawaited(flushPendingRecordMutations());
+    }
+    return true;
   }
 
   Future<void> deleteRecord(String recordId) async {

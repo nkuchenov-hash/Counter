@@ -465,7 +465,6 @@ extension CategoryRecordBridgeExtension on DatabaseService {
   }
 
   Future<int> _deleteRecordsRowWithFallback({
-    required String originalQueryId,
     required String restId,
     String? expectedOwnerId,
     ValueChanged<int>? onHttpFailure,
@@ -474,20 +473,18 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
     final rid = restId.trim();
     if (rid.isEmpty) return 400;
-    final oq = originalQueryId.trim();
-    if (_recordRestDefinitive404Keys.contains(rid) ||
-        (oq.isNotEmpty && _recordRestDefinitive404Keys.contains(oq))) {
-      DatabaseService._log('RECORDS_PB SKIP_DELETE: dead-letter rid=$rid');
-      _purgeGhostRecordById(rid.isNotEmpty ? rid : oq);
-      return 404;
-    }
+    // A prior client-side 404 is not a server acknowledgement of this
+    // durable delete. Recheck the real row, using the captured owner.
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
       if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
       final dispatchOwner = _pb.authStore.record?.id ?? '';
       final generation = _recordsSessionGeneration;
       _logRecordsDeleteDispatch(rid);
-      await _pb.collection(PbCollections.records).delete(rid);
+      final token = _pb.authStore.token;
+      await _pb.collection(PbCollections.records).delete(
+        rid, headers: {'Authorization': token},
+      ).timeout(const Duration(seconds: 12));
       if (generation == _recordsSessionGeneration &&
           _isCurrentRecordCreateOwner(dispatchOwner)) {
         _rememberConfirmedRecordChange(rid, null);
@@ -721,71 +718,6 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     }
   }
 
-  bool _rowStartWallDayIsProjectedToday(Map<String, dynamic> r) {
-    try {
-      final stUtc = CategoryServiceExtension._parseDateTimeUtc(r['start_time']);
-      if (stUtc == null) return false;
-      return _timelineDeviceLocalDayKeyFromUtc(stUtc) ==
-          getTimelineDeviceLocalTodayDateKey();
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// True when [start_time] profile wall-clock day is **strictly before** projected today (multi-day open).
-  bool _rowStartWallDayIsBeforeProjectedToday(Map<String, dynamic> r) {
-    try {
-      final stUtc = CategoryServiceExtension._parseDateTimeUtc(r['start_time']);
-      if (stUtc == null) return false;
-      return _timelineDeviceLocalDayKeyFromUtc(
-            stUtc,
-          ).compareTo(getTimelineDeviceLocalTodayDateKey()) <
-          0;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// After [byPk] has today’s open rows, add up to [DatabaseService._sacredStaleOpenCap] **oldest** pre-today open
-  /// rows from [rows] (singleton handoff for rare multi-day `running` without mass-PATCH).
-  void _mergeSacredStaleOpenCandidates(
-    List<Map<String, dynamic>> rows,
-    Map<String, Map<String, dynamic>> byPk,
-  ) {
-    final stale = <Map<String, dynamic>>[];
-    for (final r in rows) {
-      if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-      if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-      if (_rowStartWallDayIsProjectedToday(r)) continue;
-      if (!_rowStartWallDayIsBeforeProjectedToday(r)) continue;
-      final id = CategoryServiceExtension.recordsTablePk(r);
-      if (id.isEmpty) continue;
-      if (byPk.containsKey(id)) continue;
-      stale.add(r);
-    }
-    stale.sort((a, b) {
-      final ta = CategoryServiceExtension._parseDateTimeUtc(a['start_time']);
-      final tb = CategoryServiceExtension._parseDateTimeUtc(b['start_time']);
-      if (ta == null && tb == null) return 0;
-      if (ta == null) return 1;
-      if (tb == null) return -1;
-      return ta.compareTo(tb);
-    });
-    var added = 0;
-    for (final r in stale) {
-      if (added >= DatabaseService._sacredStaleOpenCap) break;
-      final id = CategoryServiceExtension.recordsTablePk(r);
-      if (id.isEmpty) continue;
-      byPk[id] = r;
-      added++;
-    }
-    if (stale.isNotEmpty) {
-      DatabaseService._log(
-        'SACRED_LAW: stale pre-today open: merged $added of ${stale.length} candidate(s) (cap=$DatabaseService._sacredStaleOpenCap, oldest first)',
-      );
-    }
-  }
-
   /// @DATA_MAP.md category display: `name` (legacy JSON may still carry `tag`; read only).
   static String _categoryDisplayNameFromRow(Map<String, dynamic> row) {
     final m = Map<String, dynamic>.from(row);
@@ -806,22 +738,29 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     return 'Untitled';
   }
 
-  /// GET records where `status` is running for current user (server truth for Sacred Law).
-  Future<List<Map<String, dynamic>>> _fetchRunningRecordsFromNoco() async {
-    try {
-      await ensurePocketBaseReady();
-      final authId = _userIdForWhere;
-      if (authId == null || authId.isEmpty) return [];
-      final uid = _escapeForPbFilter(authId);
-      final list = await _pb
-          .collection(PbCollections.records)
-          .getFullList(filter: 'user_id = "$uid" && status = "running"');
-      return list.map(_recordMapFromPb).toList();
-    } catch (_) {
-      return [];
+  /// An empty successful query is distinct from a failed read. Never
+  /// discover targets under an account that replaced the initiating session.
+  Future<List<Map<String, dynamic>>> _fetchRunningRecordsFromNoco(
+    String owner,
+  ) async {
+    await ensurePocketBaseReady(verifyReachability: false);
+    if (!_isCurrentRecordCreateOwner(owner)) {
+      throw ClientException(statusCode: 401);
     }
+    final token = _pb.authStore.token;
+    final uid = _escapeForPbFilter(owner);
+    final list = await _pb.collection(PbCollections.records).getFullList(
+      filter: 'user_id = "$uid" && status = "running"',
+      headers: {'Authorization': token},
+    ).timeout(const Duration(seconds: 6));
+    if (!_isCurrentRecordCreateOwner(owner) || _pb.authStore.token != token) {
+      throw ClientException(statusCode: 401);
+    }
+    if (list.any((row) => DatabaseService._pbRecordRowUserIdString(row) != owner)) {
+      throw ClientException(statusCode: 403);
+    }
+    return list.map(_recordMapFromPb).toList();
   }
-
 
   /// Defers ghost sweep to after the current synchronous work yields — keeps init off the critical UI slice.
   Future<void> _runOneShotUntitledGhostRecordCleanDeferred() async {

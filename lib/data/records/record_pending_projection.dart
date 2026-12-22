@@ -11,6 +11,17 @@ extension RecordPendingProjectionExtension on DatabaseService {
     if (currentOwner == null) return;
     final queue = await RecordMutationOutbox.load(prefs);
     if (_userIdForWhere != currentOwner) return;
+    // The optimistic hide must survive closing the process after accepting a
+    // delete, including a failed network dispatch. Unknown legacy owners
+    // are not projected into a different signed-in account.
+    for (final item in queue) {
+      if (item['kind'] != RecordMutationOutbox.kindRecordDelete ||
+          RecordMutationOutbox.ownerOf(item) != currentOwner ||
+          const ['record_delete HTTP 400', 'record_delete HTTP 422'].contains(item['lastError'])) {
+        continue;
+      }
+      _optimisticDeletedKeys.addAll(recordOutboxIdentityKeys(item));
+    }
     final localStarts = <String>{};
     final capturedStops = <({String successor, Map<dynamic, dynamic> stop})>[];
     for (final item in queue) {

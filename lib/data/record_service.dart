@@ -5,6 +5,7 @@ part of 'database_service.dart';
 // record CRUD, optimistic UI, streams, timeline helpers.
 
 bool _recordMutationOutboxFlushInFlight = false;
+Completer<void>? _recordMutationOutboxFlushCompletion;
 
 /// P0U.4 — generation token; bump to cancel in-flight adjacent VM warmup.
 int _timelineAdjVmWarmGeneration = 0;

@@ -235,11 +235,14 @@ mixin ShellBrowserExtensionQuickAdd on ShellDashboardBase {
 
       case 'stop_record':
         final db = DatabaseService.instance;
-        final ok = await db.stopAllRunningRecords();
+        final ok = await db.stopAllRunningRecords(onLocallyAccepted: () async {
+          await _markBrowserExtensionRequestConsumed(prefs, requestId);
+          await _publishBrowserExtensionRecordSnapshot();
+          await _writeBrowserExtensionResponse(
+            requestId: requestId, action: action, ok: true, settled: false,
+          );
+        });
         if (ok) {
-          try {
-            await db.getRecords(forceNetwork: true);
-          } catch (_) {}
           await _markBrowserExtensionRequestConsumed(prefs, requestId);
         }
         await _publishBrowserExtensionRecordSnapshot();

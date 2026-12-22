@@ -228,6 +228,10 @@ void main() {
           );
           final preDelete = db.fetchRecords(forceNetwork: true);
           await preDeleteReadStarted.future.timeout(const Duration(seconds: 5));
+          await prefs.setString('record_mutation_outbox_v1', '{broken');
+          expect(await db.deleteRecordByDocId(id), isFalse);
+          expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
+          await prefs.remove('record_mutation_outbox_v1');
           expect(await db.deleteRecordByDocId(id), isTrue);
           await postDeleteReadStarted.future.timeout(
             const Duration(seconds: 5),
@@ -254,6 +258,10 @@ void main() {
             return ok({'record': response, 'replayed': false});
           }
           if (req.method == 'DELETE' && req.url.path.endsWith('/records/$id')) {
+            final delete = (await RecordMutationOutbox.load(prefs)).single;
+            expect(delete['kind'], RecordMutationOutbox.kindRecordDelete);
+            expect(delete['owner_id'], owner);
+            expect(delete['businessId'], business);
             return http.Response('', 204);
           }
           if (req.url.path.endsWith('/records/records')) {
@@ -438,6 +446,128 @@ void main() {
       }
       if (req.url.path == '/api/realtime') return http.Response('{}', 404);
       fail('Unexpected linked fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
+
+  test('global stop distinguishes failed discovery and stages cached timer before GET', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final start = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+    final row = <String, dynamic>{'id': _recordPbId, 'record_id': _recordBizId,
+      'user_id': _testUserId, 'title': 'Running', 'status': 'running',
+      'start_time': start.toIso8601String()};
+    final futureRow = {...row, 'id': 'recpbrow0000002', 'record_id': 'future-timer',
+      'start_time': start.add(const Duration(hours: 1)).toIso8601String()};
+    final discovery = Completer<void>();
+    final discoveryReply = Completer<http.Response>();
+    final stopped = <Map<String, dynamic>>[];
+    var failedDiscovery = true;
+    String? capturedEnd;
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    addTearDown(() async {
+      if (!discoveryReply.isCompleted) discoveryReply.complete(http.Response('{}', 500));
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': _testUserId}));
+      db.debugActivateRecordBrainTestHarness(userId: _testUserId, categories: []);
+      expect(await db.stopAllRunningRecords(), isFalse);
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+      failedDiscovery = false;
+      db.debugSeedFlatRecordRowForTest(row);
+      final done = db.stopAllRunningRecords(onLocallyAccepted: () async {
+        final queued = (await RecordMutationOutbox.load(prefs)).single;
+        expect(queued['owner_id'], _testUserId);
+        capturedEnd = (queued['payload'] as Map)['end_time'] as String;
+        expect(db.resolveCanonicalPrimaryRunningBusinessId(), isNull);
+      });
+      await discovery.future.timeout(const Duration(seconds: 5));
+      expect(capturedEnd, isNotNull);
+      discoveryReply.complete(ok({'items': [row, futureRow], 'page': 1,
+        'perPage': 500, 'totalPages': 1, 'totalItems': 2}));
+      expect(await done.timeout(const Duration(seconds: 5)), isTrue);
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await RecordMutationOutbox.load(prefs)).isNotEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+      expect(stopped, hasLength(1));
+      expect(stopped.single['businessId'], _recordBizId);
+      expect(stopped.single['endTime'], capturedEnd);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.url.path.endsWith('/records/records')) {
+        final filter = req.url.queryParameters['filter'] ?? '';
+        if (filter.contains('status = "running"')) {
+          expect(filter, contains(_testUserId));
+          if (failedDiscovery) return http.Response('{}', 503);
+          expect((await RecordMutationOutbox.load(prefs)).single['kind'], RecordMutationOutbox.kindStopPatch);
+          discovery.complete();
+          return discoveryReply.future;
+        }
+        return ok({'items': [], 'page': 1, 'perPage': 500, 'totalPages': 0, 'totalItems': 0});
+      }
+      if (req.url.path.endsWith('/record-handoff/stop') && req.method == 'POST') {
+        final body = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+        stopped.add(body);
+        return ok({'record': {...row, 'status': 'stopped', 'end_time': body['endTime']}, 'replayed': false});
+      }
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected global stop fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
+
+  test('pending delete hides after a refresh clears volatile state', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final row = <String, dynamic>{'id': _recordPbId, 'record_id': _recordBizId,
+      'user_id': _testUserId, 'title': 'Running', 'status': 'running',
+      'start_time': DateTime.now().toUtc().subtract(const Duration(minutes: 2)).toIso8601String()};
+    final request = Completer<void>();
+    final reply = Completer<http.Response>();
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    addTearDown(() async {
+      if (!reply.isCompleted) reply.complete(http.Response('{}', 500));
+      await SyncManager.instance.dispose(); db.clearLocalStateOnSignOut();
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': _testUserId}));
+      db.debugActivateRecordBrainTestHarness(userId: _testUserId, categories: []);
+      db.debugSeedFlatRecordRowForTest(row);
+      expect(await db.deleteRecordByDocId(_recordPbId), isTrue);
+      await request.future.timeout(const Duration(seconds: 5));
+      db.clearOptimisticTimelineUi();
+      await db.fetchRecords(forceNetwork: true);
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), isNull);
+      expect((await RecordMutationOutbox.load(prefs)).single['kind'], RecordMutationOutbox.kindRecordDelete);
+      reply.complete(http.Response('{}', 422));
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await RecordMutationOutbox.load(prefs)).single['lastError'] != 'record_delete HTTP 422' && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(db.resolveCanonicalPrimaryRunningBusinessId(), _recordBizId);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.method == 'DELETE' && req.url.path.endsWith('/records/$_recordPbId')) {
+        if (!request.isCompleted) request.complete(); return reply.future;
+      }
+      if (req.url.path.endsWith('/records/records')) return ok({'items': [row], 'page': 1, 'perPage': 100, 'totalPages': 1, 'totalItems': 1});
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected delete fixture request: ${req.method} ${req.url.path}');
     }));
   });
 
