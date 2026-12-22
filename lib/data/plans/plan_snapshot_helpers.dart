@@ -295,7 +295,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
             } catch (_) {}
           }
         }
-        final scrubbed = scrubPlanningTasksForLocalCache(tasks);
+        final scrubbed = scrubPlanningTasksForLocalCache(tasks.where((t) => !_isOptimisticPlanDeleted(t)).toList());
         if (scrubbed.length != tasks.length && !kReleaseMode) {
           planDupTrace(
             'source=warmDiskRestore day=$key '

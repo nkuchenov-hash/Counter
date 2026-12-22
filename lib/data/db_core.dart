@@ -388,6 +388,9 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _recordsSessionGeneration++;
+    _notesTimestampHydrationSession = null;
+    _notesTimestampHydrationFetchedAt = null;
+    _notesTimestampHydrationInFlight = null;
     _recordsRealtimeDuringFullFetch.clear();
     _unregisterAppLifecycleObserver();
     _appOpenSyncRetryTimer?.cancel();
@@ -439,6 +442,7 @@ extension DbCoreExtension on DatabaseService {
       _lastStatsNodeRoots = null;
       _recordRestDefinitive404Keys.clear();
       _planningOptimisticByDateKey.clear();
+      _optimisticDeletedPlanKeys.clear();
       _pendingPlanMutationRevisionByBusinessId.clear();
       _primaryHighlanderNetworkChain = Future.value();
       _settingsController.add(_settings);
@@ -636,6 +640,7 @@ extension DbCoreExtension on DatabaseService {
     // never keep the user waiting for a category network request.
     await restoreCategoryRulesFromLocalCacheAtBoot();
     await restoreTagCatalogFromLocalCacheAtBoot();
+    await restorePendingPlanDeletionsAtBoot();
     if (_pbHttpBackoffActive) {
       await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
       await restorePlansWarmSnapshotsFromDiskAtBoot();

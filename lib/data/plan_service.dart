@@ -1258,17 +1258,14 @@ extension PlanServiceExtension on DatabaseService {
     final deleteToken = _pocketBase?.authStore.token;
     bool sameDeleteOwner() => _isCurrentPlanOwner(deleteOwner) && deleteToken == _pocketBase?.authStore.token;
     if (!sameDeleteOwner()) return false;
-    var deferredNotify = false;
-    var skipDeletedSnack = _beginOptimisticPlanBulkDeletion(raw);
+    // Hide every non-virtual row immediately, but do not modify its cache or
+    // remove a pending create until an owner-scoped delete intent is staged.
+    _beginOptimisticPlanBulkDeletion(raw);
+    final remaining = raw.toSet();
+    var queued = false;
     for (final id in raw) {
       if (!sameDeleteOwner()) return false;
-      final trimmed = id.trim();
-      if (trimmed.startsWith('optimistic-')) {
-        clearOptimisticPlanningForPlanRow(trimmed);
-        deferredNotify = true;
-        continue;
-      }
-      final virt = _parseVirtualPlanRowId(trimmed);
+      final virt = _parseVirtualPlanRowId(id);
       if (virt != null) {
         final ok = await _patchRecurringTemplateExceptionDates(
           parentPlanPocketId: virt.parentPocketId,
@@ -1277,131 +1274,32 @@ extension PlanServiceExtension on DatabaseService {
           suppressAppSnack: true,
           deferPlanningNotify: true,
         );
+        if (!sameDeleteOwner()) return false;
         if (!ok) {
-          _rollbackOptimisticPlanBulkDeletion(raw);
+          _rollbackOptimisticPlanBulkDeletion(remaining);
+          if (queued) unawaited(flushPendingPlanMutations());
           return false;
         }
-        deferredNotify = true;
-        continue;
-      }
-      final businessId = _outboxBusinessPlanId(trimmed);
-      final shadowPb = _tryResolvePlanPbIdFromCacheOnly(trimmed);
-      if (shadowPb != null &&
-          DatabaseService._isLikelyPocketBaseRowId(shadowPb)) {
-        final del = await _deletePlanNetworkPhase(
-          originalInput: trimmed,
-          resolvedPbId: shadowPb,
-          businessId: businessId,
+      } else {
+        final receipt = await _enqueuePlanDeleteMutation(
+          originalInput: id,
+          businessId: _outboxBusinessPlanId(id),
+          pocketBaseId: _tryResolvePlanPbIdFromCacheOnly(id),
         );
-        if (!del.ok) {
-          _rollbackOptimisticPlanBulkDeletion(raw);
+        if (!sameDeleteOwner()) return false;
+        if (receipt == null) {
+          _rollbackOptimisticPlanBulkDeletion(remaining);
+          if (queued) unawaited(flushPendingPlanMutations());
           return false;
         }
-        if (del.queued) skipDeletedSnack = true;
-        deferredNotify = true;
-        continue;
+        queued = true;
       }
-      try {
-        final restId = await _resolvePlanRestId(trimmed);
-        if (!sameDeleteOwner()) return false;
-        if (!DatabaseService._isLikelyPocketBaseRowId(restId)) {
-          final receipt = await _enqueuePlanDeleteMutation(
-            originalInput: trimmed,
-            businessId: businessId,
-            error: 'unresolved_pb_id',
-          );
-          if (!sameDeleteOwner()) return false;
-          if (receipt == null) {
-            _rollbackOptimisticPlanBulkDeletion(raw);
-            return false;
-          }
-          offlineSync.setConnectivityOffline(true);
-          skipDeletedSnack = true;
-          deferredNotify = true;
-          continue;
-        }
-        final del = await _deletePlanNetworkPhase(
-          originalInput: trimmed,
-          resolvedPbId: restId,
-          businessId: businessId,
-        );
-        if (!del.ok) {
-          _rollbackOptimisticPlanBulkDeletion(raw);
-          return false;
-        }
-        if (del.queued) skipDeletedSnack = true;
-        deferredNotify = true;
-      } on ClientException catch (e, st) {
-        if (!sameDeleteOwner()) return false;
-        DatabaseService._log('DELETE_PLAN_PB_BULK: $e');
-        DatabaseService._log(st.toString());
-        final code = e.statusCode;
-        if (code == 401 || code == 403) {
-          final receipt = await _enqueuePlanDeleteMutation(
-            originalInput: trimmed,
-            businessId: businessId,
-            error: code,
-            syncStatus: PlanMutationOutbox.syncStatusPausedAuth,
-          );
-          if (!sameDeleteOwner()) return false;
-          if (receipt == null) {
-            _rollbackOptimisticPlanBulkDeletion(raw);
-            return false;
-          }
-          offlineSync.setAuthPaused(true, message: 'HTTP $code');
-          skipDeletedSnack = true;
-          deferredNotify = true;
-          continue;
-        }
-        if (_planMutationRetriableHttpCode(code)) {
-          final receipt = await _enqueuePlanDeleteMutation(
-            originalInput: trimmed,
-            businessId: businessId,
-            error: code,
-          );
-          if (!sameDeleteOwner()) return false;
-          if (receipt == null) {
-            _rollbackOptimisticPlanBulkDeletion(raw);
-            return false;
-          }
-          offlineSync.setConnectivityOffline(true);
-          skipDeletedSnack = true;
-          deferredNotify = true;
-          continue;
-        }
-        _rollbackOptimisticPlanBulkDeletion(raw);
-        return false;
-      } catch (e, st) {
-        if (!sameDeleteOwner()) return false;
-        DatabaseService._log('DELETE_PLAN_PB_BULK: $e');
-        DatabaseService._log(st.toString());
-        if (_planMutationRetriableHttpCode(0)) {
-          final receipt = await _enqueuePlanDeleteMutation(
-            originalInput: trimmed,
-            businessId: businessId,
-            error: e,
-          );
-          if (!sameDeleteOwner()) return false;
-          if (receipt == null) {
-            _rollbackOptimisticPlanBulkDeletion(raw);
-            return false;
-          }
-          offlineSync.setConnectivityOffline(true);
-          skipDeletedSnack = true;
-          deferredNotify = true;
-          continue;
-        }
-        _rollbackOptimisticPlanBulkDeletion(raw);
-        return false;
-      }
+      remaining.remove(id);
     }
-    if (deferredNotify) {
-      notifyPlanningRefresh();
-      _notifyTimelineAfterRecordCacheMutation();
-    }
-    if (!skipDeletedSnack) {
-      AppSnack.deleted();
-    }
+    notifyPlanningRefresh(scheduleNetworkRefresh: false);
+    _notifyTimelineAfterRecordCacheMutation();
+    if (queued) unawaited(flushPendingPlanMutations());
+    AppSnack.deleted(); // local acceptance, not confirmation of server DELETE
     return true;
   }
 

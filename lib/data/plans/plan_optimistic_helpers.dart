@@ -17,11 +17,50 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
       _optimisticDeletedPlanKeys.contains((task.planRowId ?? '').trim()) ||
       _optimisticDeletedPlanKeys.contains((task.pocketRecordId ?? '').trim());
 
+  /// Rehydrate pending tombstones from the owner-scoped journal, never from a
+  /// display snapshot. This also protects receipts against early realtime events.
+  Future<void> restorePendingPlanDeletionsAtBoot() async {
+    final owner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    final generation = _recordsSessionGeneration;
+    if (!_isCurrentPlanOwner(owner)) return;
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final queue = await PlanMutationOutbox.load(prefs);
+      if (!_isCurrentPlanOwner(owner) || token != _pocketBase?.authStore.token ||
+          generation != _recordsSessionGeneration) {
+        return;
+      }
+      for (final item in queue) {
+        if (!PlanMutationOutbox.visibleToOwner(item, owner,
+            legacyDraftOwner: _verifiedPlanDraftAlias)) {
+          continue;
+        }
+        final receipt = PlanMutationOutbox.receiptForItem(item);
+        if (receipt == null) continue;
+        _rememberPendingPlanMutation(receipt);
+        if (receipt.kind != PlanMutationOutbox.kindPlanDelete) continue;
+        // Permanent validation failure restores the row for correction.
+        if (item['lastError'] == 'HTTP 400' || item['lastError'] == 'HTTP 422') continue;
+        _optimisticDeletedPlanKeys.add(receipt.businessId);
+        for (final field in ['originalQueryId', 'pocketBaseId']) {
+          final id = (item[field] ?? '').toString().trim();
+          if (id.isNotEmpty) _optimisticDeletedPlanKeys.add(id);
+        }
+      }
+    } catch (_) {
+      if (_isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token &&
+          generation == _recordsSessionGeneration) {
+        offlineSync.markPlanJournalUnavailable();
+      }
+    }
+  }
+
   bool _beginOptimisticPlanBulkDeletion(Iterable<String> ids) {
     var applied = false;
     for (final raw in ids) {
       final id = raw.trim();
-      if (id.isEmpty || id.startsWith('virt-') || id.startsWith('optimistic-')) {
+      if (id.isEmpty || id.startsWith('virt-')) {
         continue;
       }
       _optimisticDeletedPlanKeys.add(id);
@@ -33,7 +72,6 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     }
     if (applied) {
       notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      AppSnack.deleted();
     }
     return applied;
   }
@@ -111,6 +149,9 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     final keysToRemove = <String>{p};
     if (p.startsWith('optimistic-')) {
       final biz = p.substring('optimistic-'.length).trim();
+      // Visual cleanup (e.g. after a drag) may not erase an unacknowledged
+      // create/edit/delete or its only visible projection.
+      if (_hasPendingPlanMutationForBusinessId(biz)) return;
       if (biz.isNotEmpty) keysToRemove.add(biz);
     }
     for (final m in _planningOptimisticByDateKey.values) {
@@ -127,7 +168,6 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
       final clientPlanId = p.substring('optimistic-'.length).trim();
       if (clientPlanId.isNotEmpty) {
         _purgeOptimisticPlanRowsFromUserCache(clientPlanId);
-        unawaited(_cancelPendingPlanMutationsForBusinessId(clientPlanId));
       }
     }
   }

@@ -46,7 +46,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
       }
     }
-    return p;
+    return p.startsWith('optimistic-') ? p.substring('optimistic-'.length) : p;
   }
 
   String? _tryResolvePlanPbIdFromCacheOnly(
@@ -247,24 +247,6 @@ extension PlanOutboxSyncExtension on DatabaseService {
       if (DatabaseService._isLikelyPocketBaseRowId(resolved)) return resolved;
     } catch (_) {}
     return null;
-  }
-
-  Future<void> _cancelPendingPlanMutationsForBusinessId(
-    String businessId,
-  ) async {
-    try {
-      final owner = _userIdForWhere;
-      final alias = _verifiedPlanDraftAlias;
-      if (owner == null || !_isCurrentPlanOwner(owner)) return;
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
-      await PlanMutationOutbox.removePendingForBusinessId(prefs, businessId,
-          owner: owner, legacyDraftOwner: alias);
-      if (!_isCurrentPlanOwner(owner)) return;
-      _pendingPlanMutationRevisionByBusinessId.remove(businessId.trim());
-      unawaited(offlineSync.refreshPendingCount());
-    } catch (e) {
-      DatabaseService._log('PLAN_OUTBOX_CANCEL: $e');
-    }
   }
 
   void _rememberPendingPlanMutation(PlanMutationReceipt? receipt) {
@@ -696,36 +678,56 @@ extension PlanOutboxSyncExtension on DatabaseService {
     }
 
     if (kind == PlanMutationOutbox.kindPlanDelete) {
-      final pbId = await _resolvePlanPbIdForOutboxReplay(
-        businessId: businessId,
-        pocketBaseId: (item['pocketBaseId'] ?? '').toString(),
-        originalQueryId: originalInput,
-      );
-      if (!active()) return false;
-      if (pbId == null || pbId.isEmpty) {
-        fail('resolve_failed:plans/delete');
+      final token = _pb.authStore.token;
+      final legacySystemId = DatabaseService._isLikelyPocketBaseRowId(businessId) &&
+          businessId == originalInput;
+      late final String pbId;
+      try {
+        final exact = await _pb.collection(PbCollections.plans).getList(
+          page: 1, perPage: 2,
+          filter: 'user_id = "${_escapeForPbFilter(owner)}" && '
+              '(plan_id = "${_escapeForPbFilter(businessId)}"'
+              '${legacySystemId ? ' || id = "${_escapeForPbFilter(businessId)}"' : ''})',
+          headers: {'Authorization': token},
+        ).timeout(const Duration(seconds: 12));
+        if (!active() || _pb.authStore.token != token) return false;
+        if (exact.items.length != 1) {
+          fail(exact.items.isEmpty ? 'resolve_failed:plans/delete' : 'plan_delete_ambiguous_identity');
+          return false;
+        }
+        final row = exact.items.single;
+        if (row.getStringValue('user_id') != owner ||
+            !DatabaseService._isLikelyPocketBaseRowId(row.id) ||
+            (row.getStringValue('plan_id') != businessId &&
+                !(legacySystemId && row.id == businessId))) {
+          fail('plan_delete_unverified_identity');
+          return false;
+        }
+        pbId = row.id;
+      } on ClientException catch (e) {
+        if (!active()) return false;
+        if (e.statusCode == 401 || e.statusCode == 403) {
+          offlineSync.setAuthPaused(true, message: 'HTTP ${e.statusCode}');
+        }
+        fail('HTTP ${e.statusCode}');
+        return false;
+      } catch (_) {
+        if (active()) fail('resolve_failed:plans/delete');
         return false;
       }
       try {
         if (!active()) return false;
-        await _pb.collection(PbCollections.plans).delete(pbId);
+        await _pb.collection(PbCollections.plans).delete(
+          pbId, headers: {'Authorization': token},
+        ).timeout(const Duration(seconds: 12));
         if (!active()) return false;
         _removePlanFromUserCache(pbId);
         _removePlanFromUserCache(originalInput);
-        clearOptimisticPlanningForPlanRow(originalInput);
-        clearOptimisticPlanningForPlanRow(pbId);
-        _clearOptimisticPlanDeletion(originalInput, businessId, pbId);
-        notifyPlanningRefresh(scheduleNetworkRefresh: false);
         return true;
       } on ClientException catch (e) {
         if (!active()) return false;
-        if (e.statusCode == 404) {
-          _removePlanFromUserCache(pbId);
-          _removePlanFromUserCache(originalInput);
-          _clearOptimisticPlanDeletion(originalInput, businessId, pbId);
-          notifyPlanningRefresh(scheduleNetworkRefresh: false);
-          return true;
-        }
+        // An absent row is not cancellation proof while another client may
+        // still be creating this UUID. Keep the durable tombstone for recovery.
         final code = e.statusCode;
         report(SyncDiagnosticOperation.planDelete, code);
         _debugPrintPocketBaseClientException(
@@ -737,7 +739,11 @@ extension PlanOutboxSyncExtension on DatabaseService {
           offlineSync.setAuthPaused(true, message: 'HTTP $code');
           return false;
         }
-          fail('HTTP $code');
+          if (code == 400 || code == 422) {
+          _clearOptimisticPlanDeletion(originalInput, businessId, pbId);
+          notifyPlanningRefresh(scheduleNetworkRefresh: false);
+        }
+        fail('HTTP $code');
           DatabaseService.logSyncFlushFailure(
             collection: PbCollections.plans,
             operation: PlanMutationOutbox.kindPlanDelete,
@@ -874,84 +880,6 @@ extension PlanOutboxSyncExtension on DatabaseService {
     }
   }
 
-  Future<({bool ok, bool queued})> _deletePlanNetworkPhase({
-    required String originalInput,
-    required String resolvedPbId,
-    required String businessId,
-  }) async {
-    // The active list is already hidden by the caller's optimistic tombstone.
-    // Stage the delete durably before attempting PocketBase I/O.
-    final token = _pocketBase?.authStore.token;
-    final owner = _userIdForWhere;
-    final receipt = await _enqueuePlanDeleteMutation(
-      originalInput: originalInput,
-      businessId: businessId,
-      pocketBaseId: resolvedPbId,
-    );
-    if (!_isCurrentPlanOwner(owner) || token != _pocketBase?.authStore.token) {
-      return (ok: receipt != null, queued: receipt != null);
-    }
-    if (receipt == null) {
-      _clearOptimisticPlanDeletion(originalInput, businessId, resolvedPbId);
-      notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      return (ok: false, queued: false);
-    }
-    bool sameSession() => _ownsPlanReceipt(receipt) &&
-        token == _pocketBase?.authStore.token &&
-        (_pocketBase?.authStore.isValid ?? false);
-    if (!sameSession()) return (ok: true, queued: true);
-    if (receipt.draftOwner != null) {
-      unawaited(flushPendingPlanMutations());
-      return (ok: true, queued: true);
-    }
-    try {
-      await _pb.collection(PbCollections.plans).delete(resolvedPbId);
-      if (!sameSession()) return (ok: true, queued: true);
-      await _acknowledgePlanMutation(receipt);
-      if (!sameSession()) return (ok: true, queued: true);
-      _removePlanFromUserCache(originalInput);
-      _removePlanFromUserCache(resolvedPbId);
-      clearOptimisticPlanningForPlanRow(originalInput);
-      clearOptimisticPlanningForPlanRow(resolvedPbId);
-      _clearOptimisticPlanDeletion(originalInput, businessId, resolvedPbId);
-      notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      _notifyTimelineAfterRecordCacheMutation();
-      return (ok: true, queued: false);
-    } on ClientException catch (e) {
-      if (!sameSession()) return (ok: true, queued: true);
-      final code = e.statusCode;
-      if (code == 404) {
-        await _acknowledgePlanMutation(receipt);
-        if (!sameSession()) return (ok: true, queued: true);
-        _removePlanFromUserCache(resolvedPbId);
-        _removePlanFromUserCache(originalInput);
-        _clearOptimisticPlanDeletion(originalInput, businessId, resolvedPbId);
-        notifyPlanningRefresh(scheduleNetworkRefresh: false);
-        return (ok: true, queued: false);
-      }
-      if (code == 401 || code == 403) {
-        offlineSync.setAuthPaused(true, message: 'HTTP $code');
-        return (ok: true, queued: true);
-      }
-      if (_planMutationRetriableHttpCode(code)) {
-        offlineSync.setConnectivityOffline(true);
-        return (ok: true, queued: true);
-      }
-    } catch (e, st) {
-      if (!sameSession()) return (ok: true, queued: true);
-      DatabaseService._log('DELETE_PLAN_NETWORK: $e');
-      DatabaseService._log(st.toString());
-      if (_planMutationRetriableHttpCode(0)) {
-        offlineSync.setConnectivityOffline(true);
-        return (ok: true, queued: true);
-      }
-    }
-    // Validation failure: restore active UI, retain the unconfirmed intent.
-    offlineSync.setLastError('plan_delete_failed');
-    _clearOptimisticPlanDeletion(originalInput, businessId, resolvedPbId);
-    notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    return (ok: false, queued: false);
-  }
   /// Reject an unstable plan create before issuing any remote request.
   /// The optimistic row must not impersonate a saved plan.
   bool _rejectUnstagedPlanCreate(String optimisticId) {

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/drawing_canvas_page.dart';
@@ -1588,9 +1589,14 @@ AppButton.destructive(
     );
     if (confirmed != true || !mounted) return;
     _gate.flush(() {});
-    _dirty = false;
-    await DatabaseService.instance.deleteNote(_task.planRowIdForBackend);
+    final deleted = await DatabaseService.instance.deleteNote(_task.planRowIdForBackend);
     if (!mounted) return;
+    if (!deleted) {
+      AppSnack.failed();
+      if (_dirty) _gate.schedule(_syncToBrain);
+      return;
+    }
+    _dirty = false;
     final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
     if (embeddedScope != null) {
       embeddedScope.onClose();

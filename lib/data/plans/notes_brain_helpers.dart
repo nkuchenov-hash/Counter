@@ -12,6 +12,7 @@ part of '../database_service.dart';
 
 DateTime? _notesTimestampHydrationFetchedAt;
 Future<void>? _notesTimestampHydrationInFlight;
+(String, String, int)? _notesTimestampHydrationSession;
 const Duration _notesTimestampHydrationFreshTtl = Duration(minutes: 5);
 
 // PocketBase requires `plans.title`, while Notes intentionally support a
@@ -76,9 +77,20 @@ extension NotesBrainExtension on DatabaseService {
   /// timestamps into the existing Brain cache without refetching plan content.
   ///
   /// The Notes library renders immediately from the local cache; this metadata
-  /// refresh is background-only and requests only `id,created,updated`.
+  /// refresh is background-only and requests only identity and timestamps.
   Future<void> ensureNoteTimestampsHydrated({bool force = false}) async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return;
+    final owner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    if (!_isInitialized || owner == null || token == null ||
+        !_isCurrentPlanOwner(owner) || token.isEmpty) {
+      return;
+    }
+    final session = (owner, token, _recordsSessionGeneration);
+    if (_notesTimestampHydrationSession != session) {
+      _notesTimestampHydrationSession = session;
+      _notesTimestampHydrationFetchedAt = null;
+      _notesTimestampHydrationInFlight = null;
+    }
     if (!force &&
         _notesTimestampHydrationFetchedAt != null &&
         DateTime.now().difference(_notesTimestampHydrationFetchedAt!) <
@@ -88,36 +100,50 @@ extension NotesBrainExtension on DatabaseService {
 
     final existing = _notesTimestampHydrationInFlight;
     if (existing != null) return existing;
-
-    final future = _hydrateNoteTimestampsFromPocketBase();
+    final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
+    if (ownerFilter == null || ownerFilter.isEmpty) return;
+    final ownerIds = _recordRowOwnerIdMatchSet();
+    bool sameSession() => _notesTimestampHydrationSession == session &&
+        _recordsSessionGeneration == session.$3 &&
+        _isCurrentPlanOwner(owner) && _pb.authStore.token == token;
+    final future = _hydrateNoteTimestampsFromPocketBase(
+      ownerFilter, ownerIds, token, sameSession,
+    );
     _notesTimestampHydrationInFlight = future;
     try {
       await future;
     } finally {
-      _notesTimestampHydrationInFlight = null;
+      if (identical(_notesTimestampHydrationInFlight, future)) {
+        _notesTimestampHydrationInFlight = null;
+      }
     }
   }
 
-  Future<void> _hydrateNoteTimestampsFromPocketBase() async {
+  Future<void> _hydrateNoteTimestampsFromPocketBase(
+    String ownerFilter, Set<String> ownerIds, String token,
+    bool Function() sameSession,
+  ) async {
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
-      final ownerFilter = _pocketBaseOwnerFilterClauseForRecords();
-      if (ownerFilter == null || ownerFilter.isEmpty) return;
+      await ensurePocketBaseReady(verifyReachability: false);
+      if (!sameSession() || _pbHttpBackoffActive) return;
       final rows = await _pb
           .collection(PbCollections.plans)
           .getFullList(
             filter: ownerFilter,
-            fields: 'id,created,updated',
+            fields: 'id,user_id,created,updated',
             batch: 200,
-          );
+            headers: {'Authorization': token},
+          ).timeout(const Duration(seconds: 12));
+      if (!sameSession()) return;
 
       final byId = <String, ({DateTime? createdAt, DateTime? updatedAt})>{};
       for (final row in rows) {
         final id = row.id.trim();
-        if (id.isEmpty) continue;
-        final createdRaw = row.created.trim();
-        final updatedRaw = row.updated.trim();
+        if (id.isEmpty || !ownerIds.contains(row.getStringValue('user_id').trim().toLowerCase())) {
+          continue;
+        }
+        final createdRaw = row.getStringValue('created').trim();
+        final updatedRaw = row.getStringValue('updated').trim();
         byId[id] = (
           createdAt: createdRaw.isEmpty ? null : DateTime.tryParse(createdRaw),
           updatedAt: updatedRaw.isEmpty ? null : DateTime.tryParse(updatedRaw),
@@ -260,11 +286,10 @@ extension NotesBrainExtension on DatabaseService {
       title: visibleTitle,
       categoryId: categoryId ?? task.categoryId,
       isDone: isDone ?? task.isDone,
-      notesDeltaJson: doc.blocks.isEmpty && plain.isEmpty ? null : encoded,
-      notesPlain: plain.isEmpty ? null : plain,
+      notesDeltaJson: encoded,
+      notesPlain: plain,
       checklist: checklistProjection,
       tags: tags ?? task.tags,
-      clearNotes: doc.blocks.isEmpty && plain.isEmpty,
       updatedAt: DateTime.now(),
     );
     applyOptimisticPlanningTask(updated);
@@ -276,8 +301,8 @@ extension NotesBrainExtension on DatabaseService {
         planBusinessId: updated.planRowId,
         title: _notesPersistenceTitle(updated.title),
         categoryId: updated.categoryId,
-        notesPlain: updated.notesPlain,
-        notesDeltaJson: updated.notesDeltaJson,
+        notesPlain: plain,
+        notesDeltaJson: encoded,
         checklist: updated.checklist,
         isDone: updated.isDone,
         tags: updated.tags,
@@ -345,15 +370,17 @@ extension NotesBrainExtension on DatabaseService {
     bool openAfterLocalStaging = false,
   }) async {
     final owner = currentProfileId;
-    if (openAfterLocalStaging && (owner == null || owner.isEmpty)) return null;
+    final authOwner = _userIdForWhere;
+    final token = _pocketBase?.authStore.token;
+    bool sameSession() => currentProfileId == owner &&
+        _isCurrentPlanOwner(authOwner) && token == _pocketBase?.authStore.token;
+    if (owner == null || owner.isEmpty || !sameSession()) return null;
     final now = DateTime.now();
     final clientPlanId = DatabaseService._newClientRecordUuid();
     final optimisticId = 'optimistic-$clientPlanId';
-    final order = openAfterLocalStaging
-        ? getBacklogPlansSnapshot(categoryId: null).fold<int>(
-            -1, (maxOrder, task) => task.order > maxOrder ? task.order : maxOrder,
-          ) + 1
-        : await nextBacklogPlanningOrder();
+    final order = getBacklogPlansSnapshot(categoryId: null).fold<int>(
+      -1, (maxOrder, task) => task.order > maxOrder ? task.order : maxOrder,
+    ) + 1;
     final doc = NoteDocument(
       blocks: [
         NoteBlock(
@@ -366,8 +393,8 @@ extension NotesBrainExtension on DatabaseService {
     final trimmedTitle = _notesVisibleTitle(title).trim();
     final task = PlanningTask(
       id: 0,
-      planRowId: openAfterLocalStaging ? clientPlanId : optimisticId,
-      pocketRecordId: openAfterLocalStaging ? optimisticId : null,
+      planRowId: clientPlanId,
+      pocketRecordId: optimisticId,
       title: trimmedTitle,
       categoryId: categoryId,
       isDone: false,
@@ -393,59 +420,44 @@ extension NotesBrainExtension on DatabaseService {
       dateKey: '',
       order: order,
       notesDeltaJson: doc.encode(),
+      notesPlain: trimmedTitle,
       isSynced: false,
       createdAt: now,
       updatedAt: now,
     );
-    if (openAfterLocalStaging) {
-      final staged = Completer<String?>();
-      final write = addPlanningTask(
-        created,
-        clientPlanId: clientPlanId,
-        allowDeferredCategoryRelation: true,
-        draftOwner: owner,
-        onCreateStaged: () {
-          staged.complete(currentProfileId == owner ? optimisticId : null);
-        },
-      );
-      void onWriteSettled() {
-        if (staged.isCompleted) return;
-        if (currentProfileId == owner) {
-          clearOptimisticPlanningForPlanRow(optimisticId);
-          notifyPlanningRefresh(scheduleNetworkRefresh: false);
-        }
-        staged.complete(null);
-      }
-      unawaited(write.then<void>(
-        (_) => onWriteSettled(),
-        onError: (Object error, StackTrace stack) {
-          DatabaseService._log('NOTE_CREATE: ${error.runtimeType}');
-          onWriteSettled();
-        },
-      ));
-      return staged.future;
-    }
-    final ok = await addPlanningTask(created, clientPlanId: clientPlanId);
-    if (!ok) return optimisticId;
-
-    // Online creates already have a real PocketBase row; offline/outbox creates
-    // keep the optimistic id and are later resolved by the business plan_id.
-    final materialized = _findCachedPlanningTaskForEdit(
-      clientPlanId,
-      planBusinessId: clientPlanId,
+    final staged = Completer<String?>();
+    final write = addPlanningTask(
+      created,
+      clientPlanId: clientPlanId,
+      allowDeferredCategoryRelation: true,
+      draftOwner: openAfterLocalStaging ? owner : null,
+      onCreateStaged: () {
+        staged.complete(sameSession() ? optimisticId : null);
+      },
     );
-    return materialized?.planRowIdForBackend ?? optimisticId;
+    void onWriteSettled() {
+      if (staged.isCompleted) return;
+      if (sameSession()) {
+        clearOptimisticPlanningForPlanRow(optimisticId);
+        notifyPlanningRefresh(scheduleNetworkRefresh: false);
+      }
+      staged.complete(null);
+    }
+    unawaited(write.then<void>(
+      (_) => onWriteSettled(),
+      onError: (Object error, StackTrace stack) {
+        DatabaseService._log('NOTE_CREATE: ${error.runtimeType}');
+        onWriteSettled();
+      },
+    ));
+    return staged.future;
   }
 
-  /// Deletes a note (plan) optimistically: removes from local cache first,
-  /// then schedules a background DELETE. The editor calls this and pops.
-  Future<void> deleteNote(String planRowIdForBackend) async {
+  /// Use the canonical plan deletion path; never discard the note's cache or
+  /// editor draft before durable staging.
+  Future<bool> deleteNote(String planRowIdForBackend) async {
     final task = _findCachedNoteTaskForEdit(planRowIdForBackend);
-    if (task == null) return;
-    final pid = task.planRowIdForBackend;
-    _removePlanFromUserCache(pid);
-    clearOptimisticPlanningForPlanRow(pid);
-    notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    unawaited(deletePlanningTask(pid));
+    if (task == null) return false;
+    return deletePlanningTasksBulk([task.planRowIdForBackend]);
   }
 }
