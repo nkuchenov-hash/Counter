@@ -369,10 +369,20 @@ extension PlanRecordLinkExtension on DatabaseService {
     );
     if (cached != null) return cached;
     if (!_isInitialized || !_hasAuthenticatedUserId) return null;
+    final owner = _userIdForWhere;
+    if (owner == null || owner.isEmpty) return null;
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (!_isCurrentRecordCreateOwner(owner)) return null;
       if (verifyReachability ? _pbHttpBackoffActive : _recordOutboxBackoffActive) return null;
-      final r = await _pb.collection(PbCollections.plans).getOne(want);
+      final token = _pb.authStore.token;
+      final r = await _pb.collection(PbCollections.plans).getOne(
+        want, headers: {'Authorization': token},
+      ).timeout(const Duration(seconds: 12));
+      if (!_isCurrentRecordCreateOwner(owner) || _pb.authStore.token != token ||
+          r.id != want || r.getStringValue('user_id') != owner) {
+        return null;
+      }
       final d = r.data;
       final cid = categoryIdFromRecordRow(<String, dynamic>{
         'category_id': d['category_id'],

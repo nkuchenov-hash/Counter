@@ -324,7 +324,7 @@ extension RecordCrudExtension on DatabaseService {
         if (isPrimary) {
           runningRecordBizId = stableCreateBusinessId ?? DatabaseService._newClientRecordUuid();
           final runningFields = _nocoFieldsForPatch(<String, dynamic>{
-            'user_id': _pidForPbFilter,
+            'user_id': owner,
             'record_id': runningRecordBizId,
             'status': 'running',
             'title': parsed.title,
@@ -434,7 +434,7 @@ extension RecordCrudExtension on DatabaseService {
         }
         runningRecordBizId = stableCreateBusinessId ?? DatabaseService._newClientRecordUuid();
         final runningFields = _nocoFieldsForPatch(<String, dynamic>{
-          'user_id': _pidForPbFilter,
+          'user_id': owner,
           'record_id': runningRecordBizId,
           'status': 'running',
           'title': parsed.title,
@@ -461,19 +461,9 @@ extension RecordCrudExtension on DatabaseService {
         }
         return runningRecordBizId;
       } else {
-        var cidForCompleted = cid;
-        if (sourcePlanForPayload != null) {
-          final pc = await _resolveCategoryIdFromSourcePlanPbId(
-            sourcePlanForPayload,
-          );
-          if (_userIdForWhere != owner) return null;
-          if (_planLocalCategoryIdIsConcrete(pc)) {
-            cidForCompleted = pc;
-          }
-        }
-        cidForCompleted = _categoryIdResolvableForPbRecordPost(cidForCompleted)
-            ? cidForCompleted
-            : (cidForCompleted ?? _resolveColdStartRecordCategoryId(null));
+        // A plan may be uncached/offline. Never wait for its remote category
+        // before staging the completed interval; the replay resolves it.
+        final cidForCompleted = cid;
         final conflict = !hasParent && endTime != null && endTime.isAfter(start)
             ? findFirstOverlappingRecordInCache(start, endTime)
             : null;
@@ -482,7 +472,7 @@ extension RecordCrudExtension on DatabaseService {
           return null;
         }
         final completedFields = _nocoFieldsForPatch(<String, dynamic>{
-          'user_id': _pidForPbFilter,
+          'user_id': owner,
           'record_id': stableCreateBusinessId ?? DatabaseService._newClientRecordUuid(),
           'status': 'completed',
           'title': parsed.title,

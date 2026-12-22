@@ -528,6 +528,66 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
   }
 
+  // A queued timer stop is distinct from a manual time edit. The server
+  // atomically decides whether the captured boundary still applies.
+  Future<int> _replayConditionalRecordStop({
+    required String businessId,
+    required String pbId,
+    required String owner,
+    required String endTime,
+    required bool allowIdentityRecovery,
+    ValueChanged<int>? onHttpFailure,
+  }) async {
+    Future<int> send(String id) async {
+      if (!_isCurrentRecordCreateOwner(owner)) return 401;
+      final token = _pb.authStore.token;
+      try {
+        final response = await _pb.send<Map<String, dynamic>>(
+          '/api/lifeos/record-handoff/stop',
+          method: 'POST',
+          headers: {'Authorization': token},
+          body: {'recordId': id, 'businessId': businessId, 'endTime': endTime},
+        ).timeout(const Duration(seconds: 12));
+        if (!_isCurrentRecordCreateOwner(owner)) return 401;
+        if (_pb.authStore.token != token) return 503;
+        final row = response['record'];
+        if (row is! Map || row['id'] != id || row['user_id'] != owner ||
+            (row['record_id'] != businessId && businessId != id) ||
+            !const ['stopped', 'completed'].contains(row['status']) ||
+            CategoryServiceExtension._parseDateTimeUtc(row['end_time']) == null) {
+          return 503; // An unverified response never acknowledges the journal.
+        }
+        final model = RecordModel.fromJson(Map<String, dynamic>.from(row));
+        return _upsertFlatRecordFromPbModel(model, suppressTimelineNotify: true)
+            ? 200 : 503;
+      } on ClientException catch (e) {
+        onHttpFailure?.call(e.statusCode);
+        return e.statusCode;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    final code = await send(pbId);
+    if (code != 404 || !allowIdentityRecovery || businessId == pbId ||
+        !_isCurrentRecordCreateOwner(owner)) {
+      return code;
+    }
+    try {
+      final existing = await _existingRecordForCreate(businessId);
+      if (existing == null || existing.id == pbId ||
+          !_isCurrentRecordCreateOwner(owner)) {
+        return code;
+      }
+      return await send(existing.id);
+    } on ClientException catch (e) {
+      onHttpFailure?.call(e.statusCode);
+      return e.statusCode;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<bool> _flushOneRecordOutboxEntry(
     Map<String, dynamic> item, {
     required String expectedOwner,
@@ -717,16 +777,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
               createdAt as int,
               isUtc: true,
             ).toIso8601String();
-      final stopFields = _nocoFieldsForPatch(<String, dynamic>{
-        'end_time': stopIso,
-        'status': 'stopped',
-      });
-      final stopCode = await _replayRecordPatchWithBusinessIdRecovery(
+      final stopCode = await _replayConditionalRecordStop(
         businessId: businessId,
-        originalInput: originalInput,
         pbId: pbId,
-        expectedOwner: expectedOwner,
-        fields: stopFields,
+        owner: expectedOwner,
+        endTime: stopIso,
         allowIdentityRecovery: allowIdentityRecovery,
         onHttpFailure: http?.observe,
       );
@@ -907,6 +962,22 @@ extension RecordOutboxSyncExtension on DatabaseService {
       if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
       if (existing != null) {
         return _upsertFlatRecordFromPbModel(existing) ? null : 403;
+      }
+      final sourcePlan = DatabaseService.pocketRelationIdOrNull(
+        payload['source_plan_id']?.toString(),
+      );
+      if (sourcePlan != null) {
+        final category = await _resolveCategoryIdFromSourcePlanPbId(
+          sourcePlan, verifyReachability: false,
+        );
+        if (!_isCurrentRecordCreateOwner(capturedOwner)) return 401;
+        if (_planLocalCategoryIdIsConcrete(category)) {
+          final pair = _recordCategoryDualityForLocalId(category!);
+          if (pair != null) {
+            payload['category_id'] = pair.relationId;
+            payload['category_link'] = pair.relationId;
+          }
+        }
       }
       // Rehydrate missing category relations before POST, while the original
       // UUID-keyed create remains safe in the persistent outbox.
