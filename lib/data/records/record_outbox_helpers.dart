@@ -250,7 +250,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
   }
 
-  Future<void> _enqueueRecordDeleteMutation({
+  Future<bool> _enqueueRecordDeleteMutation({
     required String owner,
     required String originalInput,
     required String businessId,
@@ -260,7 +260,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
   }) async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      if (businessId.trim().isEmpty) return;
+      if (businessId.trim().isEmpty) return false;
       await RecordMutationOutbox.enqueue(
         prefs,
         RecordMutationOutbox.newRecordDeleteItem(
@@ -273,8 +273,10 @@ extension RecordOutboxSyncExtension on DatabaseService {
         ),
       );
       unawaited(offlineSync.refreshPendingCount());
+      return true;
     } catch (e) {
       DatabaseService._log('RECORD_OUTBOX_ENQUEUE delete: $e');
+      return false;
     }
   }
   Future<String?> _resolveRecordPbIdForOutboxReplay({
@@ -310,6 +312,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
     if (_recordMutationOutboxFlushInFlight || offlineSync.authPaused ||
         (_androidSyncDiagnostics && offlineSync.isOffline)) return;
     _recordMutationOutboxFlushInFlight = true;
+    final completion = Completer<void>();
+    _recordMutationOutboxFlushCompletion = completion;
     offlineSync.setSyncing(true);
     try {
       // A slow /api/health preflight must not prevent an authenticated
@@ -477,6 +481,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
       }
     } finally {
       _recordMutationOutboxFlushInFlight = false;
+      _recordMutationOutboxFlushCompletion = null;
+      completion.complete();
       offlineSync.setSyncing(isSyncFlushInFlight && !offlineSync.authPaused);
       unawaited(offlineSync.refreshPendingCount());
     }
@@ -878,21 +884,62 @@ extension RecordOutboxSyncExtension on DatabaseService {
         fail('resolve_failed:records/delete');
         return false;
       }
-      final delCode = await _deleteRecordsRowWithFallback(
+      var confirmedId = pbId;
+      var delCode = await _deleteRecordsRowWithFallback(
         expectedOwnerId: expectedOwner,
-        verifyReachability: !_androidSyncDiagnostics,
-        originalQueryId: originalInput,
-        restId: pbId,
+        verifyReachability: false,
+        restId: confirmedId,
         onHttpFailure: http?.observe,
       );
-      if (_pb.authStore.record?.id != expectedOwner) return false;
-      if (delCode == 404) {
-        _purgeGhostRecordById(pbId);
-        return true;
+      if (!_isCurrentRecordCreateOwner(expectedOwner)) return false;
+      if (delCode == 404 && allowIdentityRecovery && businessId != pbId) {
+        // A stale row ID is not proof that the business record is gone.
+        try {
+          final existing = await _existingRecordForCreate(businessId);
+          if (!_isCurrentRecordCreateOwner(expectedOwner)) return false;
+          if (existing != null) {
+            if (existing.id == pbId) {
+              fail('record_delete_identity_still_exists');
+              return false;
+            }
+            confirmedId = existing.id;
+            delCode = await _deleteRecordsRowWithFallback(
+              expectedOwnerId: expectedOwner,
+              verifyReachability: false,
+              restId: confirmedId,
+              onHttpFailure: http?.observe,
+            );
+            // Another 404 after re-resolution is not a confirmed deletion.
+            if (delCode == 404) {
+              fail('record_delete_identity_changed');
+              return false;
+            }
+          }
+        } on ClientException catch (e) {
+          delCode = e.statusCode;
+          if (delCode == 404) delCode = 503;
+        } catch (_) {
+          delCode = 0;
+        }
       }
-      if (delCode >= 200 && delCode < 300) {
+      if (!_isCurrentRecordCreateOwner(expectedOwner)) return false;
+      if (delCode == 404 || (delCode >= 200 && delCode < 300)) {
+        // Clear only the confirmed owned row. A late full-list read must not
+        // revive it, including an idempotent DELETE response.
+        for (final id in {pbId, confirmedId}) {
+          _rememberConfirmedRecordChange(id, null);
+          _removeCachedFlatRecordByPk(id);
+        }
+        for (final key in [businessId, originalInput, pbId, confirmedId]) {
+          _optimisticDeletedKeys.remove(key);
+        }
         _notifyTimelineAfterRecordCacheMutation();
         return true;
+      }
+      if (delCode == 400 || delCode == 422) {
+        _optimisticDeletedKeys.removeAll(recordOutboxIdentityKeys(item));
+        _notifyTimelineAfterRecordCacheMutation();
+        _snackDeleteHttpFailure(delCode);
       }
       if (!_recordOutboxBackoffActive) {
         report(SyncDiagnosticOperation.recordDelete, http?.forOutcome(delCode));
@@ -939,7 +986,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
     }
     if (result.items.isEmpty) return null;
     final found = result.items.first;
-    if (DatabaseService._pbRecordRowUserIdString(found) != userId) {
+    if (DatabaseService._pbRecordRowUserIdString(found) != userId ||
+        found.getStringValue('record_id') != businessId) {
       throw ClientException(statusCode: 403);
     }
     return found;

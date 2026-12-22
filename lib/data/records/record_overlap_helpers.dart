@@ -117,7 +117,7 @@ extension RecordOverlapExtension on DatabaseService {
 
   Map<String, dynamic>? _canonicalPrimaryRunningFlatRow() {
     final pend = _optimisticPendingStartRecordMap;
-    if (pend != null) {
+    if (pend != null && !_optimisticRowDeletedRaw(pend)) {
       final merged = _mergeOptimisticIntoRecordMap(pend);
       if (CategoryServiceExtension.isRecordMapActuallyRunning(merged)) {
         return Map<String, dynamic>.from(merged);
@@ -126,7 +126,9 @@ extension RecordOverlapExtension on DatabaseService {
     Map<String, dynamic>? winner;
     DateTime? bestStart;
     for (final r in _cachedFlatRecords) {
-      if (_rowHasNonEmptyParent(r['parent_id'])) continue;
+      if (_rowHasNonEmptyParent(r['parent_id']) || _optimisticRowDeletedRaw(r)) {
+        continue;
+      }
       final merged = _mergeOptimisticIntoRecordMap(_rowToRecordMap(r));
       if (!CategoryServiceExtension.isRecordMapActuallyRunning(merged)) {
         continue;
@@ -398,92 +400,126 @@ extension RecordOverlapExtension on DatabaseService {
         : t(currentLocale.value, 'time_conflict'));
   }
 
-  Future<bool> stopAllRunningRecords() async {
+  /// Legacy global stop (browser bridge / Wear fallback). Each local intent
+  /// uses one captured owner and instant, even if discovery finishes later.
+  /// True means local acceptance (or an authoritative empty query), not cloud
+  /// confirmation. The callback lets the bridge keep its tab alive for replay.
+  Future<bool> stopAllRunningRecords({
+    Future<void> Function()? onLocallyAccepted,
+  }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return false;
-    try {
-      final nowIso = DatabaseService.getPlanetaryNow()
-          .toUtc()
-          .toIso8601String();
-      final byPk = <String, Map<String, dynamic>>{};
-      var serverOk = false;
+    final owner = _pidForPbFilter;
+    final end = DatabaseService.getPlanetaryNow().toUtc();
+    final day = _timelineDeviceLocalDayKeyFromUtc(end);
+    final seen = <String>{};
+    var staleCount = 0;
+    var localAccepted = false;
+    var serverOk = false;
 
-      try {
-        final serverRows = await _fetchRunningRecordsFromNoco();
-        serverOk = true;
-        for (final r in serverRows) {
-          if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-          if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) continue;
-          if (!_rowStartWallDayIsProjectedToday(r)) continue;
-          final id = CategoryServiceExtension.recordsTablePk(r);
-          if (id.isEmpty) continue;
-          byPk[id] = r;
-        }
-        final todayOnly = byPk.length;
-        _mergeSacredStaleOpenCandidates(serverRows, byPk);
-        if (serverRows.isNotEmpty) {
-          DatabaseService._log(
-            'SACRED_LAW: server running=${serverRows.length} -> today=$todayOnly total_stop_candidates=${byPk.length}',
-          );
-        }
-      } catch (e) {
-        DatabaseService._log(
-          'SACRED_LAW: server running-query failed ($e); using cache merge',
-        );
-      }
-
-      if (!serverOk) {
-        try {
-          await _fetchRecordsIntoCache(forceNetwork: true);
-          final local = _cachedFlatRecords;
-          for (final r in local) {
-            if (_rowHasNonEmptyParent(r['parent_id'])) continue;
-            if (!CategoryServiceExtension._isNocoRowSacredStopTarget(r)) {
-              continue;
-            }
-            if (!_rowStartWallDayIsProjectedToday(r)) continue;
-            final id = CategoryServiceExtension.recordsTablePk(r);
-            if (id.isEmpty) continue;
-            byPk[id] = r;
-          }
-          _mergeSacredStaleOpenCandidates(local, byPk);
-        } catch (e) {
-          DatabaseService._log('SACRED_LAW: cache merge failed ($e)');
-        }
-      }
-
-      DatabaseService._log(
-        'SACRED_LAW: PocketBase per-row stop ${byPk.length} record(s)',
-      );
-      for (final id in byPk.keys) {
-        final row = byPk[id];
-        if (row == null) continue;
-        DatabaseService._log('PATCH_ID_TRACE: stopAllRunningRecords pb id=$id');
-        final fields = _nocoFieldsForPatch(<String, dynamic>{
-          'end_time': nowIso,
-          'status': 'stopped',
-        });
-        final biz = (row['record_id'] ?? '').toString().trim();
-        final originalOid = biz.isNotEmpty ? biz : id;
-        final code = await _patchRecordsRowWith404Recovery(
-          originalQueryId: originalOid,
-          restId: id,
-          fields: fields,
-        );
-        if (code == 404) {
-          _purgeGhostRecordById(id);
+    Future<bool> stage(List<Map<String, dynamic>> rows) async {
+      if (!_isCurrentRecordCreateOwner(owner)) return false;
+      final today = <Map<String, dynamic>>[];
+      final stale = <Map<String, dynamic>>[];
+      for (final row in rows) {
+        if (row['user_id'] != owner || _rowHasNonEmptyParent(row['parent_id']) ||
+            _optimisticRowDeletedRaw(row) ||
+            !CategoryServiceExtension._isNocoRowActiveRunning(row)) {
           continue;
         }
-        if (code < 200 || code >= 300) {
-          DatabaseService._log(
-            'STOP_SWITCH_ABORT: failed to stop record id=$id status=$code',
-          );
-          return false;
+        final start = primaryHandoffStart(row);
+        if (start == null || start.isAfter(end)) continue;
+        final rowDay = _timelineDeviceLocalDayKeyFromUtc(start);
+        if (rowDay == day) {
+          today.add(row);
+        } else if (rowDay.compareTo(day) < 0) {
+          stale.add(row);
         }
       }
-      _notifyTimelineAfterRecordCacheMutation();
+      stale.sort((a, b) => primaryHandoffStart(a)!.compareTo(primaryHandoffStart(b)!));
+      final entries = <Map<String, dynamic>>[];
+      final applied = <String>[];
+      for (final row in [...today, ...stale]) {
+        final id = CategoryServiceExtension.recordsTablePk(row);
+        final rawBiz = (row['record_id'] ?? '').toString().trim();
+        final biz = rawBiz.isNotEmpty ? rawBiz : id;
+        final isStale = _timelineDeviceLocalDayKeyFromUtc(primaryHandoffStart(row)!) != day;
+        if (biz.isEmpty || seen.contains(biz) ||
+            (isStale && staleCount >= DatabaseService._sacredStaleOpenCap)) {
+          continue;
+        }
+        // A pending create can have only the business UUID, not a system ID.
+        final pb = DatabaseService._isLikelyPocketBaseRowId(id) ? id : '';
+        if (pb.isEmpty && rawBiz.isEmpty) continue;
+        if (_stopRecordInFlightKeys.contains(biz)) continue;
+        seen.add(biz);
+        if (isStale) staleCount++;
+        entries.add(RecordMutationOutbox.newStopPatchItem(
+          businessId: biz, pocketBaseId: pb, originalQueryId: biz,
+          endTimeIso: end.toIso8601String(), owner: owner,
+        ));
+        _stopRecordInFlightKeys.add(biz);
+        // Don't replace an existing earlier optimistic stop, or roll it back
+        // merely because this additional journal write failed.
+        if (!_optimisticEndByKey.containsKey(biz)) {
+          _applyOptimisticStopUiSnapshot(biz, end);
+          applied.add(biz);
+        }
+      }
+      if (entries.isEmpty) return true;
+      try {
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
+        await RecordMutationOutbox.enqueueAll(prefs, entries);
+        unawaited(offlineSync.refreshPendingCount());
+      } catch (e) {
+        if (_userIdForWhere == owner) {
+          for (final biz in applied) {
+            _clearOptimisticStopKeysForRecord(biz);
+          }
+          AppSnack.failed();
+        }
+        return false;
+      } finally {
+        for (final entry in entries) {
+          _stopRecordInFlightKeys.remove(entry['businessId']);
+        }
+      }
+      final first = !localAccepted;
+      localAccepted = true;
+      if (first && _isCurrentRecordCreateOwner(owner)) {
+        try { await onLocallyAccepted?.call(); } catch (_) {}
+      }
       return true;
-    } catch (_) {
-      return false;
+    }
+
+    try {
+      // Do not defer a visible stop or its journal behind a network query.
+      if (!await stage(_cachedFlatRecords)) return false;
+      if (!_isCurrentRecordCreateOwner(owner)) return localAccepted;
+      List<Map<String, dynamic>>? rows;
+      try {
+        rows = await _fetchRunningRecordsFromNoco(owner);
+      } catch (e) {
+        DatabaseService._log('SACRED_LAW: running query unavailable: $e');
+      }
+      if (rows != null) {
+        if (!await stage(rows)) return false;
+        serverOk = true;
+      }
+      return localAccepted || serverOk;
+    } finally {
+      // A bridge keeps its temporary page alive for this attempt; on loss of
+      // connectivity the durable journal remains available to the next page.
+      if (localAccepted && _isCurrentRecordCreateOwner(owner)) {
+        try {
+          // A worker may already be sending an older snapshot; wait for its
+          // completion, then give this batch its own drain opportunity.
+          await _recordMutationOutboxFlushCompletion?.future;
+          if (_isCurrentRecordCreateOwner(owner)) {
+            await flushPendingRecordMutations();
+            await _recordMutationOutboxFlushCompletion?.future;
+          }
+        } catch (_) {}
+      }
     }
   }
 

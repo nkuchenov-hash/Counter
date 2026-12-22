@@ -177,7 +177,7 @@ void main() {
     final source = File('lib/data/categories/category_record_bridge.dart')
         .readAsStringSync();
     final start = source.indexOf('Future<String?> _createRecordPb(');
-    final end = source.indexOf('bool _rowStartWallDayIsProjectedToday(', start);
+    final end = source.indexOf('static String _categoryDisplayNameFromRow(', start);
     final body = source.substring(start, end);
     expect(body, contains("message: 'local_category_relation_unresolved"));
     expect(body, contains("'server_rejected_no_field_details'"));
@@ -194,7 +194,7 @@ void main() {
       'lib/data/categories/category_record_bridge.dart',
     ).readAsStringSync();
     final start = source.indexOf('Future<String?> _createRecordPb(');
-    final end = source.indexOf('bool _rowStartWallDayIsProjectedToday(', start);
+    final end = source.indexOf('static String _categoryDisplayNameFromRow(', start);
     final body = source.substring(start, end);
     final post = body.indexOf('.create(body: merged)');
     expect(body, contains('perPage: 2'));
