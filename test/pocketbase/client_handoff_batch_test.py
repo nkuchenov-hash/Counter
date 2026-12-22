@@ -32,6 +32,7 @@ FIXTURE = '''migrate((app)=>{
  r.fields.add(new RelationField({name:"parent_id",collectionId:r.id,maxSelect:1}));app.save(r);
 },()=>{});'''
 START = "/api/lifeos/record-handoff/start"
+STOP = "/api/lifeos/record-handoff/stop"
 ROWS = "/api/collections/records/records"
 
 def check(root):
@@ -206,11 +207,34 @@ def check(root):
                 duplicates=list(pool.map(duplicate,[0,1]))
             assert duplicates[0]["record"]["id"]==duplicates[1]["record"]["id"]
             assert sorted([d["replayed"] for d in duplicates])==[False,True]
+            # A delayed explicit stop cannot re-extend a timer another device
+            # already closed. An earlier captured stop may shorten only a
+            # still-proven automatic boundary, never a later manual edit.
+            stopped_owner=profile(15)
+            first=add(stopped_owner,"stop-first",at[0])["record"]
+            following=add(stopped_owner,"stop-following",at[2])["record"]
+            def stop_request(person,row,end,code=200):
+                return api(STOP,{"recordId":row["id"],"businessId":row["record_id"],"endTime":end},person[1],code=code)
+            assert stop_request(stopped_owner,first,at[3])["replayed"]
+            state(stopped_owner,first,at[2]);state(stopped_owner,following)
+            assert not stop_request(stopped_owner,first,at[1])["replayed"]
+            state(stopped_owner,first,at[1]);state(stopped_owner,following)
+            assert stop_request(stopped_owner,first,at[0])["replayed"]
+            patch(stopped_owner,first,dict(end_time=at[0]))
+            assert stop_request(stopped_owner,first,at[1])["replayed"]
+            state(stopped_owner,first,at[0])
+            assert not stop_request(stopped_owner,following,at[3])["replayed"]
+            state(stopped_owner,following,at[3])
+            assert stop_request(stopped_owner,following,at[2])["replayed"]
+            state(stopped_owner,following,at[3])
+            stop_request(a,first,at[1],code=404)
+            api(STOP,{},code=401)
             # Owner and collection API rules (including other linked owners).
             add(a,"foreign",at[3],user_id=b[0],code=403)
             add(a,"deniedcreate",at[3],title="NoCreate",code=403)
             blocked=add(h,"locked",at[0],title="NoUpdate")["record"]
             add(h,"cannotclose",at[1],code=403);state(h,blocked)
+            stop_request(h,blocked,at[1],code=403);state(h,blocked)
             api(ROWS,{"user_id":h[0],"record_id":"legacy-denied","start_time":at[1],"status":"running"},h[1],code=403)
             state(h,blocked)
             provider=api(ROWS,{"user_id":h[0],"record_id":"provider","start_time":at[1],"end_time":at[2],"status":"completed"},h[1])
