@@ -1,10 +1,21 @@
 {
-  "main_sha": "e09091f4709f3661ce2d1dac2be3dbde7d0c57a2",
-  "deploy_result": "skipped",
-  "checked_at_utc": "2026-12-22T00:44:00.562988+00:00",
+  "main_sha": "1850d95f2a3194c0a2bfe0b06c2a7f6f137fa699",
+  "deploy_result": "success",
+  "checked_at_utc": "2026-12-22T00:56:14.902185+00:00",
   "database": {
-    "verified": false,
-    "reason": "production_deploy_not_successful"
+    "verified": true,
+    "matching_itineraries": 1,
+    "checks": {
+      "milyutin_completed": true,
+      "santa_gloria_completed": true,
+      "milyutin_before_santa": true,
+      "chad_1635": true,
+      "glukhovsky_1700": true,
+      "marsala_1755": true,
+      "roof_deferred": true,
+      "santa_to_chad_drive": true,
+      "chad_to_glukhovsky_drive": true
+    }
   },
-  "confirmed": false
+  "confirmed": true
 }
