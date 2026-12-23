@@ -326,8 +326,7 @@ extension DbCoreExtension on DatabaseService {
       if (_cachedFlatRecords.isEmpty) {
         final key = _scopedDataCacheKey(DatabaseService._cacheRecordsFlatKey);
         final durable = kIsWeb
-            ? await WebRecordJournal.readRecordsSnapshot(key)
-                .timeout(const Duration(milliseconds: 180), onTimeout: () => null)
+            ? await _readWarmRecordsSnapshot(key, owner, prefs)
             : null;
         if (currentProfileId != owner) return;
         final raw = durable ?? prefs.getString(key);

@@ -423,18 +423,18 @@ void main() {
       );
       expect(foreground, isNot(contains('Timer.periodic')));
       // The unrecovered Web journal may permit an authenticated read-only
-      // catch-up, but must return before establishing the normal realtime
-      // and mutating reconciliation path.
+      // catch-up, but must return before establishing the mutating
+      // reconciliation and outbox-drain path.
       expect(foreground, contains('await _refreshWebWhileJournalRecovers(sameOwner);\n      return;'));
       final recovery = File('lib/data/web_startup_recovery.dart').readAsStringSync().replaceAll('\r\n', '\n');
-      expect(recovery, allOf(contains('await _readWebRecordsDuringJournalRecovery();\n      return;'),
+      expect(recovery, allOf(contains('await _readWebRecordsDuringJournalRecovery(sameOwner);\n      return;'),
         contains('WebRecordJournal.recordStartupRecoveryPending &&'), contains('WebRecordJournal.planStartupRecoveryPending'),
         contains('if (sameOwner()) await flushPendingRecordMutations()'), contains('if (sameOwner()) await flushPendingPlanMutations()')));
       final readOnly = recovery.substring(
-        recovery.indexOf('Future<void> _readWebRecordsDuringJournalRecovery()'),
+        recovery.indexOf('Future<void> _readWebRecordsDuringJournalRecovery('),
         recovery.indexOf('void _publishWebReadOnlyRecords('),
       );
-      expect(readOnly, contains('_fetchRecordsIntoCache(forceNetwork: true)'));
+      expect(readOnly, allOf(contains('_fetchRecordsIntoCache(forceNetwork: true)'), contains('_startRecordsRealtimeSubscription()'), contains('drainOutbox: () async {}')));
       expect(readOnly, isNot(contains('flushPendingLocalMutations')));
       expect(readOnly, isNot(contains('_reconcileDuplicatePrimaryRunningRecords')));
 

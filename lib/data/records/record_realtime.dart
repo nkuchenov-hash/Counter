@@ -43,6 +43,12 @@ extension RecordRealtimeExtension on DatabaseService {
       final owner = DatabaseService._pbRecordRowUserIdString(e.record!);
       if (owner.isNotEmpty && !_isCurrentRecordCreateOwner(owner)) return;
       _rememberConfirmedRecordChange(id, null);
+      if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending &&
+          _cachedFlatRecords.any((row) =>
+            CategoryServiceExtension.recordsTablePk(row) == id &&
+            (row['_highlanderPendingPost'] == true || row['_localHandoffSuccessor'] != null))) {
+        return;
+      }
       _removeCachedFlatRecordByPk(id);
       return;
     }
@@ -56,28 +62,48 @@ extension RecordRealtimeExtension on DatabaseService {
       return;
     }
     try {
+      final recovering = kIsWeb && WebRecordJournal.recordStartupRecoveryPending;
+      final owner = DatabaseService._pbRecordRowUserIdString(rec);
+      if (recovering && (owner.isEmpty || !_isCurrentRecordCreateOwner(owner))) return;
+      if (recovering) {
+        final biz = (rec.data['record_id'] ?? '').toString().trim();
+        if (biz.isNotEmpty && _cachedFlatRecords.any((row) =>
+            row['record_id'] == biz && row['_highlanderPendingPost'] == true)) {
+          _rememberConfirmedRecordChange(rec.id, rec);
+          return;
+        }
+      }
       final applied = _upsertFlatRecordFromPbModel(
         rec,
         preserveExpand: true,
-        suppressTimelineNotify: false,
+        suppressTimelineNotify: recovering,
         logSuccessLine: false,
       );
       if (!applied) {
         _recoverDroppedRealtimeEvent('records_invalid_payload');
+      } else if (recovering) {
+        _projectRecoveredDisplayHandoffs();
+        _markTimelineDayIndexDirty();
+        _notifyTimelineAfterRecordCacheMutation();
       }
     } catch (_) {
       _recoverDroppedRealtimeEvent('records_apply_failed');
     }
   }
 
+  @visibleForTesting
+  void debugApplyRecordRealtimeEventForJournalTest(RecordSubscriptionEvent event) =>
+      _onPbRecordsSubscriptionEvent(event);
+
   // Only versions confirmed after this particular GET began may overlay it.
   // Never replay across accounts; never overwrite a newer server revision.
   void _rememberConfirmedRecordChange(String id, RecordModel? row) {
-    if (_recordsFullFetchesInFlight == 0) return;
     final owner = _pb.authStore.record?.id ?? '';
     if (!_isCurrentRecordCreateOwner(owner)) return;
+    final sequence = ++_recordsChangeSequence;
+    if (_recordsFullFetchesInFlight == 0) return;
     _recordsRealtimeDuringFullFetch[id] = (
-      sequence: ++_recordsChangeSequence, owner: owner, row: row,
+      sequence: sequence, owner: owner, row: row,
     );
   }
 
@@ -152,7 +178,9 @@ extension RecordRealtimeExtension on DatabaseService {
     if (!hasFullAppRealtimeBridge) {
       _lastSuccessfulRecordsNetworkFetchAt = null;
       await _fetchRecordsIntoCache(forceNetwork: true);
-      await _reconcileDuplicatePrimaryRunningRecords();
+      if (!kIsWeb || !WebRecordJournal.recordStartupRecoveryPending) {
+        await _reconcileDuplicatePrimaryRunningRecords();
+      }
       return;
     }
 

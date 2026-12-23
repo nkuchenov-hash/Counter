@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:sembast_web/sembast_web.dart';
+import 'indexed_journal_stub.dart'
+    if (dart.library.js_interop) 'indexed_journal_web.dart';
 
 /// Share one in-flight open across callers, but never cache a failed open.
 class RetryableJournalOpen<T> {
@@ -23,24 +24,18 @@ class RetryableJournalOpen<T> {
 
 /// Browser-only durable journal. IndexedDB is separate from SharedPreferences
 /// (localStorage); a full settings/cache localStorage cannot reject record
-/// capture. Sembast transactions serialize writes across multiple open tabs.
+/// capture. Native IndexedDB revision transactions serialize writes across tabs.
 ///
 /// Only call these methods on Flutter Web (kIsWeb); mobile/desktop continue to
 /// use their established SharedPreferences outbox.
 abstract final class WebRecordJournal {
-  static final _store = stringMapStoreFactory.store('record_mutations');
-  static final _planStore = stringMapStoreFactory.store('plan_mutations');
-  static final _opening = RetryableJournalOpen<Database>(
-    () => databaseFactoryWeb.openDatabase('lifeos_record_journal_v1'),
-  );
+  static const _store = 'record_mutations';
+  static const _planStore = 'plan_mutations';
+  static const _journal = IndexedJournal('lifeos_record_journal_v1');
 
-  static Future<Database> _database() => _opening.open();
-
-  /// Start the original database's single-flight open while the authenticated
-  /// profile loads. Nothing is written and no local data is exposed by open.
-  /// A failure remains recoverable through the normal owner-scoped retry.
+  /// Open the original journal without loading unrelated display rows/drafts.
   static void warmOpen() {
-    unawaited(_database().then<void>((_) {}, onError: (Object _, StackTrace __) {}));
+    unawaited(_journal.warmOpen().then<void>((_) {}, onError: (Object _, StackTrace __) {}));
   }
 
   // A failure in one mutation lane must not block a healthy independent
@@ -75,7 +70,7 @@ abstract final class WebRecordJournal {
   }
 
   /// Bound reads, never an already-started write transaction. The original
-  /// database opening stays single-flight, even when a caller stops waiting.
+  /// read may be abandoned safely, but a write transaction is never timed out.
   static Future<T> readWithDeadline<T>(
     Future<T> Function() read, {
     Duration timeout = const Duration(seconds: 2),
@@ -85,24 +80,19 @@ abstract final class WebRecordJournal {
   // in the mutation DB. A blocked or large mutation journal cannot hold the
   // next warm display hostage; a cache write cannot delay a capture.
   // Never delete or migrate the original journal or its legacy display rows.
-  static final _recordsSnapshotStore =
-      stringMapStoreFactory.store('records_read_snapshot');
-  static final _displayOpening = RetryableJournalOpen<Database>(
-    () => databaseFactoryWeb.openDatabase('lifeos_records_display_v1'),
-  );
+  static const _recordsSnapshotStore = 'records_read_snapshot';
+  static const _display = IndexedJournal('lifeos_records_display_v1');
 
   static Future<String?> readRecordsSnapshot(String scopedKey) async {
     try {
-      final db = await _displayOpening.open();
-      final row = await _recordsSnapshotStore.record(scopedKey).get(db);
+      final row = await _display.read(_recordsSnapshotStore, scopedKey);
       final raw = row?['json'] as String?;
       if (raw != null) return raw;
     } catch (_) {
-      // The old owner-scoped display cache remains a best-effort fallback.
+      // Legacy owner-scoped snapshot remains a best-effort fallback.
     }
     try {
-      final db = await _database();
-      final row = await _recordsSnapshotStore.record(scopedKey).get(db);
+      final row = await _journal.read(_recordsSnapshotStore, scopedKey);
       return row?['json'] as String?;
     } catch (_) {
       return null;
@@ -111,10 +101,8 @@ abstract final class WebRecordJournal {
 
   static Future<bool> writeRecordsSnapshot(String scopedKey, String json) async {
     try {
-      // Bound waiting for a handle, never an already-started transaction.
-      // If opening the display DB stalls, the caller can try its legacy cache.
-      final db = await readWithDeadline(_displayOpening.open);
-      await _recordsSnapshotStore.record(scopedKey).put(db, {'json': json});
+      await _display.transact<void>(_recordsSnapshotStore, scopedKey,
+          (_, put) => put({'json': json}));
       return true;
     } catch (_) {
       return false;
@@ -127,21 +115,24 @@ abstract final class WebRecordJournal {
       _readQueueState(_store, 'records');
 
   static Future<({bool migrated, String? raw})> _readQueueState(
-    StoreRef<String, Map<String, Object?>> store,
+    String store,
     String queue,
   ) async {
-    var stage = 'database_open';
     try {
-      return await readWithDeadline(() async {
-        final db = await _database();
-        stage = 'queue_read';
-        final row = await store.record('queue').get(db);
-        return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
-      });
+      final row = await _journal.read(store, 'queue');
+      return _queueState(row);
     } catch (error) {
-      print('WEB_JOURNAL_READ queue=$queue stage=$stage error=${error.runtimeType}');
+      print('WEB_JOURNAL_READ queue=$queue stage=indexed_row error=${error.runtimeType}');
       rethrow;
     }
+  }
+
+  static ({bool migrated, String? raw}) _queueState(JournalValue? row) {
+    if (row == null) return (migrated: false, raw: null);
+    if (row['raw'] is! String || row['legacy_imported'] is! bool) {
+      throw const FormatException('Invalid durable queue row');
+    }
+    return (migrated: row['legacy_imported'] as bool, raw: row['raw'] as String);
   }
 
   static Future<String?> readRaw() async =>
@@ -155,22 +146,20 @@ abstract final class WebRecordJournal {
       bool legacyImported,
       Future<void> Function(String raw, bool legacyImported) put,
     ) action,
-  ) async {
-    final db = await _database();
-    return db.transaction<T>((txn) async {
-      final ref = _store.record('queue');
-      final row = await ref.get(txn);
-      final raw = row?['raw'] as String?;
-      final migrated = row?['legacy_imported'] == true;
-      Future<void> put(String value, bool imported) async {
-        await ref.put(txn, <String, Object?>{
-          'raw': value,
-          'legacy_imported': imported,
-        });
-      }
-      return action(raw, migrated, put);
-    });
-  }
+  ) => _transactQueue(_store, action);
+
+  static Future<T> _transactQueue<T>(
+    String store,
+    Future<T> Function(
+      String? current,
+      bool legacyImported,
+      Future<void> Function(String raw, bool legacyImported) put,
+    ) action,
+  ) => _journal.transact<T>(store, 'queue', (row, put) {
+    final state = _queueState(row);
+    return action(state.raw, state.migrated,
+      (raw, imported) => put({'raw': raw, 'legacy_imported': imported}));
+  });
 
   /// Independent durable plan outbox, using the same cross-tab transaction
   /// guarantees as the records journal. Never store plan mutations in web
@@ -187,60 +176,24 @@ abstract final class WebRecordJournal {
       bool legacyImported,
       Future<void> Function(String raw, bool legacyImported) put,
     ) action,
-  ) async {
-    final db = await _database();
-    return db.transaction<T>((txn) async {
-      final ref = _planStore.record('queue');
-      final row = await ref.get(txn);
-      final raw = row?['raw'] as String?;
-      final migrated = row?['legacy_imported'] == true;
-      Future<void> put(String value, bool imported) async {
-        await ref.put(txn, <String, Object?>{
-          'raw': value,
-          'legacy_imported': imported,
-        });
-      }
-      return action(raw, migrated, put);
-    });
-  }
+  ) => _transactQueue(_planStore, action);
 
   /// A separate IndexedDB record, independent of the potentially full
   /// SharedPreferences localStorage. Null deletes the preference for tests or
   /// intentional reset; false is a first-class persisted value.
-  static Future<bool?> readPreferenceBool(String key) async {
-    final db = await _database();
-    final row = await _store.record('preference:$key').get(db);
-    return row?['enabled'] as bool?;
-  }
+  static Future<bool?> readPreferenceBool(String key) async =>
+      (await _journal.read(_store, 'preference:$key'))?['enabled'] as bool?;
 
-  static Future<void> writePreferenceBool(String key, bool? enabled) async {
-    final db = await _database();
-    await db.transaction<void>((txn) async {
-      final ref = _store.record('preference:$key');
-      if (enabled == null) {
-        await ref.delete(txn);
-      } else {
-        await ref.put(txn, <String, Object?>{'enabled': enabled});
-      }
-    });
-  }
+  static Future<void> writePreferenceBool(String key, bool? enabled) =>
+      _journal.transact<void>(_store, 'preference:$key',
+          (_, put) => put(enabled == null ? null : {'enabled': enabled}));
 
-  static Future<String?> readDraft(String key) async {
-    final db = await _database();
-    final row = await _store.record('draft:$key').get(db);
-    return row?['text'] as String?;
-  }
+  static Future<String?> readDraft(String key) async =>
+      (await _journal.read(_store, 'draft:$key'))?['text'] as String?;
 
-  static Future<bool> writeDraft(String key, String text) async {
-    final db = await _database();
-    return db.transaction<bool>((txn) async {
-      final ref = _store.record('draft:$key');
-      if (text.isEmpty) {
-        await ref.delete(txn);
-      } else {
-        await ref.put(txn, <String, Object?>{'text': text});
-      }
-      return true;
-    });
-  }
+  static Future<bool> writeDraft(String key, String text) =>
+      _journal.transact<bool>(_store, 'draft:$key', (_, put) async {
+        await put(text.isEmpty ? null : {'text': text});
+        return true;
+      });
 }
