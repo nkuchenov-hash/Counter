@@ -534,9 +534,9 @@ abstract final class PlanMutationOutbox {
     bool Function(String owner)? canMutateDraft,
     String? legacyDraftOwner,
   }) async {
-    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    if (kIsWeb) WebRecordJournal.requirePlanStartupRecoveryComplete();
     return _withWriteLock(() async {
-      if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+      if (kIsWeb) WebRecordJournal.requirePlanStartupRecoveryComplete();
     final draftPrefKey = '$_draftOwnerPrefPrefix${_bizKey(item)}';
     final remembered = kIsWeb ? null : prefs.getString(draftPrefKey);
     final declared = item[draftOwnerKey];
@@ -600,9 +600,9 @@ abstract final class PlanMutationOutbox {
     required bool Function(String owner) canMutateDraft,
     String? legacyDraftOwner,
   }) async {
-    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    if (kIsWeb) WebRecordJournal.requirePlanStartupRecoveryComplete();
     return _withWriteLock(() async {
-      if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+      if (kIsWeb) WebRecordJournal.requirePlanStartupRecoveryComplete();
     ({List<Map<String, dynamic>> queue, List<PlanMutationReceipt> receipts})
         appendBatch(List<Map<String, dynamic>> queue) {
       final keys = <String>{};
