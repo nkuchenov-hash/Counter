@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `28dc2165` on 2026-12-23.**
+**Generated from input HEAD `8665a449` on 2026-12-23.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1057 — each appears **exactly once** below.
+**Tracked files:** 1059 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,8 +26,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 207 |
-| `test` | 154 |
+| `production UI` | 208 |
+| `test` | 155 |
 | `Brain/data` | 128 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 581 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
+| `PROVEN_REQUIRED` | 582 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 969 |
+| `HIGH` | 971 |
 | `MEDIUM` | 88 |
 
 ---
@@ -19895,8 +19895,8 @@ EN:
 - **Human purpose:** Brain helper for data/sync — web startup recovery. Shared PocketBase/auth/parse logic used by multiple tabs.
 - **What this is:** Brain helper for data/sync — web startup recovery.
 - **Why needed:** Shared PocketBase/auth/parse logic used by multiple tabs.
-- **Contents:** Dart helpers and types (`WebStartupRecoveryExtension`).
-- **Key code names:** `WebStartupRecoveryExtension`
+- **Contents:** Dart helpers and types (`WebStartupRecoveryExtension`, `WebStartupRecordReadExtension`).
+- **Key code names:** `WebStartupRecoveryExtension`, `WebStartupRecordReadExtension`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
@@ -25542,7 +25542,7 @@ EN:
 - **What this is:** `validateRecordEditSave` / `RecordEditSaveMode` — Timeline record edit Save classify/validate policy.
 - **Why needed:** Save must distinguish create-completed vs running metadata vs stopped interval without guessing from empty UUID filters.
 - **Contents:** Mode enum, validation result, classify/validate helpers (UI-free).
-- **Key code names:** `RecordEditSaveMode`, `RecordEditSaveValidation`, `RecordAutosaveTimePatch`, `WebStoppedRecordTime`, `RunningRecordMetadataSaveDraft`, `RunningRecordCategorySaveUiOutcome`
+- **Key code names:** `RecordEditSaveMode`, `RecordEditSaveValidation`, `RecordAutosaveTimePatch`, `StoppedRecordTime`, `RunningRecordMetadataSaveDraft`, `RunningRecordCategorySaveUiOutcome`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/shared/shared_widgets.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -25567,6 +25567,43 @@ RU:
 - **Уверенность:** HIGH
 - **Владелец / слой:** общие edit sheets
 - **Обязанности:** Возвращает ok/error со start/end UTC; используется в `timeline_record_edit_sheet.dart`.
+- **Когда открывать:** Шторка редактирования, picker, voice, offline banner.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** Edit sheets и voice UI на всех вкладках
+
+
+### `lib/features/shared/edit_sheet/record_stopped_time_edit.dart`
+
+EN:
+
+- **Human purpose:** `record_stopped_time_edit.dart` on edit sheets and voice UI on every tab — Shared stopped-record exact UTC draft resolution and local cache acknowledgement. Users see `record_stopped_time_edit.dart` when using edit sheets and voice UI on every tab.
+- **What this is:** `record_stopped_time_edit.dart` on edit sheets and voice UI on every tab — Shared stopped-record exact UTC draft resolution and local cache acknowledgement.
+- **Why needed:** Users see `record_stopped_time_edit.dart` when using edit sheets and voice UI on every tab.
+- **Contents:** Dart module `record_stopped_time_edit.dart` — open file for classes and helpers.
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/shared/timeline_record_edit_sheet.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/shared/timeline_record_edit_sheet.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** shared edit sheets
+- **Responsibilities:** Shared stopped-record exact UTC draft resolution and local cache acknowledgement
+- **When to open:** Edit sheet, date/time picker, tags strip, voice sheet, offline banner UI.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/shared/timeline_record_edit_sheet.dart` and broken related UI/data ops.
+- **Connected to:** Edit sheets and voice UI on every tab; APP_STRUCTURE role: Shared stopped-record exact UTC draft resolution and local cache acknowledgement
+
+RU:
+
+- **Зачем файл человеку:** `record_stopped_time_edit.dart` на edit sheets и voice UI на всех вкладках — Поддерживает поведение `record_stopped_time_edit` в этой feature-зоне.. Пользователь видит UI из `record_stopped_time_edit.dart` на edit sheets и voice UI на всех вкладках.
+- **Что это:** `record_stopped_time_edit.dart` на edit sheets и voice UI на всех вкладках — Поддерживает поведение `record_stopped_time_edit` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `record_stopped_time_edit.dart` на edit sheets и voice UI на всех вкладках.
+- **Содержимое:** Dart-модуль `record_stopped_time_edit.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/shared/timeline_record_edit_sheet.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/shared/timeline_record_edit_sheet.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общие edit sheets
+- **Обязанности:** Поддерживает поведение `record_stopped_time_edit` в этой feature-зоне.
 - **Когда открывать:** Шторка редактирования, picker, voice, offline banner.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** Edit sheets и voice UI на всех вкладках
@@ -41673,6 +41710,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `smart_input_parser`.
 - **Когда открывать:** Падение CI или правка кода рядом с `smart_input_parser`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/stopped_record_minute_boundary_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `stopped_record_minute_boundary_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `stopped_record_minute_boundary_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main, _EditorConnectivityFixture).
+- **Key code names:** `main`, `_EditorConnectivityFixture`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/stopped_record_minute_boundary_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `stopped_record_minute_boundary_test` scenario.
+- **When to open:** CI failure or changing code near `stopped_record_minute_boundary`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `stopped_record_minute_boundary`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `stopped_record_minute_boundary` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `stopped_record_minute_boundary` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `stopped_record_minute_boundary`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/stopped_record_minute_boundary_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `stopped_record_minute_boundary`.
+- **Когда открывать:** Падение CI или правка кода рядом с `stopped_record_minute_boundary`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 
