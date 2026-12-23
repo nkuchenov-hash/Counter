@@ -251,7 +251,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `cache/render_snapshot.dart` | Render snapshot helpers for day strips |
 | `local_sync/category_mutation_outbox.dart` | Owner-scoped durable category edit journal; coalesced optimistic changes and revision-safe replay |\n| `local_sync/record_mutation_outbox.dart` | Offline queue: record start/stop/update/delete |
 | `local_sync/web_record_journal.dart` | Browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache; transactional migration from localStorage |
-| `local_sync/indexed_journal_web.dart` / `indexed_journal_stub.dart` | Native exact-key JDB v2 adapter with revision CAS and legacy Sembast coexistence; no full journal materialization or data deletion; unsupported on native clients |
+| `local_sync/indexed_journal_web.dart` / `indexed_journal_stub.dart` | Native exact-key JDB v2 adapter with revision CAS and coexistence with earlier Sembast clients; no full journal materialization or data deletion; unsupported on native clients |
 | `local_sync/plan_mutation_outbox.dart` | Offline queue: plan/list create/update/delete |
 | `local_sync/offline_sync_state.dart` | Pending count, syncing, auth-paused UI state |
 | `local_sync/sync_manager.dart` | Connectivity / resume → flush trigger |
