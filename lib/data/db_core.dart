@@ -867,6 +867,11 @@ extension DbCoreExtension on DatabaseService {
   /// Foreground/app-open refresh: arm push first, then one catch-up pull.
   /// Never polls and never requires a user gesture.
   Future<void> refreshForegroundData() {
+    // The early Web shell can render before its durable local overlay. Do
+    // not race that overlay with an independent catch-up/drain operation.
+    if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
+      return Future<void>.value();
+    }
     final active = _foregroundDataRefreshFuture;
     if (active != null) return active;
     late final Future<void> run;
