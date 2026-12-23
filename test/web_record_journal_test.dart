@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/web_record_journal.dart';
+import 'package:counter/data/local_sync/indexed_journal_web.dart';
+import 'package:sembast_web/sembast_web.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/shell_layout_state.dart';
@@ -23,6 +25,86 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('native exact-key journal interoperates with the pinned Sembast writer under contention', () async {
+    final name = 'lifeos-jdb-compat-${DateTime.now().microsecondsSinceEpoch}';
+    final old = await databaseFactoryWeb.openDatabase(name);
+    addTearDown(old.close);
+    final store = stringMapStoreFactory.store('record_mutations');
+    final plans = stringMapStoreFactory.store('plan_mutations');
+    final queue = store.record('queue');
+    final plan = plans.record('queue');
+    // Simulate a large legacy journal: queue reads must be indexed rather
+    // than traversing/materializing unrelated large cache/draft records.
+    await old.transaction((txn) async {
+      await queue.put(txn, {'raw': '["old"]', 'legacy_imported': true});
+      await plan.put(txn, {'raw': '["unrelated-plan"]', 'legacy_imported': true});
+      final body = List.filled(4096, 'x').join();
+      for (var i = 0; i < 1024; i++) {
+        await store.record('legacy-cache:$i').put(txn, {'text': body});
+      }
+    });
+    final native = IndexedJournal(name);
+    final another = IndexedJournal(name);
+    expect(await native.read('record_mutations', 'queue'),
+        {'raw': '["old"]', 'legacy_imported': true});
+    final firstRead = Completer<void>();
+    final allowNativeCommit = Completer<void>();
+    var attempts = 0;
+    final nativeWrite = native.transact<void>('record_mutations', 'queue', (row, put) async {
+      if (++attempts == 1) {
+        firstRead.complete();
+        await allowNativeCommit.future;
+      }
+      final values = jsonDecode(row!['raw'] as String) as List;
+      await put({'raw': jsonEncode([...values, 'native-a']), 'legacy_imported': true});
+    });
+    await firstRead.future;
+    // Actual old Sembast transaction commits between native snapshot and CAS.
+    await old.transaction((txn) async {
+      final current = (await queue.get(txn))!;
+      final values = jsonDecode(current['raw'] as String) as List;
+      await queue.put(txn, {'raw': jsonEncode([...values, 'old-tab']), 'legacy_imported': true});
+    });
+    // Independent native connection also wins a revision before A commits.
+    await another.transact<void>('record_mutations', 'queue', (row, put) async {
+      final values = jsonDecode(row!['raw'] as String) as List;
+      await put({'raw': jsonEncode([...values, 'native-b']), 'legacy_imported': true});
+    });
+    allowNativeCommit.complete();
+    await nativeWrite;
+    expect(attempts, greaterThan(1));
+    expect((await native.read('record_mutations', 'queue'))?['raw'],
+        '["old","old-tab","native-b","native-a"]');
+    expect((await native.read('plan_mutations', 'queue'))?['raw'], '["unrelated-plan"]');
+    expect((await native.read('record_mutations', 'legacy-cache:1023'))?['text'],
+        hasLength(4096));
+    // The existing Sembast tab receives native revisions over its real
+    // BroadcastChannel. Its next write must not erase the native entries.
+    await old.transaction((txn) async {
+      final current = (await queue.get(txn))!;
+      final values = jsonDecode(current['raw'] as String) as List;
+      await queue.put(txn, {'raw': jsonEncode([...values, 'legacy-after-native']), 'legacy_imported': true});
+    });
+    expect((await native.read('record_mutations', 'queue'))?['raw'],
+        '["old","old-tab","native-b","native-a","legacy-after-native"]');
+    await expectLater(native.transact<void>('record_mutations', 'queue', (_, put) async {
+      await put({'raw': '[]', 'legacy_imported': true});
+      throw StateError('failed capture');
+    }), throwsStateError);
+    expect((await native.read('record_mutations', 'queue'))?['raw'],
+        '["old","old-tab","native-b","native-a","legacy-after-native"]');
+    // Tombstone and fresh DB metadata are compatible in the old writer.
+    await native.transact<void>('record_mutations', 'legacy-cache:0', (_, put) => put(null));
+    expect(await native.read('record_mutations', 'legacy-cache:0'), isNull);
+    final freshName = '${name}-fresh';
+    final fresh = IndexedJournal(freshName);
+    await fresh.transact<void>('record_mutations', 'queue', (_, put) =>
+        put({'raw': '["fresh-native"]', 'legacy_imported': true}));
+    final freshOld = await databaseFactoryWeb.openDatabase(freshName);
+    addTearDown(freshOld.close);
+    expect((await queue.get(freshOld))?['raw'], '["fresh-native"]');
+  });
 
   testWidgets('real Planning page keeps its rows on read failure and confirms empty only on data', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -206,6 +288,96 @@ void main() {
       contains('Existing server activity'));
   });
 
+
+  test('authenticated Android-like SSE and newer warm snapshot are delivered while both queues recover', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'websseowner0001';
+    final pb = PocketBase('http://127.0.0.1:9');
+    final previousPb = db.debugSwapPocketBaseForJournalTest(pb);
+    String encode(Object value) =>
+        base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+    final token = '${encode({'alg': 'HS256', 'typ': 'JWT'})}.'
+        '${encode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})}.fixture';
+    pb.authStore.save(token, RecordModel.fromJson({'id': owner}));
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    DatabaseService.debugAuthUserIdForTests = null;
+    WebRecordJournal.startupRecoveryPending = true;
+    addTearDown(() {
+      WebRecordJournal.startupRecoveryPending = false;
+      pb.authStore.clear();
+      db.debugSwapPocketBaseForJournalTest(previousPb);
+      db.debugResetRecordBrainTestHarness();
+    });
+    final first = DateTime.utc(2026, 12, 23, 16, 2, 14, 321);
+    final next = first.add(const Duration(minutes: 9));
+    final prior = <String, dynamic>{
+      'id': 'sserecord000001', 'record_id': 'sse-prior', 'user_id': owner,
+      'title': 'Prior device record', 'start_time': first.toIso8601String(),
+      'end_time': null, 'status': 'running', 'type': 'record',
+      'updated': first.toIso8601String(),
+    };
+    final old = {...prior, 'id': 'sserecord000000', 'record_id': 'sse-old',
+      'start_time': first.subtract(const Duration(minutes: 3)).toIso8601String(),
+      'end_time': first.toIso8601String(), 'status': 'stopped'};
+    db.debugSeedFlatRecordRowForTest(old);
+    expect(await db.debugApplyJournalOverlayForRecordRead([old, prior], prefs), isFalse);
+    expect(db.debugFlatRecordRowForTestKey('sse-prior'), isNotNull);
+    final raw = await WebRecordJournal.readRaw();
+    final incoming = <String, dynamic>{
+      'id': 'sserecord000002', 'record_id': 'sse-android-next', 'user_id': owner,
+      'start_time': next.toIso8601String(), 'end_time': null,
+      'title': 'Android started', 'status': 'running', 'type': 'record',
+      'updated': next.toIso8601String(),
+    };
+    db.debugApplyRecordRealtimeEventForJournalTest(RecordSubscriptionEvent(
+      action: 'create', record: RecordModel.fromJson(incoming),
+    ));
+    expect(db.debugFlatRecordRowForTestKey('sse-android-next')?['title'], 'Android started');
+    expect(db.debugFlatRecordRowForTestKey('sse-prior')?['end_time'], next.toIso8601String());
+    expect(db.debugFlatRecordRowForTestKey('sse-prior')?['status'], 'stopped');
+    // Server handoff predecessor update can arrive after the Android create.
+    db.debugApplyRecordRealtimeEventForJournalTest(RecordSubscriptionEvent(
+      action: 'update', record: RecordModel.fromJson({...prior,
+        'end_time': next.toIso8601String(), 'status': 'stopped', 'updated': next.toIso8601String()}),
+    ));
+    expect(db.debugFlatRecordRowForTestKey('sse-prior')?['end_time'], next.toIso8601String());
+    db.debugApplyRecordRealtimeEventForJournalTest(RecordSubscriptionEvent(
+      action: 'create', record: RecordModel.fromJson({...incoming,
+        'id': 'sserecord000003', 'record_id': 'other-owner-sse', 'user_id': 'other-owner'}),
+    ));
+    expect(db.debugFlatRecordRowForTestKey('other-owner-sse'), isNull);
+    expect(await WebRecordJournal.readRaw(), raw);
+    expect(WebRecordJournal.startupRecoveryPending, isTrue);
+  });
+
+  test('late native warm snapshot is not discarded after first paint deadline', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'late-owner-fixture';
+    const key = 'cache_records_flat_v1_$owner';
+    final at = DateTime.utc(2026, 12, 23, 16, 2, 14, 321);
+    final raw = jsonEncode([{
+      'id': 'laterecord00001', 'record_id': 'late-record', 'user_id': owner,
+      'title': 'Late native snapshot', 'status': 'stopped',
+      'start_time': at.toIso8601String(), 'end_time': at.add(const Duration(minutes: 5)).toIso8601String(),
+    }]);
+    expect(await WebRecordJournal.writeRecordsSnapshot(key, raw), isTrue);
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    addTearDown(db.debugResetRecordBrainTestHarness);
+    final delay = Completer<void>();
+    final nativeRead = delay.future.then((_) => WebRecordJournal.readRecordsSnapshot(key));
+    expect(await db.debugReadWarmRecordsSnapshotForJournalTest(key, owner, prefs, nativeRead), isNull);
+    expect(db.debugFlatRecordRowForTestKey('late-record'), isNull);
+    delay.complete();
+    await nativeRead;
+    await Future<void>.delayed(Duration.zero);
+    expect(db.debugFlatRecordRowForTestKey('late-record')?['title'], 'Late native snapshot');
+  });
 
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';

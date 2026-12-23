@@ -1,3 +1,9 @@
+## [2026-12-23] — Web capture journal and incoming record recovery [verification pending]
+
+- Open the existing JDB v2 IndexedDB journal directly by indexed key, preserving old rows, metadata, optimistic queue CAS and old Sembast tab revision notifications; no journal reset or cross-account migration. The separate display DB also uses indexed reads.
+- Authenticated read-only records subscribe while either original durable queue is recovering. Update warm displays from newer GET/SSE responses, retain known pending shadows and project adjacent running handoffs without server writes. Do not lose a late local snapshot to a first-paint deadline. Writes remain blocked until the original queue has been read and applied, never falsely acknowledged.
+- Browser tests cover interoperability with the pinned Sembast implementation, large legacy rows, contention, rollback, warm reload and synthetic authenticated incoming records. No UI restyling; Android and Windows code unchanged.
+
 ## [2026-12-22] — Primary Timeline interval integrity [verification pending deployment]
 
 - Enforce the half-open UTC interval invariant in PocketBase and SQLite, including completed offline captures, delayed stops, explicit time edits and provider revisions. Exact touching is valid. Prevent direct storage writes from introducing overlap; preserve valid gaps and unrelated history.

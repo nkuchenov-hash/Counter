@@ -152,12 +152,12 @@ extension WebStartupRecordReadExtension on DatabaseService {
     return previous;
   }
 
-  /// On partial recovery, only the ready lane may start its realtime and
-  /// replay. Unrecovered records may still read owned display rows.
+  /// Receive authenticated records independently of durable queue recovery.
+  /// Only queue replay and mutating reconciliation require recovered lanes.
   Future<void> _refreshWebWhileJournalRecovers(bool Function() sameOwner) async {
     if (WebRecordJournal.recordStartupRecoveryPending &&
         WebRecordJournal.planStartupRecoveryPending) {
-      await _readWebRecordsDuringJournalRecovery();
+      await _readWebRecordsDuringJournalRecovery(sameOwner);
       return;
     }
     if (!WebRecordJournal.recordStartupRecoveryPending) {
@@ -173,7 +173,7 @@ extension WebStartupRecordReadExtension on DatabaseService {
       return;
     }
     await lifeOsReadForegroundRecordsAndPlans(
-      readRecords: _readWebRecordsDuringJournalRecovery,
+      readRecords: () => _readWebRecordsDuringJournalRecovery(sameOwner),
       readPlans: () => lifeOsPrioritizeForegroundSnapshot(
         connectRealtime: _startPlansRealtimeSubscription,
         pullSnapshot: () async {
@@ -192,53 +192,151 @@ extension WebStartupRecordReadExtension on DatabaseService {
     );
   }
 
-  /// In a journal recovery session only a GET is permitted before the normal
-  /// realtime/drain path. The current owner's token has already been checked
-  /// by the foreground caller. Realtime reconciliation may mutate history.
-  Future<void> _readWebRecordsDuringJournalRecovery() async {
-    await _fetchRecordsIntoCache(forceNetwork: true);
+  /// Read and subscribe concurrently, even when both local queues are
+  /// unreadable. A late SSE handshake must catch up events missed before it.
+  Future<void> _readWebRecordsDuringJournalRecovery(bool Function() sameOwner) async {
+    var startedPull = false;
+    await lifeOsPrioritizeForegroundSnapshot(
+      connectRealtime: () async {
+        if (_recordsRealtimeUnsubscribe != null) return;
+        await _startRecordsRealtimeSubscription();
+        if (startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
+          _realtimeTransportGapDetected = true;
+          _scheduleRealtimeGapCatchUp();
+        }
+      },
+      pullSnapshot: () async {
+        if (!sameOwner()) return;
+        startedPull = true;
+        await _fetchRecordsIntoCache(forceNetwork: true);
+      },
+      drainOutbox: () async {},
+    );
   }
 
-  /// Only the display cache may be seeded while the durable overlay is
-  /// unreadable. Persist the confirmed owned server rows separately for a
-  /// warm reload, never as the durable queue or an authoritative empty result.
-  /// Do not overwrite an existing local projection with a provisional read.
+  /// Update the provisional display on every valid nonempty server snapshot,
+  /// including warm reloads. Preserve identifiable local queue shadows until
+  /// the original durable queue can be read. An empty provisional response
+  /// still cannot erase a warm cache or masquerade as confirmed empty.
   void _publishWebReadOnlyRecords(
     List<Map<String, dynamic>> rows,
-    bool Function() stillCurrent,
-  ) {
-    if (_cachedFlatRecords.isNotEmpty || rows.isEmpty) return;
+    bool Function() stillCurrent, {
+    int? requestSequence,
+    int? changeSequence,
+    String? fetchOwner,
+  }) {
+    if (rows.isEmpty || !stillCurrent()) return;
+    final shadows = _cachedFlatRecords.where((row) =>
+        row['_highlanderPendingPost'] == true ||
+        row['_localHandoffSuccessor'] != null).toList();
     _cachedFlatRecords = List<Map<String, dynamic>>.from(rows);
+    if (requestSequence != null) _recordsLastAppliedFetchSequence = requestSequence;
+    if (changeSequence != null && fetchOwner != null) {
+      _replayRecordRealtimeOverFetchedSnapshot(changeSequence, fetchOwner);
+    }
+    for (final shadow in shadows) {
+      final biz = (shadow['record_id'] ?? '').toString().trim();
+      if (biz.isEmpty) continue;
+      final index = _cachedFlatRecords.indexWhere((row) => row['record_id'] == biz);
+      if (index < 0) {
+        _cachedFlatRecords.add(shadow);
+      } else if (shadow['_highlanderPendingPost'] == true ||
+          CategoryServiceExtension._isNocoRowSacredStopTarget(_cachedFlatRecords[index])) {
+        _cachedFlatRecords[index] = shadow;
+      }
+    }
+    _projectRecoveredDisplayHandoffs();
     _markTimelineDayIndexDirty();
     _notifyTimelineAfterRecordCacheMutation();
     print('WEB_BOOT_STAGE stage=remote_records status=visible count=${rows.length}');
     final key = _scopedDataCacheKey(DatabaseService._cacheRecordsFlatKey);
     final owner = currentProfileId;
     final generation = _recordsSessionGeneration;
-    // The full journal-aware pull will supersede this cache after recovery.
-    // Preserve the exact captured rows rather than a mutable later projection.
-    final snapshot = List<Map<String, dynamic>>.from(rows);
+    // Persist the displayed projection (including any preserved local
+    // pending shadows), never as mutation queue authority.
+    final snapshot = List<Map<String, dynamic>>.from(_cachedFlatRecords);
+    final displaySequence = _recordsChangeSequence;
     unawaited(() async {
       try {
         final json = await compute(_encodeRecordsFlatForPrefs, snapshot);
         if (!stillCurrent() ||
             currentProfileId != owner ||
             generation != _recordsSessionGeneration ||
+            displaySequence != _recordsChangeSequence ||
             !WebRecordJournal.recordStartupRecoveryPending) return;
         await _persistRecordsBootCache(key, json);
-      } catch (_) {
-        // The visible rows are independent of a best-effort display cache.
-      }
+      } catch (_) {}
     }());
   }
+
+  /// While waiting for the authoritative predecessor's SSE update, a newly
+  /// received successor must not leave the prior displayed active timer
+  /// running. Use adjacent interval projection only in this provisional copy;
+  /// no synthetic server writes, no history repair.
+  void _projectRecoveredDisplayHandoffs() {
+    final boundaries = primaryStopBoundaries(_cachedFlatRecords,
+      isPrimary: (row) => !_rowHasNonEmptyParent(row['parent_id']));
+    for (var i = 0; i < _cachedFlatRecords.length; i++) {
+      final row = _cachedFlatRecords[i];
+      if (_rowHasNonEmptyParent(row['parent_id']) ||
+          !CategoryServiceExtension._isNocoRowSacredStopTarget(row)) continue;
+      final biz = (row['record_id'] ?? '').toString().trim();
+      final end = boundaries[biz.isEmpty ? (row['id'] ?? '').toString() : biz];
+      if (end == null) continue;
+      _cachedFlatRecords[i] = {...row, 'status': 'stopped',
+        'end_time': end.toUtc().toIso8601String()};
+    }
+  }
+
+  /// A slow cache read may still paint before server data arrives. Never
+  /// replace a newer REST/SSE result, an owner switch, or an optimistic row.
+  Future<String?> _readWarmRecordsSnapshot(
+      String key, String owner, SharedPreferences prefs, {
+      Future<String?>? sourceForTest,
+  }) async {
+    final generation = _recordsSessionGeneration;
+    final fetchSequence = _recordsLastAppliedFetchSequence;
+    final changeSequence = _recordsChangeSequence;
+    final read = sourceForTest ?? WebRecordJournal.readRecordsSnapshot(key);
+    bool waiting = true;
+    unawaited(read.then((raw) {
+      if (waiting || raw == null || _cachedFlatRecords.isNotEmpty ||
+          currentProfileId != owner || generation != _recordsSessionGeneration ||
+          fetchSequence != _recordsLastAppliedFetchSequence ||
+          changeSequence != _recordsChangeSequence) return;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! List) return;
+        _cachedFlatRecords = [
+          for (final e in decoded) if (e is Map) Map<String, dynamic>.from(e),
+        ];
+        _markTimelineDayIndexDirty();
+        _notifyTimelineAfterRecordCacheMutation();
+      } catch (_) {}
+    }, onError: (Object _, StackTrace __) {}));
+    try {
+      return await read.timeout(const Duration(milliseconds: 180),
+        onTimeout: () => prefs.getString(key));
+    } finally { waiting = false; }
+  }
+
+  @visibleForTesting
+  Future<String?> debugReadWarmRecordsSnapshotForJournalTest(
+      String key, String owner, SharedPreferences prefs, Future<String?> source) =>
+      _readWarmRecordsSnapshot(key, owner, prefs, sourceForTest: source);
 
   Future<bool> _applyJournalOverlayForRecordRead(
     List<Map<String, dynamic>> rows,
     SharedPreferences prefs,
-    bool Function() stillCurrent,
-  ) async {
+    bool Function() stillCurrent, {
+    int? requestSequence,
+    int? changeSequence,
+    String? fetchOwner,
+  }) async {
     if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) {
-      if (stillCurrent()) _publishWebReadOnlyRecords(rows, stillCurrent);
+      if (stillCurrent()) _publishWebReadOnlyRecords(rows, stillCurrent,
+        requestSequence: requestSequence, changeSequence: changeSequence,
+        fetchOwner: fetchOwner);
       return false;
     }
     try {

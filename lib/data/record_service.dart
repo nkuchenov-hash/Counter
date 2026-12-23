@@ -375,7 +375,9 @@ extension RecordServiceExtension on DatabaseService {
       if (!await _applyJournalOverlayForRecordRead(kept, outboxPrefs,
           () => currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
               _isCurrentRecordCreateOwner(fetchOwner) &&
-              requestSequence >= _recordsLastAppliedFetchSequence)) {
+              requestSequence >= _recordsLastAppliedFetchSequence,
+          requestSequence: requestSequence, changeSequence: changeSequence,
+          fetchOwner: fetchOwner)) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
       // Reject older REST responses and responses from a previous account.

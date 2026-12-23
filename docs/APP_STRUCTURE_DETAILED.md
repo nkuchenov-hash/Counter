@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `94f8257b` on 2026-12-23.**
+**Generated from input HEAD `27457dc1` on 2026-12-23.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1059 — each appears **exactly once** below.
+**Tracked files:** 1061 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -28,7 +28,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | :--- | ---: |
 | `production UI` | 208 |
 | `test` | 155 |
-| `Brain/data` | 128 |
+| `Brain/data` | 130 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 582 |
+| `PROVEN_REQUIRED` | 584 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 971 |
+| `HIGH` | 973 |
 | `MEDIUM` | 88 |
 
 ---
@@ -16516,6 +16516,82 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Offline banner в shell, flush при reconnect
 
 
+### `lib/data/local_sync/indexed_journal_stub.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for offline sync: indexed journal stub. Maintains offline sync consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for offline sync: indexed journal stub.
+- **Why needed:** Maintains offline sync consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`JournalValue`, `IndexedJournal`).
+- **Key code names:** `JournalValue`, `IndexedJournal`
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** indexed journal stub
+- **When to open:** When behavior tied to `indexed_journal_stub.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: indexed journal stub
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `indexed_journal_stub`. Держит offline sync согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для offline sync — файл `indexed_journal_stub`.
+- **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`JournalValue`, `IndexedJournal`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Реализует назначение `indexed_journal_stub.dart` для области `lib/data/local_sync`.
+- **Когда открывать:** Когда ломается поведение, связанное с `indexed_journal_stub.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Offline banner в shell, flush при reconnect
+
+
+### `lib/data/local_sync/indexed_journal_web.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for offline sync: indexed journal web. Maintains offline sync consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for offline sync: indexed journal web.
+- **Why needed:** Maintains offline sync consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`JournalValue`, `_Snapshot`, `IndexedJournal`).
+- **Key code names:** `JournalValue`, `_Snapshot`, `IndexedJournal`
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** indexed journal web
+- **When to open:** When behavior tied to `indexed_journal_web.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: indexed journal web
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `indexed_journal_web`. Держит offline sync согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для offline sync — файл `indexed_journal_web`.
+- **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`JournalValue`, `_Snapshot`, `IndexedJournal`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Реализует назначение `indexed_journal_web.dart` для области `lib/data/local_sync`.
+- **Когда открывать:** Когда ломается поведение, связанное с `indexed_journal_web.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Offline banner в shell, flush при reconnect
+
+
 ### `lib/data/local_sync/offline_sync_state.dart`
 
 EN:
@@ -16672,8 +16748,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for offline sync: browser indexeddb record mutation journal + recovery drafts. Maintains offline sync consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for offline sync: browser indexeddb record mutation journal + recovery drafts.
+- **Human purpose:** Focused brain module for offline sync: browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache. Maintains offline sync consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for offline sync: browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache.
 - **Why needed:** Maintains offline sync consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Key code names:** `RetryableJournalOpen`, `WebRecordJournal`
@@ -16683,10 +16759,10 @@ EN:
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain/data
-- **Responsibilities:** Browser IndexedDB record mutation journal + recovery drafts
+- **Responsibilities:** Browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache
 - **When to open:** When behavior tied to `web_record_journal.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: Browser IndexedDB record mutation journal + recovery drafts
+- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: Browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache
 
 RU:
 

@@ -563,11 +563,11 @@ void main() {
   });
 
   test('record queue on web is transactional and migrates legacy prefs', () {
-    final journal = File('lib/data/local_sync/web_record_journal.dart')
-        .readAsStringSync();
-    final queue = File('lib/data/local_sync/record_mutation_outbox.dart')
-        .readAsStringSync();
-    expect(journal, contains('db.transaction<T>'));
+    final journal = File('lib/data/local_sync/web_record_journal.dart').readAsStringSync();
+    final queue = File('lib/data/local_sync/record_mutation_outbox.dart').readAsStringSync();
+    final indexed = File('lib/data/local_sync/indexed_journal_web.dart').readAsStringSync();
+    expect(journal, contains("_journal.transact<T>(store, 'queue'"));
+    expect(indexed, allOf(contains("db.transaction(_stores, 'readwrite')"), contains('_revision(revision.result) != base.revision'), contains('await done.future'), isNot(contains('deleteDatabase'))));
     expect(queue, contains('await _ensureWebMigration(prefs)'));
     expect(queue, contains('WebRecordJournal.transact<void>'));
   });
