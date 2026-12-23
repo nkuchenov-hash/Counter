@@ -103,6 +103,8 @@ abstract final class RecordMutationOutbox {
   static Future<List<Map<String, dynamic>>> load(SharedPreferences prefs) async {
     await _writeBarrier;
     if (kIsWeb) {
+      final snapshot = await WebRecordJournal.readRecordQueueState();
+      if (snapshot.migrated) return _decode(snapshot.raw);
       await _ensureWebMigration(prefs);
       return _decode(await WebRecordJournal.readRaw());
     }

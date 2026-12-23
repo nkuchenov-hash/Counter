@@ -60,11 +60,16 @@ abstract final class WebRecordJournal {
     }
   }
 
-  static Future<String?> readRaw() async {
+  /// Read the migration marker and current queue in one consistent snapshot.
+  /// Once imported, cold starts do not need a read-write migration transaction.
+  static Future<({bool migrated, String? raw})> readRecordQueueState() async {
     final db = await _database();
     final row = await _store.record('queue').get(db);
-    return row?['raw'] as String?;
+    return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
   }
+
+  static Future<String?> readRaw() async =>
+      (await readRecordQueueState()).raw;
 
   /// Atomic read-modify-write on the full journal. A transaction may replay
   /// under cross-tab contention, so [action] must be free of outside effects.
@@ -94,11 +99,14 @@ abstract final class WebRecordJournal {
   /// Independent durable plan outbox, using the same cross-tab transaction
   /// guarantees as the records journal. Never store plan mutations in web
   /// localStorage, which may be full with cached application data.
-  static Future<String?> readPlanRaw() async {
+  static Future<({bool migrated, String? raw})> readPlanQueueState() async {
     final db = await _database();
     final row = await _planStore.record('queue').get(db);
-    return row?['raw'] as String?;
+    return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
   }
+
+  static Future<String?> readPlanRaw() async =>
+      (await readPlanQueueState()).raw;
 
   static Future<T> transactPlan<T>(
     Future<T> Function(

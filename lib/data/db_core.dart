@@ -44,6 +44,24 @@ Future<void> lifeOsDrainIndependentOutboxes({
   Future<void>.sync(categories),
 ]);
 
+/// A Web journal can be owned by another tab or still opening. The root
+/// watchdog already offers a retry; do not report success before the same
+/// account's restore has actually finished. Abandoning the Future can race
+/// a subsequent initialization and incorrectly display a sign-in screen.
+@visibleForTesting
+Future<void> lifeOsAwaitLocalCacheRestore(
+  Future<void> restoring, {
+  required bool isWeb,
+  required void Function() onNativeTimeout,
+  Duration nativeTimeout = const Duration(seconds: 25),
+}) async {
+  if (isWeb) {
+    await restoring;
+    return;
+  }
+  await restoring.timeout(nativeTimeout, onTimeout: onNativeTimeout);
+}
+
 /// Bootstrap, PocketBase init/health, lifecycle observer, realtime reconnect,
 /// loadInitialData, clearLocalStateOnSignOut.
 extension DbCoreExtension on DatabaseService {
@@ -525,9 +543,10 @@ extension DbCoreExtension on DatabaseService {
       );
       await StartupLog.stageAsync(
         'localCacheRestore',
-        () => _loadInnerAfterProfile().timeout(
-          const Duration(seconds: 25),
-          onTimeout: () {
+        () => lifeOsAwaitLocalCacheRestore(
+          _loadInnerAfterProfile(),
+          isWeb: kIsWeb,
+          onNativeTimeout: () {
             _loadErrorMessage ??=
                 'Data sync timed out; profile loaded — tap Profile to retry sync.';
           },
