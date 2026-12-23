@@ -41,9 +41,12 @@ extension WebStartupRecoveryExtension on DatabaseService {
     bool recoverRecords = true,
     bool recoverPlans = true,
   }) async {
+    final authOwner = _pocketBase?.authStore.record?.id;
     bool sameOwner() => owner != null &&
+        authOwner != null &&
         currentProfileId == owner &&
         generation == _recordsSessionGeneration &&
+        _pocketBase?.authStore.record?.id == authOwner &&
         _pocketBase?.authStore.isValid == true;
     if (!sameOwner()) return;
 
@@ -117,10 +120,9 @@ extension WebStartupRecoveryExtension on DatabaseService {
       // captures. The healthy lane's writes and replay use its projected
       // original journal, not the remote-only display snapshot.
       if (WebRecordJournal.startupRecoveryPending) {
-        if (records) {
-          unawaited(flushPendingRecordMutations());
-        } else {
-          unawaited(flushPendingPlanMutations());
+        await _foregroundDataRefreshFuture;
+        if (sameOwner() && WebRecordJournal.startupRecoveryPending) {
+          unawaited(refreshForegroundData());
         }
         return;
       }
@@ -142,6 +144,14 @@ extension WebStartupRecoveryExtension on DatabaseService {
 }
 
 extension WebStartupRecordReadExtension on DatabaseService {
+  /// Local journal tests can inject an isolated, non-production auth store.
+  @visibleForTesting
+  PocketBase? debugSwapPocketBaseForJournalTest(PocketBase? replacement) {
+    final previous = _pocketBase;
+    _pocketBase = replacement;
+    return previous;
+  }
+
   /// In a journal recovery session only a GET is permitted before the normal
   /// realtime/drain path. The current owner's token has already been checked
   /// by the foreground caller. Realtime reconciliation may mutate history.

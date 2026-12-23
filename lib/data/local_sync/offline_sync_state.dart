@@ -1,6 +1,7 @@
 import 'package:counter/data/local_sync/category_mutation_outbox.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
+import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -233,6 +234,11 @@ class OfflineSyncController extends ChangeNotifier {
       final hadJournalIssue = journalNeedsAttention;
       final owner = (categoryOwnerResolver?.call() ?? '').trim();
       try {
+        // An unrecovered lane's count is unknown. Don't wait on its
+        // possibly stalled lock and delay the healthy independent lane.
+        if (kIsWeb && WebRecordJournal.planStartupRecoveryPending) {
+          throw StateError('Plan journal recovery pending');
+        }
         final plansAll = await PlanMutationOutbox.load(prefs);
         plansOutboxCount = plansAll.where(
           (item) => PlanMutationOutbox.visibleToOwner(item, planOwnerResolver?.call(),
@@ -253,6 +259,9 @@ class OfflineSyncController extends ChangeNotifier {
         _countedRecordOwner = recordOwner;
       }
       try {
+        if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) {
+          throw StateError('Record journal recovery pending');
+        }
         final records = await RecordMutationOutbox.load(prefs);
         final currentRecordOwner = recordOwnerResolver?.call();
         _countedRecordOwner = currentRecordOwner;

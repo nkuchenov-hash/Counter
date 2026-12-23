@@ -857,7 +857,43 @@ extension DbCoreExtension on DatabaseService {
 
     if (!sameOwner()) return;
     if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
-      await _readWebRecordsDuringJournalRecovery();
+      if (WebRecordJournal.recordStartupRecoveryPending &&
+          WebRecordJournal.planStartupRecoveryPending) {
+        await _readWebRecordsDuringJournalRecovery();
+        return;
+      }
+      // A recovered lane keeps its real authenticated reads, realtime and
+      // replay while the other lane is still retrying its local journal.
+      if (!WebRecordJournal.recordStartupRecoveryPending) {
+        await lifeOsPrioritizeForegroundSnapshot(
+          connectRealtime: _startRecordsRealtimeSubscription,
+          pullSnapshot: () async {
+            if (sameOwner()) await _fetchRecordsIntoCache(forceNetwork: true);
+          },
+          drainOutbox: () async {
+            if (sameOwner()) await flushPendingRecordMutations();
+          },
+        );
+      } else {
+        await lifeOsReadForegroundRecordsAndPlans(
+          readRecords: _readWebRecordsDuringJournalRecovery,
+          readPlans: () => lifeOsPrioritizeForegroundSnapshot(
+            connectRealtime: _startPlansRealtimeSubscription,
+            pullSnapshot: () async {
+              if (!sameOwner()) return;
+              await _ensureAllPlansUserCacheFresh(force: true);
+              if (!sameOwner()) return;
+              await _loadPlanningTasksForToday();
+              if (!sameOwner()) return;
+              notifyPlanningRefresh(scheduleNetworkRefresh: false);
+              persistPlansWarmSnapshotsToDisk();
+            },
+            drainOutbox: () async {
+              if (sameOwner()) await flushPendingPlanMutations();
+            },
+          ),
+        );
+      }
       return;
     }
 

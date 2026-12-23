@@ -425,7 +425,11 @@ void main() {
       // The unrecovered Web journal may permit an authenticated read-only
       // catch-up, but must return before establishing the normal realtime
       // and mutating reconciliation path.
-      expect(foreground, contains('await _readWebRecordsDuringJournalRecovery();\n      return;'));
+      expect(foreground, contains('await _readWebRecordsDuringJournalRecovery();\n        return;'));
+      expect(foreground, contains('WebRecordJournal.recordStartupRecoveryPending &&'));
+      expect(foreground, contains('WebRecordJournal.planStartupRecoveryPending'));
+      expect(foreground, contains('if (sameOwner()) await flushPendingRecordMutations()'));
+      expect(foreground, contains('if (sameOwner()) await flushPendingPlanMutations()'));
       final recovery = File('lib/data/web_startup_recovery.dart').readAsStringSync();
       final readOnly = recovery.substring(
         recovery.indexOf('Future<void> _readWebRecordsDuringJournalRecovery()'),

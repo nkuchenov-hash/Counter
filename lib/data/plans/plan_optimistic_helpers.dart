@@ -25,12 +25,18 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     final owner = _userIdForWhere;
     final generation = _recordsSessionGeneration;
     final token = _pocketBase?.authStore.token;
-    if (!_isCurrentPlanOwner(owner)) return;
+    if (!_isCurrentPlanOwner(owner)) {
+      if (reportJournalFailure) {
+        throw StateError('No matching owner during local journal restoration');
+      }
+      return;
+    }
     // A routine authRefresh rotates the token without changing the owner.
     // This local read must survive that rotation, but not logout/account change.
     bool sameOwnerSession() => _isCurrentPlanOwner(owner) &&
         generation == _recordsSessionGeneration &&
-        (kIsWeb ? _pocketBase?.authStore.isValid == true
+        (kIsWeb ? _pocketBase?.authStore.isValid == true &&
+                _pocketBase?.authStore.record?.id == owner
             : token == _pocketBase?.authStore.token);
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();

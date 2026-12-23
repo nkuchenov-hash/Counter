@@ -13,6 +13,10 @@ import 'package:counter/core/widgets/app_state_views.dart';
 import 'package:counter/features/planning/planning_view.dart';
 import 'package:counter/features/planning/widgets/planning_empty_states.dart';
 import 'package:counter/features/timeline/timeline_day_page.dart';
+import 'package:counter/features/timeline/timeline_header_controls.dart';
+import 'package:counter/features/timeline/timeline_helpers.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -438,9 +442,16 @@ void main() {
     await WebRecordJournal.writePreferenceBool(key, null);
   });
 
-  test('real Start durably closes the predecessor while only plan recovery is pending', () async {
+  testWidgets('real Start button durably closes predecessor while only plan recovery is pending',
+      (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = (await tester.runAsync(() async {
+      // Open actual IndexedDB outside Flutter's fake clock; startup tests
+      // must not introduce their own artificial journal-open timeout.
+      await WebRecordJournal.readRaw();
+      await WebRecordJournal.readPlanRaw();
+      return SharedPreferences.getInstance();
+    }))!;
     final db = DatabaseService.instance;
     const owner = 'web-start-lane-owner';
     const predecessor = 'web-start-lane-predecessor';
@@ -474,25 +485,94 @@ void main() {
     });
     // The records queue has recovered; the independent plan lane has not.
     WebRecordJournal.recordStartupRecoveryPending = false;
-    final start = db.writeRecord(
-      '2026-12-23', 'Start lane fixture',
-      explicitStartTime: boundary, stableCreateBusinessId: successor,
-    );
+    final titleController = TextEditingController(text: 'Start lane fixture');
+    final titleFocus = FocusNode();
+    addTearDown(titleController.dispose);
+    addTearDown(titleFocus.dispose);
+    final start = Completer<String?>();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: TimelineHeaderControls(
+        showStatsView: false,
+        visibleDate: timelineLocalToday(),
+        visibleIsFuture: false,
+        titleController: titleController,
+        titleFocus: titleFocus,
+        onShowStatsViewChanged: (_) {},
+        onStart: () {
+          start.complete(db.writeRecord('2026-12-23', titleController.text,
+            explicitStartTime: boundary, stableCreateBusinessId: successor));
+        },
+        onPlan: () => fail('Start must not route to a plan'),
+        onNewTaskForPastDate: () => fail('Start must not route to a past record'),
+      )),
+    ));
+    await tester.tap(find.text(t(currentLocale.value, 'start_timer')));
     // No disk or network round-trip is needed to project the handoff.
     expect(db.debugFlatRecordRowForTestKey(predecessor)?['end_time'],
         boundary.toIso8601String());
     expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
-    expect(await start, successor);
-    expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
-        contains(successor));
-    expect(WebRecordJournal.planStartupRecoveryPending, isTrue);
-    await expectLater(
-      PlanMutationOutbox.enqueue(prefs,
-        PlanMutationOutbox.newPlanCreateItem(owner: owner,
-          businessId: 'blocked-plan-lane',
-          payload: {'plan_id': 'blocked-plan-lane', 'title': 'Not saved'})),
-      throwsA(isA<StateError>()),
-    );
+    await tester.runAsync(() async {
+      expect(await start.future.timeout(const Duration(seconds: 8)), successor);
+      expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
+          contains(successor));
+      expect(WebRecordJournal.planStartupRecoveryPending, isTrue);
+      await expectLater(
+        PlanMutationOutbox.enqueue(prefs,
+          PlanMutationOutbox.newPlanCreateItem(owner: owner,
+            businessId: 'blocked-plan-lane',
+            payload: {'plan_id': 'blocked-plan-lane', 'title': 'Not saved'})),
+        throwsA(isA<StateError>()),
+      );
+      // A failure in the records journal still must roll back, not claim
+      // success or stop the existing active record permanently.
+      WebRecordJournal.recordStartupRecoveryPending = true;
+      final blocked = await db.writeRecord('2026-12-23', 'Unsafe start',
+          explicitStartTime: boundary.add(const Duration(minutes: 1)),
+          stableCreateBusinessId: 'blocked-record-lane');
+      expect(blocked, isNull);
+      expect(db.debugFlatRecordRowForTestKey('blocked-record-lane'), isNull);
+      expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
+      expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
+          isNot(contains('blocked-record-lane')));
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
+  test('actual plan journal recovery survives same-owner token rotation, not account change', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final db = DatabaseService.instance;
+    const owner = 'webplanowner001';
+    const otherOwner = 'webplanowner002';
+    final pb = PocketBase('http://127.0.0.1:9');
+    final previousPb = db.debugSwapPocketBaseForJournalTest(pb);
+    String encode(Object value) =>
+        base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+    void saveAuth(String id, int revision) {
+      final token = '${encode({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${encode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000, 'revision': revision})}.fixture';
+      pb.authStore.save(token, RecordModel.fromJson({'id': id}));
+      expect(pb.authStore.isValid, isTrue);
+    }
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    // Exercise the real auth record ID, not the synthetic Brain owner bypass.
+    DatabaseService.debugAuthUserIdForTests = null;
+    WebRecordJournal.startupRecoveryPending = true;
+    saveAuth(owner, 1);
+    addTearDown(() {
+      WebRecordJournal.startupRecoveryPending = false;
+      pb.authStore.clear();
+      db.debugSwapPocketBaseForJournalTest(previousPb);
+      db.debugResetRecordBrainTestHarness();
+    });
+    final recovering = db.restorePendingPlanDeletionsAtBoot(reportJournalFailure: true);
+    // Rotate after recovery captured its identity, before IndexedDB resolves.
+    saveAuth(owner, 2);
+    await recovering;
+    final wrongOwner = db.restorePendingPlanDeletionsAtBoot(reportJournalFailure: true);
+    saveAuth(otherOwner, 3);
+    await expectLater(wrongOwner, throwsA(isA<StateError>()));
   });
 
 }
