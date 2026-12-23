@@ -36,6 +36,23 @@ abstract final class WebRecordJournal {
 
   static Future<Database> _database() => _opening.open();
 
+  // An unreadable startup queue is not an empty queue. While its projection
+  // is incomplete, a new activity must not be accepted against stale history.
+  static bool startupRecoveryPending = false;
+
+  static void requireStartupRecoveryComplete() {
+    if (startupRecoveryPending) {
+      throw StateError('Local sync journal is still recovering; retry shortly.');
+    }
+  }
+
+  /// Bound reads, never an already-started write transaction. The original
+  /// database opening stays single-flight, even when a caller stops waiting.
+  static Future<T> readWithDeadline<T>(
+    Future<T> Function() read, {
+    Duration timeout = const Duration(seconds: 2),
+  }) => Future<T>.sync(read).timeout(timeout);
+
   // A read cache, deliberately separate from the durable mutation queues.
   static final _recordsSnapshotStore =
       stringMapStoreFactory.store('records_read_snapshot');
@@ -62,11 +79,12 @@ abstract final class WebRecordJournal {
 
   /// Read the migration marker and current queue in one consistent snapshot.
   /// Once imported, cold starts do not need a read-write migration transaction.
-  static Future<({bool migrated, String? raw})> readRecordQueueState() async {
-    final db = await _database();
-    final row = await _store.record('queue').get(db);
-    return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
-  }
+  static Future<({bool migrated, String? raw})> readRecordQueueState() =>
+      readWithDeadline(() async {
+        final db = await _database();
+        final row = await _store.record('queue').get(db);
+        return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
+      });
 
   static Future<String?> readRaw() async =>
       (await readRecordQueueState()).raw;
@@ -99,11 +117,12 @@ abstract final class WebRecordJournal {
   /// Independent durable plan outbox, using the same cross-tab transaction
   /// guarantees as the records journal. Never store plan mutations in web
   /// localStorage, which may be full with cached application data.
-  static Future<({bool migrated, String? raw})> readPlanQueueState() async {
-    final db = await _database();
-    final row = await _planStore.record('queue').get(db);
-    return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
-  }
+  static Future<({bool migrated, String? raw})> readPlanQueueState() =>
+      readWithDeadline(() async {
+        final db = await _database();
+        final row = await _planStore.record('queue').get(db);
+        return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
+      });
 
   static Future<String?> readPlanRaw() async =>
       (await readPlanQueueState()).raw;

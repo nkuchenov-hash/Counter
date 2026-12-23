@@ -472,7 +472,11 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
         _profileHydrationMessage = null;
       });
     }
+    if (kIsWeb) print('WEB_BOOT_STAGE stage=session status=start');
     final id = await AuthBridge.checkSession(verifyWithServer: false);
+    if (kIsWeb) {
+      print('WEB_BOOT_STAGE stage=session status=${id == null || id.isEmpty ? 'missing' : 'ready'}');
+    }
     if (id == null || id.isEmpty) {
       if (!mounted) return;
       setState(() {

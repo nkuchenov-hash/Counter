@@ -215,9 +215,14 @@ extension RecordTimelineVmExtension on DatabaseService {
   /// Boot-only: hydrate flat records + day index from prefs before network fetch.
   Future<void> bootstrapTimelineRecordsCacheFromPrefsAtBoot({
     bool criticalOnly = false,
+    bool restorePending = true,
+    bool reportJournalFailure = false,
   }) async {
     final sw = Stopwatch()..start();
-    await _hydrateRecordsCacheFromPrefsIfEmpty();
+    await _hydrateRecordsCacheFromPrefsIfEmpty(
+      restorePending: restorePending,
+      reportJournalFailure: reportJournalFailure,
+    );
     sw.stop();
     if (_cachedFlatRecords.isEmpty) return;
     final indexSw = Stopwatch()..start();

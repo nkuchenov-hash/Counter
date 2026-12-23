@@ -95,6 +95,7 @@ part 'categories/category_cache_helpers.dart';
 part 'categories/category_order_helpers.dart';
 part 'category_service.dart';
 part 'db_core.dart';
+part 'web_startup_recovery.dart';
 
 // Brain: PocketBase for profiles, records, categories, plans, tags.
 // Wear OS DataClient / MethodChannel: only under lib/features/wear/ — nothing here sends to the watch.

@@ -315,7 +315,10 @@ extension DbCoreExtension on DatabaseService {
   // Cache hydration
   // ---------------------------------------------------------------------------
 
-  Future<void> _hydrateRecordsCacheFromPrefsIfEmpty() async {
+  Future<void> _hydrateRecordsCacheFromPrefsIfEmpty({
+    bool restorePending = true,
+    bool reportJournalFailure = false,
+  }) async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final owner = currentProfileId;
@@ -338,10 +341,16 @@ extension DbCoreExtension on DatabaseService {
           }
         }
       }
-      await _mergePendingRecordCreatesIntoRows(_cachedFlatRecords, prefs);
+      if (restorePending) {
+        await _mergePendingRecordCreatesIntoRows(_cachedFlatRecords, prefs);
+      }
       _syncCanonicalRunningBusinessIdCache('prefsHydrate');
     } catch (e) {
+      if (kIsWeb && restorePending) {
+        offlineSync.markRecordJournalUnavailable();
+      }
       DatabaseService._log('record cache hydration failed: $e');
+      if (reportJournalFailure) rethrow;
     }
   }
 
@@ -406,6 +415,9 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _recordsSessionGeneration++;
+    _webStartupRecoveryTimer?.cancel();
+    _webStartupRecoveryTimer = null;
+    if (kIsWeb) WebRecordJournal.startupRecoveryPending = false;
     _notesTimestampHydrationSession = null;
     _notesTimestampHydrationFetchedAt = null;
     _notesTimestampHydrationInFlight = null;
@@ -524,10 +536,12 @@ extension DbCoreExtension on DatabaseService {
       return false;
     }
     currentProfileId = trimmed;
+    if (kIsWeb) WebRecordJournal.startupRecoveryPending = true;
     try {
       _prefs = await SharedPreferences.getInstance();
       // Server health is checked by refreshForegroundData after the shell
       // paints; do not pay up to 3s here on every reload.
+      if (kIsWeb) print('WEB_BOOT_STAGE stage=profile status=start');
       await StartupLog.stageAsync(
         'profileFetch',
         () => _loadSettingsFromNoco().timeout(
@@ -541,6 +555,7 @@ extension DbCoreExtension on DatabaseService {
         ),
         blocksFirstFrame: true,
       );
+      if (kIsWeb) print('WEB_BOOT_STAGE stage=profile status=ready');
       await StartupLog.stageAsync(
         'localCacheRestore',
         () => lifeOsAwaitLocalCacheRestore(
@@ -664,8 +679,14 @@ extension DbCoreExtension on DatabaseService {
   Future<void> _loadInnerAfterProfile() async {
     // Restore the complete known category tree before showing the shell, but
     // never keep the user waiting for a category network request.
+    if (kIsWeb) print('WEB_BOOT_STAGE stage=category_cache status=start');
     await restoreCategoryRulesFromLocalCacheAtBoot();
+    if (kIsWeb) print('WEB_BOOT_STAGE stage=tag_cache status=start');
     await restoreTagCatalogFromLocalCacheAtBoot();
+    if (kIsWeb) {
+      await _restoreWebDisplayBeforeJournal();
+      return;
+    }
     await restorePendingPlanDeletionsAtBoot();
     if (_pbHttpBackoffActive) {
       await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
@@ -766,6 +787,11 @@ extension DbCoreExtension on DatabaseService {
   /// Foreground/app-open refresh: arm push first, then one catch-up pull.
   /// Never polls and never requires a user gesture.
   Future<void> refreshForegroundData() {
+    // The early Web shell can render before its durable local overlay. Do
+    // not race that overlay with an independent catch-up/drain operation.
+    if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
+      return Future<void>.value();
+    }
     final active = _foregroundDataRefreshFuture;
     if (active != null) return active;
     late final Future<void> run;

@@ -19,7 +19,9 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
 
   /// Rehydrate pending tombstones from the owner-scoped journal, never from a
   /// display snapshot. This also protects receipts against early realtime events.
-  Future<void> restorePendingPlanDeletionsAtBoot() async {
+  Future<void> restorePendingPlanDeletionsAtBoot({
+    bool reportJournalFailure = false,
+  }) async {
     final owner = _userIdForWhere;
     final token = _pocketBase?.authStore.token;
     final generation = _recordsSessionGeneration;
@@ -27,8 +29,13 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final queue = await PlanMutationOutbox.load(prefs);
-      if (!_isCurrentPlanOwner(owner) || token != _pocketBase?.authStore.token ||
-          generation != _recordsSessionGeneration) {
+      if (!_isCurrentPlanOwner(owner) || generation != _recordsSessionGeneration) {
+        return;
+      }
+      if (token != _pocketBase?.authStore.token) {
+        if (reportJournalFailure) {
+          throw StateError('Session changed during local journal restoration');
+        }
         return;
       }
       for (final item in queue) {
@@ -53,6 +60,7 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
           generation == _recordsSessionGeneration) {
         offlineSync.markPlanJournalUnavailable();
       }
+      if (reportJournalFailure) rethrow;
     }
   }
 

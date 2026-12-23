@@ -533,7 +533,10 @@ abstract final class PlanMutationOutbox {
     Map<String, dynamic> item, {
     bool Function(String owner)? canMutateDraft,
     String? legacyDraftOwner,
-  }) => _withWriteLock(() async {
+  }) async {
+    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    return _withWriteLock(() async {
+      if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
     final draftPrefKey = '$_draftOwnerPrefPrefix${_bizKey(item)}';
     final remembered = kIsWeb ? null : prefs.getString(draftPrefKey);
     final declared = item[draftOwnerKey];
@@ -584,7 +587,8 @@ abstract final class PlanMutationOutbox {
     final receipt = append(q);
     await save(prefs, coalesceQueue(q));
     return receipt;
-  });
+    });
+  }
 
   /// An entire scalar schedule edit is one local transaction. The batch is
   /// all-or-none if ownership, a pending delete, decoding or persistence fails.
@@ -595,7 +599,10 @@ abstract final class PlanMutationOutbox {
     required String owner,
     required bool Function(String owner) canMutateDraft,
     String? legacyDraftOwner,
-  }) => _withWriteLock(() async {
+  }) async {
+    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    return _withWriteLock(() async {
+      if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
     ({List<Map<String, dynamic>> queue, List<PlanMutationReceipt> receipts})
         appendBatch(List<Map<String, dynamic>> queue) {
       final keys = <String>{};
@@ -632,7 +639,8 @@ abstract final class PlanMutationOutbox {
     final result = appendBatch(await _loadUnlocked(prefs));
     await save(prefs, result.queue);
     return result.receipts;
-  });
+    });
+  }
 
   static Future<bool> acknowledge(
     SharedPreferences prefs,
