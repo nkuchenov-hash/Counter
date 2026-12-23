@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `8665a449` on 2026-12-23.**
+**Generated from input HEAD `94f8257b` on 2026-12-23.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -16524,7 +16524,7 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`
+- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`
 - **Repository role:** Brain/data
 - **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16541,7 +16541,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`).
+- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -16678,7 +16678,7 @@ EN:
 - **Contents:** Dart helpers and extensions (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Key code names:** `RetryableJournalOpen`, `WebRecordJournal`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`, `lib/data/local_sync/sync_manager.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/offline_sync_state.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16695,7 +16695,7 @@ RU:
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
 - **Содержимое:** Dart-код (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`, `lib/data/local_sync/sync_manager.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/offline_sync_state.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
