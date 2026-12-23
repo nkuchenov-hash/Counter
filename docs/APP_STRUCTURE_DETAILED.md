@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `4e86a79` on 2026-12-22.**
+**Generated from input HEAD `692ed1c3` on 2026-12-23.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1056 — each appears **exactly once** below.
+**Tracked files:** 1057 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -28,7 +28,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | :--- | ---: |
 | `production UI` | 207 |
 | `test` | 154 |
-| `Brain/data` | 127 |
+| `Brain/data` | 128 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 580 |
+| `PROVEN_REQUIRED` | 581 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 284 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 968 |
+| `HIGH` | 969 |
 | `MEDIUM` | 88 |
 
 ---
@@ -16524,7 +16524,7 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`
+- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`
 - **Repository role:** Brain/data
 - **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16541,7 +16541,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`, `SyncDiagnosticFailure`).
+- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`, `SyncFailureReporter`, `SyncHttpFailureCapture`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -16678,7 +16678,7 @@ EN:
 - **Contents:** Dart helpers and extensions (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Key code names:** `RetryableJournalOpen`, `WebRecordJournal`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`, `lib/data/local_sync/sync_manager.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16695,7 +16695,7 @@ RU:
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
 - **Содержимое:** Dart-код (`RetryableJournalOpen`, `WebRecordJournal`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/plan_mutation_outbox.dart`, `lib/data/local_sync/record_mutation_outbox.dart`, `lib/data/local_sync/sync_manager.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -19884,6 +19884,44 @@ RU:
 - **Владелец / слой:** Brain/data
 - **Обязанности:** Поддерживает операции данных в `web_history_web`.
 - **Когда открывать:** Когда ломается поведение, связанное с `web_history_web.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`
+
+
+### `lib/data/web_startup_recovery.dart`
+
+EN:
+
+- **Human purpose:** Brain helper for data/sync — web startup recovery. Shared PocketBase/auth/parse logic used by multiple tabs.
+- **What this is:** Brain helper for data/sync — web startup recovery.
+- **Why needed:** Shared PocketBase/auth/parse logic used by multiple tabs.
+- **Contents:** Dart helpers and types (`WebStartupRecoveryExtension`).
+- **Key code names:** `WebStartupRecoveryExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** web startup recovery
+- **When to open:** When behavior tied to `web_startup_recovery.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; APP_STRUCTURE role: web startup recovery
+
+RU:
+
+- **Зачем файл человеку:** Вспомогательный модуль данных — web_startup_recovery. Общая логика PocketBase и auth для нескольких вкладок.
+- **Что это:** Вспомогательный модуль данных — web_startup_recovery.
+- **Зачем:** Общая логика PocketBase и auth для нескольких вкладок.
+- **Содержимое:** Dart-хелперы и типы (logic in `web_startup_recovery`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Поддерживает операции данных в `web_startup_recovery`.
+- **Когда открывать:** Когда ломается поведение, связанное с `web_startup_recovery.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** UI вызывает `DatabaseService.instance`
 
