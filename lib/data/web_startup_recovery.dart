@@ -88,6 +88,13 @@ extension WebStartupRecoveryExtension on DatabaseService {
 }
 
 extension WebStartupRecordReadExtension on DatabaseService {
+  /// In a journal recovery session only a GET is permitted before the normal
+  /// realtime/drain path. The current owner's token has already been checked
+  /// by the foreground caller. Realtime reconciliation may mutate history.
+  Future<void> _readWebRecordsDuringJournalRecovery() async {
+    await _fetchRecordsIntoCache(forceNetwork: true);
+  }
+
   /// Only the display cache may be seeded while the durable overlay is
   /// unreadable. Never replace existing local projections or persist a
   /// provisional response. Never treat an empty response as a recovered queue.

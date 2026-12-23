@@ -855,7 +855,7 @@ extension DbCoreExtension on DatabaseService {
 
     if (!sameOwner()) return;
     if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
-      await _fetchRecordsIntoCache(forceNetwork: true);
+      await _readWebRecordsDuringJournalRecovery();
       return;
     }
 
