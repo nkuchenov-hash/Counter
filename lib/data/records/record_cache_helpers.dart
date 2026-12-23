@@ -67,7 +67,8 @@ extension RecordCacheProjectionExtension on DatabaseService {
   /// cold start must not claim that an empty cache means "no records" before
   /// the first server snapshot arrives.
   bool get recordsSnapshotReadyForDisplay =>
-      _lastSuccessfulRecordsNetworkFetchAt != null || _pbHttpBackoffActive;
+      _lastSuccessfulRecordsNetworkFetchAt != null ||
+      (!kIsWeb && _pbHttpBackoffActive);
 
   /// Fingerprint for [recordsStream] — skips a [timeUpdates] tick when the day’s rows are visually unchanged.
   String _timelineRecordsStreamDistinctSignature(

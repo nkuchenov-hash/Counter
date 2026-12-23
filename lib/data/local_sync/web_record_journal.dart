@@ -80,11 +80,25 @@ abstract final class WebRecordJournal {
   /// Read the migration marker and current queue in one consistent snapshot.
   /// Once imported, cold starts do not need a read-write migration transaction.
   static Future<({bool migrated, String? raw})> readRecordQueueState() =>
-      readWithDeadline(() async {
+      _readQueueState(_store, 'records');
+
+  static Future<({bool migrated, String? raw})> _readQueueState(
+    StoreRef<String, Map<String, Object?>> store,
+    String queue,
+  ) async {
+    var stage = 'database_open';
+    try {
+      return await readWithDeadline(() async {
         final db = await _database();
-        final row = await _store.record('queue').get(db);
+        stage = 'queue_read';
+        final row = await store.record('queue').get(db);
         return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
       });
+    } catch (error) {
+      print('WEB_JOURNAL_READ queue=$queue stage=$stage error=${error.runtimeType}');
+      rethrow;
+    }
+  }
 
   static Future<String?> readRaw() async =>
       (await readRecordQueueState()).raw;
@@ -118,11 +132,7 @@ abstract final class WebRecordJournal {
   /// guarantees as the records journal. Never store plan mutations in web
   /// localStorage, which may be full with cached application data.
   static Future<({bool migrated, String? raw})> readPlanQueueState() =>
-      readWithDeadline(() async {
-        final db = await _database();
-        final row = await _planStore.record('queue').get(db);
-        return (migrated: row?['legacy_imported'] == true, raw: row?['raw'] as String?);
-      });
+      _readQueueState(_planStore, 'plans');
 
   static Future<String?> readPlanRaw() async =>
       (await readPlanQueueState()).raw;

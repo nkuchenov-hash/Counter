@@ -422,6 +422,18 @@ void main() {
         ),
       );
       expect(foreground, isNot(contains('Timer.periodic')));
+      // The unrecovered Web journal may permit an authenticated read-only
+      // catch-up, but must return before establishing the normal realtime
+      // and mutating reconciliation path.
+      expect(foreground, contains('await _readWebRecordsDuringJournalRecovery();\n      return;'));
+      final recovery = File('lib/data/web_startup_recovery.dart').readAsStringSync();
+      final readOnly = recovery.substring(
+        recovery.indexOf('Future<void> _readWebRecordsDuringJournalRecovery()'),
+        recovery.indexOf('void _publishWebReadOnlyRecords('),
+      );
+      expect(readOnly, contains('_fetchRecordsIntoCache(forceNetwork: true)'));
+      expect(readOnly, isNot(contains('flushPendingLocalMutations')));
+      expect(readOnly, isNot(contains('_reconcileDuplicatePrimaryRunningRecords')));
 
       final catalogs = File(
         'lib/data/realtime/catalog_realtime.dart',

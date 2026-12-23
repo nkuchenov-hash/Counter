@@ -149,6 +149,40 @@ void main() {
     WebRecordJournal.startupRecoveryPending = false;
   });
 
+  test('server rows can reach the timeline with an unrecovered journal', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'server-read-during-recovery';
+    final day = DateTime(2026, 12, 23);
+    final raw = await WebRecordJournal.readRaw();
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    WebRecordJournal.startupRecoveryPending = true;
+    addTearDown(() {
+      WebRecordJournal.startupRecoveryPending = false;
+      db.debugResetRecordBrainTestHarness();
+    });
+    expect(await db.debugApplyJournalOverlayForRecordRead([], prefs), isFalse);
+    expect(db.recordsSnapshotReadyForDisplay, isFalse);
+    final serverRow = <String, dynamic>{
+      'id': 'serverrow000001',
+      'record_id': 'server-visible-record',
+      'user_id': owner,
+      'title': 'Existing server activity',
+      'start_time': day.add(const Duration(hours: 12)).toUtc().toIso8601String(),
+      'end_time': day.add(const Duration(hours: 13)).toUtc().toIso8601String(),
+      'status': 'stopped',
+    };
+    expect(await db.debugApplyJournalOverlayForRecordRead([serverRow], prefs), isFalse);
+    expect(db.peekTimelineRecordsForDate(day).map((r) => r['title']),
+        contains('Existing server activity'));
+    expect(await db.debugApplyJournalOverlayForRecordRead([], prefs), isFalse);
+    expect(db.peekTimelineRecordsForDate(day), isNotEmpty);
+    expect(await WebRecordJournal.readRaw(), raw);
+    expect(WebRecordJournal.startupRecoveryPending, isTrue);
+  });
+
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';
     const accountB = 'cache_records_flat_v1_test-account-b';

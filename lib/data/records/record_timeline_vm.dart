@@ -417,6 +417,7 @@ extension RecordTimelineVmExtension on DatabaseService {
   }
 
   void persistTimelineWarmSnapshotsToDisk() {
+    if (kIsWeb && WebRecordJournal.startupRecoveryPending) return;
     unawaited(() async {
       final sw = Stopwatch()..start();
       try {

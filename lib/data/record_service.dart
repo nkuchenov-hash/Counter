@@ -372,7 +372,12 @@ extension RecordServiceExtension on DatabaseService {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
       final outboxPrefs = _prefs ?? await SharedPreferences.getInstance();
-      await _mergePendingRecordCreatesIntoRows(kept, outboxPrefs);
+      if (!await _applyJournalOverlayForRecordRead(kept, outboxPrefs,
+          () => currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
+              _isCurrentRecordCreateOwner(fetchOwner) &&
+              requestSequence >= _recordsLastAppliedFetchSequence)) {
+        return List<Map<String, dynamic>>.from(_cachedFlatRecords);
+      }
       // Reject older REST responses and responses from a previous account.
       if (currentProfileId != pid || sessionGeneration != _recordsSessionGeneration ||
           !_isCurrentRecordCreateOwner(fetchOwner) ||
