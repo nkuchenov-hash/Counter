@@ -60,7 +60,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   int? _categoryId;
   DateTime? _startDisplay;
   DateTime? _endDisplay;
-  WebStoppedRecordTime? _webStoppedTime;
+  StoppedRecordTime? _stoppedTime;
   late TabController _tabController;
   /// PocketBase **plans** row id; empty = no link.
   late String _sourcePlanPbId;
@@ -115,10 +115,10 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     originalEndTimeUtc: widget.record.endTime,
     displayToUtc: displayToUtc,
   );
-  RecordAutosaveTimePatch? _resolveWebStoppedTime() {
-    final time = _webStoppedTime!;
+  RecordAutosaveTimePatch? _resolveStoppedTime() {
+    final time = _stoppedTime!;
     final result = time.resolve((start, end) => DatabaseService.instance
-        .resolveWebStoppedRecordEditInterval(_recordUpdateKey, start, end));
+        .resolveStoppedRecordEditInterval(_recordUpdateKey, start, end));
     if (result?.startUtc != null) {
       _startDisplay = utcToDisplay(time.startUtc);
       _endDisplay = utcToDisplay(time.endUtc);
@@ -221,9 +221,12 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         _recordNoteDocument.isEmpty ? '' : _recordNoteDocument.encode();
     final checklistPayload = _checklistForApi();
     final planPatch = _sourcePlanPatchArgs();
-    final timePatch = _webStoppedTime == null
+    final timePatch = _stoppedTime == null
         ? _autosaveTimePatch()
-        : _resolveWebStoppedTime() ?? const RecordAutosaveTimePatch();
+        : _resolveStoppedTime();
+    // Reject a genuine time conflict before touching either cache or network.
+    // Temporary incomplete drafts may still autosave metadata.
+    if (timePatch == null) return;
     final applied = _applyRecordLocalEdit(
       title: title,
       noteText: noteText,
@@ -233,7 +236,16 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       startUtc: timePatch.startUtc,
       endUtc: timePatch.endUtc,
     );
-    if (applied.success && timePatch.startUtc != null) _webStoppedTime?.markLocallyApplied();
+    if (_stoppedTime != null && timePatch.startUtc != null) {
+      if (!applied.success ||
+          !DatabaseService.instance.recordEditIntervalMatchesCache(
+            _recordUpdateKey, timePatch.startUtc!, timePatch.endUtc!,
+          )) {
+        AppSnack.failed();
+        return;
+      }
+      _stoppedTime!.markLocallyApplied();
+    }
     unawaited(
       _syncRecordToNetwork(
         title: title,
@@ -285,8 +297,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     _endDisplay = widget.record.endTime != null
         ? utcToDisplay(widget.record.endTime!)
         : null;
-    if (kIsWeb && _isPersistedRecord && widget.record.startTime != null && widget.record.endTime != null) {
-      _webStoppedTime = WebStoppedRecordTime(widget.record.startTime!, widget.record.endTime!);
+    if (_isPersistedRecord && widget.record.startTime != null && widget.record.endTime != null) {
+      _stoppedTime = StoppedRecordTime(widget.record.startTime!, widget.record.endTime!);
     }
     _sourcePlanPbId =
         DatabaseService.pocketRelationIdOrNull(widget.record.sourcePlanId) ??
@@ -611,7 +623,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Начало' : 'Start');
     if (picked != null && mounted) {
-      if (_webStoppedTime?.pick(picked, start: true, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
+      if (_stoppedTime?.pick(picked, start: true, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
       setState(() {
         _startDisplay = picked;
         _plansLoaded = false;
@@ -626,7 +638,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Окончание' : 'End');
     if (picked != null && mounted) {
-      if (_webStoppedTime?.pick(picked, start: false, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
+      if (_stoppedTime?.pick(picked, start: false, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
       setState(() => _endDisplay = picked);
       _onRecordFieldChanged(immediate: true);
     }
@@ -648,9 +660,9 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       hasUpdatableRecordKey: _isPersistedRecord,
       recordEndTimeIsNull: widget.record.endTime == null,
       recordStatus: widget.record.status,
-      draftStartDisplay: _startDisplay,
-      draftEndDisplay: _endDisplay,
-      displayToUtc: displayToUtc,
+      draftStartDisplay: _stoppedTime?.startUtc ?? _startDisplay,
+      draftEndDisplay: _stoppedTime?.endUtc ?? _endDisplay,
+      displayToUtc: _stoppedTime == null ? displayToUtc : (exactUtc) => exactUtc,
     );
     if (!validation.isOk) {
       AppSnack.warning(t(currentLocale.value, validation.errorKey!));
@@ -789,9 +801,9 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       widget.onSaved(optimistic);
       return;
     }
-    final timePatch = _webStoppedTime == null
+    final timePatch = _stoppedTime == null
         ? RecordAutosaveTimePatch(startUtc: validation.startUtc, endUtc: validation.endUtc)
-        : _resolveWebStoppedTime();
+        : _resolveStoppedTime();
     if (timePatch == null) {
       Navigator.of(context).pop(); // Close, but do not claim a rejected edit was saved.
       return;
@@ -813,6 +825,14 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       endUtc: endUtc,
       categoryId: saveCategoryId,
     );
+    if (_stoppedTime != null && startUtc != null &&
+        (!applyStopped.success ||
+         !DatabaseService.instance.recordEditIntervalMatchesCache(
+           _recordUpdateKey, startUtc, endUtc!,
+         ))) {
+      AppSnack.failed();
+      return;
+    }
     final visibleCatStopped = DatabaseService.instance
         .visibleRecordCategoryLocalIdForKey(_recordUpdateKey);
     final patchDualOkStopped =
@@ -840,8 +860,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       noteText: noteText,
       checklistPayload: checklistPayload,
       planPatch: planPatch,
-      startUtc: _webStoppedTime?.startUtc ?? startUtc,
-      endUtc: _webStoppedTime?.endUtc ?? endUtc,
+      startUtc: _stoppedTime?.startUtc ?? startUtc,
+      endUtc: _stoppedTime?.endUtc ?? endUtc,
     ).copyWith(categoryId: saveCategoryId);
     _recordAutosaveGate.flush(() {
       unawaited(
@@ -858,9 +878,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     }, force: true);
     AppSnack.changesSaved();
     widget.onSaved(optimisticStopped);
-    if (!kIsWeb && startUtc != null && endUtc != null) {
-      unawaited(reportNativeRecordConflictAfterSave(context, _recordUpdateKey, startUtc, endUtc));
-    }
   }
 
   @override

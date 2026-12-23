@@ -103,7 +103,7 @@ void main() {
       fail('Unexpected receipt fixture request: ${req.method} ${req.url.path}');
     }));
   });
-  _webStoppedEditorTests();
+  _stoppedEditorTests();
   group('Web Timeline conflict details', () {
     final start = DateTime.utc(2026, 12, 21, 14, 30);
     final end = DateTime.utc(2026, 12, 21, 15, 20);
@@ -763,7 +763,7 @@ class _EditorConnectivityFixture extends ConnectivityPlatform {
       Stream.value([ConnectivityResult.wifi]);
 }
 
-void _webStoppedEditorTests() {
+void _stoppedEditorTests() {
   DateTime utc(int hour, int minute, [int sec = 0, int ms = 0]) =>
       DateTime.utc(2026, 12, 21, hour, minute, sec, ms);
   final start = utc(12, 37, 23, 250);
@@ -771,7 +771,7 @@ void _webStoppedEditorTests() {
   final earlierEnd = utc(12, 37, 40, 500);
   final db = DatabaseService.instance;
 
-  group('existing Web Timeline minute boundaries', () {
+  group('existing shared Timeline minute boundaries', () {
     setUpAll(() => initializeDateFormatting());
     setUp(() {
       SharedPreferences.setMockInitialValues({});
@@ -790,7 +790,7 @@ void _webStoppedEditorTests() {
       db.debugSeedFlatRecordRowForTest(
         _fixtureRow(_fixtureNeighbor, 'Previous', utc(12, 11), earlierEnd),
       );
-      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, utc(16, 9)),
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, utc(16, 9)),
           (earlierEnd, utc(16, 9)));
     });
 
@@ -807,26 +807,29 @@ void _webStoppedEditorTests() {
       db.debugSeedFlatRecordRowForTest(_fixtureRow(
         _fixtureNeighbor, 'Following', followingStart, null,
       ));
-      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, requested),
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, requested),
           (start, followingStart));
-      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, followingStart),
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, followingStart),
           (start, followingStart));
-      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, utc(16, 10)), isNull);
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, utc(16, 10)), isNull);
       db.debugSeedFlatRecordRowForTest(_fixtureRow(
         'editminuteoth01', 'Second candidate', utc(16, 9, 31), utc(16, 11),
       ));
-      expect(db.resolveWebStoppedRecordEditInterval(_fixtureTarget, start, requested), isNull);
-      expect(db.resolveWebStoppedRecordEditInterval('absent row', start, requested),
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, requested), isNull);
+      expect(db.resolveStoppedRecordEditInterval('absent row', start, requested),
           (start, requested));
     });
 
-    if (!kIsWeb) return;
-    for (final (overhang, useX) in [(false, false), (true, false), (true, true)]) {
+    for (final (overhang, useX, moveStart) in [
+      (false, false, false), (true, false, false), (true, true, false),
+      (false, false, true), (true, false, true),
+    ]) {
       testWidgets(overhang
-          ? 'real editor closes with genuine overlaps blocked via ${useX ? 'X' : 'Close'}'
-          : 'real editor saves exact touching bounds through the outgoing PATCH',
+          ? 'real editor rejects genuine ${moveStart ? 'start' : 'end'} overlaps via ${useX ? 'X' : 'Close'}'
+          : 'real editor saves exact touching ${moveStart ? 'start' : 'end'} bounds through outgoing PATCH',
         (tester) async {
-          debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          debugDefaultTargetPlatformOverride = kIsWeb
+              ? TargetPlatform.linux : TargetPlatform.android;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
           final previousConnectivity = ConnectivityPlatform.instance;
           ConnectivityPlatform.instance = _EditorConnectivityFixture();
@@ -845,14 +848,24 @@ void _webStoppedEditorTests() {
           final originalLocale = currentLocale.value;
           currentLocale.value = 'en';
           addTearDown(() => currentLocale.value = originalLocale);
-          tester.view.physicalSize = const Size(1250, 900);
+          tester.view.physicalSize = kIsWeb
+              ? const Size(1250, 900) : const Size(390, 844);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final target = _fixtureRow(_fixtureTarget, 'Editing activity', start, end);
+          final targetStart = moveStart ? utc(19, 5, 23, 250) : start;
+          final targetEnd = moveStart ? utc(20, 9, 17, 125) : end;
+          final exactPreviousEnd = moveStart
+              ? utc(19, 2, 40, 500) : earlierEnd;
+          final target = _fixtureRow(
+            _fixtureTarget, 'Editing activity', targetStart, targetEnd,
+          );
           final neighbor = _fixtureRow(
-            _fixtureNeighbor, 'Previous activity', utc(12, 11),
-            overhang ? utc(12, 38, 40, 500) : earlierEnd,
+            _fixtureNeighbor, 'Previous activity',
+            moveStart ? utc(18, 30) : utc(12, 11),
+            overhang
+                ? exactPreviousEnd.add(const Duration(minutes: 1))
+                : exactPreviousEnd,
           );
           db.debugSeedFlatRecordRowForTest(target);
           db.debugSeedFlatRecordRowForTest(neighbor);
@@ -869,7 +882,8 @@ void _webStoppedEditorTests() {
               theme: ThemeData(dialogTheme: const DialogThemeData(
                 constraints: BoxConstraints.tightFor(width: 650))),
               scaffoldMessengerKey: appSnackMessengerKey,
-              builder: (_, child) => WebAppSnackLayer(child: child!),
+              builder: kIsWeb
+                  ? (_, child) => WebAppSnackLayer(child: child!) : null,
               home: Scaffold(body: Builder(builder: (context) => TextButton(
                 onPressed: () => showAppEditSheet<void>(
                   context: context,
@@ -878,7 +892,7 @@ void _webStoppedEditorTests() {
                     timelineRecord: TimelineRecord(
                       id: _fixtureTarget, recordId: target['record_id'] as String,
                       title: target['title'] as String, status: 'stopped',
-                      startTime: start, endTime: end,
+                      startTime: targetStart, endTime: targetEnd,
                     ),
                     scrollController: scroll,
                     onSaved: (row) {
@@ -895,43 +909,66 @@ void _webStoppedEditorTests() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
 
-            Future<void> pick(String label, {String? hour}) async {
-              final control = find.text(label);
-              expect(control, findsOneWidget);
-              await tester.tap(control);
-              await tester.pump();
-              await tester.pump(const Duration(milliseconds: 400));
-              final picker = find.byType(AlertDialog);
-              expect(picker, findsOneWidget);
-              if (hour != null) {
-                final hourField = find.descendant(
-                  of: picker,
-                  matching: find.byWidgetPredicate((w) =>
-                    w is TextFormField && w.controller?.text ==
-                      db.applyUserOffset(end).hour.toString().padLeft(2, '0')),
-                );
-                expect(hourField, findsOneWidget);
-                await tester.enterText(hourField, hour);
-              }
-              await tester.tap(find.descendant(of: picker, matching: find.text('Save')));
-              await tester.pump();
-              await tester.pump(const Duration(milliseconds: 400));
-            }
-
             String clock(DateTime time) {
               final wall = db.applyUserOffset(time);
               return '${wall.hour.toString().padLeft(2, '0')}:${wall.minute.toString().padLeft(2, '0')}';
             }
 
-            await pick(clock(start));
-            await pick(clock(end));
+            Future<void> pick(DateTime initial, {DateTime? wanted}) async {
+              final control = find.text(clock(initial));
+              expect(control, findsOneWidget);
+              await tester.ensureVisible(control);
+              await tester.tap(control);
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+              final from = db.applyUserOffset(initial);
+              final to = db.applyUserOffset(wanted ?? initial);
+              if (kIsWeb) {
+                final picker = find.byType(AlertDialog);
+                expect(picker, findsOneWidget);
+                Future<void> changeField(int oldValue, int value) async {
+                  if (oldValue == value) return;
+                  final field = find.descendant(
+                    of: picker,
+                    matching: find.byWidgetPredicate((w) =>
+                      w is TextFormField && w.controller?.text ==
+                        oldValue.toString().padLeft(2, '0')),
+                  );
+                  expect(field, findsOneWidget);
+                  await tester.enterText(field, value.toString().padLeft(2, '0'));
+                }
+                await changeField(from.hour, to.hour);
+                await changeField(from.minute, to.minute);
+                await tester.tap(find.descendant(
+                  of: picker, matching: find.text('Save'),
+                ));
+              } else {
+                // Android opens the actual touch Omni picker. Simulate its
+                // minute-precision completion result on its real route,
+                // rather than bypassing the sheet or invoking Brain directly.
+                final underlying = tester.element(
+                  find.text('Open activity', skipOffstage: false),
+                );
+                Navigator.of(underlying, rootNavigator: true).pop<DateTime>(
+                  DateTime(to.year, to.month, to.day, to.hour, to.minute),
+                );
+              }
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+              expect(find.byType(ActivityDetailSheet), findsOneWidget);
+            }
+
+            await pick(targetStart);
+            await pick(targetEnd);
             expect(requests, isEmpty, reason: 'accepting an unchanged minute is a no-op');
             expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], target['start_time']);
+            expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['end_time'], target['end_time']);
 
-            final wanted = utc(16, 9);
-            await pick(clock(end), hour: db.applyUserOffset(wanted).hour.toString().padLeft(2, '0'));
+            final wanted = moveStart ? utc(19, 2) : utc(16, 9);
+            await pick(moveStart ? targetStart : targetEnd, wanted: wanted);
             final close = useX ? find.byTooltip('Close') : find.text('Close');
             expect(close, findsOneWidget);
+            await tester.ensureVisible(close);
             await tester.tap(close);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 200));
@@ -943,18 +980,21 @@ void _webStoppedEditorTests() {
               expect(find.textContaining('Previous activity'), findsOneWidget);
               expect(saved, isEmpty);
               expect(timeWrites, isEmpty);
+              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], target['start_time']);
               expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['end_time'], target['end_time']);
+              expect(requests, isEmpty, reason: 'a rejected time edit is not sent');
             } else {
               expect(timeWrites, hasLength(1));
               for (final patch in timeWrites) {
                 expect(patch.path, endsWith('/$_fixtureTarget'));
-                expect(patch.body['start_time'], earlierEnd.toIso8601String(),
+                expect(patch.body['start_time'], exactPreviousEnd.toIso8601String(),
                     reason: 'PATCH carries the exact preceding end');
-                expect(patch.body['end_time'], wanted.toIso8601String());
+                expect(patch.body['end_time'],
+                    (moveStart ? targetEnd : wanted).toIso8601String());
               }
-              expect(saved.single.startTime, earlierEnd);
-              expect(saved.single.endTime, wanted);
-              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], earlierEnd.toIso8601String(),
+              expect(saved.single.startTime, exactPreviousEnd);
+              expect(saved.single.endTime, moveStart ? targetEnd : wanted);
+              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], exactPreviousEnd.toIso8601String(),
                   reason: 'subsequent metadata acknowledgement preserves the blended start');
               expect(find.textContaining('Previous activity'), findsNothing);
             }

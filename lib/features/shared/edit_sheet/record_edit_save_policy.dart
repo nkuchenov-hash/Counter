@@ -136,11 +136,11 @@ RecordAutosaveTimePatch buildRecordAutosaveTimePatch({
   return RecordAutosaveTimePatch(startUtc: startUtc, endUtc: endUtc);
 }
 
-/// Exact draft for Web's minute-precision stopped Record editor. Retaining
+/// Exact draft for the shared minute-precision stopped Record editor. Retaining
 /// instants separately from displayed wall time also preserves an untouched
 /// endpoint in the repeated local hour when daylight saving time ends.
-class WebStoppedRecordTime {
-  WebStoppedRecordTime(this._startUtc, this._endUtc)
+class StoppedRecordTime {
+  StoppedRecordTime(this._startUtc, this._endUtc)
     : _locallyAppliedStart = _startUtc, _locallyAppliedEnd = _endUtc;
 
   DateTime _locallyAppliedStart, _locallyAppliedEnd;
