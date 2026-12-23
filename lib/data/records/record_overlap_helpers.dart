@@ -338,6 +338,8 @@ extension RecordOverlapExtension on DatabaseService {
       return null;
     }
     final editedRow = _rowToRecordMap(_cachedFlatRecords[index]);
+    final originalStart = CategoryServiceExtension.startTimeFromRecord(editedRow);
+    final originalEnd = CategoryServiceExtension.endTimeFromRecord(editedRow);
     final exclude = {
       id,
       (editedRow['id'] ?? '').toString().trim(),
@@ -372,10 +374,18 @@ extension RecordOverlapExtension on DatabaseService {
         return null;
       }
       conflict = data;
-      if (otherStart.isBefore(start) && otherEnd.isBefore(end) &&
-          sameMinute(start, otherEnd)) {
+      // A sub-minute predecessor can be wholly inside the picked minute;
+      // resolve its role from the original chronological interval, rather
+      // than requiring its start to be before the minute's zero seconds.
+      final originallyPrevious =
+          originalStart != null && !otherEnd.isAfter(originalStart);
+      final originallyNext =
+          originalEnd != null && !otherStart.isBefore(originalEnd);
+      if ((otherStart.isBefore(start) || originallyPrevious) &&
+          otherEnd.isBefore(end) && sameMinute(start, otherEnd)) {
         fitted = (otherEnd, end);
-      } else if (start.isBefore(otherStart) && end.isBefore(otherEnd) &&
+      } else if (start.isBefore(otherStart) &&
+          (end.isBefore(otherEnd) || originallyNext) &&
           sameMinute(end, otherStart)) {
         fitted = (start, otherStart);
       }

@@ -761,6 +761,7 @@ Explicit manifest entries for `architecture_guard.ps1 -Strict`:
 | `shared/edit_sheet/parallel_record_panels.dart` | Backlog sub-items + parallel child panels |
 | `shared/edit_sheet/record_edit_save_policy.dart` | `validateRecordEditSave` / `RecordEditSaveMode` — Timeline record edit Save classify/validate policy |
 | `shared/edit_sheet/record_title_assist.dart` | Debounced record title category matcher; keeps Gboard input responsive *(part)* |
+| `shared/edit_sheet/record_stopped_time_edit.dart` | Shared stopped-record exact UTC draft resolution and local cache acknowledgement *(part)* |
 | `shared/edit_sheet/category_edit_draft.dart` | Plan/record category draft resolve + plan PATCH category relation gate |
 | `shared/categories/picker/create_category_from_picker.dart` | `showCreateCategoryFromPickerDialog` — explicit-parent create flow from category picker |
 

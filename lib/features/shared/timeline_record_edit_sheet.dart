@@ -807,7 +807,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       endUtc: endUtc,
       categoryId: saveCategoryId,
     );
-    if (!_acknowledgeStoppedTimePatch(this, applyStopped, timePatch)) return;
     final visibleCatStopped = DatabaseService.instance
         .visibleRecordCategoryLocalIdForKey(_recordUpdateKey);
     final patchDualOkStopped =
@@ -830,6 +829,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       AppSnack.failed();
       return;
     }
+    if (!_acknowledgeStoppedTimePatch(this, applyStopped, timePatch)) return;
     final optimisticStopped = _buildOptimisticRecord(
       title: title,
       noteText: noteText,

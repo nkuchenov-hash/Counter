@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:counter/core/app_snackbar.dart';
@@ -116,6 +117,42 @@ void _stoppedEditorTests() {
       expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, start, requested), isNull);
       expect(db.resolveStoppedRecordEditInterval('absent row', start, requested),
           (start, requested));
+    });
+
+    test('a uniquely previous short activity inside the picked minute fits exactly', () {
+      final originalStart = utc(19, 5, 23, 250);
+      final originalEnd = utc(20, 9, 17, 125);
+      final previousStart = utc(19, 2, 5);
+      final previousEnd = utc(19, 2, 40, 500);
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureTarget, 'Editing', originalStart, originalEnd),
+      );
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureNeighbor, 'Short previous', previousStart, previousEnd),
+      );
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, utc(19, 2), originalEnd),
+          (previousEnd, originalEnd));
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, utc(19, 1), originalEnd), isNull);
+      expect(db.debugFlatRecordRowForTestKey(_fixtureNeighbor)?['end_time'],
+          previousEnd.toIso8601String());
+    });
+
+    test('a uniquely following short activity inside the picked minute fits exactly', () {
+      final originalStart = utc(18, 30, 13, 250);
+      final originalEnd = utc(19, 1, 45, 125);
+      final followingStart = utc(19, 2, 5, 500);
+      final followingEnd = utc(19, 2, 40);
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureTarget, 'Editing', originalStart, originalEnd),
+      );
+      db.debugSeedFlatRecordRowForTest(
+        _fixtureRow(_fixtureNeighbor, 'Short following', followingStart, followingEnd),
+      );
+      expect(db.resolveStoppedRecordEditInterval(
+          _fixtureTarget, originalStart, utc(19, 2, 55)), (originalStart, followingStart));
+      expect(db.resolveStoppedRecordEditInterval(_fixtureTarget, originalStart, utc(19, 3)), isNull);
+      expect(db.debugFlatRecordRowForTestKey(_fixtureNeighbor)?['start_time'],
+          followingStart.toIso8601String());
     });
 
     for (final (overhang, useX, moveStart) in [
@@ -301,7 +338,9 @@ void _stoppedEditorTests() {
             await tester.pumpWidget(const SizedBox.shrink());
             // Dispose the fixture's singleton before fake-clock invariants
             // are checked. Drain an already-started journal read deadline.
-            await SyncManager.instance.dispose();
+            // Cancel synchronously, but do not await a stream cancellation
+            // inside Flutter's fake clock. addTearDown also disposes it.
+            unawaited(SyncManager.instance.dispose());
             await tester.pump(const Duration(seconds: 12));
             debugDefaultTargetPlatformOverride = null;
           }, () => MockClient((req) async {
