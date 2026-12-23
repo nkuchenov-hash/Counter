@@ -31,6 +31,7 @@ import 'package:counter/features/shared/edit_sheet/sheet_time_picker.dart';
 import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 
 part 'edit_sheet/record_title_assist.dart';
+part 'edit_sheet/record_stopped_time_edit.dart';
 
 class TimelineRecordSheetContent extends StatefulWidget {
   const TimelineRecordSheetContent({
@@ -115,16 +116,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     originalEndTimeUtc: widget.record.endTime,
     displayToUtc: displayToUtc,
   );
-  RecordAutosaveTimePatch? _resolveStoppedTime() {
-    final time = _stoppedTime!;
-    final result = time.resolve((start, end) => DatabaseService.instance
-        .resolveStoppedRecordEditInterval(_recordUpdateKey, start, end));
-    if (result?.startUtc != null) {
-      _startDisplay = utcToDisplay(time.startUtc);
-      _endDisplay = utcToDisplay(time.endUtc);
-    }
-    return result;
-  }
   void _applyFuzzyCategoryFromRecordTitle(String title) {
     final fuzzy = DatabaseService.instance.findCategoryByFuzzyMatch(title);
     if (fuzzy != null && fuzzy.id != _categoryId && mounted) {
@@ -223,7 +214,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     final planPatch = _sourcePlanPatchArgs();
     final timePatch = _stoppedTime == null
         ? _autosaveTimePatch()
-        : _resolveStoppedTime();
+        : _resolveStoppedTime(this);
     // Reject a genuine time conflict before touching either cache or network.
     // Temporary incomplete drafts may still autosave metadata.
     if (timePatch == null) return;
@@ -236,16 +227,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       startUtc: timePatch.startUtc,
       endUtc: timePatch.endUtc,
     );
-    if (_stoppedTime != null && timePatch.startUtc != null) {
-      if (!applied.success ||
-          !DatabaseService.instance.recordEditIntervalMatchesCache(
-            _recordUpdateKey, timePatch.startUtc!, timePatch.endUtc!,
-          )) {
-        AppSnack.failed();
-        return;
-      }
-      _stoppedTime!.markLocallyApplied();
-    }
+    if (!_acknowledgeStoppedTimePatch(this, applied, timePatch)) return;
     unawaited(
       _syncRecordToNetwork(
         title: title,
@@ -803,7 +785,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     }
     final timePatch = _stoppedTime == null
         ? RecordAutosaveTimePatch(startUtc: validation.startUtc, endUtc: validation.endUtc)
-        : _resolveStoppedTime();
+        : _resolveStoppedTime(this);
     if (timePatch == null) {
       Navigator.of(context).pop(); // Close, but do not claim a rejected edit was saved.
       return;
@@ -825,14 +807,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       endUtc: endUtc,
       categoryId: saveCategoryId,
     );
-    if (_stoppedTime != null && startUtc != null &&
-        (!applyStopped.success ||
-         !DatabaseService.instance.recordEditIntervalMatchesCache(
-           _recordUpdateKey, startUtc, endUtc!,
-         ))) {
-      AppSnack.failed();
-      return;
-    }
+    if (!_acknowledgeStoppedTimePatch(this, applyStopped, timePatch)) return;
     final visibleCatStopped = DatabaseService.instance
         .visibleRecordCategoryLocalIdForKey(_recordUpdateKey);
     final patchDualOkStopped =
