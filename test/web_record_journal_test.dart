@@ -463,14 +463,9 @@ void main() {
     final previousAuthPaused = db.offlineSync.authPaused;
     db.offlineSync.authPaused = true;
     WebRecordJournal.startupRecoveryPending = true;
-    addTearDown(() async {
+    addTearDown(() {
       WebRecordJournal.startupRecoveryPending = false;
       db.offlineSync.authPaused = previousAuthPaused;
-      for (final item in await RecordMutationOutbox.load(prefs)) {
-        if (item['businessId'] == successor) {
-          await RecordMutationOutbox.acknowledge(prefs, item['operationId'] as String);
-        }
-      }
       db.debugResetRecordBrainTestHarness();
     });
     db.debugSeedFlatRecordRowForTest({
@@ -489,7 +484,7 @@ void main() {
     final titleFocus = FocusNode();
     addTearDown(titleController.dispose);
     addTearDown(titleFocus.dispose);
-    final start = Completer<String?>();
+    Future<String?> Function()? dispatchStart;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: TimelineHeaderControls(
         showStatsView: false,
@@ -499,20 +494,25 @@ void main() {
         titleFocus: titleFocus,
         onShowStatsViewChanged: (_) {},
         onStart: () {
-          start.complete(db.writeRecord('2026-12-23', titleController.text,
-            explicitStartTime: boundary, stableCreateBusinessId: successor));
+          // Capture the actual Start dispatch. Execute it in runAsync
+          // below so real IndexedDB callbacks are never driven by fake time.
+          final title = titleController.text;
+          dispatchStart = () => db.writeRecord('2026-12-23', title,
+            explicitStartTime: boundary, stableCreateBusinessId: successor);
         },
         onPlan: () => fail('Start must not route to a plan'),
         onNewTaskForPastDate: () => fail('Start must not route to a past record'),
       )),
     ));
     await tester.tap(find.text(t(currentLocale.value, 'start_timer')));
-    // No disk or network round-trip is needed to project the handoff.
-    expect(db.debugFlatRecordRowForTestKey(predecessor)?['end_time'],
-        boundary.toIso8601String());
-    expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
+    expect(dispatchStart, isNotNull);
     await tester.runAsync(() async {
-      expect(await start.future.timeout(const Duration(seconds: 8)), successor);
+      final start = dispatchStart!();
+      // No disk or network round-trip is needed to project the handoff.
+      expect(db.debugFlatRecordRowForTestKey(predecessor)?['end_time'],
+          boundary.toIso8601String());
+      expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
+      expect(await start.timeout(const Duration(seconds: 8)), successor);
       expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
           contains(successor));
       expect(WebRecordJournal.planStartupRecoveryPending, isTrue);
@@ -534,6 +534,11 @@ void main() {
       expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
       expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
           isNot(contains('blocked-record-lane')));
+      for (final item in await RecordMutationOutbox.load(prefs)) {
+        if (item['businessId'] == successor) {
+          await RecordMutationOutbox.acknowledge(prefs, item['operationId'] as String);
+        }
+      }
     });
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);

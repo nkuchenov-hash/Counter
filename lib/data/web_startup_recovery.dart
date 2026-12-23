@@ -152,6 +152,46 @@ extension WebStartupRecordReadExtension on DatabaseService {
     return previous;
   }
 
+  /// On partial recovery, only the ready lane may start its realtime and
+  /// replay. Unrecovered records may still read owned display rows.
+  Future<void> _refreshWebWhileJournalRecovers(bool Function() sameOwner) async {
+    if (WebRecordJournal.recordStartupRecoveryPending &&
+        WebRecordJournal.planStartupRecoveryPending) {
+      await _readWebRecordsDuringJournalRecovery();
+      return;
+    }
+    if (!WebRecordJournal.recordStartupRecoveryPending) {
+      await lifeOsPrioritizeForegroundSnapshot(
+        connectRealtime: _startRecordsRealtimeSubscription,
+        pullSnapshot: () async {
+          if (sameOwner()) await _fetchRecordsIntoCache(forceNetwork: true);
+        },
+        drainOutbox: () async {
+          if (sameOwner()) await flushPendingRecordMutations();
+        },
+      );
+      return;
+    }
+    await lifeOsReadForegroundRecordsAndPlans(
+      readRecords: _readWebRecordsDuringJournalRecovery,
+      readPlans: () => lifeOsPrioritizeForegroundSnapshot(
+        connectRealtime: _startPlansRealtimeSubscription,
+        pullSnapshot: () async {
+          if (!sameOwner()) return;
+          await _ensureAllPlansUserCacheFresh(force: true);
+          if (!sameOwner()) return;
+          await _loadPlanningTasksForToday();
+          if (!sameOwner()) return;
+          notifyPlanningRefresh(scheduleNetworkRefresh: false);
+          persistPlansWarmSnapshotsToDisk();
+        },
+        drainOutbox: () async {
+          if (sameOwner()) await flushPendingPlanMutations();
+        },
+      ),
+    );
+  }
+
   /// In a journal recovery session only a GET is permitted before the normal
   /// realtime/drain path. The current owner's token has already been checked
   /// by the foreground caller. Realtime reconciliation may mutate history.

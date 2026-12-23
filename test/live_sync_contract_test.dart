@@ -406,7 +406,8 @@ void main() {
       expect(handler, isNot(contains('_fetchPlanAndListTagCatalog')));
       expect(handler, contains('pocketTagCatalog: _userTagsCatalogCache'));
 
-      final core = File('lib/data/db_core.dart').readAsStringSync();
+      final core = File('lib/data/db_core.dart').readAsStringSync()
+          .replaceAll('\r\n', '\n');
       final foregroundStart = core.indexOf(
         'Future<void> refreshForegroundData()',
       );
@@ -425,12 +426,14 @@ void main() {
       // The unrecovered Web journal may permit an authenticated read-only
       // catch-up, but must return before establishing the normal realtime
       // and mutating reconciliation path.
-      expect(foreground, contains('await _readWebRecordsDuringJournalRecovery();\n        return;'));
-      expect(foreground, contains('WebRecordJournal.recordStartupRecoveryPending &&'));
-      expect(foreground, contains('WebRecordJournal.planStartupRecoveryPending'));
-      expect(foreground, contains('if (sameOwner()) await flushPendingRecordMutations()'));
-      expect(foreground, contains('if (sameOwner()) await flushPendingPlanMutations()'));
-      final recovery = File('lib/data/web_startup_recovery.dart').readAsStringSync();
+      expect(foreground, contains('await _refreshWebWhileJournalRecovers(sameOwner);\n      return;'));
+      final recovery = File('lib/data/web_startup_recovery.dart').readAsStringSync()
+          .replaceAll('\r\n', '\n');
+      expect(recovery, contains('await _readWebRecordsDuringJournalRecovery();\n      return;'));
+      expect(recovery, contains('WebRecordJournal.recordStartupRecoveryPending &&'));
+      expect(recovery, contains('WebRecordJournal.planStartupRecoveryPending'));
+      expect(recovery, contains('if (sameOwner()) await flushPendingRecordMutations()'));
+      expect(recovery, contains('if (sameOwner()) await flushPendingPlanMutations()'));
       final readOnly = recovery.substring(
         recovery.indexOf('Future<void> _readWebRecordsDuringJournalRecovery()'),
         recovery.indexOf('void _publishWebReadOnlyRecords('),

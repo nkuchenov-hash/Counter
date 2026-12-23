@@ -36,6 +36,13 @@ abstract final class WebRecordJournal {
 
   static Future<Database> _database() => _opening.open();
 
+  /// Start the original database's single-flight open while the authenticated
+  /// profile loads. Nothing is written and no local data is exposed by open.
+  /// A failure remains recoverable through the normal owner-scoped retry.
+  static void warmOpen() {
+    unawaited(_database().then<void>((_) {}, onError: (Object _, StackTrace __) {}));
+  }
+
   // A failure in one mutation lane must not block a healthy independent
   // lane. Each flag stays true until that lane's original durable queue was
   // read and projected for the authenticated session.
@@ -104,7 +111,9 @@ abstract final class WebRecordJournal {
 
   static Future<bool> writeRecordsSnapshot(String scopedKey, String json) async {
     try {
-      final db = await _displayOpening.open();
+      // Bound waiting for a handle, never an already-started transaction.
+      // If opening the display DB stalls, the caller can try its legacy cache.
+      final db = await readWithDeadline(_displayOpening.open);
       await _recordsSnapshotStore.record(scopedKey).put(db, {'json': json});
       return true;
     } catch (_) {
