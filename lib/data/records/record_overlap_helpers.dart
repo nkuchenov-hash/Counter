@@ -322,7 +322,7 @@ extension RecordOverlapExtension on DatabaseService {
   /// intervals as touching but hidden seconds make them overlap. Only the
   /// edited stopped primary record can move, and only inward. On a cold
   /// cache, keep the ordinary guarded edit path; never guess a boundary.
-  (DateTime, DateTime)? resolveWebStoppedRecordEditInterval(
+  (DateTime, DateTime)? resolveStoppedRecordEditInterval(
     String id, DateTime start, DateTime end,
   ) {
     final resolved = _tryResolveRecordIdFromCacheOnly(id) ?? id;
@@ -338,6 +338,8 @@ extension RecordOverlapExtension on DatabaseService {
       return null;
     }
     final editedRow = _rowToRecordMap(_cachedFlatRecords[index]);
+    final originalStart = CategoryServiceExtension.startTimeFromRecord(editedRow);
+    final originalEnd = CategoryServiceExtension.endTimeFromRecord(editedRow);
     final exclude = {
       id,
       (editedRow['id'] ?? '').toString().trim(),
@@ -368,22 +370,64 @@ extension RecordOverlapExtension on DatabaseService {
           !_rangesOverlap(start, end, otherStart, otherEnd)) continue;
 
       if (conflict != null) {
-        _reportRecordTimeConflict(conflict);
+        _reportStoppedRecordEditConflict(conflict);
         return null;
       }
       conflict = data;
-      if (otherStart.isBefore(start) && otherEnd.isBefore(end) &&
-          sameMinute(start, otherEnd)) {
+      // A sub-minute predecessor can be wholly inside the picked minute;
+      // resolve its role from the original chronological interval, rather
+      // than requiring its start to be before the minute's zero seconds.
+      final originallyPrevious =
+          originalStart != null && !otherEnd.isAfter(originalStart);
+      final originallyNext =
+          originalEnd != null && !otherStart.isBefore(originalEnd);
+      if ((otherStart.isBefore(start) || originallyPrevious) &&
+          otherEnd.isBefore(end) && sameMinute(start, otherEnd)) {
         fitted = (otherEnd, end);
-      } else if (start.isBefore(otherStart) && end.isBefore(otherEnd) &&
+      } else if (start.isBefore(otherStart) &&
+          (end.isBefore(otherEnd) || originallyNext) &&
           sameMinute(end, otherStart)) {
         fitted = (start, otherStart);
       }
     }
     if (conflict == null) return (start, end);
+    // Fitting only contracts the proposed interval. Since every other
+    // overlapping primary row was checked above, it cannot create a new one.
     if (fitted != null) return fitted;
-    _reportRecordTimeConflict(conflict);
+    _reportStoppedRecordEditConflict(conflict);
     return null;
+  }
+
+  /// Metadata edits can succeed even when a time patch is refused. Verify
+  /// both exact UTC bounds before acknowledging a stopped time edit locally.
+  bool recordEditIntervalMatchesCache(
+    String id, DateTime start, DateTime end,
+  ) {
+    final resolved = _tryResolveRecordIdFromCacheOnly(id) ?? id;
+    final index = _indexOfCachedRecordRow(resolved, id);
+    if (index < 0) return false;
+    final row = _cachedFlatRecords[index];
+    final actualStart = CategoryServiceExtension._parseDateTimeUtc(
+      row['start_time'] ?? row['startTime'],
+    );
+    final actualEnd = CategoryServiceExtension._parseDateTimeUtc(
+      row['end_time'] ?? row['endTime'],
+    );
+    return actualStart?.isAtSameMomentAs(start) == true &&
+        actualEnd?.isAtSameMomentAs(end) == true;
+  }
+
+  /// Keep genuine conflicts visible on both clients without a late
+  /// post-Save error contradicting an earlier success message.
+  void _reportStoppedRecordEditConflict(Map<String, dynamic> conflict) {
+    if (kIsWeb) {
+      _reportRecordTimeConflict(conflict);
+      return;
+    }
+    final loc = currentLocale.value;
+    final title = (conflict['title'] ?? '').toString().trim();
+    final label = title.isNotEmpty ? title : t(loc, 'untitled');
+    AppSnack.warning(t(loc, 'time_conflict_with_title').replaceFirst('%s', label));
   }
 
   /// Use the same profile clock as the Timeline editor.
