@@ -27,6 +27,7 @@ extension WebStartupRecoveryExtension on DatabaseService {
     _isInitialized = true;
     _registerAppLifecycleObserverOnce();
     print('WEB_BOOT_STAGE stage=display_cache status=ready');
+    unawaited(refreshForegroundData());
     StartupLog.scheduleAfterFirstFrame(
       'webJournalRecovery',
       () => _recoverWebStartupJournal(owner, generation),
@@ -67,12 +68,15 @@ extension WebStartupRecoveryExtension on DatabaseService {
       print('WEB_BOOT_STAGE stage=journal status=ready');
       unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
       unawaited(offlineSync.refreshPendingCount());
-      unawaited(_runDeferredBootWorkAfterFirstShell());
-    } catch (_) {
+      // A read-only foreground pull may already be running. Finish it
+      // before scheduling the normal journal-aware pull.
+      await _foregroundDataRefreshFuture;
+      if (sameOwner()) unawaited(_runDeferredBootWorkAfterFirstShell());
+    } catch (error) {
       if (!sameOwner()) return;
       offlineSync.markPlanJournalUnavailable();
       offlineSync.markRecordJournalUnavailable();
-      print('WEB_BOOT_STAGE stage=journal status=retry');
+      print('WEB_BOOT_STAGE stage=journal status=retry error=${error.runtimeType}');
       _webStartupRecoveryTimer = Timer(const Duration(seconds: 5), () {
         _webStartupRecoveryTimer = null;
         unawaited(_recoverWebStartupJournal(owner, generation));
@@ -81,4 +85,46 @@ extension WebStartupRecoveryExtension on DatabaseService {
       warning.cancel();
     }
   }
+}
+
+extension WebStartupRecordReadExtension on DatabaseService {
+  /// Only the display cache may be seeded while the durable overlay is
+  /// unreadable. Never replace existing local projections or persist a
+  /// provisional response. Never treat an empty response as a recovered queue.
+  void _publishWebReadOnlyRecords(List<Map<String, dynamic>> rows) {
+    if (_cachedFlatRecords.isNotEmpty || rows.isEmpty) return;
+    _cachedFlatRecords = List<Map<String, dynamic>>.from(rows);
+    _markTimelineDayIndexDirty();
+    _notifyTimelineAfterRecordCacheMutation();
+    print('WEB_BOOT_STAGE stage=remote_records status=visible count=${rows.length}');
+  }
+
+  Future<bool> _applyJournalOverlayForRecordRead(
+    List<Map<String, dynamic>> rows,
+    SharedPreferences prefs,
+    bool Function() stillCurrent,
+  ) async {
+    if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
+      if (stillCurrent()) _publishWebReadOnlyRecords(rows);
+      return false;
+    }
+    try {
+      await _mergePendingRecordCreatesIntoRows(rows, prefs);
+      return true;
+    } catch (error) {
+      if (!kIsWeb) rethrow;
+      if (stillCurrent()) {
+        // A local journal failure is not a PocketBase transport failure.
+        offlineSync.markRecordJournalUnavailable();
+        print('WEB_BOOT_STAGE stage=record_overlay status=retry error=${error.runtimeType}');
+      }
+      return false;
+    }
+  }
+
+  @visibleForTesting
+  Future<bool> debugApplyJournalOverlayForRecordRead(
+    List<Map<String, dynamic>> rows,
+    SharedPreferences prefs,
+  ) => _applyJournalOverlayForRecordRead(rows, prefs, () => true);
 }
