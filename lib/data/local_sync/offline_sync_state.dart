@@ -32,6 +32,12 @@ class OfflineSyncController extends ChangeNotifier {
     _planJournalUnavailable = true;
     notifyListeners();
   }
+  void markRecordJournalUnavailable() {
+    if (_recordJournalUnavailable) return;
+    _recordJournalUnavailable = true;
+    notifyListeners();
+  }
+
   int categoriesOutboxCount = 0;
   String? Function()? categoryOwnerResolver;
   String? Function()? planOwnerResolver;

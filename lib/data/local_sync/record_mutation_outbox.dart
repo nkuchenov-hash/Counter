@@ -447,16 +447,20 @@ abstract final class RecordMutationOutbox {
   static Future<void> enqueueAll(
     SharedPreferences prefs,
     List<Map<String, dynamic>> items,
-  ) => _serializeWrite(() async {
-    if (kIsWeb) {
-      await _ensureWebMigration(prefs);
-      await WebRecordJournal.transact<void>((raw, migrated, put) async {
-        final q = _decode(raw)..addAll(items);
-        await put(jsonEncode(coalesceQueue(q)), migrated);
-      });
-      return;
-    }
-    final q = _decode(prefs.getString(_prefsKey))..addAll(items);
-    await _persist(prefs, coalesceQueue(q));
-  });
+  ) async {
+    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    await _serializeWrite(() async {
+      if (kIsWeb) {
+        WebRecordJournal.requireStartupRecoveryComplete();
+        await _ensureWebMigration(prefs);
+        await WebRecordJournal.transact<void>((raw, migrated, put) async {
+          final q = _decode(raw)..addAll(items);
+          await put(jsonEncode(coalesceQueue(q)), migrated);
+        });
+        return;
+      }
+      final q = _decode(prefs.getString(_prefsKey))..addAll(items);
+      await _persist(prefs, coalesceQueue(q));
+    });
+  }
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/web_record_journal.dart';
 
 /// Watches connectivity and continuously drains local PocketBase mutation
 /// outboxes whenever a valid online session can reach the server.
@@ -36,7 +38,10 @@ class SyncManager {
       final results = await Connectivity().checkConnectivity();
       _applyConnectivity(results);
     } catch (_) {}
-    await DatabaseService.instance.offlineSync.refreshPendingCount();
+    final db = DatabaseService.instance;
+    // The Web shell schedules its own owner-scoped journal recovery.
+    if (kIsWeb && (!db.isInitialized || WebRecordJournal.startupRecoveryPending)) return;
+    await db.offlineSync.refreshPendingCount();
     _onSyncStateChanged();
   }
 
@@ -139,7 +144,7 @@ class SyncManager {
   }
 
   Future<void> _drainPendingMutations() async {
-    if (_drainInFlight) return;
+    if (_drainInFlight || (kIsWeb && WebRecordJournal.startupRecoveryPending)) return;
     final db = DatabaseService.instance;
     final sync = db.offlineSync;
     if (sync.pendingCount <= 0 || (sync.isOffline && !sync.authPaused)) return;

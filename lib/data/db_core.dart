@@ -3,6 +3,7 @@ part of 'database_service.dart';
 
 Future<void>? _foregroundDataRefreshFuture;
 Timer? _appOpenSyncRetryTimer;
+Timer? _webStartupRecoveryTimer;
 
 /// Start realtime first, but never let a slow handshake or write queue gate
 /// the initial authenticated snapshot. Realtime keeps connecting in parallel.
@@ -315,7 +316,10 @@ extension DbCoreExtension on DatabaseService {
   // Cache hydration
   // ---------------------------------------------------------------------------
 
-  Future<void> _hydrateRecordsCacheFromPrefsIfEmpty() async {
+  Future<void> _hydrateRecordsCacheFromPrefsIfEmpty({
+    bool restorePending = true,
+    bool reportJournalFailure = false,
+  }) async {
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final owner = currentProfileId;
@@ -338,10 +342,16 @@ extension DbCoreExtension on DatabaseService {
           }
         }
       }
-      await _mergePendingRecordCreatesIntoRows(_cachedFlatRecords, prefs);
+      if (restorePending) {
+        await _mergePendingRecordCreatesIntoRows(_cachedFlatRecords, prefs);
+      }
       _syncCanonicalRunningBusinessIdCache('prefsHydrate');
     } catch (e) {
+      if (kIsWeb && restorePending) {
+        offlineSync.markRecordJournalUnavailable();
+      }
       DatabaseService._log('record cache hydration failed: $e');
+      if (reportJournalFailure) rethrow;
     }
   }
 
@@ -406,6 +416,9 @@ extension DbCoreExtension on DatabaseService {
 
   void clearLocalStateOnSignOut() {
     _recordsSessionGeneration++;
+    _webStartupRecoveryTimer?.cancel();
+    _webStartupRecoveryTimer = null;
+    if (kIsWeb) WebRecordJournal.startupRecoveryPending = false;
     _notesTimestampHydrationSession = null;
     _notesTimestampHydrationFetchedAt = null;
     _notesTimestampHydrationInFlight = null;
@@ -524,10 +537,12 @@ extension DbCoreExtension on DatabaseService {
       return false;
     }
     currentProfileId = trimmed;
+    if (kIsWeb) WebRecordJournal.startupRecoveryPending = true;
     try {
       _prefs = await SharedPreferences.getInstance();
       // Server health is checked by refreshForegroundData after the shell
       // paints; do not pay up to 3s here on every reload.
+      if (kIsWeb) print('WEB_BOOT_STAGE stage=profile status=start');
       await StartupLog.stageAsync(
         'profileFetch',
         () => _loadSettingsFromNoco().timeout(
@@ -541,6 +556,7 @@ extension DbCoreExtension on DatabaseService {
         ),
         blocksFirstFrame: true,
       );
+      if (kIsWeb) print('WEB_BOOT_STAGE stage=profile status=ready');
       await StartupLog.stageAsync(
         'localCacheRestore',
         () => lifeOsAwaitLocalCacheRestore(
@@ -664,8 +680,14 @@ extension DbCoreExtension on DatabaseService {
   Future<void> _loadInnerAfterProfile() async {
     // Restore the complete known category tree before showing the shell, but
     // never keep the user waiting for a category network request.
+    if (kIsWeb) print('WEB_BOOT_STAGE stage=category_cache status=start');
     await restoreCategoryRulesFromLocalCacheAtBoot();
+    if (kIsWeb) print('WEB_BOOT_STAGE stage=tag_cache status=start');
     await restoreTagCatalogFromLocalCacheAtBoot();
+    if (kIsWeb) {
+      await _restoreWebDisplayBeforeJournal();
+      return;
+    }
     await restorePendingPlanDeletionsAtBoot();
     if (_pbHttpBackoffActive) {
       await bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
@@ -703,6 +725,85 @@ extension DbCoreExtension on DatabaseService {
       'deferredBootWork',
       _runDeferredBootWorkAfterFirstShell,
     );
+  }
+
+  /// Web display cache and durable mutation journal are two different things.
+  /// Never let a stalled IndexedDB queue gate the authenticated shell. Until
+  /// its projection is recovered, new local mutations cannot be accepted
+  /// against stale history. No queue is interpreted as empty or discarded.
+  Future<void> _restoreWebDisplayBeforeJournal() async {
+    final owner = currentProfileId;
+    final generation = _recordsSessionGeneration;
+    WebRecordJournal.startupRecoveryPending = true;
+    print('WEB_BOOT_STAGE stage=display_cache status=start');
+    await bootstrapTimelineRecordsCacheFromPrefsAtBoot(
+      criticalOnly: true,
+      restorePending: false,
+    );
+    await restorePlansWarmSnapshotsFromDiskAtBoot();
+    await restoreTimelineWarmSnapshotsFromDiskAtBoot();
+    if (currentProfileId != owner || generation != _recordsSessionGeneration) {
+      return;
+    }
+    _settingsController.add(_settings);
+    _categoryController.add(List.from(_rules));
+    _tasksController.add(List.from(_tasksCache));
+    _isInitialized = true;
+    _registerAppLifecycleObserverOnce();
+    print('WEB_BOOT_STAGE stage=display_cache status=ready');
+    StartupLog.scheduleAfterFirstFrame(
+      'webJournalRecovery',
+      () => _recoverWebStartupJournal(owner, generation),
+    );
+  }
+
+  Future<void> _recoverWebStartupJournal(
+    String? owner,
+    int generation,
+  ) async {
+    bool sameOwner() => owner != null &&
+        currentProfileId == owner &&
+        generation == _recordsSessionGeneration &&
+        _pocketBase?.authStore.isValid == true;
+    if (!sameOwner()) return;
+    _webStartupRecoveryTimer?.cancel();
+    _webStartupRecoveryTimer = null;
+    final warning = Timer(const Duration(milliseconds: 800), () {
+      if (!sameOwner() || !WebRecordJournal.startupRecoveryPending) return;
+      offlineSync.markPlanJournalUnavailable();
+      offlineSync.markRecordJournalUnavailable();
+      print('WEB_BOOT_STAGE stage=journal status=waiting');
+    });
+    try {
+      // A failure is not an empty journal. Both paths keep original local
+      // payloads, and only the current owner can receive their projection.
+      await Future.wait<void>([
+        restorePendingPlanDeletionsAtBoot(reportJournalFailure: true),
+        bootstrapTimelineRecordsCacheFromPrefsAtBoot(
+          criticalOnly: true,
+          reportJournalFailure: true,
+        ),
+      ]);
+      if (!sameOwner()) return;
+      _notifyTimelineAfterRecordCacheMutation();
+      notifyPlanningRefresh(scheduleNetworkRefresh: false);
+      WebRecordJournal.startupRecoveryPending = false;
+      print('WEB_BOOT_STAGE stage=journal status=ready');
+      unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
+      unawaited(offlineSync.refreshPendingCount());
+      unawaited(_runDeferredBootWorkAfterFirstShell());
+    } catch (_) {
+      if (!sameOwner()) return;
+      offlineSync.markPlanJournalUnavailable();
+      offlineSync.markRecordJournalUnavailable();
+      print('WEB_BOOT_STAGE stage=journal status=retry');
+      _webStartupRecoveryTimer = Timer(const Duration(seconds: 5), () {
+        _webStartupRecoveryTimer = null;
+        unawaited(_recoverWebStartupJournal(owner, generation));
+      });
+    } finally {
+      warning.cancel();
+    }
   }
 
   /// Non-critical boot work — runs after first rendered frame (P0U.3).

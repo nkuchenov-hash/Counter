@@ -110,6 +110,45 @@ void main() {
     expect(finished, isTrue);
   });
 
+  test('a stalled journal read times out, never masquerades as an empty queue', () async {
+    final blocked = Completer<String>();
+    await expectLater(
+      WebRecordJournal.readWithDeadline(
+        () => blocked.future,
+        timeout: const Duration(milliseconds: 20),
+      ),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(blocked.isCompleted, isFalse);
+    blocked.complete('durable data');
+    expect(await blocked.future, 'durable data');
+  });
+
+  test('early shell cannot accept new records or plans before recovered journal', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    WebRecordJournal.startupRecoveryPending = true;
+    addTearDown(() => WebRecordJournal.startupRecoveryPending = false);
+    await expectLater(
+      RecordMutationOutbox.enqueue(prefs,
+        RecordMutationOutbox.newRecordCreateItem(
+          businessId: 'blocked-boot-record',
+          fields: {'record_id': 'blocked-boot-record', 'user_id': 'test-owner'},
+        )),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      PlanMutationOutbox.enqueue(prefs,
+        PlanMutationOutbox.newPlanCreateItem(
+          owner: 'test-owner',
+          businessId: 'blocked-boot-plan',
+          payload: {'plan_id': 'blocked-boot-plan', 'title': 'blocked'},
+        )),
+      throwsA(isA<StateError>()),
+    );
+    WebRecordJournal.startupRecoveryPending = false;
+  });
+
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';
     const accountB = 'cache_records_flat_v1_test-account-b';
@@ -279,7 +318,12 @@ void main() {
         pullSnapshot: () => pendingRead.future,
         drainOutbox: () async {},
       ));
-      await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+      // Exercise the real early display path before durable mutation restore.
+      WebRecordJournal.startupRecoveryPending = true;
+      addTearDown(() => WebRecordJournal.startupRecoveryPending = false);
+      await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(
+        criticalOnly: true, restorePending: false,
+      );
     });
 
     await tester.pumpWidget(MaterialApp(
