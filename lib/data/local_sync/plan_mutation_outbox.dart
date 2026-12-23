@@ -165,6 +165,8 @@ abstract final class PlanMutationOutbox {
     SharedPreferences prefs,
   ) async {
     if (kIsWeb) {
+      final snapshot = await WebRecordJournal.readPlanQueueState();
+      if (snapshot.migrated) return _decode(snapshot.raw);
       await _ensureWebMigration(prefs);
       return _decode(await WebRecordJournal.readPlanRaw());
     }

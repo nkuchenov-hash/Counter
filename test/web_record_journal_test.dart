@@ -92,6 +92,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('slow Web restoration waits for real completion without false success', () async {
+    final restore = Completer<void>();
+    var timeoutCalled = false;
+    var finished = false;
+    final waiting = lifeOsAwaitLocalCacheRestore(
+      restore.future,
+      isWeb: true,
+      nativeTimeout: const Duration(milliseconds: 5),
+      onNativeTimeout: () => timeoutCalled = true,
+    ).then((_) => finished = true);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(finished, isFalse);
+    expect(timeoutCalled, isFalse);
+    restore.complete();
+    await waiting;
+    expect(finished, isTrue);
+  });
+
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';
     const accountB = 'cache_records_flat_v1_test-account-b';
@@ -130,7 +148,9 @@ void main() {
     expect(receipt, isNotNull);
     expect(prefs.getString('plan_mutation_outbox_v1'), isNull,
         reason: 'Web must never write to localStorage for plan mutations');
-    final raw = await WebRecordJournal.readPlanRaw();
+    final durableState = await WebRecordJournal.readPlanQueueState();
+    expect(durableState.migrated, isTrue);
+    final raw = durableState.raw;
     expect(raw, isNotNull);
     expect(jsonDecode(raw!) as List, hasLength(2));
 
@@ -193,7 +213,9 @@ void main() {
       ),
     );
 
-    final durableRaw = await WebRecordJournal.readRaw();
+    final durableState = await WebRecordJournal.readRecordQueueState();
+    expect(durableState.migrated, isTrue);
+    final durableRaw = durableState.raw;
     expect(durableRaw, isNotNull);
     expect((jsonDecode(durableRaw!) as List), hasLength(2));
     final reopenedPrefs = await SharedPreferences.getInstance();

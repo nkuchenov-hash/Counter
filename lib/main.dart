@@ -489,9 +489,9 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
         ? await DatabaseService.instance.loadInitialDataWearLite(id)
         : await DatabaseService.instance.loadInitialData(id);
     if (!mounted) return;
-    final authStillValid =
-        DatabaseService.instance.pocketBase.authStore.isValid;
-    if (ok && DatabaseService.instance.isInitialized) {
+    final authStore = DatabaseService.instance.pocketBase.authStore;
+    final authStillValid = authStore.isValid && authStore.record != null;
+    if (authStillValid && ok && DatabaseService.instance.isInitialized) {
       final lang = DatabaseService.instance.settings.primaryLanguage;
       if (lang.isNotEmpty) {
         currentLocale.value = resolvedUiLanguageCode(lang);
@@ -525,8 +525,10 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
       return;
     }
 
-    if (authStillValid &&
-        !DatabaseService.instance.profileHydratedFromPb) {
+    // A data/cache failure is not an authentication failure. Preserve the
+    // valid session, even if the profile was already hydrated before a
+    // later initialization stage failed.
+    if (authStillValid) {
       setState(() {
         _profileId = id;
         _checked = true;
@@ -534,7 +536,8 @@ class _RootAuthWrapperState extends State<RootAuthWrapper> {
         _profileHydrationFailed = true;
         _profileHydrationMessage =
             DatabaseService.instance.profileHydrationError ??
-            'Could not load your profile settings.';
+            DatabaseService.instance.loadErrorMessage ??
+            'Could not restore your saved data.';
       });
       return;
     }
