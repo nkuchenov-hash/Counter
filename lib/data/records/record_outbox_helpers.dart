@@ -308,7 +308,8 @@ extension RecordOutboxSyncExtension on DatabaseService {
     return null;
   }
   Future<void> flushPendingRecordMutations() async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return;
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        (kIsWeb && WebRecordJournal.recordStartupRecoveryPending)) return;
     if (_recordMutationOutboxFlushInFlight || offlineSync.authPaused ||
         (_androidSyncDiagnostics && offlineSync.isOffline)) return;
     _recordMutationOutboxFlushInFlight = true;

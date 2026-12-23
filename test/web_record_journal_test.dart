@@ -181,7 +181,27 @@ void main() {
     expect(db.peekTimelineRecordsForDate(day), isNotEmpty);
     expect(await WebRecordJournal.readRaw(), raw);
     expect(WebRecordJournal.startupRecoveryPending, isTrue);
+    // Persisted remote rows are display-only and must survive the next reload,
+    // while still leaving the original mutation queue untouched.
+    const cacheKey = 'cache_records_flat_v1_$owner';
+    String? displayRaw;
+    for (var attempt = 0; attempt < 30 && displayRaw == null; attempt++) {
+      displayRaw = await WebRecordJournal.readRecordsSnapshot(cacheKey);
+      if (displayRaw == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+    expect(displayRaw, contains('Existing server activity'));
+    expect(await WebRecordJournal.readRaw(), raw);
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(
+      criticalOnly: true, restorePending: false,
+    );
+    expect(db.peekTimelineRecordsForDate(day).map((r) => r['title']),
+      contains('Existing server activity'));
   });
+
 
   test('boot records cache survives web reload without crossing accounts', () async {
     const accountA = 'cache_records_flat_v1_test-account-a';
@@ -416,6 +436,63 @@ void main() {
     await MorningStartPreference.setEnabled(null, true);
     expect(await MorningStartPreference.isEnabled(null), isTrue);
     await WebRecordJournal.writePreferenceBool(key, null);
+  });
+
+  test('real Start durably closes the predecessor while only plan recovery is pending', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'web-start-lane-owner';
+    const predecessor = 'web-start-lane-predecessor';
+    const successor = 'web-start-lane-successor';
+    final boundary = DateTime.utc(2026, 12, 23, 16, 2, 14, 321);
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    // All network dispatch is deliberately disabled in this browser test.
+    final previousAuthPaused = db.offlineSync.authPaused;
+    db.offlineSync.authPaused = true;
+    WebRecordJournal.startupRecoveryPending = true;
+    addTearDown(() async {
+      WebRecordJournal.startupRecoveryPending = false;
+      db.offlineSync.authPaused = previousAuthPaused;
+      for (final item in await RecordMutationOutbox.load(prefs)) {
+        if (item['businessId'] == successor) {
+          await RecordMutationOutbox.acknowledge(prefs, item['operationId'] as String);
+        }
+      }
+      db.debugResetRecordBrainTestHarness();
+    });
+    db.debugSeedFlatRecordRowForTest({
+      'id': 'startrow0000001',
+      'record_id': predecessor,
+      'user_id': owner,
+      'title': 'Previous activity',
+      'start_time': boundary.subtract(const Duration(minutes: 10)).toIso8601String(),
+      'end_time': null,
+      'status': 'running',
+      'type': 'record',
+    });
+    // The records queue has recovered; the independent plan lane has not.
+    WebRecordJournal.recordStartupRecoveryPending = false;
+    final start = db.writeRecord(
+      '2026-12-23', 'Start lane fixture',
+      explicitStartTime: boundary, stableCreateBusinessId: successor,
+    );
+    // No disk or network round-trip is needed to project the handoff.
+    expect(db.debugFlatRecordRowForTestKey(predecessor)?['end_time'],
+        boundary.toIso8601String());
+    expect(db.debugFlatRecordRowForTestKey(successor)?['status'], 'running');
+    expect(await start, successor);
+    expect((await RecordMutationOutbox.load(prefs)).map((row) => row['businessId']),
+        contains(successor));
+    expect(WebRecordJournal.planStartupRecoveryPending, isTrue);
+    await expectLater(
+      PlanMutationOutbox.enqueue(prefs,
+        PlanMutationOutbox.newPlanCreateItem(owner: owner,
+          businessId: 'blocked-plan-lane',
+          payload: {'plan_id': 'blocked-plan-lane', 'title': 'Not saved'})),
+      throwsA(isA<StateError>()),
+    );
   });
 
 }

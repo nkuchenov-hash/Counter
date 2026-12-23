@@ -417,6 +417,8 @@ extension DbCoreExtension on DatabaseService {
     _recordsSessionGeneration++;
     _webStartupRecoveryTimer?.cancel();
     _webStartupRecoveryTimer = null;
+    _webPlanStartupRecoveryTimer?.cancel();
+    _webPlanStartupRecoveryTimer = null;
     if (kIsWeb) WebRecordJournal.startupRecoveryPending = false;
     _notesTimestampHydrationSession = null;
     _notesTimestampHydrationFetchedAt = null;

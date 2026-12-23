@@ -1,6 +1,7 @@
 part of 'database_service.dart';
 
 Timer? _webStartupRecoveryTimer;
+Timer? _webPlanStartupRecoveryTimer;
 
 extension WebStartupRecoveryExtension on DatabaseService {
   /// Web display cache and durable mutation journal are two different things.
@@ -36,54 +37,107 @@ extension WebStartupRecoveryExtension on DatabaseService {
 
   Future<void> _recoverWebStartupJournal(
     String? owner,
-    int generation,
-  ) async {
+    int generation, {
+    bool recoverRecords = true,
+    bool recoverPlans = true,
+  }) async {
     bool sameOwner() => owner != null &&
         currentProfileId == owner &&
         generation == _recordsSessionGeneration &&
         _pocketBase?.authStore.isValid == true;
     if (!sameOwner()) return;
-    _webStartupRecoveryTimer?.cancel();
-    _webStartupRecoveryTimer = null;
-    final warning = Timer(const Duration(milliseconds: 800), () {
-      if (!sameOwner() || !WebRecordJournal.startupRecoveryPending) return;
-      offlineSync.markPlanJournalUnavailable();
-      offlineSync.markRecordJournalUnavailable();
-      print('WEB_BOOT_STAGE stage=journal status=waiting');
-    });
-    try {
-      // A failure is not an empty journal. Both paths keep original local
-      // payloads, and only the current owner can receive their projection.
-      await Future.wait<void>([
-        restorePendingPlanDeletionsAtBoot(reportJournalFailure: true),
-        bootstrapTimelineRecordsCacheFromPrefsAtBoot(
-          criticalOnly: true,
-          reportJournalFailure: true,
-        ),
-      ]);
-      if (!sameOwner()) return;
-      _notifyTimelineAfterRecordCacheMutation();
-      notifyPlanningRefresh(scheduleNetworkRefresh: false);
-      WebRecordJournal.startupRecoveryPending = false;
+
+    Future<void> recoverLane({required bool records}) async {
+      bool pending() => records
+          ? WebRecordJournal.recordStartupRecoveryPending
+          : WebRecordJournal.planStartupRecoveryPending;
+      if (!sameOwner() || !pending()) return;
+      if (records) {
+        _webStartupRecoveryTimer?.cancel();
+        _webStartupRecoveryTimer = null;
+      } else {
+        _webPlanStartupRecoveryTimer?.cancel();
+        _webPlanStartupRecoveryTimer = null;
+      }
+      final lane = records ? 'records' : 'plans';
+      void markUnavailable() {
+        if (records) {
+          offlineSync.markRecordJournalUnavailable();
+        } else {
+          offlineSync.markPlanJournalUnavailable();
+        }
+      }
+      final warning = Timer(const Duration(milliseconds: 800), () {
+        if (!sameOwner() || !pending()) return;
+        markUnavailable();
+        print('WEB_BOOT_STAGE stage=journal lane=$lane status=waiting');
+      });
+      try {
+        if (records) {
+          await bootstrapTimelineRecordsCacheFromPrefsAtBoot(
+            criticalOnly: true,
+            reportJournalFailure: true,
+          );
+        } else {
+          await restorePendingPlanDeletionsAtBoot(reportJournalFailure: true);
+        }
+        if (!sameOwner()) return;
+        if (records) {
+          _notifyTimelineAfterRecordCacheMutation();
+          WebRecordJournal.recordStartupRecoveryPending = false;
+        } else {
+          notifyPlanningRefresh(scheduleNetworkRefresh: false);
+          WebRecordJournal.planStartupRecoveryPending = false;
+        }
+        print('WEB_BOOT_STAGE stage=journal lane=$lane status=ready');
+      } catch (error) {
+        if (!sameOwner()) return;
+        markUnavailable();
+        print('WEB_BOOT_STAGE stage=journal lane=$lane status=retry error=${error.runtimeType}');
+        final timer = Timer(const Duration(seconds: 5), () {
+          if (records) {
+            _webStartupRecoveryTimer = null;
+          } else {
+            _webPlanStartupRecoveryTimer = null;
+          }
+          unawaited(_recoverWebStartupJournal(owner, generation,
+            recoverRecords: records, recoverPlans: !records));
+        });
+        if (records) {
+          _webStartupRecoveryTimer = timer;
+        } else {
+          _webPlanStartupRecoveryTimer = timer;
+        }
+        return;
+      } finally {
+        warning.cancel();
+      }
+
+      // Never let one queue's read/migration failure block the other queue's
+      // captures. The healthy lane's writes and replay use its projected
+      // original journal, not the remote-only display snapshot.
+      if (WebRecordJournal.startupRecoveryPending) {
+        if (records) {
+          unawaited(flushPendingRecordMutations());
+        } else {
+          unawaited(flushPendingPlanMutations());
+        }
+        return;
+      }
+
+      // The second successful lane alone resumes the complete boot. The
+      // independent authenticated GET might still be running.
       print('WEB_BOOT_STAGE stage=journal status=ready');
       unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
       unawaited(offlineSync.refreshPendingCount());
-      // A read-only foreground pull may already be running. Finish it
-      // before scheduling the normal journal-aware pull.
       await _foregroundDataRefreshFuture;
       if (sameOwner()) unawaited(_runDeferredBootWorkAfterFirstShell());
-    } catch (error) {
-      if (!sameOwner()) return;
-      offlineSync.markPlanJournalUnavailable();
-      offlineSync.markRecordJournalUnavailable();
-      print('WEB_BOOT_STAGE stage=journal status=retry error=${error.runtimeType}');
-      _webStartupRecoveryTimer = Timer(const Duration(seconds: 5), () {
-        _webStartupRecoveryTimer = null;
-        unawaited(_recoverWebStartupJournal(owner, generation));
-      });
-    } finally {
-      warning.cancel();
     }
+
+    await Future.wait<void>([
+      if (recoverRecords) recoverLane(records: true),
+      if (recoverPlans) recoverLane(records: false),
+    ]);
   }
 }
 
@@ -96,14 +150,36 @@ extension WebStartupRecordReadExtension on DatabaseService {
   }
 
   /// Only the display cache may be seeded while the durable overlay is
-  /// unreadable. Never replace existing local projections or persist a
-  /// provisional response. Never treat an empty response as a recovered queue.
-  void _publishWebReadOnlyRecords(List<Map<String, dynamic>> rows) {
+  /// unreadable. Persist the confirmed owned server rows separately for a
+  /// warm reload, never as the durable queue or an authoritative empty result.
+  /// Do not overwrite an existing local projection with a provisional read.
+  void _publishWebReadOnlyRecords(
+    List<Map<String, dynamic>> rows,
+    bool Function() stillCurrent,
+  ) {
     if (_cachedFlatRecords.isNotEmpty || rows.isEmpty) return;
     _cachedFlatRecords = List<Map<String, dynamic>>.from(rows);
     _markTimelineDayIndexDirty();
     _notifyTimelineAfterRecordCacheMutation();
     print('WEB_BOOT_STAGE stage=remote_records status=visible count=${rows.length}');
+    final key = _scopedDataCacheKey(DatabaseService._cacheRecordsFlatKey);
+    final owner = currentProfileId;
+    final generation = _recordsSessionGeneration;
+    // The full journal-aware pull will supersede this cache after recovery.
+    // Preserve the exact captured rows rather than a mutable later projection.
+    final snapshot = List<Map<String, dynamic>>.from(rows);
+    unawaited(() async {
+      try {
+        final json = await compute(_encodeRecordsFlatForPrefs, snapshot);
+        if (!stillCurrent() ||
+            currentProfileId != owner ||
+            generation != _recordsSessionGeneration ||
+            !WebRecordJournal.recordStartupRecoveryPending) return;
+        await _persistRecordsBootCache(key, json);
+      } catch (_) {
+        // The visible rows are independent of a best-effort display cache.
+      }
+    }());
   }
 
   Future<bool> _applyJournalOverlayForRecordRead(
@@ -111,8 +187,8 @@ extension WebStartupRecordReadExtension on DatabaseService {
     SharedPreferences prefs,
     bool Function() stillCurrent,
   ) async {
-    if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
-      if (stillCurrent()) _publishWebReadOnlyRecords(rows);
+    if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) {
+      if (stillCurrent()) _publishWebReadOnlyRecords(rows, stillCurrent);
       return false;
     }
     try {

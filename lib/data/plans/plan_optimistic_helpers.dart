@@ -23,16 +23,19 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     bool reportJournalFailure = false,
   }) async {
     final owner = _userIdForWhere;
-    final token = _pocketBase?.authStore.token;
     final generation = _recordsSessionGeneration;
+    final token = _pocketBase?.authStore.token;
     if (!_isCurrentPlanOwner(owner)) return;
+    // A routine authRefresh rotates the token without changing the owner.
+    // This local read must survive that rotation, but not logout/account change.
+    bool sameOwnerSession() => _isCurrentPlanOwner(owner) &&
+        generation == _recordsSessionGeneration &&
+        (kIsWeb ? _pocketBase?.authStore.isValid == true
+            : token == _pocketBase?.authStore.token);
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final queue = await PlanMutationOutbox.load(prefs);
-      if (!_isCurrentPlanOwner(owner) || generation != _recordsSessionGeneration) {
-        return;
-      }
-      if (token != _pocketBase?.authStore.token) {
+      if (!sameOwnerSession()) {
         if (reportJournalFailure) {
           throw StateError('Session changed during local journal restoration');
         }
@@ -56,8 +59,7 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
         }
       }
     } catch (_) {
-      if (_isCurrentPlanOwner(owner) && token == _pocketBase?.authStore.token &&
-          generation == _recordsSessionGeneration) {
+      if (sameOwnerSession()) {
         offlineSync.markPlanJournalUnavailable();
       }
       if (reportJournalFailure) rethrow;

@@ -36,13 +36,34 @@ abstract final class WebRecordJournal {
 
   static Future<Database> _database() => _opening.open();
 
-  // An unreadable startup queue is not an empty queue. While its projection
-  // is incomplete, a new activity must not be accepted against stale history.
-  static bool startupRecoveryPending = false;
+  // A failure in one mutation lane must not block a healthy independent
+  // lane. Each flag stays true until that lane's original durable queue was
+  // read and projected for the authenticated session.
+  static bool recordStartupRecoveryPending = false;
+  static bool planStartupRecoveryPending = false;
+
+  static bool get startupRecoveryPending =>
+      recordStartupRecoveryPending || planStartupRecoveryPending;
+
+  static set startupRecoveryPending(bool pending) {
+    recordStartupRecoveryPending = pending;
+    planStartupRecoveryPending = pending;
+  }
 
   static void requireStartupRecoveryComplete() {
-    if (startupRecoveryPending) {
-      throw StateError('Local sync journal is still recovering; retry shortly.');
+    requireRecordStartupRecoveryComplete();
+    requirePlanStartupRecoveryComplete();
+  }
+
+  static void requireRecordStartupRecoveryComplete() {
+    if (recordStartupRecoveryPending) {
+      throw StateError('Local record journal is still recovering; retry shortly.');
+    }
+  }
+
+  static void requirePlanStartupRecoveryComplete() {
+    if (planStartupRecoveryPending) {
+      throw StateError('Local plan journal is still recovering; retry shortly.');
     }
   }
 
@@ -53,11 +74,25 @@ abstract final class WebRecordJournal {
     Duration timeout = const Duration(seconds: 2),
   }) => Future<T>.sync(read).timeout(timeout);
 
-  // A read cache, deliberately separate from the durable mutation queues.
+  // Read-only cache in its own IndexedDB database, not just another store
+  // in the mutation DB. A blocked or large mutation journal cannot hold the
+  // next warm display hostage; a cache write cannot delay a capture.
+  // Never delete or migrate the original journal or its legacy display rows.
   static final _recordsSnapshotStore =
       stringMapStoreFactory.store('records_read_snapshot');
+  static final _displayOpening = RetryableJournalOpen<Database>(
+    () => databaseFactoryWeb.openDatabase('lifeos_records_display_v1'),
+  );
 
   static Future<String?> readRecordsSnapshot(String scopedKey) async {
+    try {
+      final db = await _displayOpening.open();
+      final row = await _recordsSnapshotStore.record(scopedKey).get(db);
+      final raw = row?['json'] as String?;
+      if (raw != null) return raw;
+    } catch (_) {
+      // The old owner-scoped display cache remains a best-effort fallback.
+    }
     try {
       final db = await _database();
       final row = await _recordsSnapshotStore.record(scopedKey).get(db);
@@ -69,7 +104,7 @@ abstract final class WebRecordJournal {
 
   static Future<bool> writeRecordsSnapshot(String scopedKey, String json) async {
     try {
-      final db = await _database();
+      final db = await _displayOpening.open();
       await _recordsSnapshotStore.record(scopedKey).put(db, {'json': json});
       return true;
     } catch (_) {
