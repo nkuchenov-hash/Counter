@@ -144,10 +144,16 @@ class SyncManager {
   }
 
   Future<void> _drainPendingMutations() async {
-    if (_drainInFlight || (kIsWeb && WebRecordJournal.startupRecoveryPending)) return;
+    if (_drainInFlight || (kIsWeb &&
+        WebRecordJournal.recordStartupRecoveryPending &&
+        WebRecordJournal.planStartupRecoveryPending)) return;
     final db = DatabaseService.instance;
     final sync = db.offlineSync;
     if (sync.pendingCount <= 0 || (sync.isOffline && !sync.authPaused)) return;
+    if (kIsWeb && WebRecordJournal.startupRecoveryPending &&
+        !(!WebRecordJournal.recordStartupRecoveryPending && sync.recordsOutboxCount > 0) &&
+        !(!WebRecordJournal.planStartupRecoveryPending && sync.plansOutboxCount > 0) &&
+        sync.categoriesOutboxCount <= 0) return;
 
     final countBefore = sync.pendingCount;
     _drainInFlight = true;

@@ -13,7 +13,8 @@ extension PlanOutboxDrainExtension on DatabaseService {
 
   /// Drains queued PocketBase **plans** mutations (offline outbox). Safe to call from [SyncManager].
   Future<void> flushPendingPlanMutations() async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return;
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        (kIsWeb && WebRecordJournal.planStartupRecoveryPending)) return;
     if (!_isPlansTableConfigured) return;
     if (_planMutationOutboxFlushInFlight) return;
     if (offlineSync.authPaused) return;

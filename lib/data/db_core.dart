@@ -417,6 +417,8 @@ extension DbCoreExtension on DatabaseService {
     _recordsSessionGeneration++;
     _webStartupRecoveryTimer?.cancel();
     _webStartupRecoveryTimer = null;
+    _webPlanStartupRecoveryTimer?.cancel();
+    _webPlanStartupRecoveryTimer = null;
     if (kIsWeb) WebRecordJournal.startupRecoveryPending = false;
     _notesTimestampHydrationSession = null;
     _notesTimestampHydrationFetchedAt = null;
@@ -536,7 +538,12 @@ extension DbCoreExtension on DatabaseService {
       return false;
     }
     currentProfileId = trimmed;
-    if (kIsWeb) WebRecordJournal.startupRecoveryPending = true;
+    if (kIsWeb) {
+      WebRecordJournal.startupRecoveryPending = true;
+      // Open the existing durable journal in parallel with profile loading;
+      // do not postpone its single-flight open until the Start button paints.
+      WebRecordJournal.warmOpen();
+    }
     try {
       _prefs = await SharedPreferences.getInstance();
       // Server health is checked by refreshForegroundData after the shell
@@ -855,7 +862,7 @@ extension DbCoreExtension on DatabaseService {
 
     if (!sameOwner()) return;
     if (kIsWeb && WebRecordJournal.startupRecoveryPending) {
-      await _readWebRecordsDuringJournalRecovery();
+      await _refreshWebWhileJournalRecovers(sameOwner);
       return;
     }
 

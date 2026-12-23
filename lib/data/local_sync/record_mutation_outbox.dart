@@ -448,10 +448,10 @@ abstract final class RecordMutationOutbox {
     SharedPreferences prefs,
     List<Map<String, dynamic>> items,
   ) async {
-    if (kIsWeb) WebRecordJournal.requireStartupRecoveryComplete();
+    if (kIsWeb) WebRecordJournal.requireRecordStartupRecoveryComplete();
     await _serializeWrite(() async {
       if (kIsWeb) {
-        WebRecordJournal.requireStartupRecoveryComplete();
+        WebRecordJournal.requireRecordStartupRecoveryComplete();
         await _ensureWebMigration(prefs);
         await WebRecordJournal.transact<void>((raw, migrated, put) async {
           final q = _decode(raw)..addAll(items);
