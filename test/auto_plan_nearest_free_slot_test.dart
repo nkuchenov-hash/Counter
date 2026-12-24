@@ -64,12 +64,12 @@ void main() {
         currentWall: DateTime(2026, 7, 24, 10, 5),
       );
 
-      expect(schedule.startWall, DateTime(2026, 7, 24, 8));
-      expect(schedule.endWall, DateTime(2026, 7, 24, 8, 30));
+      expect(schedule.startWall, DateTime(2026, 7, 24, 10, 5));
+      expect(schedule.endWall, DateTime(2026, 7, 24, 10, 35));
     },
   );
 
-  test('uses the earliest free gap even when current time is later', () {
+  test('today ignores earlier free gaps and starts at current time', () {
     final schedule = DatabaseService.instance.resolveAutoPlanSchedule(
       wallDay: DateTime(2026, 7, 24),
       categoryId: 1,
@@ -81,8 +81,94 @@ void main() {
       timelineDayStartHour: 8,
       currentWall: DateTime(2026, 7, 24, 10, 5),
     );
-    expect(schedule.startWall, DateTime(2026, 7, 24, 8));
-    expect(schedule.endWall, DateTime(2026, 7, 24, 8, 30));
+    expect(schedule.startWall, DateTime(2026, 7, 24, 10, 5));
+    expect(schedule.endWall, DateTime(2026, 7, 24, 10, 35));
+  });
+
+  test('quick-add today starts after now and consecutive plans retain duration', () {
+    final db = DatabaseService.instance;
+    final day = DateTime(2026, 12, 24);
+    final now = DateTime(2026, 12, 24, 12, 3, 21);
+    final morning = _workPlan('morning', DateTime(2026, 12, 24, 7),
+        DateTime(2026, 12, 24, 7, 30));
+    final future = _workPlan('future', DateTime(2026, 12, 24, 13),
+        DateTime(2026, 12, 24, 14));
+    final first = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 1, tags: const [],
+      existingDayPlans: [morning, future], timelineDayStartHour: 7,
+      currentWall: now,
+    )!;
+    expect(first.startWall, DateTime(2026, 12, 24, 12, 5));
+    expect(first.endWall, DateTime(2026, 12, 24, 12, 35));
+    final second = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 1, tags: const [],
+      existingDayPlans: [morning, future,
+        _workPlan('first', first.startWall, first.endWall)],
+      timelineDayStartHour: 7, currentWall: now,
+    )!;
+    expect(second.startWall, DateTime(2026, 12, 24, 14));
+    expect(second.endWall, DateTime(2026, 12, 24, 14, 30));
+    expect(morning.startTime, DateTime(2026, 12, 24, 7));
+    expect(future.startTime, DateTime(2026, 12, 24, 13));
+  });
+
+  test('today after-last mode cannot append in elapsed time', () async {
+    final db = DatabaseService.instance;
+    await db.setPlanAutoPlacementMode(PlanAutoPlacementMode.afterLastPlan);
+    final schedule = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: DateTime(2026, 12, 24), categoryId: 1, tags: const [],
+      existingDayPlans: [
+        _workPlan('morning', DateTime(2026, 12, 24, 7),
+            DateTime(2026, 12, 24, 9)),
+      ],
+      timelineDayStartHour: 7,
+      currentWall: DateTime(2026, 12, 24, 12, 5, 1),
+    )!;
+    expect(schedule.startWall, DateTime(2026, 12, 24, 12, 10));
+    expect(schedule.endWall, DateTime(2026, 12, 24, 12, 40));
+  });
+
+  test('explicit past time today remains exact and other days keep old rules', () {
+    final db = DatabaseService.instance;
+    final now = DateTime(2026, 12, 24, 12, 3);
+    final explicit = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: DateTime(2026, 12, 24), categoryId: 1, tags: const [],
+      existingDayPlans: const [], explicitStartWall: DateTime(2026, 12, 24, 9, 2),
+      explicitEndWall: DateTime(2026, 12, 24, 9, 32),
+      exactExplicitInput: true, hasExplicitTimeRange: true, currentWall: now,
+      timelineDayStartHour: 7,
+    )!;
+    expect(explicit.startWall, DateTime(2026, 12, 24, 9, 2));
+    expect(explicit.endWall, DateTime(2026, 12, 24, 9, 32));
+    for (final day in [DateTime(2026, 12, 23), DateTime(2026, 12, 25)]) {
+      final result = db.resolveAutoPlanScheduleWithRollover(
+        wallDay: day, categoryId: 1, tags: const [],
+        existingDayPlans: const [], timelineDayStartHour: 7, currentWall: now,
+      )!;
+      expect(result.startWall, DateTime(day.year, day.month, day.day, 7));
+    }
+  });
+
+  test('today with no full fitting slot rolls forward, not into the morning', () {
+    final schedule = DatabaseService.instance.resolveAutoPlanScheduleWithRollover(
+      wallDay: DateTime(2026, 12, 24), categoryId: 1, tags: const [],
+      existingDayPlans: const [], timelineDayStartHour: 7, timelineDayEndHour: 17,
+      currentWall: DateTime(2026, 12, 24, 16, 45),
+    )!;
+    expect(schedule.startWall, DateTime(2026, 12, 25, 7));
+    expect(schedule.endWall, DateTime(2026, 12, 25, 7, 30));
+  });
+
+  test('profile clock floor is applied by default by production quick add', () {
+    final db = DatabaseService.instance;
+    final before = db.applyUserOffset(DatabaseService.getPlanetaryNow());
+    final day = DateTime(before.year, before.month, before.day);
+    final schedule = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 1, tags: const [],
+      existingDayPlans: const [], timelineDayStartHour: 0,
+    )!;
+    expect(schedule.startWall.isBefore(before), isFalse);
+    expect(schedule.startWall.difference(before), lessThanOrEqualTo(const Duration(days: 1)));
   });
 
   test('skips a gap that is too short', () {
