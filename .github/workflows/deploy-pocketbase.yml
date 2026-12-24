@@ -5,6 +5,10 @@ on:
     paths:
       - 'pb_hooks/**'
       - 'pb_migrations/**'
+      - 'test/pocketbase/**'
+      - 'web/index.html'
+      - 'web/shared-editor.html'
+      - 'web/shared-editor-ready.json'
       - '.github/workflows/deploy-pocketbase.yml'
   push:
     branches: [main]
