@@ -309,6 +309,8 @@ escaped Open Graph preview and browser editor. The `/data` endpoint reads the
 same note; write operations additionally require a separately generated
 edit capability. The original owner-scoped plans collection stays private.
 
+The shared-note `POST /data` capability also accepts structural operations `insert`, `move`, and `group`. They compare the full ordered ID snapshot inside the write transaction, preserve original block objects, enforce unique IDs and the existing 300-block/size limits, and add only allowed standard text block types (with heading level 1–3). Grouping creates standard level-2 headings. Exact retries are no-ops; stale order returns 409. No new collection or permission is introduced.
+
 On Android, a health probe or bulk catalog read with no HTTP response opens
 only the read cooldown. The durable Records, Plans/Notes and known-category
 write paths honor confirmed server/network cooldown and authorization but

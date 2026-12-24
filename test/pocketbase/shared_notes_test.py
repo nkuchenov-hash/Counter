@@ -89,9 +89,91 @@ with tempfile.TemporaryDirectory() as tmp:
         after=api(guest+'/data')['items']
         assert after[0]['checked'] is True and after[0]['text']=='Молоко 2л',after
 
+        # Atomic structure mutations retain original blocks, including rich inline marks.
+        base=api(path,token=token)['notes_delta']
+        styled=json.loads(json.dumps(base))
+        styled['blocks'][0]['runs']=[{'text':'Молоко','marks':{'bold':True}},{'text':' 2л'}]
+        api(path,{'notes_delta':{**styled,'_lifeosSharedEditBase':{'document':base,'title':'Список продуктов'}}},token,'PATCH')
+        base=api(path,token=token)['notes_delta']; original={b['id']:b for b in base['blocks']}
+        order=list(original); heading1='mcp-group-heading-one'; heading2='mcp-group-heading-two'
+        group={'action':'group','beforeOrder':order,'groups':[
+            {'id':heading1,'text':'Молочные','itemIds':[order[1],order[0]]},
+            {'id':heading2,'text':'Остальное','itemIds':[order[2]]}]}
+        api(guest+'/data',group,code=403)
+        api(guest+'/data',{**group,'editKey':'0'*64},code=403)
+        duplicate={**group,'groups':[group['groups'][0],{'id':heading2,'text':'Dup','itemIds':[order[0]]}]}
+        api(guest+'/data',{**duplicate,'editKey':share['editKey']},code=400)
+        group={**group,'editKey':share['editKey']}
+        grouped=api(guest+'/data',group)
+        expected=[heading1,order[0],order[1],heading2,order[2]]
+        assert [b['id'] for b in grouped['items']]==expected
+        assert grouped['items'][0]['type']=='heading' and grouped['items'][0]['level']==2
+        grouped_doc=api(path,token=token)['notes_delta']
+        assert all(b==original[b['id']] for b in grouped_doc['blocks'] if b['id'] in original)
+        updated=api(path,token=token)['updated']
+        assert api(guest+'/data',group)==grouped
+        assert api(path,token=token)['updated']==updated # no redundant write on retry
+        # A stale order may not move, insert, or group any further blocks.
+        move={'action':'move','beforeOrder':order,'id':order[2],'beforeId':order[0],'editKey':share['editKey']}
+        api(guest+'/data',move,code=409)
+        # Owner adds a paragraph from the pre-group snapshot; guest grouping survives.
+        owner_add=json.loads(json.dumps(base))
+        owner_add['blocks'].append({'id':'owner-added','type':'paragraph','text':'owner append'})
+        api(path,{'notes_delta':{**owner_add,'_lifeosSharedEditBase':{'document':base,'title':'Список продуктов'}}},token,'PATCH')
+        expected.append('owner-added')
+        assert [b['id'] for b in api(guest+'/data')['items']]==expected
+        api(guest+'/data',group,code=409)
+        # Supported existing block types insert into the same ordinary note.
+        typed=[('heading',1),('heading',3),('paragraph',None),('bulletedList',None),('numberedList',None),('quote',None),('codeBlock',None),('checklist',None)]
+        for idx,(kind,level) in enumerate(typed):
+            new_id='mcp-standard-block-'+str(idx)
+            ins={'action':'insert','id':new_id,'type':kind,'text':kind,'beforeOrder':expected,'beforeId':heading1,'editKey':share['editKey']}
+            if level:ins['level']=level
+            if kind=='checklist':ins['checked']=True
+            result=api(guest+'/data',ins)
+            expected=expected[:idx]+[new_id]+expected[idx:]
+            assert [b['id'] for b in result['items']]==expected
+            assert api(guest+'/data',ins)==result
+            assert result['items'][idx]['type']==kind
+            if level:assert result['items'][idx]['level']==level
+            if kind=='checklist':assert result['items'][idx]['checked']
+        move={**move,'beforeOrder':expected,'beforeId':heading1}
+        result=api(guest+'/data',move)
+        expected.remove(order[2]);expected.insert(expected.index(heading1),order[2])
+        assert [b['id'] for b in result['items']]==expected
+        assert api(guest+'/data',move)==result
+        # Two competing order changes: one commits, the other is rejected.
+        def competing_move(block):
+            op={'action':'move','id':block,'beforeOrder':expected,'beforeId':None,'editKey':share['editKey']}
+            try:api(guest+'/data',op);return 200
+            except AssertionError as ex:
+                assert '409' in str(ex);return 409
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes=list(pool.map(competing_move,expected[:2]))
+        assert sorted(outcomes)==[200,409],outcomes
+        final=api(path,token=token)['notes_delta']
+        assert all(b==original[b['id']] for b in final['blocks'] if b['id'] in original)
+        assert len(final['blocks'])==len(expected)
+        # Real user's import size: 40 already-existing items, grouped atomically.
+        grocery_blocks=[{'id':f'grocery-{n}', 'type':'checklist','text':f'Product {n}',
+                         'checked':n%3==0,'runs':[{'text':f'Product {n}','marks':{'italic':True}}]}
+                        for n in range(40)]
+        grocery={**d,'blocks':grocery_blocks}
+        grocery_row=api(rows,{'user_id':owner,'title':'Groceries','notes_delta':grocery},token)
+        grocery_share=api('/api/lifeos/notes/share/'+grocery_row['id'],{'action':'enable','title':'Groceries','document':grocery},token)
+        grocery_guest='/api/lifeos/shared-note/'+grocery_share['readKey']+'/data'
+        groups=[{'id':f'mcp-grocery-group-{g}', 'text':f'Group {g}',
+                 'itemIds':[f'grocery-{n}' for n in range(g,40,8)]} for g in range(8)]
+        bulk={'action':'group','beforeOrder':[b['id'] for b in grocery_blocks],'groups':groups,'editKey':grocery_share['editKey']}
+        gstate=api(grocery_guest,bulk)
+        assert len(gstate['items'])==48
+        assert api(grocery_guest,bulk)==gstate
+        actual_grocery=api(rows+'/'+grocery_row['id'],token=token)['notes_delta']['blocks']
+        assert sorted((b for b in actual_grocery if b['type']=='checklist'),key=lambda b:b['id'])==sorted(grocery_blocks,key=lambda b:b['id'])
+        assert len([b for b in actual_grocery if b['type']=='heading' and b['level']==2])==8
         api(manage,{'action':'revoke'},token)
         api(guest+'/data',code=404);api(guest+'/data',{**op,'editKey':share['editKey']},code=404)
-        print('Shared notes: owner-only enable, preview escaping, read-only denial, checked/add and concurrent owner merge, stale write denial, revoke PASS')
+        print('Shared notes: owner-only enable, preview escaping, read-only denial, checked/add and concurrent owner merge, stale write denial, 40-item atomic grouping, typed insertion, exact retry, concurrent order CAS, owner append preservation, revoke PASS')
     except BaseException:
         log.flush();log.seek(0);print(log.read()[-10000:]);raise
     finally:
