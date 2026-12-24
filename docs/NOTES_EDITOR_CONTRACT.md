@@ -72,6 +72,10 @@ Do not change `web/index.html`, global `html/body` overflow behavior, global vie
 
 A Notes-only regression should be fixed inside the Notes feature whenever possible.
 
+## Embedded Notes canvas
+
+The desktop master/detail editor centers the full-height rounded paper within the available pane to the right of the library, with a maximum width of 960 logical px (the existing editor surface token). Narrower panes fill their available width, and the standalone/mobile editor and inline Planning sheet retain their existing layouts. The document rail, toolbar and scroll ownership are unchanged.
+
 ## Embedded Notes toolbar fade
 
 - The embedded editor keeps the canonical floating Notes formatting toolbar; it must not sit on a separate blurred or tinted rectangular backplate.

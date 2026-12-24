@@ -559,7 +559,7 @@ Parser, live category/domain resolution, normalization, command execution (`writ
 | `notes/note_editor_format_actions.dart` | Editor formatting/heading focus helpers; stable Android keyboard ownership *(part)* |
 | `notes/widgets/note_editor_block_widgets.dart` | Editor block rows + add-block chrome; callbacks only; no Brain ownership |
 | `notes/widgets/notes_editor_tools.dart` | Contextual primary toolbar, Aa formatting panel, Insert panel, table/link dialogs |
-| `notes/widgets/notes_editor_screen.dart` | Shared responsive Figma production screen shell for mobile/web/desktop: header, title/meta, visible document viewport, desktop glass surface, pinned finite toolbar |
+| `notes/widgets/notes_editor_screen.dart` | Shared responsive Figma production screen shell for mobile/web/desktop: header, title/meta, visible document viewport, desktop glass surface, centered token-capped embedded paper, pinned finite toolbar |
 | `notes/widgets/notes_library_body.dart` | Grid/list body of `NoteCard`s for Lists tab |
 | `notes/widgets/notes_library_production_shell.dart` | Production Notes shell, physical slanted overlapping folder-edge tabs with fixed All/+ and scrollable category middle on mobile/desktop |
 | `notes/widgets/notes_category_plus_sheet.dart` | Explicit Notes + category actions: select existing categories or create and pin a new category via the shared picker |
@@ -888,3 +888,5 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 - `lib/data/plans/shared_note_service.dart` — owner-scoped link management and base-document encoding for shared note edits.
 - `lib/features/notes/widgets/notes_share_dialog.dart` — existing Notes menu's link copy and revoke dialog, using canonical app controls.
 - `lib/l10n/langs/notes_sharing.dart` — shared Notes tools and link-dialog strings, composed into canonical EN/RU maps.
+
+- `test/plan_outbox_read_cooldown_test.dart` covers Android plan outbox delivery during a read-only timeout, confirmed server throttle retention, and independent foreground reads/writes.

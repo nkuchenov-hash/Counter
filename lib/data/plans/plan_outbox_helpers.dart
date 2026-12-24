@@ -526,7 +526,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         }
         if (!active()) return false;
         var record = recoveringExisting
-            ? await _pb.collection(PbCollections.plans).getOne(existingId)
+            ? await _pb.collection(PbCollections.plans).getOne(existingId, expand: kPbPlanTagsExpand)
             : await _pb.collection(PbCollections.plans).create(body: body, expand: kPbPlanTagsExpand);
         if (!active()) return false;
         // Legacy creates may have materialized without tags before journal
@@ -540,7 +540,9 @@ extension PlanOutboxSyncExtension on DatabaseService {
               .getOne(record.id, expand: kPbPlanTagsExpand);
         }
         if (!active()) return false;
-        final tagCatalog = await _fetchPlanAndListTagCatalog();
+        // The confirmed POST/lookup is the receipt. A passive catalog
+        // refresh cannot prevent acknowledging this already persisted row.
+        final tagCatalog = cachedUserTagsCatalog;
         final merged = record;
         final fromServer = _planningTaskFromPocketRecord(
           merged,

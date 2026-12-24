@@ -163,6 +163,8 @@ class NotesEditorScreen extends StatelessWidget {
         final desktop = embedded || constraints.maxWidth >= 768;
         final frameWidth = embedded
             ? constraints.maxWidth
+                  .clamp(0.0, NotesFigmaTokens.editorSurfaceMaxWidth)
+                  .toDouble()
             : (constraints.maxWidth -
                       (desktop
                           ? NotesFigmaTokens.editorDesktopOuterInset * 2
@@ -206,7 +208,9 @@ class NotesEditorScreen extends StatelessWidget {
           ),
         );
 
-        if (embedded) return frame;
+        if (embedded) {
+          return Align(alignment: Alignment.topCenter, child: frame);
+        }
         return ColoredBox(
           color: NotesFigmaTokens.canvas(context),
           child: Center(child: frame),
