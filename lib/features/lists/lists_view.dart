@@ -713,7 +713,7 @@ class _ListsPageState extends State<ListsPage>
     if (ni > oldIndex) ni--;
     if (ni < 0 || ni >= snap.length) return;
     final row = snap[oldIndex].task;
-    if (row.planRowIdForBackend.startsWith('optimistic-')) return;
+    if (!DatabaseService.instance.canMutateLocallyCreatedPlan(row)) return;
     final orderedBefore = [for (final r in snap) r.task];
     final next = List<PlanningTask>.from(orderedBefore);
     next.removeAt(oldIndex);
@@ -722,11 +722,6 @@ class _ListsPageState extends State<ListsPage>
       for (var i = 0; i < next.length; i++) next[i].copyWith(order: i),
     ];
     final db = DatabaseService.instance;
-    for (final t in withOrders) {
-      db.applyOptimisticPlanningTask(t);
-    }
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
     unawaited(
       db.persistPlanningTaskOrder(
         withOrders,
@@ -774,13 +769,8 @@ class _ListsPageState extends State<ListsPage>
   }
 
   void _onListToggleDone(PlanningTask task, bool toDone) {
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return;
-    if (task.isDone == toDone) return;
-    final updated = task.copyWith(isDone: toDone);
     final db = DatabaseService.instance;
-    db.applyOptimisticPlanningTask(updated);
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
+    if (!db.canMutateLocallyCreatedPlan(task) || task.isDone == toDone) return;
     unawaited(
       db
           .updatePlanningTask(
@@ -791,9 +781,6 @@ class _ListsPageState extends State<ListsPage>
           )
           .then((ok) {
             if (!ok && mounted) {
-              db.applyOptimisticPlanningTask(task);
-              db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-              setState(() {});
               AppSnack.failed();
             }
           }),

@@ -175,6 +175,126 @@ void main() {
     }));
   });
 
+  test('local plan creation and edits do not wait for held server POST', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'testowner000001', row = 'testplan0000001', cat = 'testcategory001';
+    const biz = 'instant-plan-business';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final held = Completer<http.Response>(), sent = Completer<void>();
+    Map<String, dynamic>? stored;
+    var materialized = false;
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    addTearDown(() async {
+      if (!held.isCompleted) held.complete(http.Response('{}', 503));
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: [
+        CategoryRule(id: 1, name: 'Notes', backendRowId: cat, normalizedId: 'notes'),
+      ]);
+      final task = _task(title: 'New plan', start: DateTime(2026, 12, 24, 9));
+      expect(db.canMutateLocallyCreatedPlan(task.copyWith(
+        planRowId: biz, pocketRecordId: 'optimistic-$biz')), isFalse);
+      expect(await db.addPlanningTask(task, clientPlanId: biz,
+        returnAfterStaging: true).timeout(const Duration(seconds: 2)), isTrue);
+      await sent.future.timeout(const Duration(seconds: 2));
+      final id = 'optimistic-$biz';
+      final local = db.getCachedPlanningTaskForEdit(id)!;
+      expect(db.canMutateLocallyCreatedPlan(local), isTrue);
+      expect(await db.updatePlanningTask(id, planBusinessId: biz, isDone: true), isTrue);
+      final moved = DateTime(2026, 12, 24, 11);
+      expect(await db.bulkUpdatePlans([PlanningBulkPatch(planRowId: id,
+        planBusinessId: biz, startTimeDisplay: moved)]), isTrue);
+      expect(db.getCachedPlanningTaskForEdit(id)?.isDone, isTrue);
+      expect(db.getCachedPlanningTaskForEdit(id)?.startTime, moved);
+      expect(held.isCompleted, isFalse);
+      final pending = await PlanMutationOutbox.load(prefs);
+      expect(pending.length, 2);
+      expect(pending.last['payload'], containsPair('is_done', true));
+      materialized = true;
+      held.complete(ok(stored!));
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((await PlanMutationOutbox.load(prefs)).isNotEmpty && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await PlanMutationOutbox.load(prefs), isEmpty);
+      expect(stored!['is_done'], true);
+      expect(db.getCachedPlanningTaskForEdit(row)?.startTime, moved);
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.url.path.endsWith('/plans/records')) {
+        if (req.method == 'POST') {
+          stored = {...Map<String,dynamic>.from(jsonDecode(req.body) as Map), 'id': row};
+          sent.complete();
+          return held.future;
+        }
+        final rows = materialized ? [stored!] : [];
+        return ok({'items': rows, 'page': 1, 'perPage': 2, 'totalPages': 1, 'totalItems': rows.length});
+      }
+      if (req.url.path.endsWith('/plans/records/$row')) {
+        if (req.method == 'PATCH') stored!.addAll(Map<String,dynamic>.from(jsonDecode(req.body) as Map));
+        return ok(stored!);
+      }
+      return ok({'items': [], 'page': 1, 'perPage': 200, 'totalPages': 0, 'totalItems': 0});
+    }));
+  });
+
+  test('offline plan acceptance preserves unresolved category and tag intent', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'testowner000001', biz = 'deferred-plan';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final relation = Completer<http.Response>(), requested = Completer<void>();
+    var posts = 0;
+    addTearDown(() async {
+      if (!relation.isCompleted) relation.complete(http.Response('{}', 503));
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: [
+        CategoryRule(id: 1, name: 'Pending category', normalizedId: 'draft-cat'),
+      ]);
+      final task = _task(title: 'Pending relations', start: DateTime(2026, 12, 24, 9))
+          .copyWith(tags: const [Tag(tagId: 37, name: 'Pending tag')]);
+      expect(await db.addPlanningTask(task, clientPlanId: biz,
+        returnAfterStaging: true).timeout(const Duration(seconds: 2)), isTrue);
+      final queued = (await PlanMutationOutbox.load(prefs)).single;
+      final payload = queued['payload'] as Map;
+      expect(payload['category_id'], isNotEmpty);
+      expect(payload[PlanMutationOutbox.payloadTagsSnapshotKey], hasLength(1));
+      expect(db.getCachedPlanningTaskForEdit('optimistic-$biz')?.tags.single.name, 'Pending tag');
+      await requested.future.timeout(const Duration(seconds: 2));
+      expect(posts, 0);
+      expect(relation.isCompleted, isFalse);
+      relation.complete(http.Response('{}', 503));
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return http.Response('{"code":200}', 200);
+      if (req.method == 'POST') posts++;
+      if (req.url.path.contains('/categories/records') || req.url.path.contains('/tags/records')) {
+        if (!requested.isCompleted) requested.complete();
+        return relation.future;
+      }
+      return http.Response('{"items":[],"page":1,"perPage":2,"totalPages":0,"totalItems":0}', 200);
+    }));
+  });
+
   test('Notes restores only its owner pending delete after sign out', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});

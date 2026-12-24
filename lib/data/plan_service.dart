@@ -571,12 +571,6 @@ extension PlanServiceExtension on DatabaseService {
     if (instKey.length >= 10) {
       body['recurrence_instance_date_key'] = instKey.substring(0, 10);
     }
-    if (task.tags.isNotEmpty) {
-      final pbIds = await _pbTagRecordIdsFromTags(task.tags);
-      if (pbIds.isNotEmpty) {
-        body['tags_link'] = pbIds;
-      }
-    }
     return body;
   }
 
@@ -587,6 +581,7 @@ extension PlanServiceExtension on DatabaseService {
     required Object categoryFieldForPlan,
     required bool categoryRelationReady,
     required bool preserveExplicitSchedule,
+    required bool returnAfterStaging,
     void Function()? onCreateStaged,
     String? draftOwner,
   }) async {
@@ -626,7 +621,6 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     final optimisticId = 'optimistic-$clientPlanId';
-    // Keep any drag overlay created while category resolution was pending.
     if (!_planningOptimisticByDateKey.values.any((day) => day.containsKey(optimisticId))) {
       applyOptimisticPlanningTask(createTask.copyWith(
         pocketRecordId: optimisticId, planRowId: clientPlanId, isSynced: false,
@@ -653,7 +647,6 @@ extension PlanServiceExtension on DatabaseService {
     final inFlightKey = (owner!, clientPlanId);
     _directPlanCreatesInFlight.add(inFlightKey);
     try {
-    // Write-ahead: persist the create intent before the asynchronous POST.
     final writeAheadReceipt = await _enqueuePlanCreateMutation(
       body, businessId: clientPlanId, tags: task.tags,
       draftOwner: draftOwner,
@@ -661,18 +654,19 @@ extension PlanServiceExtension on DatabaseService {
     if (!sameOwner()) return writeAheadReceipt != null;
     if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
     onCreateStaged?.call();
-    if (draftOwner != null) return true;
+    if (draftOwner != null || returnAfterStaging) {
+      notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+      return true;
+    }
     await offlineSync.refreshPendingCount();
     if (!sameOwner() || !(_pocketBase?.authStore.isValid ?? false)) return true;
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
+      if (task.tags.isNotEmpty) body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(task.tags);
+      if (!sameOwner()) return true;
       final record = await _pb
           .collection(PbCollections.plans)
           .create(body: body);
-      if (!sameOwner()) return true;
-      if (task.tags.isNotEmpty) {
-        await _syncPlanTagsPocket(record.id, task.tags, canContinue: sameOwner);
-      }
       if (!sameOwner()) return true;
       final tagCatalog = await _fetchPlanAndListTagCatalog();
       if (!sameOwner()) return true;
@@ -734,6 +728,7 @@ extension PlanServiceExtension on DatabaseService {
     String? clientPlanId,
     bool allowDeferredCategoryRelation = false,
     bool preserveExplicitSchedule = false,
+    bool returnAfterStaging = false,
     void Function()? onCreateStaged,
     String? draftOwner,
   }) async {
@@ -760,11 +755,11 @@ extension PlanServiceExtension on DatabaseService {
         AppSnack.failed();
         return false;
       }
-      // Agent writes stage a business key; replay resolves the PB relation.
-      final categoryRelation = allowDeferredCategoryRelation
+      final deferRelation = allowDeferredCategoryRelation || returnAfterStaging;
+      final categoryRelation = deferRelation
           ? categoryRelationIdForPlanCreate(catRule.id)
           : await resolvePlanCategoryRelationForCreate(catRule);
-      if (!sameOwner() || (categoryRelation == null && !allowDeferredCategoryRelation)) return false;
+      if (!sameOwner() || (categoryRelation == null && !deferRelation)) return false;
       final businessKey = _categoryStringPkForApi(catRule)?.trim();
       final categoryFieldForPlan = categoryRelation ??
           ((businessKey?.isNotEmpty ?? false) ? businessKey! : catRule.id.toString());
@@ -789,6 +784,7 @@ extension PlanServiceExtension on DatabaseService {
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
         preserveExplicitSchedule: preserveExplicitSchedule,
+        returnAfterStaging: returnAfterStaging,
         onCreateStaged: onCreateStaged,
         draftOwner: draftOwner,
       );

@@ -29,17 +29,16 @@ abstract final class PlanningEditResultActions {
   ) async {
     final db = DatabaseService.instance;
     final day = _dateFromKey(edited.dateKey) ?? db.getTimelineDeviceLocalToday();
-    final nextOrder = await db.nextPlanningOrderForDate(day);
+    final dayPlans = db.planningDayTasksSnapshot(day);
+    final nextOrder = dayPlans.fold<int>(-1, (order, task) =>
+        task.order > order ? task.order : order) + 1;
     final collision = db.resolvePlanningCreateCollision(
       task: edited.copyWith(order: nextOrder),
       wallDay: day,
-      existingDayPlans: db
-          .planningDayTasksSnapshot(day)
-          .where((candidate) => candidate.startTime != null)
-          .toList(),
+      existingDayPlans: dayPlans.where((candidate) => candidate.startTime != null).toList(),
     );
     final toCreate = collision.task;
-    final ok = await db.addPlanningTask(toCreate);
+    final ok = await db.addPlanningTask(toCreate, returnAfterStaging: true);
     if (!context.mounted) return ok;
 
     final loc = currentLocale.value;

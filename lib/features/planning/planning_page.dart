@@ -153,7 +153,7 @@ class _PlanningPageState extends State<PlanningPage>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   bool _planCanReorderTask(PlanningTask task) {
     final id = task.planRowIdForBackend;
-    return !id.startsWith('optimistic-') && !id.startsWith('virt-');
+    return !id.startsWith('virt-') && DatabaseService.instance.canMutateLocallyCreatedPlan(task);
   }
   void _commitPlanningReorder({
     required String mode,
@@ -735,7 +735,10 @@ class _PlanningPageState extends State<PlanningPage>
   Future<void> _addTask() => this._addTaskImpl();
 
   Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) async {
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return;
+    final db = DatabaseService.instance;
+    final profile = db.currentProfileId;
+    final pending = pendingTimelineCreate(task);
+    if (!db.canMutateLocallyCreatedPlan(task) && pending == null) return;
     final key = _planKey(task);
     final next = !currentDisplayDone;
     setState(() {
@@ -747,25 +750,17 @@ class _PlanningPageState extends State<PlanningPage>
       }
     });
     try {
-      final ok = await DatabaseService.instance.updatePlanningTask(
+      final accepted = pending == null || await pending;
+      if (!mounted || db.currentProfileId != profile) return;
+      final ok = accepted && await db.updatePlanningTask(
         task.planRowIdForBackend,
         planBusinessId: task.planRowId,
         isDone: next,
         recurrenceInstanceDateKey: task.recurrenceInstanceDateKey,
       );
-      if (!mounted) return;
-      if (!ok) {
-        setState(() {
-          _planDoneOverride.remove(key);
-          _cancelPlanCompletionHold(key);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
-        );
-      }
+      if (!ok) throw StateError('Plan completion not staged');
     } catch (e) {
-      debugPrint('UI ERROR: $e');
-      if (mounted) {
+      if (mounted && _planDoneOverride[key] == next) {
         setState(() {
           _planDoneOverride.remove(key);
           _cancelPlanCompletionHold(key);
@@ -813,7 +808,7 @@ class _PlanningPageState extends State<PlanningPage>
       timelineScheduleConflict: timelineScheduleConflict,
       timelineTimeLabel: timelineTimeLabel,
       timelineBlockHeightPx: timelineBlockHeightPx,
-      toggleDoneEnabled: !task.planRowIdForBackend.startsWith('optimistic-'),
+      toggleDoneEnabled: DatabaseService.instance.canMutateLocallyCreatedPlan(task) || pendingTimelineCreate(task) != null,
       onToggleDone: () => _toggleDone(task, displayDone),
       onBodyTap: () {
         if (_planSelectMode) {
@@ -903,7 +898,7 @@ class _PlanningPageState extends State<PlanningPage>
     final allowLongPressDrag =
         enableLongPressDrag &&
         !_planSelectMode &&
-        !task.planRowIdForBackend.startsWith('optimistic-');
+        DatabaseService.instance.canMutateLocallyCreatedPlan(task);
     if (!allowLongPressDrag) {
       return _wrapPlanCardForDisplay(
         key,
