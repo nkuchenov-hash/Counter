@@ -91,11 +91,14 @@ Finder block(String id) => find.byWidgetPredicate(
 void main() {
   test('guest URI is isolated and edit capability is fragment-only', () {
     final uri = Uri.parse(
-      'https://app.example/Counter/#shared-note=$read&edit=$edit',
+      'https://app.example/Counter/shared-editor.html#shared-note=$read&edit=$edit',
     );
     expect(SharedNoteGuestAccess.isGuestUri(uri), isTrue);
     expect(SharedNoteGuestAccess.parse(uri)?.readKey, read);
     expect(SharedNoteGuestAccess.parse(uri)?.editKey, edit);
+    final emptyGuest = Uri.parse('https://app.example/Counter/shared-editor.html');
+    expect(SharedNoteGuestAccess.isGuestUri(emptyGuest), isTrue);
+    expect(SharedNoteGuestAccess.parse(emptyGuest), isNull);
     expect(
       SharedNoteGuestAccess.parse(
         Uri.parse('https://app.example/#shared-note=bad'),

@@ -12,9 +12,11 @@ class SharedNoteGuestAccess {
   final String? editKey;
   static final _capability = RegExp(r'^[a-f0-9]{64}$');
 
-  static bool isGuestUri(Uri uri) => uri.fragment.startsWith('shared-note=');
+  static bool isGuestUri(Uri uri) =>
+      uri.path.endsWith('/shared-editor.html') ||
+      uri.fragment.startsWith('shared-note=');
   static SharedNoteGuestAccess? parse(Uri uri) {
-    if (!isGuestUri(uri)) return null;
+    if (!uri.fragment.startsWith('shared-note=')) return null;
     final Map<String, String> values;
     try {
       values = Uri.splitQueryString(uri.fragment);

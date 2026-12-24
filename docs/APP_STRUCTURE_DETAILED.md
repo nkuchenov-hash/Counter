@@ -6,7 +6,7 @@ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1081 — each appears **exactly once** below.
+**Tracked files:** 1084 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,7 +26,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 213 |
+| `production UI` | 216 |
 | `test` | 159 |
 | `Brain/data` | 133 |
 | `platform build` | 85 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 596 |
+| `PROVEN_REQUIRED` | 599 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 292 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 129 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 992 |
+| `HIGH` | 995 |
 | `MEDIUM` | 89 |
 
 ---
@@ -21218,6 +21218,44 @@ RU:
 - **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
 
 
+### `lib/features/notes/note_editor_guest.dart`
+
+EN:
+
+- **Human purpose:** `note_editor_guest.dart` on notes area — note editor guest. Users see `note_editor_guest.dart` when using notes area.
+- **What this is:** `note_editor_guest.dart` on notes area — note editor guest.
+- **Why needed:** Users see `note_editor_guest.dart` when using notes area.
+- **Contents:** Primary symbols: `_SharedGuestEditor`.
+- **Key code names:** `_SharedGuestEditor`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/note_editor_page.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_SharedGuestEditor` and related API in `note_editor_guest.dart`.
+- **When to open:** When behavior tied to `note_editor_guest.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: note editor guest
+
+RU:
+
+- **Зачем файл человеку:** `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_guest` в этой feature-зоне.. Пользователь видит UI из `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_guest` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `note_editor_guest.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/note_editor_page.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/note_editor_page.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `note_editor_guest` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `note_editor_guest.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
 ### `lib/features/notes/note_editor_page.dart`
 
 EN:
@@ -21252,6 +21290,44 @@ RU:
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Отвечает за видимый UI, собранный в `note_editor_page.dart`.
 - **Когда открывать:** Когда ломается поведение, связанное с `note_editor_page.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/note_editor_screen_composition.dart`
+
+EN:
+
+- **Human purpose:** `note_editor_screen_composition.dart` on notes area — note editor screen composition. Users see `note_editor_screen_composition.dart` when using notes area.
+- **What this is:** `note_editor_screen_composition.dart` on notes area — note editor screen composition.
+- **Why needed:** Users see `note_editor_screen_composition.dart` when using notes area.
+- **Contents:** Primary symbols: `_NoteEditorScreenComposition`.
+- **Key code names:** `_NoteEditorScreenComposition`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/note_editor_page.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_NoteEditorScreenComposition` and related API in `note_editor_screen_composition.dart`.
+- **When to open:** When behavior tied to `note_editor_screen_composition.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: note editor screen composition
+
+RU:
+
+- **Зачем файл человеку:** `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне.. Пользователь видит UI из `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `note_editor_screen_composition.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/note_editor_page.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/note_editor_page.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `note_editor_screen_composition.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
 
@@ -21970,6 +22046,44 @@ RU:
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Поддерживает поведение `notes_component_tools` в этой feature-зоне.
 - **Когда открывать:** Когда ломается поведение, связанное с `notes_component_tools.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/widgets/notes_editor_navigation_header.dart`
+
+EN:
+
+- **Human purpose:** `notes_editor_navigation_header.dart` on notes area — notes editor navigation header. Users see `notes_editor_navigation_header.dart` when using notes area.
+- **What this is:** `notes_editor_navigation_header.dart` on notes area — notes editor navigation header.
+- **Why needed:** Users see `notes_editor_navigation_header.dart` when using notes area.
+- **Contents:** Primary symbols: `_NotesNavigationHeader`.
+- **Key code names:** `_NotesNavigationHeader`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/widgets/notes_editor_screen.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/widgets/notes_editor_screen.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_NotesNavigationHeader` and related API in `notes_editor_navigation_header.dart`.
+- **When to open:** When behavior tied to `notes_editor_navigation_header.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/widgets/notes_editor_screen.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: notes editor navigation header
+
+RU:
+
+- **Зачем файл человеку:** `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне.. Пользователь видит UI из `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `notes_editor_navigation_header.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/widgets/notes_editor_screen.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/widgets/notes_editor_screen.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `notes_editor_navigation_header.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
 
@@ -44469,7 +44583,7 @@ EN:
 - **Why needed:** Without `shared-editor-ready.json`, web compile or packaging step for this folder may fail.
 - **Contents:** Native/config source for `web` (open file only when build errors cite it).
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor-ready.json` for that platform project). (2) Also referenced by: `pb_hooks/shared_notes_page.js`.
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor-ready.json` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `pb_hooks/shared_notes_page.js`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH

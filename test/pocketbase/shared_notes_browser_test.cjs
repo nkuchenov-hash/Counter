@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
    if(await read.locator('meta[property="og:title"]').getAttribute('content')!=='Список продуктов')throw Error('Missing OG title');
    if(!(await read.locator('meta[property="og:description"]').getAttribute('content')).includes('Молоко'))throw Error('Missing preview entries');
    if(!(await read.locator('meta[property="og:image"]').getAttribute('content')).endsWith('Icon-512.png'))throw Error('Missing OG image');
-   if(!(await read.locator('a#editor').getAttribute('href')).startsWith(origin+'#shared-note='))throw Error('Wrong canonical editor path');
+   if(!(await read.locator('a#editor').getAttribute('href')).startsWith(origin+'shared-editor.html#shared-note='))throw Error('Wrong canonical editor path');
    if(await read.locator('input,textarea,button').count())throw Error('Duplicate HTML editor controls');
    if(await read.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Mobile overflow');
    const a=await browser.newPage({viewport:{width:360,height:800}});

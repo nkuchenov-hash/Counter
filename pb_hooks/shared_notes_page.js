@@ -9,7 +9,7 @@ function render(data,key) {
     const count=checks.filter(x=>x.checked).length;
     const desc=(checks.length?count+" из "+checks.length+" выполнено · ":"")+data.items.filter(x=>x.text.trim()).slice(0,8).map(x=>(x.type==="checklist"?(x.checked?"✓ ":"☐ "):"")+x.text).join(" · ");
     const preview=esc(desc.slice(0,400));
-    const url=app+"#shared-note="+key;
+    const url=app+"shared-editor.html#shared-note="+key;
     const rows=data.items.map(i=>{
         const text=esc(i.text);
         if(i.type==="heading"){const level=[1,2,3].indexOf(i.level)>=0?i.level:2;return "<h"+level+">"+text+"</h"+level+">";}

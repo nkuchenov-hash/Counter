@@ -28,6 +28,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 part 'note_editor_format_actions.dart';
+part 'note_editor_guest.dart';
+part 'note_editor_screen_composition.dart';
 
 /// In-process structural companion to the platform plain-text clipboard.
 ///
@@ -156,47 +158,6 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   bool _guestReading = false;
   bool _guestRevoked = false;
   String? _guestStatus;
-  bool get _guest => widget.guestSession != null;
-  bool get _guestReadOnly => _guest && !widget.guestSession!.canEdit;
-  String _guestText(String ru, String en) =>
-      currentLocale.value.startsWith('ru') ? ru : en;
-
-  void _setGuestStatus(String text) {
-    if (mounted && _guestStatus != text) setState(() => _guestStatus = text);
-  }
-
-  void _acceptGuestSnapshot(SharedNoteGuestSnapshot snapshot) {
-    _guestBase = snapshot;
-    _sourceDocument = snapshot.document;
-    _task = _task.copyWith(title: snapshot.title, notesDeltaJson: snapshot.document.encode());
-    final changed = _editor.document.encode() != snapshot.document.encode();
-    if (changed) {
-      _editor.acceptRemoteSharedDocument(snapshot.document);
-      _syncEditorsWithDocument();
-    }
-    if (_titleController.text != snapshot.title) _titleController.text = snapshot.title;
-  }
-
-  Future<void> _refreshGuest() async {
-    if (_guestReading || WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden ||
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
-    _guestReading = true;
-    try {
-      final snapshot = await widget.guestSession!.read();
-      if (!mounted || _dirty || _saveInFlight != null) return;
-      if (_guestBase?.title != snapshot.title ||
-          _guestBase?.document.encode() != snapshot.document.encode()) {
-        setState(() => _acceptGuestSnapshot(snapshot));
-      }
-    } on SharedNoteGuestException catch (error) {
-      if (error.status == 404 && mounted) {
-        _guestRevoked = true;
-        widget.onGuestUnavailable?.call();
-      }
-    } catch (_) {
-      // A transient read cannot erase or replace the active note.
-    } finally { _guestReading = false; }
-  }
 
   @override
   void initState() {
@@ -211,8 +172,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         widget.initialDocument ?? DatabaseService.instance.parseNoteDocument(_task);
     _editor = NotesEditorDocumentController(_sourceDocument);
     _titleController = TextEditingController(text: _task.title);
-    _gate = EditSheetAutosaveGate(debounce: _guest
-        ? const Duration(milliseconds: 350) : const Duration(seconds: 15));
+    _gate = _guest
+        ? EditSheetAutosaveGate(debounce: const Duration(milliseconds: 350))
+        : EditSheetAutosaveGate(debounce: const Duration(seconds: 15));
     _audioPlayback = NotesAudioPlaybackController()
       ..addListener(_onAudioPlaybackChanged);
     if (!_guest && !widget.parityPreview) {
@@ -331,46 +293,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     // Capture before any await, including a forced lifecycle dispose.
     final title = _titleController.text.trim();
     final document = _editor.document;
-    if (_guest) {
-      if (_guestReadOnly || _guestRevoked) return Future<bool>.value(false);
-      _dispatchedRevision = revision;
-      late final Future<bool> flight;
-      flight = (() async {
-        if (previous != null && !await previous) return false;
-        if (_guestRevoked) return false;
-        final base = _guestBase!;
-        try {
-          final receipt = await widget.guestSession!.save(base, title, document);
-          // Keep the exact local base while a newer local edit is pending;
-          // only publish the merged snapshot when there are no successors.
-          if (_draftRevision == revision) {
-            _dirty = false;
-            if (mounted) setState(() => _acceptGuestSnapshot(receipt.current));
-            _setGuestStatus(_guestText('Сохранено', 'Saved'));
-          } else {
-            _guestBase = receipt.submitted;
-            _sourceDocument = receipt.submitted.document;
-          }
-          return true;
-        } on SharedNoteGuestException catch (error) {
-          if (error.status == 404 && mounted) {
-            _guestRevoked = true;
-            widget.onGuestUnavailable?.call();
-          }
-          _setGuestStatus(error.status == 409
-              ? _guestText('Конфликт. Черновик не сохранён', 'Conflict. Draft not saved')
-              : _guestText('Не сохранено. Повторить', 'Not saved. Retry'));
-          return false;
-        } catch (_) {
-          _setGuestStatus(_guestText('Нет связи. Черновик не сохранён', 'Offline. Draft not saved'));
-          return false;
-        }
-      })().whenComplete(() {
-        if (identical(_saveInFlight, flight)) _saveInFlight = null;
-      });
-      _saveInFlight = flight;
-      return flight;
-    }
+    if (_guest) return _saveGuestCurrentDraft(revision, previous, title, document);
     final delegated = widget.onDocumentChanged;
     if (delegated != null) {
       delegated(document);
@@ -1780,160 +1703,7 @@ Positioned(
     }
   }
 
-  Widget _buildReorderableBlockList() {
-    // Android text input must not compete with reorder recognizers.
-    if (_guestReadOnly || (Theme.of(context).platform == TargetPlatform.android &&
-        !_blockSelectionMode)) {
-      return ListView.builder(
-        key: const ValueKey('notes-editor-content'),
-        controller: _blockScrollController,
-        padding: EdgeInsets.only(
-          top: widget.inlineBodyOnly ? (widget.inlineKeyboardActive ? 16 : 18) : 0,
-          bottom: widget.inlineBodyOnly ? 110 : 100,
-        ),
-        itemCount: _editor.visibleBlocks.length,
-        itemBuilder: _buildBlock,
-      );
-    }
-    return ReorderableListView.builder(
-      key: const ValueKey('notes-editor-content'),
-      scrollController: _blockScrollController,
-      padding: EdgeInsets.only(
-          top: widget.inlineBodyOnly ? (widget.inlineKeyboardActive ? 16 : 18) : 0,
-          bottom: widget.inlineBodyOnly ? 110 : 100,
-        ),
-      buildDefaultDragHandles: false,
-      proxyDecorator: (child, _, __) => child,
-      itemCount: _editor.visibleBlocks.length,
-      onReorder: (oldIndex, newIndex) {
-        final visible = _editor.visibleBlocks;
-        final draggedId = oldIndex >= 0 && oldIndex < visible.length
-  ? visible[oldIndex].id
-  : null;
-        final mutation = draggedId != null &&
-      _selectedBlockIds.contains(draggedId)
-  ? _editor.reorderVisibleGroup(
-      _selectedBlockIds,
-      oldIndex,
-      newIndex,
-    )
-  : _editor.reorderVisible(oldIndex, newIndex);
-        _applyMutation(mutation);
-      },
-      itemBuilder: _buildBlock,
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final loc = currentLocale.value;
-    final activeType = _editor.activeBlock?.type;
-    final category = _guest ? null : DatabaseService.instance.getCategoryRuleById(
-      _task.categoryId,
-    );
+  Widget build(BuildContext context) => _buildEditorScreen(context);
 
-    final screen = NotesEditorScreen(
-      bodyOnly: widget.inlineBodyOnly,
-      guestStatus: _guestStatus,
-      readOnly: _guestReadOnly,
-      showInlineToolbar: widget.inlineKeyboardActive || _blockSelectionMode || _focusNodes.values.any((node) => node.hasFocus),
-      titleController: _titleController,
-      titleHint: t(loc, 'notes_v3_editor_title_hint'),
-      timestampLabel: (_task.updatedAt ?? _task.createdAt) == null ? null : DateFormat('d MMMM, HH:mm', loc).format((_task.updatedAt ?? _task.createdAt)!.toLocal()),
-      onTitleChanged: _scheduleSave,
-      onDone: _close,
-      pinned: !_guest && DatabaseService.instance.isNotePinned(_task),
-      onTogglePinned: _togglePinned,
-      onDelete: _deleteCurrentNote,
-      onUndo: _undoLastEdit,
-      onShare: _guest || widget.parityPreview || widget.inlineBodyOnly || widget.onDocumentChanged != null
-          ? null : () => _shareCurrentNote(this),
-      bulkSelectionMode: _blockSelectionMode,
-      onExitBulkSelection: _exitBlockSelectionMode,
-      categoryLabel: category?.name,
-      categoryColor: category?.colorOrDefault,
-      tags: [
-        for (final tag in _task.tags) NotesEditorMetadataTag(label: tag.name),
-      ],
-      toolbar: NotesEditorToolbarHost(
-        activeBlock: _editor.activeBlock,
-        selectionFormats: _selectionFormats(),
-        onHeading: _showHeadingMenu,
-        onBody: () => _convertActive(NotesBlockConversion.body),
-        onFormatting: _showFormattingMenu,
-        onQuote: () => _convertActive(NotesBlockConversion.quote),
-        onList: () => _convertActive(
-activeType == NoteBlockType.bulletedList
-    ? NotesBlockConversion.numberedList
-    : NotesBlockConversion.bulletedList,
-        ),
-        onBulletedList: () => _convertActive(NotesBlockConversion.bulletedList),
-        onNumberedList: () => _convertActive(NotesBlockConversion.numberedList),
-        onChecklist: () => _convertActive(NotesBlockConversion.checklist),
-        onTable: _guest ? null : () => _showTablePicker(),
-        onDrawing: widget.parityPreview || _guest
-  ? null
-  : () {
-      final block = _editor.activeBlock;
-      _openDrawing(
-        editBlockId: block?.type == NoteBlockType.drawing
-            ? block!.id
-            : null,
-      );
-    },
-        onAudio: widget.parityPreview || _guest ? null : _recordAudio,
-        onImage: widget.parityPreview || _guest
-  ? null
-  : () {
-      final block = _editor.activeBlock;
-      _pickImage(
-        replaceBlockId: block?.type == NoteBlockType.image
-            ? block!.id
-            : null,
-      );
-    },
-        onMore: _showActiveBlockOptions,
-      ),
-      content: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _handleEditorPointerDown,
-        onPointerUp: _scheduleSecondarySelectionGuardRelease,
-        onPointerCancel: _scheduleSecondarySelectionGuardRelease,
-        // All Android Notes use native selection during editing.
-        child: _guestReadOnly
-          ? SelectionArea(child: _buildReorderableBlockList())
-          : _blockSelectionMode ||
-            Theme.of(context).platform == TargetPlatform.android
-  ? _buildReorderableBlockList()
-  : Focus(
-      canRequestFocus: false,
-      onKeyEvent: _onSelectionAreaKeyEvent,
-      child: Actions(
-        actions: <Type, Action<Intent>>{
-          CopySelectionTextIntent: _NotesStructuredCopyAction(
-            onCopy: _copyCurrentStructuredSelection,
-          ),
-        },
-        child: SelectionArea(
-          contextMenuBuilder: _buildSelectionContextMenu,
-          onSelectionChanged: _captureStructuredSelection,
-          child: _buildReorderableBlockList(),
-        ),
-      ),
-    ),
-      ),
-    );
-    final embeddedScope = NotesEmbeddedEditorScope.maybeOf(context);
-    if (embeddedScope != null) {
-      return NotesEmbeddedEditorScope(onClose: _close, child: screen);
-    }
-    if (widget.inlineBodyOnly || widget.parityPreview) return screen;
-    return PopScope<void>(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_close());
-      },
-      child: screen,
-    );
-  }
 }
