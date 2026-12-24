@@ -590,6 +590,7 @@ extension DbCoreExtension on DatabaseService {
       _categoryController.add(List.from(_rules));
       _tasksController.add(List.from(_tasksCache));
       _isInitialized = true;
+      unawaited(SyncManager.instance.localSessionReady());
       _registerAppLifecycleObserverOnce();
       _scheduleAppOpenSyncRetry();
       StartupLog.scheduleAfterFirstFrame(
@@ -605,6 +606,7 @@ extension DbCoreExtension on DatabaseService {
     _categoryController.add(List.from(_rules));
     _tasksController.add(List.from(_tasksCache));
     _isInitialized = true;
+    unawaited(SyncManager.instance.localSessionReady());
     _registerAppLifecycleObserverOnce();
     // Category reconciliation cannot gate first paint. Empty server lists
     // cannot erase the cached tree (enforced by _loadRulesFromNoco).
@@ -676,6 +678,19 @@ extension DbCoreExtension on DatabaseService {
     StartupLog.markInteractive();
   }
 
+  /// A Wi-Fi/mobile/VPN route change may leave the old SSE socket apparently
+  /// connected. Reuse the owner-scoped catch-up scheduler even with no writes
+  /// queued, and wait for an older in-flight snapshot before taking a new one.
+  void scheduleIncomingSyncAfterNetworkChange() {
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        !(currentProfileId?.isNotEmpty ?? false)) return;
+    // The transport-only read cooldown belonged to the old route. A real
+    // server throttle (_pbNextAllowedNetworkAt) still governs every request.
+    _pbReadFailureUntil = null;
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
+    _scheduleAppOpenSyncRetry();
+  }
+
   /// Foreground/app-open refresh: arm push first, then one catch-up pull.
   /// Never polls and never requires a user gesture.
   Future<void> refreshForegroundData() {
@@ -707,11 +722,12 @@ extension DbCoreExtension on DatabaseService {
     _appOpenSyncRetryTimer = null;
     final foregroundOwner = currentProfileId;
     final authenticatedOwner = _pb.authStore.record?.id ?? '';
-    bool sameOwner() => _isInitialized &&
-        _pb.authStore.isValid &&
+    final generation = _recordsSessionGeneration;
+    bool sameSession() => _isInitialized && generation == _recordsSessionGeneration &&
         authenticatedOwner.isNotEmpty &&
         currentProfileId == foregroundOwner &&
         _pb.authStore.record?.id == authenticatedOwner;
+    bool sameOwner() => sameSession() && _pb.authStore.isValid;
     if (authenticatedOwner.isEmpty) return;
 
     // Never let an expired/revoked server token turn protected collections
@@ -723,6 +739,7 @@ extension DbCoreExtension on DatabaseService {
           .authRefresh()
           .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
+      if (!sameSession()) return;
       if (isPocketBaseSessionRejected(e.statusCode)) {
         final handler = onSessionInvalid;
         if (handler != null) {
@@ -736,6 +753,7 @@ extension DbCoreExtension on DatabaseService {
       }
       return;
     } catch (e) {
+      if (!sameSession()) return;
       _maybeOpenPbCircuitFromListFailure(e, 'foregroundAuthRefresh');
       if (_pbHttpBackoffActive) {
         _scheduleAppOpenSyncRetry();

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:flutter/foundation.dart';
@@ -15,12 +17,34 @@ const owner = 'testowner000001';
 const row = 'testplan0000001';
 const category = 'testcategory001';
 const business = '7d51aee3-7617-4e00-b734-3a886a472f01';
+const remoteRecord = 'testrecord00001';
+
+class RouteFixture extends ConnectivityPlatform {
+  RouteFixture(this.current);
+  List<ConnectivityResult> current;
+  final events = StreamController<List<ConnectivityResult>>.broadcast(sync: true);
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => current;
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => events.stream;
+  void emit(List<ConnectivityResult> value) { current = value; events.add(value); }
+}
+
+Future<void> waitForFixture(bool Function() done) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (!done() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  expect(done(), isTrue, reason: 'Expected fixture event did not arrive');
+}
 
 class PlanFixture {
   final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
     'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
   })))}.unused';
   bool slowHealth = false, rejectHealth = false, brokenRead = false;
+  bool foreground = false, failAuthTransport = false;
+  int authReads = 0, recordsReads = 0, authStatus = 200;
   int patches = 0, bulkReads = 0, inserts = 0, tagReads = 0, healthReads = 0;
   final catalogStall = Completer<http.Response>();
   Map<String, dynamic> plan = {
@@ -42,6 +66,20 @@ class PlanFixture {
       if(rejectHealth) return http.Response('{}',429);
       if(slowHealth) await Future<void>.delayed(const Duration(milliseconds:4500));
       return ok({'code':200,'message':'ok'});
+    }
+    if (path.endsWith('/profiles/auth-refresh')) {
+      authReads++;
+      if (failAuthTransport) throw const SocketException('auth fixture connection reset');
+      if (authStatus != 200) return http.Response('{}', authStatus);
+      return ok({'token': token, 'record': {'id': owner, 'user_id': owner}});
+    }
+    if (foreground && path.endsWith('/records/records')) {
+      expect(request.url.queryParameters['filter'], contains(owner));
+      recordsReads++;
+      return ok(page([{'id': remoteRecord, 'record_id': 'remote-activity',
+        'user_id': owner, 'title': 'Activity from another device',
+        'type': 'record', 'status': 'running',
+        'start_time': '2026-12-24 13:29:00.000Z', 'end_time': null}]));
     }
     if(path.endsWith('/plans/records')) {
       if(request.method=='POST') {
@@ -67,7 +105,7 @@ class PlanFixture {
     }
     if(path.endsWith('/tags/records')) {
       tagReads++;
-      return catalogStall.future;
+      return foreground ? ok(page([])) : catalogStall.future;
     }
     if(path=='/api/realtime')return http.Response('{}',404);
     return ok(page([]));
@@ -75,20 +113,30 @@ class PlanFixture {
 }
 
 Future<void> withFixture(PlanFixture fixture,
-  Future<void> Function(DatabaseService,SharedPreferences) body) async {
+  Future<void> Function(DatabaseService,SharedPreferences) body, {
+  RouteFixture? route,
+  Future<void> Function(DatabaseService, SharedPreferences)? beforeAuth,
+}) async {
   debugDefaultTargetPlatformOverride=TargetPlatform.android;
   SharedPreferences.setMockInitialValues({});
   final db=DatabaseService.instance;
   final prefs=await SharedPreferences.getInstance();
+  final previousConnectivity = ConnectivityPlatform.instance;
+  if (route != null) ConnectivityPlatform.instance = route;
   addTearDown(() async {
     if(!fixture.catalogStall.isCompleted)fixture.catalogStall.complete(fixture.ok(fixture.page([])));
     await SyncManager.instance.dispose();
+    if (route != null) {
+      ConnectivityPlatform.instance = previousConnectivity;
+      await route.events.close();
+    }
     db.clearLocalStateOnSignOut();
     db.debugResetRecordBrainTestHarness();
     debugDefaultTargetPlatformOverride=null;
   });
   await http.runWithClient(() async {
     await db.ensurePocketBaseReady(verifyReachability:false);
+    if (beforeAuth != null) await beforeAuth(db, prefs);
     db.pocketBase.authStore.save(fixture.token,RecordModel.fromJson({'id':owner,'user_id':owner}));
     db.debugActivateRecordBrainTestHarness(userId:owner,categories:[]);
     await body(db,prefs);
@@ -159,6 +207,84 @@ void main() {
       expect(fixture.tagReads,0);
     });
   });
+  test('local session recovery counts only owned durable work before any auth refresh', () async {
+    final fixture = PlanFixture();
+    final route = RouteFixture([ConnectivityResult.none]);
+    const foreign = 'testowner000002';
+    await withFixture(fixture, (db, prefs) async {
+      expect(db.offlineSync.pendingCount, 0);
+      await SyncManager.instance.localSessionReady();
+      expect(db.offlineSync.recordsOutboxCount, 1);
+      expect(db.offlineSync.plansOutboxCount, 1);
+      expect(db.offlineSync.pendingCount, 2);
+      expect(db.offlineSync.isOffline, isTrue);
+      expect(db.offlineSync.isFullySynced, isFalse);
+      expect(fixture.authReads, 0);
+      expect(await RecordMutationOutbox.load(prefs), hasLength(2));
+      expect(await PlanMutationOutbox.load(prefs), hasLength(2));
+    }, route: route, beforeAuth: (db, prefs) async {
+      for (final (index, account) in [(1, owner), (2, foreign)]) {
+        await RecordMutationOutbox.enqueue(prefs, RecordMutationOutbox.newRecordUpdateItem(
+          businessId: 'offline-record-$index', originalQueryId: 'offline-record-$index',
+          owner: account, patchFields: {'title': 'Offline record $index'},
+        ));
+        await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanUpdateItem(
+          owner: account, businessId: 'offline-plan-$index',
+          originalQueryId: 'offline-plan-$index', patchFields: {'title': 'Offline plan $index'},
+        ));
+      }
+      await db.offlineSync.refreshPendingCount();
+      expect(db.offlineSync.pendingCount, 0);
+    });
+  });
+
+  test('real route change recovers authenticated incoming record with empty outbox after transport loss', () async {
+    final fixture = PlanFixture()..foreground = true..failAuthTransport = true;
+    final route = RouteFixture([ConnectivityResult.wifi]);
+    await withFixture(fixture, (db, prefs) async {
+      await SyncManager.instance.localSessionReady();
+      expect(db.offlineSync.pendingCount, 0);
+      await db.refreshForegroundData();
+      expect(fixture.authReads, 1);
+      expect(fixture.recordsReads, 0);
+      expect(db.pbHttpBackoffActive, isTrue);
+      fixture.failAuthTransport = false;
+      route.emit([ConnectivityResult.wifi, ConnectivityResult.vpn]);
+      await waitForFixture(() => db.debugFlatRecordRowForTestKey(remoteRecord)?['title'] ==
+          'Activity from another device');
+      expect(fixture.authReads, 2);
+      expect(fixture.recordsReads, greaterThan(0));
+      expect(db.offlineSync.pendingCount, 0);
+      route.emit([ConnectivityResult.vpn, ConnectivityResult.wifi, ConnectivityResult.wifi]);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(fixture.authReads, 2, reason: 'Duplicate/reordered route must not trigger a pull');
+    }, route: route);
+  });
+
+  test('route change never clears confirmed server throttle', () async {
+    final fixture = PlanFixture()..foreground = true..authStatus = 429;
+    final route = RouteFixture([ConnectivityResult.wifi]);
+    await withFixture(fixture, (db, prefs) async {
+      await db.refreshForegroundData();
+      expect(fixture.authReads, 1);
+      expect(db.pbHttpBackoffActive, isTrue);
+      route.emit([ConnectivityResult.mobile]);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(db.pbHttpBackoffActive, isTrue);
+      expect(fixture.authReads, 1);
+      expect(fixture.recordsReads, 0);
+    }, route: route);
+  });
+
+  test('route signature ignores order and duplicates, but detects online return', () {
+    final wifi = lifeOsNetworkRouteSignature([ConnectivityResult.wifi]);
+    expect(lifeOsNetworkRouteNeedsCatchUp(null, [ConnectivityResult.wifi]), isFalse);
+    expect(lifeOsNetworkRouteNeedsCatchUp(wifi, [ConnectivityResult.wifi, ConnectivityResult.wifi]), isFalse);
+    expect(lifeOsNetworkRouteNeedsCatchUp(wifi, [ConnectivityResult.none]), isFalse);
+    expect(lifeOsNetworkRouteNeedsCatchUp('none', [ConnectivityResult.wifi]), isTrue);
+    expect(lifeOsNetworkRouteNeedsCatchUp(wifi, [ConnectivityResult.wifi, ConnectivityResult.vpn]), isTrue);
+  });
+
   test('transient transport retry stays bounded while real conflicts and auth keep their backoff', () {
     expect(lifeOsOutgoingRetryCapSeconds('HTTP 0',authPaused:false),15);
     expect(lifeOsOutgoingRetryCapSeconds('TimeoutException after 0:00:12.000000',authPaused:false),15);

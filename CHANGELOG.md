@@ -1,3 +1,7 @@
+## [2026-12-24] — Recover sync after local restore and network route changes
+
+- Count the native owner’s durable record, plan and category queues immediately after local restoration, before server auth/reads. An actual online route transition re-arms owner-scoped incoming catch-up even with no queued writes; suppress duplicated route events and stale initial connectivity samples. Retry an old route’s transport-only read failure without bypassing a confirmed HTTP throttle; late auth-refresh errors cannot act on a different session. No UI, admin access, overlap or schema changes.
+
 ## [2026-12-24] — Recover stale records and optional health checks
 
 - An optional health timeout no longer gates authenticated reads or writes. Foreground auth verification has a bounded 12s deadline on both platforms. Failed bulk reads arm an owner-scoped retry after active work finishes; record expansion retries only explicit validation errors. Repair only missing realtime bridges so unrelated catalog reconnects do not tear down the records subscription or schedule duplicate full pulls. A later Web journal failure re-enters existing read-only recovery while preserving pending data. No-response outgoing retries cap at 15s, while confirmed semantic/auth failures retain their previous limits. Foreground resumes pending work without bypassing server throttles or authorization.
