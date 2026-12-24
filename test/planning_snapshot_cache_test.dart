@@ -13,6 +13,85 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('late Plans registration catches the Web plan missed by an earlier read', () async {
+    final oldSnapshot = Completer<List<String>>();
+    final visible = <String>[];
+    final server = <String>['old'];
+    final previous = oldSnapshot.future.then((rows) {
+      visible..clear()..addAll(rows);
+      return rows;
+    });
+    final earlierRows = List<String>.of(server);
+    server.add('created from Web while Android subscription was offline');
+    var reads = 0;
+    final run = lifeOsReadPlansAfterSubscription(
+      earlierRead: previous,
+      stillCurrent: () => true,
+      read: () async {
+        reads++;
+        visible..clear()..addAll(server);
+      },
+    );
+    expect(reads, 0);
+    oldSnapshot.complete(earlierRows);
+    await run;
+    expect(visible, server);
+    expect(reads, 1);
+  });
+
+  test('failed old Plans read cannot block catch-up, but sign-out must', () async {
+    final oldRead = Completer<Object?>();
+    var reads = 0;
+    var active = true;
+    final run = lifeOsReadPlansAfterSubscription(
+      earlierRead: oldRead.future,
+      stillCurrent: () => active,
+      read: () async { reads++; },
+    );
+    oldRead.completeError(StateError('offline'));
+    await run;
+    expect(reads, 1);
+
+    final held = Completer<Object?>();
+    final cancelled = lifeOsReadPlansAfterSubscription(
+      earlierRead: held.future,
+      stillCurrent: () => active,
+      read: () async { reads++; },
+    );
+    active = false;
+    held.complete(null);
+    await cancelled;
+    expect(reads, 1);
+  });
+
+  test('plan bridge retries at the end of HTTP cooldown', () {
+    final now = DateTime.utc(2026, 12, 24);
+    const retry = Duration(seconds: 5);
+    expect(lifeOsPlansReconnectDelay(retry, null, now), retry);
+    expect(lifeOsPlansReconnectDelay(retry, now.subtract(retry), now), retry);
+    expect(lifeOsPlansReconnectDelay(retry, now.add(const Duration(seconds: 15)), now),
+      const Duration(milliseconds: 15250));
+  });
+
+  test('native foreground and plan-only reconnect use the tested production paths', () {
+    final core = File('lib/data/db_core.dart').readAsStringSync();
+    final foreground = core.substring(
+      core.indexOf('Future<void> _refreshForegroundDataBody()'),
+      core.indexOf('Future<void> retryAuthPausedOutgoingSync()'),
+    );
+    expect(foreground, contains('await lifeOsReadForegroundRecordsAndPlans('));
+    expect(foreground, isNot(contains('await pullPlanningCatalog();')));
+    expect(foreground, isNot(contains('if (kIsWeb) {')));
+    final plans = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
+    final start = plans.substring(plans.indexOf('Future<void> _startPlansRealtimeSubscriptionBody()'));
+    expect(start, contains('if (_pbHttpBackoffActive) {\n        _schedulePlansRealtimeReconnectAfterFailure();'));
+    expect(start, contains('unawaited(_catchUpPlansAfterSubscription(stillCurrent));'));
+    expect(start, contains('await lifeOsReadPlansAfterSubscription('));
+    expect(start, contains('_plansLastAppliedFetchSequence == previousSequence'));
+    expect(start, contains('immediateLocal: true'));
+    expect(start, isNot(contains('_fetchRecordsIntoCache')));
+  });
+
   test('Planning swipes use cache only for fresh complete catalog of same user', () {
     final now = DateTime(2026, 11, 10, 8, 0);
     const ttl = Duration(seconds: 30);
