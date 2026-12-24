@@ -20,6 +20,34 @@ DateTime? _allPlansUserCacheFetchedAt;
 const Duration _allPlansUserCacheFreshTtl = Duration(seconds: 30);
 Future<void>? _plansRealtimeSubscribeFuture;
 Future<void> Function()? _plansRealtimeUnsubscribe;
+Timer? _plansRealtimeCatchUpTimer;
+
+/// A REST read started before registration cannot cover the missed SSE gap.
+@visibleForTesting
+Future<void> lifeOsReadPlansAfterSubscription({
+  required Future<Object?>? earlierRead,
+  required bool Function() stillCurrent,
+  required Future<void> Function() read,
+}) async {
+  if (earlierRead != null) {
+    try {
+      await earlierRead;
+    } catch (_) {}
+  }
+  if (stillCurrent()) await read();
+}
+
+/// Use the existing HTTP cooldown rather than silently abandoning a bridge.
+@visibleForTesting
+Duration lifeOsPlansReconnectDelay(
+  Duration retry,
+  DateTime? httpBackoffUntil,
+  DateTime now,
+) {
+  final remaining = httpBackoffUntil?.difference(now) ?? Duration.zero;
+  final afterCooldown = remaining + const Duration(milliseconds: 250);
+  return afterCooldown > retry ? afterCooldown : retry;
+}
 
 List<PlanningTask> _tasksCache = [];
 
@@ -1432,6 +1460,8 @@ extension PlanServiceExtension on DatabaseService {
   }
 
   Future<void> _cancelPlansRealtimeSubscription() async {
+    _plansRealtimeCatchUpTimer?.cancel();
+    _plansRealtimeCatchUpTimer = null;
     final unsub = _plansRealtimeUnsubscribe;
     _plansRealtimeUnsubscribe = null;
     if (unsub != null) {
@@ -1445,8 +1475,14 @@ extension PlanServiceExtension on DatabaseService {
   }
 
   Future<void> _startPlansRealtimeSubscriptionBody() async {
+    final owner = _userIdForWhere;
+    final generation = _recordsSessionGeneration;
+    bool sameSession() => owner != null &&
+        owner.isNotEmpty &&
+        _userIdForWhere == owner &&
+        _recordsSessionGeneration == generation;
     await _cancelPlansRealtimeSubscription();
-    if (!_hasAuthenticatedUserId) return;
+    if (!sameSession()) return;
     if (isPbRealtimeUnavailable) {
       _logPlansRealtimeSubscribeQuiet('realtime_endpoint_unavailable');
       return;
@@ -1454,23 +1490,37 @@ extension PlanServiceExtension on DatabaseService {
     planStreamLifecycleLog('realtimeSubscribe status=start collection=plans');
     try {
       await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
+      if (!sameSession()) return;
+      if (_pbHttpBackoffActive) {
+        _schedulePlansRealtimeReconnectAfterFailure();
+        return;
+      }
       final filter = _pocketBaseOwnerFilterClauseForPlans();
       if (filter == null || filter.isEmpty) return;
-      Future<void> Function()? unsub;
+      void onEvent(RecordSubscriptionEvent event) {
+        if (sameSession() && _pb.authStore.isValid) {
+          _onPbPlansSubscriptionEvent(event);
+        }
+      }
+      Future<void> Function() unsub;
       try {
         unsub = await _pb
             .collection(PbCollections.plans)
             .subscribe(
               '*',
-              _onPbPlansSubscriptionEvent,
+              onEvent,
               filter: filter,
               expand: kPbPlanTagsExpand,
             );
       } catch (_) {
+        if (!sameSession()) return;
         unsub = await _pb
             .collection(PbCollections.plans)
-            .subscribe('*', _onPbPlansSubscriptionEvent, filter: filter);
+            .subscribe('*', onEvent, filter: filter);
+      }
+      if (!sameSession() || isPbRealtimeUnavailable) {
+        await unsub();
+        return;
       }
       _plansRealtimeUnsubscribe = unsub;
       _plansRealtimeFailureStreak = 0;
@@ -1479,10 +1529,66 @@ extension PlanServiceExtension on DatabaseService {
       planStreamLifecycleLog(
         'realtimeSubscribe status=success collection=plans',
       );
+      // A late or retried Plans registration needs its own authoritative
+      // catch-up, even if the Records bridge never disconnected.
+      if (_isInitialized && (currentProfileId?.isNotEmpty ?? false)) {
+        final profile = currentProfileId;
+        bool stillCurrent() => sameSession() &&
+            _isInitialized && currentProfileId == profile &&
+            _pb.authStore.isValid &&
+            identical(_plansRealtimeUnsubscribe, unsub);
+        unawaited(_catchUpPlansAfterSubscription(stillCurrent));
+      }
     } catch (e) {
+      if (!sameSession()) return;
       _logPlansRealtimeSubscribeQuiet(e);
       _handleRealtimeSubscribeFailure(e, source: 'plans');
       _schedulePlansRealtimeReconnectAfterFailure();
+    }
+  }
+
+  Future<void> _catchUpPlansAfterSubscription(
+    bool Function() stillCurrent,
+  ) async {
+    if (!stillCurrent()) return;
+    // Never overwrite unknown local Web plan mutations while restoring them.
+    if (kIsWeb && WebRecordJournal.planStartupRecoveryPending) return;
+    final earlierRead = _plansCatalogFetchOwner == currentProfileId
+        ? _plansCatalogFetchInFlight
+        : null;
+    try {
+      await lifeOsReadPlansAfterSubscription(
+        earlierRead: earlierRead,
+        stillCurrent: stillCurrent,
+        read: () async {
+          if (_pbHttpBackoffActive) throw StateError('plans_read_backoff');
+          final previousSequence = _plansLastAppliedFetchSequence;
+          await _ensureAllPlansUserCacheFresh(force: true);
+          if (!stillCurrent()) return;
+          // The existing fetch preserves the cache on errors. Require an
+          // authoritative success, not merely a completed Future.
+          if (_plansLastAppliedFetchSequence == previousSequence) {
+            throw StateError('plans_catch_up_not_confirmed');
+          }
+          notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+          persistPlansWarmSnapshotsToDisk();
+          await _loadPlanningTasksForToday();
+        },
+      );
+    } catch (_) {
+      if (!stillCurrent()) return;
+      _plansRealtimeCatchUpTimer?.cancel();
+      _plansRealtimeCatchUpTimer = Timer(
+        lifeOsPlansReconnectDelay(
+          const Duration(seconds: 5), _pbReadBackoffUntil, DateTime.now(),
+        ),
+        () {
+          _plansRealtimeCatchUpTimer = null;
+          if (stillCurrent()) {
+            unawaited(_catchUpPlansAfterSubscription(stillCurrent));
+          }
+        },
+      );
     }
   }
 
@@ -1514,13 +1620,20 @@ extension PlanServiceExtension on DatabaseService {
     if (!_hasAuthenticatedUserId) return;
     if (isPbRealtimeUnavailable) return;
     _plansRealtimeReconnectTimer?.cancel();
-    final delay = _plansRealtimeDelayForCurrentFailureStreak();
+    final owner = _userIdForWhere;
+    final generation = _recordsSessionGeneration;
+    final delay = lifeOsPlansReconnectDelay(
+      _plansRealtimeDelayForCurrentFailureStreak(),
+      _pbReadBackoffUntil,
+      DateTime.now(),
+    );
     if (_plansRealtimeFailureStreak <
         DatabaseService._kRealtimeBackoffSeconds.length) {
       _plansRealtimeFailureStreak++;
     }
     _plansRealtimeReconnectTimer = Timer(delay, () {
       _plansRealtimeReconnectTimer = null;
+      if (_recordsSessionGeneration != generation || _userIdForWhere != owner) return;
       unawaited(
         _startPlansRealtimeSubscription().catchError((Object e, StackTrace _) {
           _handleRealtimeSubscribeFailure(e, source: 'plans-reconnect');

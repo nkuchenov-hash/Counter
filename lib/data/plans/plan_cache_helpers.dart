@@ -291,6 +291,11 @@ extension PlanCacheProjectionExtension on DatabaseService {
     final report = _captureSyncFailure();
     final fetchProfileId = currentProfileId;
     final ownerId = _userIdForWhere;
+    final sessionGeneration = _recordsSessionGeneration;
+    bool stillCurrent() => currentProfileId == fetchProfileId &&
+        _userIdForWhere == ownerId &&
+        _recordsSessionGeneration == sessionGeneration &&
+        _pb.authStore.isValid;
     if (_plansVerifiedOwnerId != ownerId) {
       _plansVerifiedAwaitingList.clear();
       _plansVerifiedOwnerId = ownerId;
@@ -332,7 +337,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
         for (final r in list)
           _planningTaskFromPocketRecord(r, pocketTagCatalog: tagCatalog),
       ];
-      if (currentProfileId != fetchProfileId ||
+      if (!stillCurrent() ||
           requestSequence < _plansLastAppliedFetchSequence) {
         return _allPlansUserCache;
       }
@@ -366,6 +371,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
       _plansLastCompleteCatalogOwnerId = fetchProfileId;
       return _allPlansUserCache;
     } catch (e) {
+      if (!stillCurrent()) return _allPlansUserCache;
       report(SyncDiagnosticOperation.plansRead, e is ClientException ? e.statusCode : null);
       DatabaseService._log('PLANS_FULL_LIST_FETCH: $e');
       offlineSync.setLastError('Не удалось обновить список планов с сервера.');
