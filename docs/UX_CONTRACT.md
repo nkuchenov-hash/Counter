@@ -235,6 +235,7 @@
 - Local writes must render optimistically; successful PocketBase realtime messages must update other active devices without navigation or polling.
 - When a REST full-list fetch overlaps an SSE event, the event is newer and must not be overwritten by the late REST response. Replay queued create/update/delete deltas after the snapshot for both Plans and Records.
 - After an SSE disconnect and reconnection, reconcile authoritative state; if an older foreground refresh is already in progress, run a fresh pull afterward. New gaps during recovery must result in a subsequent catch-up, with bounded retry on failure.
+- On every full-client foreground sync (Android and Web), Plans reads and visible publication must not wait for Timeline history. A late/retried Plans subscription closes its own missed-event gap with an owner-scoped authoritative read, even if Records stayed connected. HTTP cooldown defers and re-arms a bounded retry; no periodic polling or forced history scan for a plan event.
 - Offline/network outage prevents literal instantaneous remote delivery; preserve durable outboxes and show sync status, recover promptly on network restoration. Never claim a remote write is synchronized until the server acknowledges it.
 
 

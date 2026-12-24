@@ -64,7 +64,7 @@ void main() {
     }));
   });
 
-  test('browser Plans read can finish while Timeline history is held', () async {
+  test('Android and Web Plans read can finish while Timeline history is held', () async {
     final records = Completer<void>();
     final shown = Completer<void>();
     final run = lifeOsReadForegroundRecordsAndPlans(
@@ -549,7 +549,7 @@ void main() {
     expect(plans, contains('requestSequence = ++_plansNetworkFetchSequence'));
     expect(plans, contains('requestSequence < _plansLastAppliedFetchSequence'));
     expect(plans, contains('_plansLastAppliedFetchSequence = requestSequence'));
-    expect(plans, contains('currentProfileId != fetchProfileId'));
+    expect(plans, allOf(contains('currentProfileId == fetchProfileId'), contains('_recordsSessionGeneration == sessionGeneration'), contains('if (!stillCurrent() ||')));
   });
 
   test('timeline stream observes record metadata revisions', () {

@@ -1,3 +1,7 @@
+## [2026-12-24] — Independent incoming Plans synchronization
+
+- Android foreground reads Plans alongside Records, not after full history. A missed or late Plans realtime registration retries after HTTP cooldown and catches up independently with a verified server snapshot. Session guards prevent late work from crossing accounts; queued Web mutations are preserved. No visual or scheduling changes.
+
 ## [2026-12-24] — Today's automatic plan placement
 
 - Untimed new plans for today start in the first eligible free slot at or after the current profile clock, rounded forward, never in an elapsed gap. Preserve placement preference, manual times, other days, existing plans and workday rollover.

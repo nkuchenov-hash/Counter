@@ -440,6 +440,9 @@ extension DbCoreExtension on DatabaseService {
     _planningRefreshWantsNetworkPump = false;
     unawaited(NotificationService.instance.cancelAllPlanReminders());
     unawaited(_cancelPlansRealtimeSubscription());
+    _plansRealtimeReconnectTimer?.cancel();
+    _plansRealtimeReconnectTimer = null;
+    _plansRealtimeFailureStreak = 0;
     unawaited(_cancelCatalogRealtimeSubscriptions());
     _catalogRealtimeReconnectTimer?.cancel();
     _catalogRealtimeReconnectTimer = null;
@@ -877,7 +880,8 @@ extension DbCoreExtension on DatabaseService {
         if (!realtimeBridgesRegistered) {
           await Future.wait<void>([
             _startRecordsRealtimeSubscription(),
-            _startPlansRealtimeSubscription(),
+            if (_plansRealtimeUnsubscribe == null)
+              _startPlansRealtimeSubscription(),
             _startCatalogRealtimeSubscriptions(),
           ]);
           // A handshake that finished after the read began might have
@@ -908,15 +912,11 @@ extension DbCoreExtension on DatabaseService {
             notifyPlanningRefresh(scheduleNetworkRefresh: false);
             persistPlansWarmSnapshotsToDisk();
           }
-          if (kIsWeb) {
-            await lifeOsReadForegroundRecordsAndPlans(
-              readPlans: pullPlanningCatalog,
-              readRecords: () async { await _fetchRecordsIntoCache(forceNetwork: true); },
-            );
-          } else {
-            await _fetchRecordsIntoCache(forceNetwork: true);
-            await pullPlanningCatalog();
-          }
+          // Android and Web have the same independent incoming lanes.
+          await lifeOsReadForegroundRecordsAndPlans(
+            readPlans: pullPlanningCatalog,
+            readRecords: () async { await _fetchRecordsIntoCache(forceNetwork: true); },
+          );
           if (!sameOwner()) return;
           unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
           notifyPlanningRefresh(scheduleNetworkRefresh: false, pumpNetworkNow: true);
