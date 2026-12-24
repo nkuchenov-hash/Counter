@@ -773,9 +773,20 @@ Map<String, dynamic> mergePlanMutationPayloads(
   final merged = <String, dynamic>{...previous, ...next};
   const key = '_lifeosSharedEditBase';
   if (oldDoc is Map && newDoc is Map && oldDoc[key] is Map && newDoc[key] is Map) {
+    final original = Map<String, dynamic>.from(oldDoc[key] as Map);
+    final intermediate = Map<String, dynamic>.from(newDoc[key] as Map);
+    final alternatives = <dynamic>[
+      if (original['alternatives'] is List) ...original['alternatives'] as List,
+      if (intermediate['alternatives'] is List) ...intermediate['alternatives'] as List,
+      {'document': intermediate['document'], 'title': intermediate['title']},
+    ];
+    // A previous revision may have reached PocketBase while a newer local
+    // edit was coalesced. Keep bounded intermediate bases for idempotent replay.
+    final bounded = alternatives.length > 8
+        ? alternatives.sublist(alternatives.length - 8) : alternatives;
     merged['notes_delta'] = <String, dynamic>{
       ...Map<String, dynamic>.from(newDoc),
-      key: oldDoc[key],
+      key: {...original, 'alternatives': bounded},
     };
   }
   return merged;

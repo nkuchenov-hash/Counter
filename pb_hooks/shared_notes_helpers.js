@@ -130,9 +130,10 @@ function write(e) {
 }
 // Merge the owner's explicit edits against their known base. Guest changes to
 // untouched blocks survive; concurrent edits to the same block fail closed.
-function merge(base, next, current) {
+function merge(base, next, current, alternatives) {
     const byId=d=>{const m=Object.create(null);for(const b of d.blocks)m[b.id]=b;return m;};
     const bm=byId(base), nm=byId(next), cm=byId(current), out=[];
+    const prior=(alternatives||[]).map(byId);
     const ids=d=>d.blocks.map(b=>b.id);
     const orderChanged=!same(ids(base).filter(x=>nm[x]),ids(next).filter(x=>bm[x]));
     const curReordered=!same(ids(base).filter(x=>cm[x]),ids(current).filter(x=>bm[x]));
@@ -140,7 +141,11 @@ function merge(base, next, current) {
     const ownerAdded=ids(next).some(id=>!bm[id]);
     const order=orderChanged||ownerAdded?ids(next).concat(ids(current).filter(x=>!nm[x])):ids(current).concat(ids(next).filter(x=>!cm[x]));
     for (const id of order) {
-        const b=bm[id],n=nm[id],c=cm[id];
+        let b=bm[id];const n=nm[id],c=cm[id];
+        // An earlier coalesced revision may already have reached the server.
+        // Match that exact block without treating unrelated guest changes as
+        // acknowledgement of a whole document.
+        for(const candidate of prior)if(same(candidate[id],c))b=candidate[id];
         if (same(b,n)) { if(c)out.push(c); continue; }
         if (same(b,c) || same(n,c)) { if(n)out.push(n); continue; }
         if (b && c && n) {
@@ -148,8 +153,13 @@ function merge(base, next, current) {
             const merged=clone(c);
             const fields=new Set(Object.keys(b).concat(Object.keys(n),Object.keys(c)));
             for(const k of fields) {
-                if(same(b[k],n[k]))continue;
-                if(!same(b[k],c[k])&&!same(n[k],c[k]))throw new ApiError(409,"Concurrent note edit");
+                let before=b[k];
+                for(const candidate of prior) {
+                    const value=candidate[id];
+                    if(value && same(value[k],c[k]))before=value[k];
+                }
+                if(same(before,n[k]))continue;
+                if(!same(before,c[k])&&!same(n[k],c[k]))throw new ApiError(409,"Concurrent note edit");
                 if(n[k]===undefined)delete merged[k];else merged[k]=n[k];
             }
             out.push(merged); continue;
@@ -187,9 +197,12 @@ function ownerUpdate(e) {
                 e.next();return;
             }
             requireValid(incoming);
-            if(title(r)!==envelope.title && title(latest)!==envelope.title && title(r)!==title(latest)) throw new ApiError(409,"Concurrent note title edit");
-            if(title(r)===envelope.title)r.set("title",latest.getString("title"));
-            const merged=merge(envelope.document,incoming,current);requireValid(merged);project(r,merged);e.next();
+            const alternatives=Array.isArray(envelope.alternatives)?envelope.alternatives.slice(-8).filter(a=>a&&valid(a.document)):[];
+            let titleBase=envelope.title;
+            for(const a of alternatives)if(a.title===title(latest))titleBase=a.title;
+            if(title(r)!==titleBase && title(latest)!==titleBase && title(r)!==title(latest)) throw new ApiError(409,"Concurrent note title edit");
+            if(title(r)===titleBase)r.set("title",latest.getString("title"));
+            const merged=merge(envelope.document,incoming,current,alternatives.map(a=>a.document));requireValid(merged);project(r,merged);e.next();
         });
     } finally {e.app=app;}
 }

@@ -78,6 +78,17 @@ with tempfile.TemporaryDirectory() as tmp:
         after=api(guest+'/data')['items']
         assert after[0]['checked'] is False and after[1]['text']=='Сливочное масло',after
         api(guest+'/data',{'action':'text','id':'item-two','before':'old','text':'bad','editKey':share['editKey']},code=409)
+        base=api(path,token=token)['notes_delta']
+        middle=json.loads(json.dumps(base));middle['blocks'][0]['text']='Молоко 1л';middle['blocks'][0]['runs']=[{'text':'Молоко 1л'}]
+        first={**middle,'_lifeosSharedEditBase':{'document':base,'title':'Список продуктов'}}
+        api(path,{'notes_delta':first},token,'PATCH')
+        api(guest+'/data',{'action':'check','id':'item-one','before':False,'checked':True,'editKey':share['editKey']})
+        final=json.loads(json.dumps(middle));final['blocks'][0]['text']='Молоко 2л';final['blocks'][0]['runs']=[{'text':'Молоко 2л'}]
+        second={**final,'_lifeosSharedEditBase':{'document':base,'title':'Список продуктов','alternatives':[{'document':middle,'title':'Список продуктов'}]}}
+        api(path,{'notes_delta':second},token,'PATCH')
+        after=api(guest+'/data')['items']
+        assert after[0]['checked'] is True and after[0]['text']=='Молоко 2л',after
+
         api(manage,{'action':'revoke'},token)
         api(guest+'/data',code=404);api(guest+'/data',{**op,'editKey':share['editKey']},code=404)
         print('Shared notes: owner-only enable, preview escaping, read-only denial, checked/add and concurrent owner merge, stale write denial, revoke PASS')

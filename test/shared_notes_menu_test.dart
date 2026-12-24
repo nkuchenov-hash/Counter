@@ -11,7 +11,8 @@ void main() {
     final b = {'notes_delta': {'blocks': ['second'], key: {'document': 'first'}}};
     final merged = mergePlanMutationPayloads(a, b)['notes_delta'] as Map;
     expect(merged['blocks'], ['second']);
-    expect(merged[key], {'document': 'original'});
+    expect((merged[key] as Map)['document'], 'original');
+    expect((merged[key] as Map)['alternatives'], [{'document':'first','title':null}]);
     expect(mergePlanMutationPayloads({'title': 'A'}, {'title': 'B'}), {'title': 'B'});
   });
   testWidgets('share is in the existing standalone note more menu', (tester) async {
