@@ -187,11 +187,13 @@ class ParallelActivitiesTab extends StatefulWidget {
     required this.parentRecord,
     required this.scrollController,
     required this.categoryId,
+    required this.tabController,
   });
 
   final TimelineRecord parentRecord;
   final ScrollController scrollController;
   final int? categoryId;
+  final TabController tabController;
 
   @override
   State<ParallelActivitiesTab> createState() => ParallelActivitiesTabState();
@@ -201,12 +203,12 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
     with AutomaticKeepAliveClientMixin {
   late final TextEditingController _newTitleController;
 
-  /// Parent link key for which [_runningChildrenStream] / [_completedChildrenStream] were built.
-  /// [runningChildrenStream] / [completedChildrenStream] return new streams per call — must not
-  /// pass a freshly created stream from [build] each rebuild.
-  String? _childStreamsLink;
-  late Stream<List<TimelineRecord>> _runningChildrenStream;
-  late Stream<List<TimelineRecord>> _completedChildrenStream;
+  StreamSubscription<void>? _recordUpdates;
+  List<TimelineRecord> _running = const [];
+  List<TimelineRecord> _completed = const [];
+  bool _wasActive = false;
+
+  bool get _active => widget.tabController.index == 1;
 
   @override
   bool get wantKeepAlive => true;
@@ -215,21 +217,42 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
   void initState() {
     super.initState();
     _newTitleController = TextEditingController();
+    widget.tabController.addListener(_onTabChanged);
+    _recordUpdates = DatabaseService.instance.timeUpdates.listen((_) {
+      if (mounted && _active) setState(_readChildren);
+    });
+    _wasActive = _active;
+    if (_active) _readChildren();
   }
 
-  void _ensureChildStreams(String link) {
-    if (_childStreamsLink == link) return;
-    _childStreamsLink = link;
-    _runningChildrenStream = DatabaseService.instance.runningChildrenStream(
-      link,
-    );
-    _completedChildrenStream = DatabaseService.instance.completedChildrenStream(
-      link,
-    );
+  void _readChildren() {
+    final children = DatabaseService.instance.parallelRecordChildrenSnapshot(widget.parentRecord.id);
+    _running = children.running;
+    _completed = children.completed;
+  }
+
+  void _onTabChanged() {
+    final active = _active;
+    if (active && !_wasActive && mounted) setState(_readChildren);
+    _wasActive = active;
+  }
+
+  @override
+  void didUpdateWidget(covariant ParallelActivitiesTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabController != widget.tabController) {
+      oldWidget.tabController.removeListener(_onTabChanged);
+      widget.tabController.addListener(_onTabChanged);
+      _wasActive = _active;
+      if (_active) _readChildren();
+    }
+    if (_active && oldWidget.parentRecord.id != widget.parentRecord.id) _readChildren();
   }
 
   @override
   void dispose() {
+    widget.tabController.removeListener(_onTabChanged);
+    _recordUpdates?.cancel();
     _newTitleController.dispose();
     super.dispose();
   }
@@ -370,10 +393,6 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
         ],
       );
     }
-    final link = DatabaseService.instance.resolveParentLinkForChildren(
-      widget.parentRecord.id,
-    );
-    _ensureChildStreams(link);
     return ListView(
       primary: false,
       controller: widget.scrollController,
@@ -396,52 +415,32 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
           t(currentLocale.value, 'child_records_running'),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        StreamBuilder<List<TimelineRecord>>(
-          stream: _runningChildrenStream,
-          builder: (context, snap) {
-            final list = snap.data ?? const <TimelineRecord>[];
-            if (list.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  t(currentLocale.value, 'no_parallel_activities'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: list
-                  .map((c) => _childTile(context, c, running: true))
-                  .toList(),
-            );
-          },
-        ),
+        if (_running.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(t(currentLocale.value, 'no_parallel_activities'),
+              style: Theme.of(context).textTheme.bodySmall),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: _running.map((c) => _childTile(context, c, running: true)).toList(),
+          ),
         const SizedBox(height: 8),
-        Text(
-          t(currentLocale.value, 'child_records_completed'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        StreamBuilder<List<TimelineRecord>>(
-          stream: _completedChildrenStream,
-          builder: (context, snap) {
-            final list = snap.data ?? const <TimelineRecord>[];
-            if (list.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('—', style: Theme.of(context).textTheme.bodySmall),
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: list
-                  .map((c) => _childTile(context, c, running: false))
-                  .toList(),
-            );
-          },
-        ),
+        Text(t(currentLocale.value, 'child_records_completed'),
+          style: Theme.of(context).textTheme.titleMedium),
+        if (_completed.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('—', style: Theme.of(context).textTheme.bodySmall),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: _completed.map((c) => _childTile(context, c, running: false)).toList(),
+          ),
       ],
     );
   }

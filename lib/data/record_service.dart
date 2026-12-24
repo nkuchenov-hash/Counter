@@ -844,97 +844,37 @@ extension RecordServiceExtension on DatabaseService {
     return q;
   }
 
-  /// Subtasks still running; [parentRecordId] is Noco row PK string (UUID or int string).
-  Stream<List<TimelineRecord>> runningChildrenStream(String parentRecordId) {
-    return _streamFromPolling(() async {
+  /// Both child lists come from the same Brain projection, never a polling
+  /// request. Include optimistic stops and both legacy parent keys.
+  ({List<TimelineRecord> running, List<TimelineRecord> completed})
+      parallelRecordChildrenSnapshot(String parentRecordId) {
+    final running = <TimelineRecord>[];
+    final completed = <TimelineRecord>[];
+    if (parentRecordId.trim().isEmpty) return (running: running, completed: completed);
+    final ownerIds = _recordRowOwnerIdMatchSet();
+    final parentKeys = _collectRecordKeysFromCache(parentRecordId);
+    final children = _cachedFlatRecords.where((row) =>
+        ownerIds.contains((row['user_id'] ?? '').toString().trim().toLowerCase()) &&
+        !_optimisticRowDeletedRaw(row) &&
+        parentKeys.any((key) => _parentFieldEqualsRecordId(row, key))).toList();
+    children.sort((a, b) => (b['start_time'] ?? '').toString()
+        .compareTo((a['start_time'] ?? '').toString()));
+    for (final row in children) {
       try {
-        final pid = parentRecordId.trim();
-        if (pid.isEmpty) return <TimelineRecord>[];
-        final rows = await getRecords();
-        final list = rows
-            .where((r) => _parentFieldEqualsRecordId(r, pid))
-            .where(CategoryServiceExtension._isNocoRowActiveRunning)
-            .toList();
-        list.sort((a, b) {
-          final at = a['start_time']?.toString() ?? '';
-          final bt = b['start_time']?.toString() ?? '';
-          return bt.compareTo(at);
-        });
-        final out = <TimelineRecord>[];
-        for (final row in list) {
-          try {
-            out.add(
-              TimelineRecord.fromMap(
-                _rowToRecordMap(row),
-                systemId: CategoryServiceExtension.recordsTablePk(row),
-                timezoneOffsetHours: _settings.timezoneOffsetHours,
-              ),
-            );
-          } catch (e, st) {
-            final rid = CategoryServiceExtension.recordsTablePk(row);
-            debugPrint('[CHILD_RECORD_PARSE] $e row=$rid data=${row.keys}');
-            debugPrint(st.toString());
-            DatabaseService._log('CHILD_RECORD_PARSE: $e | $rid');
-          }
+        final map = _mergeOptimisticIntoRecordMap(_rowToRecordMap(row));
+        final ended = map['endTime'] != null;
+        if (ended ? completed.length >= 50 : !CategoryServiceExtension._isNocoRowActiveRunning(row)) {
+          continue;
         }
-        return out;
+        final child = TimelineRecord.fromMap(map,
+          systemId: CategoryServiceExtension.recordsTablePk(row),
+          timezoneOffsetHours: _settings.timezoneOffsetHours);
+        (ended ? completed : running).add(child);
       } catch (_) {
-        return <TimelineRecord>[];
+        DatabaseService._log('CHILD_RECORD_PARSE: invalid cached row');
       }
-    });
-  }
-
-  Stream<List<TimelineRecord>> completedChildrenStream(String parentRecordId) {
-    return _streamFromPolling(() async {
-      try {
-        final pid = parentRecordId.trim();
-        if (pid.isEmpty) return <TimelineRecord>[];
-        final rows = await getRecords();
-        final list = rows
-            .where((r) => _parentFieldEqualsRecordId(r, pid))
-            .where(
-              (r) =>
-                  r['end_time'] != null && r['end_time'].toString().isNotEmpty,
-            )
-            .toList();
-        list.sort((a, b) {
-          final at = a['start_time']?.toString() ?? '';
-          final bt = b['start_time']?.toString() ?? '';
-          return bt.compareTo(at);
-        });
-        final out = <TimelineRecord>[];
-        for (final row in list.take(50)) {
-          try {
-            out.add(
-              TimelineRecord.fromMap(
-                _rowToRecordMap(row),
-                systemId: CategoryServiceExtension.recordsTablePk(row),
-                timezoneOffsetHours: _settings.timezoneOffsetHours,
-              ),
-            );
-          } catch (e, st) {
-            final rid = CategoryServiceExtension.recordsTablePk(row);
-            debugPrint('[CHILD_RECORD_PARSE] $e row=$rid');
-            debugPrint(st.toString());
-            DatabaseService._log('CHILD_RECORD_PARSE: $e | $rid');
-          }
-        }
-        return out;
-      } catch (_) {
-        return <TimelineRecord>[];
-      }
-    });
-  }
-
-  /// Throttled polling (default **60s**) — uses [getRecords] cache path when [DatabaseService] fetch throttle applies.
-  static Stream<T> _streamFromPolling<T>(
-    Future<T> Function() fetch, {
-    Duration period = const Duration(seconds: 60),
-  }) async* {
-    yield await fetch();
-    await for (final _ in Stream.periodic(period)) {
-      yield await fetch();
     }
+    return (running: running, completed: completed);
   }
 
   Future<void> forceRefreshFromServer() async {

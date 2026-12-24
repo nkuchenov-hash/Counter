@@ -973,6 +973,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                         )),
                       ),
                       Padding(padding: EdgeInsets.only(bottom: notesEditing ? 0 : 100), child: ParallelActivitiesTab(
+                        tabController: _tabController,
                         parentRecord: widget.record,
                         scrollController: widget.scrollController,
                         categoryId: catVal,
