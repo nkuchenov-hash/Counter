@@ -212,8 +212,9 @@ void main() {
       expect(db.canMutateLocallyCreatedPlan(local), isTrue);
       expect(await db.updatePlanningTask(id, planBusinessId: biz, isDone: true), isTrue);
       final moved = DateTime(2026, 12, 24, 11);
-      expect(await db.bulkUpdatePlans([PlanningBulkPatch(planRowId: id,
-        planBusinessId: biz, startTimeDisplay: moved)]), isTrue);
+      expect(await db.persistMaterializedTimeViewCascade([
+        db.getCachedPlanningTaskForEdit(id)!.copyWith(startTime: moved),
+      ]), isTrue);
       expect(db.getCachedPlanningTaskForEdit(id)?.isDone, isTrue);
       expect(db.getCachedPlanningTaskForEdit(id)?.startTime, moved);
       expect(held.isCompleted, isFalse);
@@ -439,11 +440,15 @@ void main() {
       await sent.future.timeout(const Duration(seconds: 2));
       expect(await db.updatePlanningTask(a, title: 'Latest edit'), isTrue);
       final start = DateTime(2026, 12, 23, 9);
-      expect(await db.bulkUpdatePlans([
-        PlanningBulkPatch(planRowId: a, planBusinessId: bizA, startTimeDisplay: start),
-        PlanningBulkPatch(planRowId: b, planBusinessId: bizB,
-          startTimeDisplay: start.add(const Duration(hours: 1))),
+      final beforeA = db.getCachedPlanningTaskForEdit(a)!;
+      final beforeB = db.getCachedPlanningTaskForEdit(b)!;
+      expect(await db.persistMaterializedTimeViewCascade([
+        beforeA.copyWith(startTime: start, endDateTime: start.add(const Duration(minutes: 30))),
+        beforeB.copyWith(startTime: start.add(const Duration(hours: 1)),
+          endDateTime: start.add(const Duration(minutes: 90))),
       ]), isTrue);
+      expect(db.getCachedPlanningTaskForEdit(a)?.startTime, start);
+      expect(db.getCachedPlanningTaskForEdit(b)?.startTime, start.add(const Duration(hours: 1)));
       final pending = await PlanMutationOutbox.load(prefs);
       expect(pending.length, 2);
       expect(pending.firstWhere((e) => e['businessId'] == bizA)['payload'],
@@ -481,6 +486,57 @@ void main() {
         return ok(rows[id]!);
       }
       return ok({'items': [], 'page': 1, 'perPage': 200, 'totalPages': 0, 'totalItems': 0});
+    }));
+  });
+
+  test('time view journal rejection restores the complete previous schedule', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = DatabaseService.instance;
+    const owner = 'testowner000001', a = 'testplan0000001', b = 'testplan0000002';
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    var writes = 0;
+    addTearDown(() async {
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+      final before = [
+        for (final (row, hour) in [(a, 9), (b, 10)])
+          PlanningTask(id: hour, title: row, categoryId: 1, dateKey: '2026-12-24',
+            startTime: DateTime(2026, 12, 24, hour), endDateTime: DateTime(2026, 12, 24, hour, 30),
+            planRowId: 'business-$row', pocketRecordId: row),
+      ];
+      for (final task in before) {
+        db.applyOptimisticPlanningTask(task);
+        db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
+      }
+      await prefs.setString('plan_mutation_outbox_v1', '{invalid');
+      final after = [
+        for (final task in before) task.copyWith(
+          startTime: task.startTime!.add(const Duration(hours: 2)),
+          endDateTime: task.endDateTime!.add(const Duration(hours: 2))),
+      ];
+      final accepted = db.persistMaterializedTimeViewCascade(after);
+      for (final task in after) {
+        expect(db.getCachedPlanningTaskForEdit(task.planRowIdForBackend)?.startTime, task.startTime);
+      }
+      expect(await accepted, isFalse);
+      for (final task in before) {
+        expect(db.getCachedPlanningTaskForEdit(task.planRowIdForBackend)?.startTime, task.startTime);
+      }
+      expect(writes, 0);
+      expect(prefs.getString('plan_mutation_outbox_v1'), '{invalid');
+    }, () => MockClient((req) async {
+      if (req.method != 'GET') writes++;
+      return http.Response('{}', 404);
     }));
   });
 

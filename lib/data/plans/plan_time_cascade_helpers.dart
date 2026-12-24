@@ -324,6 +324,21 @@ extension PlanTimeCascadeExtension on DatabaseService {
     );
   }
 
+  /// Non-virtual Time View moves are one locally durable scalar batch.
+  Future<bool> persistMaterializedTimeViewCascade(List<PlanningTask> tasks) {
+    final patches = <PlanningBulkPatch>[];
+    for (final t in tasks) {
+      final current = _findCachedPlanningTaskForEdit(t.planRowIdForBackend, planBusinessId: t.planRowId);
+      if (current == null || t.planRowIdForBackend.startsWith('virt-') ||
+          !canMutateLocallyCreatedPlan(current)) return Future.value(false);
+      patches.add(PlanningBulkPatch(
+        planRowId: current.planRowIdForBackend, planBusinessId: current.planRowId,
+        startTimeDisplay: t.startTime, endDateTimeDisplay: t.endDateTime, clearEnd: t.endDateTime == null,
+      ));
+    }
+    return bulkUpdatePlans(patches, suppressAppSnack: true);
+  }
+
   /// Optimistic + background PATCH for any overlap on a day's scheduled plans.
   bool applySequentialTimeViewCascadeIfNeeded({
     required DateTime wallDay,
@@ -343,7 +358,6 @@ extension PlanTimeCascadeExtension on DatabaseService {
       cascaded,
     );
     if (patches.isEmpty) return false;
-    var applied = 0;
     final appliedPatches = <plan_time_seq.PlanTimeSequentialCascadePatch>[];
     for (final p in patches) {
       final overlay =
@@ -354,11 +368,15 @@ extension PlanTimeCascadeExtension on DatabaseService {
       );
       final baseline = overlay ?? cached ?? p.task;
       if (_wallScheduleMatches(baseline, p.task)) continue;
-      applyOptimisticPlanningTask(p.task);
+      if (baseline.startTime != p.beforeStart || baseline.endDateTime != p.beforeEnd) return false;
       appliedPatches.add(p);
-      applied++;
     }
-    if (applied == 0) return false;
+    if (appliedPatches.isEmpty) return false;
+    if (appliedPatches.every((p) => !_isJitVirtualPlanningTask(p.task))) {
+      unawaited(persistMaterializedTimeViewCascade(appliedPatches.map((p) => p.task).toList()));
+      return true;
+    }
+    for (final p in appliedPatches) { applyOptimisticPlanningTask(p.task); }
     notifyPlanningRefresh(scheduleNetworkRefresh: false);
     for (final p in appliedPatches) {
       if (!_isJitVirtualPlanningTask(p.task)) {
