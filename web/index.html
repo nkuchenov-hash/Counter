@@ -55,17 +55,17 @@
   <!-- Never block the Flutter bootstrap on an external Google endpoint.
        Google auth scripts may be unavailable or slow on some networks. -->
   <script>
-    // The edit capability stays in the guest URL fragment. Never execute
-    // external sign-in scripts in that isolated document's browsing context.
-    if (!location.hash.startsWith('#shared-note=')) {
-      ['https://apis.google.com/js/api.js', 'https://accounts.google.com/gsi/client'].forEach(function (src) {
-        var script = document.createElement('script');
-        script.src = src;
-        script.async = true;
-        document.head.appendChild(script);
-      });
+    // The normal account shell must never expose a guest capability to OAuth
+    // scripts. Move old-style fragment links to the isolated guest document,
+    // clearing the original fragment synchronously before any external script.
+    if (location.hash.startsWith('#shared-note=')) {
+      var guest = new URL('shared-editor.html' + location.hash, document.baseURI);
+      history.replaceState(null, '', location.pathname + location.search);
+      location.replace(guest.href);
     }
   </script>
+  <script src="https://apis.google.com/js/api.js" async></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <meta name="google-signin-client_id" content="647328834111-9v6vqhi9p1bl1fg6cbc1huvdcvmc89tr.apps.googleusercontent.com">
 
   <!-- Yandex OAuth: set YANDEX_CLIENT_ID to your Yandex OAuth app client ID. In Yandex OAuth app settings add Callback URI: https://nkuchenov-hash.github.io/Counter/ and allow this origin. -->

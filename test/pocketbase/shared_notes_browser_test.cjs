@@ -1,4 +1,6 @@
 const {chromium}=require('playwright');
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
 (async()=>{
  const [url,key]=process.argv.slice(2);
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || 'google-chrome',headless:true,args:['--no-sandbox']});
@@ -14,17 +16,27 @@ const {chromium}=require('playwright');
    if(await read.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Mobile overflow');
    const a=await browser.newPage({viewport:{width:360,height:800}});
    const errors=[];a.on('pageerror',e=>errors.push(e.message));
+   const release='c'.repeat(40);
+   const guest=readFileSync(resolve(__dirname,'../../web/shared-editor.html'),'utf8');
+   const requests=[];a.on('request',req=>requests.push(req.url()));
    // Verify the exact production redirect and credentials boundary without
    // making the actual public release or external crawler part of this test.
    await a.route(origin+'**',async route=>{
      const target=route.request().url();
      if(target.includes(key))throw Error('Edit capability in HTTP request');
      if(target.endsWith('shared-editor-ready.json'))await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{"version":1}'});
-     else await route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Canonical Flutter entry</title>'});
+     else if(target.endsWith('shared-editor.html'))await route.fulfill({status:200,contentType:'text/html',body:guest});
+     else if(target.endsWith('lifeos-build.txt'))await route.fulfill({status:200,contentType:'text/plain',body:release+'\n'});
+     else if(target.endsWith('flutter_bootstrap.js?v='+release))await route.fulfill({status:200,contentType:'application/javascript',body:'window.fixtureBootstrapLoaded=true'});
+     else await route.abort();
    });
    await a.goto(url+'#edit='+key);
    await a.waitForURL(u=>u.origin==='https://nkuchenov-hash.github.io'&&u.hash.includes('edit='+key));
    if(!a.url().includes('#shared-note='))throw Error('Missing share navigation');
+   await a.waitForFunction(()=>window.fixtureBootstrapLoaded===true);
+   if(!requests.some(r=>r.endsWith('flutter_bootstrap.js?v='+release)))throw Error('Missing versioned guest bootstrap');
+   if(requests.some(r=>r.includes(key)||r.includes('accounts.google.com')||r.includes('apis.google.com')))throw Error('Guest capability or OAuth leak');
+   if(!a.url().includes('edit='+key))throw Error('Lost edit capability on bootstrap');
    if(errors.length)throw Error(errors.join('\n'));
    console.log('Browser: semantic and safe OG preview, no duplicate editor, canonical guest fragment navigation PASS');
  }finally{await browser.close();}
