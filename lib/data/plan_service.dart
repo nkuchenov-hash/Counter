@@ -404,8 +404,7 @@ extension PlanServiceExtension on DatabaseService {
       if (ownerFilter == null || ownerFilter.isEmpty) return [];
       final list = await _pb
           .collection(PbCollections.plans)
-          .getFullList(filter: ownerFilter, expand: kPbPlanTagsExpand)
-          .timeout(const Duration(seconds: 25));
+          .getFullList(filter: ownerFilter, expand: kPbPlanTagsExpand).timeout(const Duration(seconds: 25));
       final out = list.map((r) {
         final m = Map<String, dynamic>.from(r.data);
         m['id'] = r.id;
