@@ -52,6 +52,7 @@ class NotesEditorBlockItem extends StatelessWidget {
     required this.active,
     required this.editing,
     this.directEditOnTap = false,
+    this.readOnly = false,
     required this.onTap,
     this.onOpenImage,
     this.onDeleteMedia,
@@ -79,6 +80,7 @@ class NotesEditorBlockItem extends StatelessWidget {
   /// TextField on the first tap. Keep the same field mounted and let the
   /// native IME take focus on that first interaction.
   final bool directEditOnTap;
+  final bool readOnly;
   final VoidCallback onTap;
   final VoidCallback? onOpenImage;
   final VoidCallback? onDeleteMedia;
@@ -138,7 +140,7 @@ class NotesEditorBlockItem extends StatelessWidget {
       );
     }
 
-    if (_isVisibleProductionBlock(block.type) &&
+    if (!readOnly && _isVisibleProductionBlock(block.type) &&
         !(directEditOnTap && editable)) {
       interactive = _NotesBlockHoldDragStartListener(
         index: index,

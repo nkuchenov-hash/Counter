@@ -59,6 +59,49 @@ with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(['node',os.environ['SHARED_NOTE_BROWSER_TEST'],f'http://127.0.0.1:{port}'+guest,share['editKey']],check=True)
             # Browser acceptance uses a separate third item and removes it.
             assert len(api(guest+'/data')['items'])==2
+        # Standard guest editor: full typed document, capability-only, no
+        # private metadata. The same canonical note accepts owner+guest edits.
+        rich_d={'format':'lifeos_notes_blocks_v2','version':2,'meta':{'pinned':True},'blocks':[
+            {'id':'rich-heading','type':'heading','level':2,'text':'Овощи','runs':[{'text':'Овощи','marks':{'bold':True}}]},
+            {'id':'rich-check','type':'checklist','text':'Помидоры','checked':False}]}
+        rich=api(rows,{'user_id':owner,'title':'Rich note','notes_delta':rich_d},token)
+        rich_path=rows+'/'+rich['id']; rich_manage='/api/lifeos/notes/share/'+rich['id']
+        rshare=api(rich_manage,{'action':'enable','title':'Rich note','document':rich_d},token)
+        rguest='/api/lifeos/shared-note/'+rshare['readKey']
+        endpoint=rguest+'/document'
+        assert '<h2>Овощи</h2>' in api(rguest,raw=True)
+        public=api(endpoint)
+        assert set(public)=={'title','document'} and public['document']['meta']=={'shared':True}
+        assert public['document']['blocks'][0]==rich_d['blocks'][0]
+        api(endpoint,{'action':'access'},code=403)
+        api(endpoint,{'action':'access','editKey':'0'*64},code=403)
+        assert api(endpoint,{'action':'access','editKey':rshare['editKey']})==public
+        change=json.loads(json.dumps(public['document']))
+        change['blocks'][0]['level']=1
+        change['blocks'][0]['runs']=[{'text':'Овощи','marks':{'bold':True,'italic':True}}]
+        save={'action':'save','editKey':rshare['editKey'],'beforeTitle':public['title'],'title':'Rich note updated','before':public['document'],'document':change}
+        api(endpoint,{**save,'editKey':'0'*64},code=403)
+        # Another guest checkbox update during local formatting is retained.
+        api(rguest+'/data',{'action':'check','id':'rich-check','before':False,'checked':True,'editKey':rshare['editKey']})
+        result=api(endpoint,save)
+        assert result['document']['blocks'][0]['level']==1
+        assert result['document']['blocks'][0]['runs'][0]['marks']['italic']
+        assert result['document']['blocks'][1]['checked'] is True
+        actual=api(rich_path,token=token)
+        assert actual['notes_delta']['meta']['pinned'] and actual['title']=='Rich note updated'
+        assert api(endpoint,save)==result  # idempotent retry preserves concurrent check
+        conflict={**save,'document':json.loads(json.dumps(change))}
+        conflict['document']['blocks'][0]['level']=3
+        api(endpoint,conflict,code=409)
+        invalid={**save,'beforeTitle':result['title'],'title':result['title'],'before':result['document'],'document':json.loads(json.dumps(result['document']))}
+        invalid['document']['meta']['pinned']=False
+        api(endpoint,invalid,code=400)
+        invalid['document']['meta']={'shared':True}
+        invalid['document']['blocks'][0]['reference']={'targetId':owner}
+        api(endpoint,invalid,code=400)
+        api(rich_manage,{'action':'revoke'},token)
+        api(endpoint,code=404)
+        api(endpoint,save,code=404)
         op={'action':'check','id':'item-one','before':False,'checked':True}
         api(guest+'/data',op,code=403)
         api(guest+'/data',{**op,'editKey':share['editKey']})

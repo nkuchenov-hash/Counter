@@ -54,6 +54,8 @@ import 'package:counter/shared/time/app_clock.dart';
 import 'package:counter/shared/time/profile_timezone_actions.dart';
 import 'package:counter/shared/time/timezone_quick_preferences.dart';
 import 'package:counter/core/widgets/app_loading.dart';
+import 'package:counter/data/plans/shared_note_guest_session.dart';
+import 'package:counter/features/notes/shared_note_guest_app.dart';
 
 /// P0T stabilization: disable biometric gate until phone pass.
 const bool kP0tBiometricGateDisabled = true;
@@ -177,6 +179,15 @@ void main() {
 
 Future<void> _mainAsync() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Do not restore an account, access preferences, or log capability fragments.
+  if (kIsWeb && SharedNoteGuestAccess.isGuestUri(Uri.base)) {
+    final access = SharedNoteGuestAccess.parse(Uri.base);
+    final language = PlatformDispatcher.instance.locale.languageCode;
+    currentLocale.value = language == 'ru' ? 'ru' : 'en';
+    url_strategy.setUrlStrategy(null); // Preserve capability fragment on reload.
+    runApp(SharedNoteGuestApp(access: access));
+    return;
+  }
   StartupLog.ensureStarted();
   RuntimeLog.releaseLogGuard();
   RuntimeLog.biometricGate(enabled: false, reason: 'stabilization');

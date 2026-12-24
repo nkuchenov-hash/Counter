@@ -305,9 +305,11 @@ Migration `1798100000_shared_notes.js` adds the private SQLite capability
 registry `lifeos_shared_notes` (not an API collection). Authenticated owner-only
 `GET/POST /api/lifeos/notes/share/{id}` manage access to a single existing
 text/checklist note. Public `GET /api/lifeos/shared-note/{key}` supplies an
-escaped Open Graph preview and browser editor. The `/data` endpoint reads the
+escaped Open Graph preview and redirects to the canonical Web editor. The `/data` endpoint reads the
 same note; write operations additionally require a separately generated
 edit capability. The original owner-scoped plans collection stays private.
+
+The capability-scoped GET/POST `/document` endpoint exposes only note title and shareable block data, omits owner metadata and validates the edit capability in the request body. Access validation and atomic title/document save preserve raw unchanged block fields, other guest and owner edits, and private metadata; stale conflicts return 409. No new collection or broad authentication.
 
 The shared-note `POST /data` capability also accepts structural operations `insert`, `move`, and `group`. They compare the full ordered ID snapshot inside the write transaction, preserve original block objects, enforce unique IDs and the existing 300-block/size limits, and add only allowed standard text block types (with heading level 1–3). Grouping creates standard level-2 headings. Exact retries are no-ops; stale order returns 409. No new collection or permission is introduced.
 

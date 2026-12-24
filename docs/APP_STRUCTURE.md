@@ -887,6 +887,9 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 ### Shared notes
 
 - `lib/data/plans/shared_note_service.dart` — owner-scoped link management and base-document encoding for shared note edits.
+- `lib/data/plans/shared_note_guest_session.dart` — isolated capability-only document read/merge transport, no private Brain state.
+- `lib/features/notes/shared_note_guest_app.dart` — guest route hosting the canonical Notes editor; no private account bootstrap.
+- `lib/features/notes/shared_note_guest_unload.dart` — guest-only browser unsaved-draft guard, with a native stub.
 - `lib/features/notes/widgets/notes_share_dialog.dart` — existing Notes menu's link copy and revoke dialog, using canonical app controls.
 - `lib/l10n/langs/notes_sharing.dart` — shared Notes tools and link-dialog strings, composed into canonical EN/RU maps.
 

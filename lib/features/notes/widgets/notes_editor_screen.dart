@@ -120,6 +120,8 @@ class NotesEditorScreen extends StatelessWidget {
     this.timestampLabel,
     this.bodyOnly = false,
     this.showInlineToolbar = true,
+    this.guestStatus,
+    this.readOnly = false,
   });
 
   final TextEditingController titleController;
@@ -139,6 +141,8 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final String? guestStatus;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +192,8 @@ class NotesEditorScreen extends StatelessWidget {
             embedded: embedded,
             child: _NotesEditorRail(
               embedded: embedded,
+              guestStatus: guestStatus,
+              readOnly: readOnly,
               onDone: embeddedScope?.onClose ?? onDone,
               pinned: pinned,
               onTogglePinned: onTogglePinned,
@@ -233,6 +239,8 @@ class NotesEditorScreen extends StatelessWidget {
 class _NotesEditorRail extends StatelessWidget {
   const _NotesEditorRail({
     required this.embedded,
+    this.guestStatus,
+    this.readOnly = false,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -253,6 +261,8 @@ class _NotesEditorRail extends StatelessWidget {
   });
 
   final bool embedded;
+  final String? guestStatus;
+  final bool readOnly;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
@@ -297,6 +307,8 @@ class _NotesEditorRail extends StatelessWidget {
               children: [
                 _NotesNavigationHeader(
                   embedded: embedded,
+                  guestStatus: guestStatus,
+                  readOnly: readOnly,
                   onDone: onDone,
                   pinned: pinned,
                   onTogglePinned: onTogglePinned,
@@ -309,6 +321,7 @@ class _NotesEditorRail extends StatelessWidget {
                 ),
                 _NotesTitleBlock(
                   controller: titleController,
+                  readOnly: readOnly,
                   onChanged: onTitleChanged,
                   categoryLabel: categoryLabel,
                   categoryColor: categoryColor,
@@ -321,6 +334,7 @@ class _NotesEditorRail extends StatelessWidget {
                   child: NotesEditorBody(
                     content: content,
                     toolbar: toolbar,
+                    showToolbar: !readOnly,
                     embedded: embedded,
                   ),
                 ),
@@ -391,6 +405,8 @@ class _NotesEditorSurface extends StatelessWidget {
 class _NotesNavigationHeader extends StatelessWidget {
   const _NotesNavigationHeader({
     required this.embedded,
+    this.guestStatus,
+    this.readOnly = false,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
@@ -404,6 +420,8 @@ class _NotesNavigationHeader extends StatelessWidget {
   });
 
   final bool embedded;
+  final String? guestStatus;
+  final bool readOnly;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
@@ -418,6 +436,27 @@ class _NotesNavigationHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final native = NotesFigmaTokens.nativeNotesLayout(context);
     final scheme = Theme.of(context).colorScheme;
+    if (guestStatus != null) {
+      final ru = currentLocale.value.startsWith('ru');
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Row(children: [
+          if (bulkSelectionMode && onExitBulkSelection != null)
+            _NotesBulkDoneAction(onPressed: onExitBulkSelection!)
+          else Expanded(child: Text(guestStatus!,
+              key: const ValueKey('shared-note-editor-status'),
+              style: Theme.of(context).textTheme.bodySmall,
+              maxLines: 2, overflow: TextOverflow.ellipsis)),
+          if (bulkSelectionMode) const Spacer(),
+          if (!readOnly && onUndo != null)
+            AppIconButton(icon: Icons.undo_rounded, tooltip: ru ? 'Отменить' : 'Undo',
+                onPressed: onUndo, size: AppIconButtonSize.s),
+          if (!readOnly)
+            AppIconButton(icon: Icons.check_rounded, tooltip: ru ? 'Сохранить' : 'Save',
+                onPressed: onDone, size: AppIconButtonSize.s),
+        ]),
+      );
+    }
     if (!embedded && !showCompactTitle && !bulkSelectionMode) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -778,6 +817,7 @@ class _NotesHeaderAction extends StatelessWidget {
 class _NotesTitleBlock extends StatefulWidget {
   const _NotesTitleBlock({
     required this.controller,
+    this.readOnly = false,
     required this.onChanged,
     required this.categoryLabel,
     required this.categoryColor,
@@ -788,6 +828,7 @@ class _NotesTitleBlock extends StatefulWidget {
   });
 
   final TextEditingController controller;
+  final bool readOnly;
   final ValueChanged<String> onChanged;
   final String? categoryLabel;
   final Color? categoryColor;
@@ -844,6 +885,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
           TextField(
             key: const ValueKey('notes-editor-title'),
             controller: widget.controller,
+            readOnly: widget.readOnly,
             focusNode: _titleFocusNode,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
