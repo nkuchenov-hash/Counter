@@ -5,6 +5,20 @@ import 'package:flutter/foundation.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/web_record_journal.dart';
 
+/// No-response transport errors recover quickly without hammering a server.
+/// Confirmed semantic conflicts and authorization failures retain their
+/// longer bounded retry; they are not fixed by faster network requests.
+@visibleForTesting
+int lifeOsOutgoingRetryCapSeconds(String? error, {required bool authPaused}) {
+  if (authPaused) return 300;
+  final value = (error ?? '').toLowerCase();
+  if (RegExp(r'http\s+0(?:\D|$)').hasMatch(value) ||
+      value.contains('timeoutexception') || value.contains('socketexception') ||
+      value.contains('connection reset') || value.contains('failed host lookup') ||
+      value.contains('network is unreachable') || value.contains('deferred_existing_backoff')) return 15;
+  return 300;
+}
+
 /// Watches connectivity and continuously drains local PocketBase mutation
 /// outboxes whenever a valid online session can reach the server.
 ///
@@ -135,6 +149,21 @@ class SyncManager {
     _scheduleOfflineRecovery();
   }
 
+  /// A genuine foreground event gives durable work a fresh attempt. Never
+  /// bypass the actual HTTP circuit, paused authorization, or active drain.
+  void retryPendingOnForeground() {
+    if (!_attached || _drainInFlight) return;
+    final sync = DatabaseService.instance.offlineSync;
+    if (sync.pendingCount <= 0 || sync.authPaused) return;
+    if (sync.isOffline) {
+      _scheduleOfflineRecovery();
+      return;
+    }
+    _pendingDrainTimer?.cancel();
+    _pendingDrainTimer = null;
+    _schedulePendingDrain();
+  }
+
   void _schedulePendingDrain({Duration delay = Duration.zero}) {
     if (_drainInFlight || (_pendingDrainTimer?.isActive ?? false)) return;
     _pendingDrainTimer = Timer(delay, () {
@@ -187,8 +216,9 @@ class SyncManager {
     // Transient failures recover quickly; validation failures back off
     // automatically instead of hammering the endpoint every two seconds.
     final seconds = 2 * (1 << _stalledDrainAttempts);
+    final cap = lifeOsOutgoingRetryCapSeconds(sync.lastError,authPaused:sync.authPaused);
     _schedulePendingDrain(delay: stalled
-        ? Duration(seconds: seconds > 300 ? 300 : seconds)
+        ? Duration(seconds: seconds > cap ? cap : seconds)
         : _pendingRetryDelay);
   }
 

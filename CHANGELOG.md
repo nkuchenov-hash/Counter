@@ -1,6 +1,6 @@
 ## [2026-12-24] — Recover stale records and optional health checks
 
-- An optional health timeout no longer gates authenticated reads or writes. Foreground auth verification has a bounded 12s deadline on both platforms. Failed bulk reads arm an owner-scoped retry after active work finishes; record expansion retries only explicit validation errors. Repair only missing realtime bridges so unrelated catalog reconnects do not tear down the records subscription or schedule duplicate full pulls. A later Web journal failure re-enters existing read-only recovery while preserving pending data.
+- An optional health timeout no longer gates authenticated reads or writes. Foreground auth verification has a bounded 12s deadline on both platforms. Failed bulk reads arm an owner-scoped retry after active work finishes; record expansion retries only explicit validation errors. Repair only missing realtime bridges so unrelated catalog reconnects do not tear down the records subscription or schedule duplicate full pulls. A later Web journal failure re-enters existing read-only recovery while preserving pending data. No-response outgoing retries cap at 15s, while confirmed semantic/auth failures retain their previous limits. Foreground resumes pending work without bypassing server throttles or authorization.
 
 ## [2026-12-24] — Restore Android admin diagnostics and build identity
 

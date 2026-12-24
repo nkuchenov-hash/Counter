@@ -159,6 +159,13 @@ void main() {
       expect(fixture.tagReads,0);
     });
   });
+  test('transient transport retry stays bounded while real conflicts and auth keep their backoff', () {
+    expect(lifeOsOutgoingRetryCapSeconds('HTTP 0',authPaused:false),15);
+    expect(lifeOsOutgoingRetryCapSeconds('TimeoutException after 0:00:12.000000',authPaused:false),15);
+    expect(lifeOsOutgoingRetryCapSeconds('record_start HTTP 409',authPaused:false),300);
+    expect(lifeOsOutgoingRetryCapSeconds('HTTP 429',authPaused:false),300);
+    expect(lifeOsOutgoingRetryCapSeconds('HTTP 0',authPaused:true),300);
+  });
   test('retry requested by a failed read waits for the active pull and checks ownership', () async {
     final active=Completer<void>();
     var calls=0;

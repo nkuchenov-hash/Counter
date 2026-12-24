@@ -272,8 +272,10 @@ extension DbCoreExtension on DatabaseService {
 
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
-    DatabaseService._appLifecycleObserver.onResumed =
-        () => unawaited(refreshForegroundData());
+    DatabaseService._appLifecycleObserver.onResumed = () {
+      SyncManager.instance.retryPendingOnForeground();
+      unawaited(refreshForegroundData());
+    };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
   }
