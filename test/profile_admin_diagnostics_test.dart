@@ -46,10 +46,15 @@ void main() {
         http.Response(jsonEncode(profile(owner, admin)), 200);
     final first = Completer<http.Response>();
     final delayed = Completer<http.Response>();
-    final delayedDispatched = Completer<void>();
     var aRequests = 0;
     var bRequests = 0;
     final actions = <LifeOsMenuAction>[];
+    Future<void> pumpUntil(bool Function() done) async {
+      for (var i = 0; i < 30 && !done(); i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done(), isTrue);
+    }
     try {
       await http.runWithClient(() async {
         await tester.runAsync(() async {
@@ -76,20 +81,28 @@ void main() {
         await tester.tap(find.text('Diagnostics'));
         expect(actions, [LifeOsMenuAction.diagnostics]);
         // Verified same-account revocation must remove the existing rows.
-        await tester.runAsync(() => db.refreshProfileForDiagnostics());
+        var revoked = false;
+        unawaited(db.refreshProfileForDiagnostics().then((_) => revoked = true));
+        await pumpUntil(() => revoked);
         await tester.pumpAndSettle();
         expect(db.canViewVerifiedProfileAdmin, isFalse);
         expect(find.text('Diagnostics'), findsNothing);
         // A slow admin reply from the old account must not grant the new one.
-        Future<void>? pending;
-        await tester.runAsync(() async {
-          pending = db.refreshProfileForDiagnostics();
-          await delayedDispatched.future.timeout(const Duration(seconds: 2));
-          login(b);
-          await db.refreshProfileForDiagnostics();
-        });
+        var oldRefreshDone = false;
+        unawaited(db.refreshProfileForDiagnostics().then((_) => oldRefreshDone = true));
+        // Mock HTTP futures and widget events share the fake clock. Waiting
+        // inside runAsync on a fake-zone Completer stalls the dispatch signal.
+        await pumpUntil(() => aRequests == 3);
+        expect(oldRefreshDone, isFalse);
+        login(b);
+        var newRefreshDone = false;
+        unawaited(db.refreshProfileForDiagnostics().then((_) => newRefreshDone = true));
+        await pumpUntil(() => newRefreshDone);
+        expect(bRequests, 1);
+        expect(db.settings.userId, b);
+        expect(oldRefreshDone, isFalse);
         delayed.complete(payload(a, true));
-        await tester.runAsync(() async { await pending; });
+        await pumpUntil(() => oldRefreshDone);
         await tester.pumpAndSettle();
         expect(bRequests, 1);
         expect(db.settings.userId, b);
@@ -103,10 +116,7 @@ void main() {
           aRequests++;
           if (aRequests == 1) return first.future;
           if (aRequests == 2) return payload(a, false);
-          if (aRequests == 3) {
-            delayedDispatched.complete();
-            return delayed.future;
-          }
+          if (aRequests == 3) return delayed.future;
         }
         if (req.url.path.endsWith('/profiles/records/$b')) {
           bRequests++;
