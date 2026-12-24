@@ -54,6 +54,16 @@
   <!-- Google Sign-In Web Client ID. Add authorized redirect URI in Google Cloud Console: https://nkuchenov-hash.github.io/Counter/ -->
   <!-- Never block the Flutter bootstrap on an external Google endpoint.
        Google auth scripts may be unavailable or slow on some networks. -->
+  <script>
+    // The normal account shell must never expose a guest capability to OAuth
+    // scripts. Move old-style fragment links to the isolated guest document,
+    // clearing the original fragment synchronously before any external script.
+    if (location.hash.startsWith('#shared-note=')) {
+      var guest = new URL('shared-editor.html' + location.hash, document.baseURI);
+      history.replaceState(null, '', location.pathname + location.search);
+      location.replace(guest.href);
+    }
+  </script>
   <script src="https://apis.google.com/js/api.js" async></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <meta name="google-signin-client_id" content="647328834111-9v6vqhi9p1bl1fg6cbc1huvdcvmc89tr.apps.googleusercontent.com">
@@ -158,7 +168,7 @@
       window.setTimeout(showBootFailure, 90000);
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=c1e66d6c37ef8a012677964b33e6762e47393425" async
+  <script src="flutter_bootstrap.js?v=25aadf90987f6601ff487e95386a100b76fa6a53" async
           onerror="window.lifeosBootstrapFailed && window.lifeosBootstrapFailed()"></script>
 </body>
 </html>
