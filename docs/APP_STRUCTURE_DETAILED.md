@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `bcb9a42` on 2026-12-24.**
+**Generated from input HEAD `365e58a8` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -44509,7 +44509,7 @@ EN:
 - **Why needed:** Browser needs an HTML entry with base href for GitHub Pages `/Counter/`.
 - **Contents:** Script tags bootstrapping `flutter.js`, base href.
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `index.html` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `docs/NOTES_EDITOR_CONTRACT.md`, `docs/website/POSITIONING_V1.md`.
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `index.html` for that platform project). (2) Also referenced by: `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/deploy.yml`, `docs/NOTES_EDITOR_CONTRACT.md`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -44583,7 +44583,7 @@ EN:
 - **Why needed:** Without `shared-editor-ready.json`, web compile or packaging step for this folder may fail.
 - **Contents:** Native/config source for `web` (open file only when build errors cite it).
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor-ready.json` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `pb_hooks/shared_notes_page.js`.
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor-ready.json` for that platform project). (2) Also referenced by: `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/deploy.yml`, `pb_hooks/shared_notes_page.js`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -44620,7 +44620,7 @@ EN:
 - **Why needed:** Without `shared-editor.html`, web compile or packaging step for this folder may fail.
 - **Contents:** Native/config source for `web` (open file only when build errors cite it).
 - **Repository role:** platform build
-- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor.html` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `docs/APP_STRUCTURE.md`, `docs/DEPLOY.md`.
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor.html` for that platform project). (2) Also referenced by: `.github/workflows/deploy-pocketbase.yml`, `.github/workflows/deploy.yml`, `docs/APP_STRUCTURE.md`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
