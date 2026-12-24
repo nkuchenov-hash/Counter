@@ -52,6 +52,12 @@ with tempfile.TemporaryDirectory() as tmp:
         guest='/api/lifeos/shared-note/'+share['readKey']
         html=api(guest,raw=True)
         assert 'og:description' in html and 'Молоко' in html and '&lt;script&gt;test' in html and share['editKey'] not in html
+        canonical='https://137-22-146-109.sslip.io'+guest
+        for page in (html,api(guest+'?v=2',raw=True)):
+            assert f'<meta property="og:url" content="{canonical}">' in page
+            assert f'<link rel="canonical" href="{canonical}">' in page
+            assert '<meta property="og:image:type" content="image/png">' in page
+            assert 'noindex,nofollow' in page and share['editKey'] not in page
         state=api(guest+'/data')
         assert len(state['items'])==2 and set(state)=={'title','items'}
         api(path,token=othertoken,code=404)
