@@ -196,6 +196,8 @@ void main() {
       expect(saved!.endUtcInstant, isNull);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      // Flutter checks foundation debug invariants before addTearDown runs.
+      debugDefaultTargetPlatformOverride = null;
     });
   }
 
