@@ -1,3 +1,7 @@
+## [2026-12-24] — Today's automatic plan placement
+
+- Untimed new plans for today start in the first eligible free slot at or after the current profile clock, rounded forward, never in an elapsed gap. Preserve placement preference, manual times, other days, existing plans and workday rollover.
+
 ## [2026-12-23] — Web capture journal and incoming record recovery [verification pending]
 
 - Open the existing JDB v2 IndexedDB journal directly by indexed key, preserving old rows, metadata, optimistic queue CAS and old Sembast tab revision notifications; no journal reset or cross-account migration. The separate display DB also uses indexed reads.

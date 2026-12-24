@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'timeline_header_text_tabs_test.dart' as timelineTextTabs;
 import 'edit_sheet_autosave_test.dart' as modalFeedback;
 import 'timeline_record_edit_save_test.dart' as recordTimeConflict;
+import 'plan_category_text_clock_regression_test.dart' as planClock;
 
 double _contrastRatio(Color foreground, Color background) {
   final a = foreground.computeLuminance();
@@ -38,6 +39,7 @@ void main() {
   if (kIsWeb) {
     group('Web modal feedback:', modalFeedback.main);
     group('Web record time conflicts:', recordTimeConflict.main);
+    group('Web planning clock:', planClock.main);
   }
   // Widget tests otherwise may substitute a fallback/Ahem font, making
   // rasterized glyph baselines disagree with the real bundled Onest font.

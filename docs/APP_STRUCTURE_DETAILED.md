@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `1a2befdf` on 2026-12-23.**
+**Generated from input HEAD `4ff7819` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -40243,14 +40243,14 @@ EN:
 - **Contents:** Test cases (symbols: main).
 - **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** Flutter test file; exercised via `flutter test test/plan_category_text_clock_regression_test.dart` / CI when enabled.
+- **Evidence of use:** Referenced by tests/tooling: `test/app_control_consistency_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Lost automated coverage for its contract.
+- **Deletion consequence:** Missing test coverage or broken manual benchmark/smoke harness.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
 - **Responsibilities:** Assert expected behavior for `plan_category_text_clock_regression_test` scenario.
 - **When to open:** CI failure or changing code near `plan_category_text_clock_regression`.
-- **Can it be deleted?** Lost automated coverage for its contract.
+- **Can it be deleted?** Missing test coverage or broken manual benchmark/smoke harness.
 - **Connected to:** `test/` suite; production subject near `plan_category_text_clock_regression`.
 
 RU:
@@ -40260,9 +40260,9 @@ RU:
 - **Зачем:** Ловит регрессии при изменении связанного production-кода.
 - **Содержимое:** Test cases для сценария `plan_category_text_clock_regression`.
 - **Роль в репозитории:** test
-- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/plan_category_text_clock_regression_test.dart`.
+- **Доказательства использования:** Нужен тестам/инструментам: `test/app_control_consistency_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Что будет, если удалить:** Пропадёт покрытие тестами или сломается benchmark/smoke.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `plan_category_text_clock_regression`.
