@@ -143,6 +143,10 @@ void main() {
         endUtcInstant: end.toUtc());
       PlanningTask? saved;
       await tester.pumpWidget(MaterialApp(navigatorKey: navigator,
+        // Match the existing Chrome minute-boundary editor fixture: a bounded
+        // dialog avoids the intrinsic-width probe of the Cupertino wheel.
+        theme: kIsWeb ? ThemeData(dialogTheme: const DialogThemeData(
+          constraints: BoxConstraints.tightFor(width: 650))) : null,
         home: Scaffold(body: PlanningTaskEditSheet(task: task,
           dateKey: task.dateKey, scrollController: scroll,
           onSaved: (draft) => saved = draft as PlanningTask,
