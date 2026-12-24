@@ -73850,7 +73850,7 @@ s=a.b
 r=s==null?null:B.b.j(s)
 return(r==null?"":r).length===0},
 cwI(a){var s=B.b.j(a)
-return"APP_BUILD commit=25aadf90 builtAt=2026-12-24T22:55:29Z"+(s.length!==0?" route="+s:"")},
+return"APP_BUILD commit=2ea7a3d7 builtAt=2026-12-24T23:41:38Z"+(s.length!==0?" route="+s:"")},
 y3(a7){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5,a6
 for(s=[B.eZ,B.o0,B.hS,B.wS,B.km,B.o2,B.j6,B.o_,B.o1,B.lY,B.j7],r=0;r<11;++r)for(q=[50,100,200,300,400,500,600,700,800,900],p=s[r].f,o=0;o<10;++o)if(p.h(0,q[o]).C()===a7)return a7
 n=B.bOU.h(0,a7)
@@ -127113,7 +127113,7 @@ q=t.p
 return A.aj(A.c([new A.h7(n,null,m,null),B.bD4,this.on(s,A.c([this.vB(r,B.aa8,B.bDa,B.b.K(o.toLowerCase(),p)?"\u041c\u0438\u043a\u0440\u043e\u0444\u043e\u043d, \u0433\u043e\u0440\u044f\u0447\u0438\u0435 \u043a\u043b\u0430\u0432\u0438\u0448\u0438 \u0438 \u0437\u0430\u043f\u0443\u0441\u043a \u043d\u0430 Windows":"Microphone, hotkeys and Windows startup")],q))],q),B.x,null,B.f,B.h,0,B.j)},
 aKj(){var s=null,r=B.b.K($.F().a.toLowerCase(),"ru")?"\u0412\u0435\u0440\u0441\u0438\u044f \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f":"App version",q=this.c
 q.toString
-return A.aj(A.c([new A.h7(r,s,A.t("25aadf90 \xb7 2026-12-24T22:55:29Z",s,s,s,s,s,s,A.p(q).ok.z,s,s,s,s),s),A.ks(new A.bSq(this),s,$.L().glg(),t.ma)],t.p),B.x,s,B.f,B.h,0,B.j)},
+return A.aj(A.c([new A.h7(r,s,A.t("2ea7a3d7 \xb7 2026-12-24T23:41:38Z",s,s,s,s,s,s,A.p(q).ok.z,s,s,s,s),s),A.ks(new A.bSq(this),s,$.L().glg(),t.ma)],t.p),B.x,s,B.f,B.h,0,B.j)},
 b1d(a){var s=B.b.K($.F().a.toLowerCase(),"ru")?a.b:a.c
 return A.mL(!1,this.vX(a.d,a.e),new A.bSG(this,a),null,s,null)},
 akF(a,b,c){var s,r,q,p=null,o=B.b.K($.F().a.toLowerCase(),"ru")?a:b,n=this.c
@@ -128255,7 +128255,7 @@ r=A.p(a).ok.z
 if(r==null)r=m
 else{q=A.p(a).ax
 p=q.rx
-r=r.aT(p==null?q.k3:p)}r=A.t(s+" 25aadf90 \xb7 2026-12-24T22:55:29Z",m,m,m,m,m,m,r,m,m,m,m)
+r=r.aT(p==null?q.k3:p)}r=A.t(s+" 2ea7a3d7 \xb7 2026-12-24T23:41:38Z",m,m,m,m,m,m,r,m,m,m,m)
 s=r
 break
 default:s=m}if(d===B.xj)r=B.b.K(b,l)?"\u041c\u043e\u0438 \u0434\u0430\u043d\u043d\u044b\u0435":"My details"
@@ -130421,7 +130421,7 @@ a8=j.length
 if(a8===0)a8=A.ct(A.t(o?"\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e":"No matching icons",a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2)
 else a8=A.UP(a2,B.J,B.cuB,new A.bPY(a3,j,o,a),a8,B.cDa,B.al2,a2)
 a4.push(A.az(a8,1,a2))
-a8=A.az(A.t(""+j.length+" / "+s.length+" \xb7 25aadf90",B.cDs,1,B.M,a2,a2,a2,A.p(a9).ok.Q,a2,a2,a2,a2),1,a2)
+a8=A.az(A.t(""+j.length+" / "+s.length+" \xb7 2ea7a3d7",B.cDs,1,B.M,a2,a2,a2,A.p(a9).ok.Q,a2,a2,a2,a2),1,a2)
 q=A.ew(!1,A.t(o?"\u041e\u0442\u043c\u0435\u043d\u0430":"Cancel",a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2,!0,a2,a2,a2,new A.bPZ(a9),a2,a2)
 p=a3.d.a
 a3=B.cF.aI(0,p)||B.eb.aI(0,p)?new A.bQ_(a3,a9):a2
