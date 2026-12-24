@@ -1,0 +1,89 @@
+name: Read-only shared-note preview request diagnostic
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/diagnose-shared-note-preview.yml']
+permissions:
+  contents: read
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    concurrency:
+      group: pocketbase-production-readonly-preview
+      cancel-in-progress: false
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.POCKETBASE_SSH_PRIVATE_KEY || secrets.VPS_SSH_KEY || secrets.SSH_PRIVATE_KEY }}
+      SSH_USER: ${{ secrets.POCKETBASE_SSH_USER || secrets.VPS_SSH_USER || secrets.SSH_USER }}
+      SSH_HOST: ${{ secrets.POCKETBASE_SSH_HOST || secrets.VPS_HOST || secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.POCKETBASE_SSH_PORT || secrets.VPS_SSH_PORT || '22' }}
+      POCKETBASE_SERVICE: ${{ secrets.POCKETBASE_SERVICE }}
+      POCKETBASE_DEPLOY_DIR: ${{ secrets.POCKETBASE_DEPLOY_DIR }}
+    steps:
+      - name: Count request outcomes, without exposing note links, request data, IPs or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$SSH_PRIVATE_KEY" ]] || { echo 'Production SSH not available'; exit 1; }
+          ssh_user="${SSH_USER:-root}"
+          ssh_host="${SSH_HOST:-137.22.146.109}"
+          keydir="$(mktemp -d)"
+          trap 'rm -rf "$keydir"' EXIT
+          chmod 700 "$keydir"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$keydir/key"
+          chmod 600 "$keydir/key"
+          ssh-keyscan -p "$SSH_PORT" -H "$ssh_host" > "$keydir/known_hosts" 2>/dev/null
+          ssh -i "$keydir/key" -o UserKnownHostsFile="$keydir/known_hosts" -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$ssh_user@$ssh_host" \
+            "POCKETBASE_DEPLOY_DIR='$POCKETBASE_DEPLOY_DIR' POCKETBASE_SERVICE='$POCKETBASE_SERVICE' bash -s" <<'REMOTE'
+          set -euo pipefail
+          service="${POCKETBASE_SERVICE:-}"
+          if [[ -z "$service" ]] && systemctl is-active --quiet lifeos-recovery-live.service; then
+            service=lifeos-recovery-live.service
+          fi
+          if [[ -z "$service" ]]; then
+            service="$(systemctl list-units --type=service --state=running --no-legend | awk 'tolower($1) ~ /pocketbase/ && !found {print $1; found=1}')"
+          fi
+          [[ -n "$service" ]]
+          app="${POCKETBASE_DEPLOY_DIR:-}"
+          if [[ -z "$app" && "$service" == lifeos-recovery-live.service ]]; then
+            app=/opt/lifeos/recovery-candidate
+          fi
+          if [[ -z "$app" ]]; then
+            app="$(systemctl show "$service" --property=WorkingDirectory --value)"
+          fi
+          [[ -f "$app/pb_data/auxiliary.db" ]] || { echo 'PocketBase request log database unavailable'; exit 1; }
+          python3 - "$app/pb_data/auxiliary.db" <<'PY'
+          import collections, datetime, hashlib, json, sqlite3, sys
+          from urllib.parse import urlsplit
+          # One capability-scoped path, irreversible SHA-256 digest only; never
+          # print the URL, tokens, request contents, IPs or raw user-agent.
+          target = '86dec6e1802b871ca86704075b2d85a894f1006fef4db7b5d3595b4508fda1dd'
+          windows = {
+            'first_client_test': ('2026-12-24 23:15:00Z','2026-12-24 23:18:09Z'),
+            'second_client_test': ('2026-12-24 23:25:00Z','2026-12-24 23:28:07Z'),
+            'third_client_test': ('2026-12-24 23:49:00Z','2026-12-24 23:52:10Z'),
+            'our_http_control': ('2026-12-24 23:37:00Z','2026-12-24 23:47:00Z'),
+          }
+          counts = {k: collections.Counter() for k in windows}
+          con=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro', uri=True, timeout=5)
+          rows=con.execute("""SELECT created, json_extract(data,'$.url'),
+              json_extract(data,'$.userAgent'),json_extract(data,'$.status')
+              FROM _logs WHERE created >= ? AND created <= ?
+              AND json_extract(data,'$.url') LIKE '/api/lifeos/shared-note/%'""",
+              ('2026-12-24 23:15:00Z','2026-12-24 23:52:10Z'))
+          matches=0
+          for created, url, agent, status in rows:
+            if not isinstance(url,str) or hashlib.sha256(urlsplit(url).path.encode()).hexdigest()!=target: continue
+            matches+=1
+            agent = (agent or '').lower()
+            kind='telegram_ua' if 'telegrambot' in agent else 'other_ua'
+            code=int(status) if str(status).isdigit() else 0
+            for label,(start,end) in windows.items():
+              if start <= created <= end:
+                counts[label][f'{kind}_http_{code}']+=1
+          print('exact_shared_note_request_count',matches)
+          for label,count in counts.items(): print(label, json.dumps(dict(count),sort_keys=True))
+          con.close()
+          PY
+          REMOTE
