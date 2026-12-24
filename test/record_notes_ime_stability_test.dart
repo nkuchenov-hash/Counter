@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:counter/data/models.dart';
+import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/features/notes/notes_editor_document_controller.dart';
 import 'package:counter/features/notes/note_editor_page.dart';
@@ -13,8 +14,48 @@ import 'package:counter/features/shared/edit_sheet/sheet_autosave_gate.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  testWidgets('parallel activities track visible Brain changes without polling', (tester) async {
+    await initializeDateFormatting();
+    final db = DatabaseService.instance;
+    const owner = 'testowner000001', parent = 'testparent00001', business = 'parent-biz';
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    addTearDown(db.debugResetRecordBrainTestHarness);
+    final tab = TabController(length: 2, initialIndex: 1, vsync: tester);
+    final scroll = ScrollController();
+    addTearDown(tab.dispose);
+    addTearDown(scroll.dispose);
+    db.debugSeedFlatRecordRowForTest({'id': parent, 'record_id': business, 'user_id': owner});
+    void seed(String id, String title, String rowOwner, String link, {bool ended = false}) {
+      db.debugSeedFlatRecordRowForTest({'id': id, 'record_id': 'biz-$id', 'user_id': rowOwner,
+        'parent_id': link, 'title': title, 'status': ended ? 'stopped' : 'running',
+        'start_time': '2026-12-24T10:00:00Z', if (ended) 'end_time': '2026-12-24T10:10:00Z'});
+    }
+    seed('testchild000001', 'Cached child', owner, business);
+    seed('testchild000002', 'Other account', 'other-owner', business);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ParallelActivitiesTab(
+      parentRecord: TimelineRecord(id: parent, title: 'Parent'),
+      scrollController: scroll, categoryId: null, tabController: tab,
+    ))));
+    expect(find.text('Cached child'), findsOneWidget);
+    expect(find.text('Other account'), findsNothing);
+    seed('testchild000003', 'New child', owner, parent, ended: true);
+    db.debugNotifyTimelineForTest();
+    await tester.pump();
+    expect(find.text('New child'), findsOneWidget);
+    tab.index = 0;
+    seed('testchild000004', 'Hidden change', owner, business);
+    db.debugNotifyTimelineForTest();
+    await tester.pump();
+    expect(find.text('Hidden change'), findsNothing);
+    tab.index = 1;
+    await tester.pump();
+    expect(find.text('Hidden change'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('reading media has no empty caption space; captions remain editable', (tester) async {
     final caption = TextEditingController();
     var deletes = 0;
