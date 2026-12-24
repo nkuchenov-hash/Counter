@@ -66,8 +66,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   /// PocketBase **plans** row id; empty = no link.
   late String _sourcePlanPbId;
   List<PlanningTask> _plansForLink = [];
-  bool _plansLoading = false;
-  bool _plansLoaded = false;
   bool _notesEditorFocused = false;
   bool _notesReading = false;
   bool _readingScroll(ScrollNotification n) {
@@ -407,121 +405,39 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     return DateTime(now.year, now.month, now.day);
   }
 
-  Future<void> _loadPlansForLink() async {
-    if (_plansLoading) return;
-    if (mounted) setState(() => _plansLoading = true);
-    try {
-      final list = await DatabaseService.instance
-          .getPlanningTasksForWallDate(_wallDayForRecord())
-          .timeout(const Duration(seconds: 8));
-      if (!mounted) return;
-      setState(() {
-        _plansForLink = list;
-        _plansLoaded = true;
-      });
-    } catch (e) {
-      debugPrint('UI ERROR: failed to load plans for record link: $e');
-    } finally {
-      if (mounted) setState(() => _plansLoading = false);
+  List<MapEntry<String, String>> _planLinkOptions(List<PlanningTask> plans) {
+    final options = <String, String>{'': t(currentLocale.value, 'record_no_plan_link')};
+    for (final plan in plans) {
+      final id = DatabaseService.pocketRelationIdOrNull(plan.pocketRecordId);
+      if (id != null) options.putIfAbsent(id, () => plan.title);
     }
+    final selected = DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId);
+    if (selected != null && !options.containsKey(selected)) {
+      return [options.entries.first, MapEntry(selected, '—'), ...options.entries.skip(1)];
+    }
+    return options.entries.toList();
   }
 
   Future<void> _openPlanLinkPicker(BuildContext context) async {
-    if (!_plansLoaded) {
-      await _loadPlansForLink();
-      if (!mounted) return;
-    }
-    final loc = currentLocale.value;
-    final options = <MapEntry<String, String>>[
-      MapEntry('', t(loc, 'record_no_plan_link')),
-    ];
-    final seen = <String>{''};
-    for (final p in _plansForLink) {
-      final pid = DatabaseService.pocketRelationIdOrNull(p.pocketRecordId);
-      if (pid == null || seen.contains(pid)) continue;
-      seen.add(pid);
-      options.add(MapEntry(pid, p.title));
-    }
-    var selectedKey = _sourcePlanPbId;
-    if (selectedKey.isNotEmpty && !seen.contains(selectedKey)) {
-      final normalized = DatabaseService.pocketRelationIdOrNull(selectedKey);
-      if (normalized != null) {
-        options.insert(1, MapEntry(normalized, '—'));
-        selectedKey = normalized;
-      } else {
-        selectedKey = '';
-      }
-    }
-    await _showPlanLinkPickerSheet(
+    final db = DatabaseService.instance;
+    final owner = db.currentProfileId;
+    final day = _wallDayForRecord();
+    bool isCurrent() => mounted && db.currentProfileId == owner && _wallDayForRecord() == day;
+    final cached = db.planningDayTasksSnapshot(day);
+    setState(() => _plansForLink = cached);
+    final picked = await showRecordPlanLinkPicker(
       context,
-      options: options,
-      selectedKey: selectedKey,
-    );
-  }
-
-  Future<void> _showPlanLinkPickerSheet(
-    BuildContext context, {
-    required List<MapEntry<String, String>> options,
-    required String selectedKey,
-  }) async {
-    final loc = currentLocale.value;
-    final theme = Theme.of(context);
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        final viewInsets = MediaQuery.viewInsetsOf(sheetCtx).bottom;
-        final h = (MediaQuery.sizeOf(sheetCtx).height * 0.55).clamp(
-          240.0,
-          520.0,
-        );
-        return Padding(
-          padding: EdgeInsets.only(bottom: viewInsets),
-          child: SizedBox(
-            height: h,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text(
-                    t(loc, 'record_link_plan_label'),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.only(
-                      left: 8,
-                      right: 8,
-                      bottom: 16,
-                    ),
-                    itemCount: options.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1),
-                    itemBuilder: (ctx, i) {
-                      final o = options[i];
-                      return ListTile(
-                        title: Text(
-                          o.value,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        selected: o.key == selectedKey,
-                        onTap: () => Navigator.of(sheetCtx).pop(o.key),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+      cached: _planLinkOptions(cached),
+      selectedKey: DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId) ?? '',
+      isCurrent: isCurrent,
+      refreshOptions: () async {
+        final plans = await db.getPlanningTasksForWallDate(day).timeout(const Duration(seconds: 8));
+        if (!isCurrent()) return const [];
+        setState(() => _plansForLink = plans);
+        return _planLinkOptions(plans);
       },
     );
-    if (picked != null && mounted) {
+    if (picked != null && isCurrent()) {
       setState(() => _sourcePlanPbId = picked);
       _onRecordFieldChanged(immediate: true);
     }
@@ -530,42 +446,14 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   /// Full-screen-width tap target; list opens in a sheet with a real [ListView] (always scrolls).
   Widget _buildPlanLinkDropdown(BuildContext context) {
     final loc = currentLocale.value;
-    final options = <MapEntry<String, String>>[
-      MapEntry('', t(loc, 'record_no_plan_link')),
-    ];
-    final seen = <String>{''};
-    for (final p in _plansForLink) {
-      final pid = DatabaseService.pocketRelationIdOrNull(p.pocketRecordId);
-      if (pid == null || seen.contains(pid)) continue;
-      seen.add(pid);
-      options.add(MapEntry(pid, p.title));
-    }
-    var value = _sourcePlanPbId;
-    if (value.isNotEmpty &&
-        !seen.contains(value) &&
-        DatabaseService.pocketRelationIdOrNull(value) != null) {
-      final v = DatabaseService.pocketRelationIdOrNull(value)!;
-      options.insert(1, MapEntry(v, '—'));
-      seen.add(v);
-      value = v;
-    }
-    if (value.isNotEmpty && !seen.contains(value)) {
-      value = '';
-    }
-    final desired = value.isEmpty ? '' : value;
-    final initial = options.any((e) => e.key == desired) ? desired : '';
-    var displayLabel = t(loc, 'record_no_plan_link');
-    for (final o in options) {
-      if (o.key == initial) {
-        displayLabel = o.value;
-        break;
-      }
-    }
+    final initial = DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId) ?? '';
+    final displayLabel = initial.isEmpty ? '' :
+        _plansForLink.where((p) => p.pocketRecordId == initial).firstOrNull?.title ?? '—';
     return EditorV45MetadataRow(
       icon: Icons.link_rounded,
       label: loc == 'ru' ? 'Связь с планом' : 'Linked plan',
-      value: _plansLoading ? t(loc, 'record_link_plan_loading') : (initial.isEmpty ? (loc == 'ru' ? 'Без связи' : 'Not linked') : displayLabel),
-      onTap: _plansLoading ? null : () => unawaited(_openPlanLinkPicker(context)),
+      value: initial.isEmpty ? (loc == 'ru' ? 'Без связи' : 'Not linked') : displayLabel,
+      onTap: () => unawaited(_openPlanLinkPicker(context)),
     );
   }
 
@@ -608,7 +496,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       if (_stoppedTime?.pick(picked, start: true, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
       setState(() {
         _startDisplay = picked;
-        _plansLoaded = false;
         _plansForLink = [];
       });
       _onRecordFieldChanged(immediate: true);
@@ -908,7 +795,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                         onChanged: (id) { setState(() => _categoryId = id); _onRecordFieldChanged(immediate: true); },
                       ),
                       _buildPlanLinkDropdown(context),
-                      if (_plansLoading) const LinearProgressIndicator(minHeight: 2),
                     ]),
                   )),
                 EditorV45Collapsible(collapsed: notesEditing, child: Padding(
@@ -988,4 +874,92 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       ),
     );
   }
+}
+
+/// Present cached choices before scheduling any remote refresh. The same
+/// modal remains interactive while fresh options arrive.
+Future<String?> showRecordPlanLinkPicker(
+  BuildContext context, {
+  required List<MapEntry<String, String>> cached,
+  required String selectedKey,
+  required bool Function() isCurrent,
+  required Future<List<MapEntry<String, String>>> Function() refreshOptions,
+}) {
+  final refresh = Completer<List<MapEntry<String, String>>>();
+  final loc = currentLocale.value;
+  final theme = Theme.of(context);
+  final picker = showModalBottomSheet<String>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetCtx) {
+      final viewInsets = MediaQuery.viewInsetsOf(sheetCtx).bottom;
+      final h = (MediaQuery.sizeOf(sheetCtx).height * 0.55).clamp(
+        240.0,
+        520.0,
+      );
+      return Padding(
+        padding: EdgeInsets.only(bottom: viewInsets),
+        child: SizedBox(
+          height: h,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  t(loc, 'record_link_plan_label'),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              Expanded(
+                child: FutureBuilder<List<MapEntry<String, String>>>(
+                  future: refresh.future,
+                  initialData: cached,
+                  builder: (context, snapshot) {
+                    final options = isCurrent() ? snapshot.data ?? cached : <MapEntry<String, String>>[];
+                    return Column(
+                      children: [
+                        if (snapshot.connectionState != ConnectionState.done)
+                          const LinearProgressIndicator(minHeight: 2),
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.only(left: 8, right: 8, bottom: 16),
+                            itemCount: options.length,
+                            separatorBuilder: (_, _) => const Divider(height: 1),
+                            itemBuilder: (ctx, i) {
+                              final o = options[i];
+                              return ListTile(
+                                title: Text(o.value, maxLines: 3, overflow: TextOverflow.ellipsis),
+                                selected: o.key == selectedKey,
+                                onTap: () => Navigator.of(sheetCtx).pop(o.key),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    if (!isCurrent()) {
+      refresh.complete(const []);
+      return;
+    }
+    try {
+      final options = await refreshOptions();
+      refresh.complete(isCurrent() ? options : const []);
+    } catch (_) {
+      refresh.complete(isCurrent() ? cached : const []);
+    }
+  });
+  return picker;
 }
