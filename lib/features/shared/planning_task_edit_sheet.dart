@@ -417,6 +417,22 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
     return picked;
   }
 
+  Future<void> _pickPlanPoint({
+    required bool start, Rect? anchor, bool headed = false,
+  }) async {
+    final point = start ? _scheduledTime : _endTime;
+    final day = point ?? _date;
+    final initial = DateTime(day.year, day.month, day.day,
+        point?.hour ?? (start ? 9 : 10), point?.minute ?? 0);
+    final ru = currentLocale.value == 'ru';
+    final picked = await showAppDateTimePicker(context, initial: initial,
+        sourceRect: anchor, heading: !headed ? null :
+            start ? (ru ? 'Начало' : 'Start') : (ru ? 'Окончание' : 'End'));
+    if (picked != null && mounted) {
+      _applyPickedPlanPoint(picked, start: start);
+    }
+  }
+
   void _applyPickedPlanPoint(DateTime picked, {required bool start}) {
     setState(() {
       if (start) {
@@ -754,22 +770,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                     : '${_date.day} ${_shortMonth(_date.month)} ${_date.year}, ${_scheduledTime!.hour.toString().padLeft(2, '0')}:${_scheduledTime!.minute.toString().padLeft(2, '0')}',
                               ),
                               trailing: const Icon(Icons.schedule_rounded),
-                              onTap: () async {
-                                final initial = DateTime(
-                                  _date.year,
-                                  _date.month,
-                                  _date.day,
-                                  _scheduledTime?.hour ?? 9,
-                                  _scheduledTime?.minute ?? 0,
-                                );
-                                final picked = await showAppDateTimePicker(
-                                  context,
-                                  initial: initial,
-                                );
-                                if (picked != null && mounted) {
-                                  _applyPickedPlanPoint(picked, start: true);
-                                }
-                              },
+                              onTap: () => _pickPlanPoint(start: true),
                             ),
                             const SizedBox(height: 8),
                             ListTile(
@@ -780,22 +781,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                     : '${_endTime!.hour.toString().padLeft(2, '0')}:${_endTime!.minute.toString().padLeft(2, '0')}',
                               ),
                               trailing: const Icon(Icons.schedule_rounded),
-                              onTap: () async {
-                                final initial = DateTime(
-                                  (_endTime ?? _date).year,
-                                  (_endTime ?? _date).month,
-                                  (_endTime ?? _date).day,
-                                  _endTime?.hour ?? 10,
-                                  _endTime?.minute ?? 0,
-                                );
-                                final picked = await showAppDateTimePicker(
-                                  context,
-                                  initial: initial,
-                                );
-                                if (picked != null && mounted) {
-                                  _applyPickedPlanPoint(picked, start: false);
-                                }
-                              },
+                              onTap: () => _pickPlanPoint(start: false),
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<int?>(
@@ -960,26 +946,10 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                             start: _scheduledTime,
                             end: _endTime,
                             fallbackDate: _date,
-                            onStart: (anchor) async {
-                              final initial = DateTime(_date.year, _date.month, _date.day,
-                                _scheduledTime?.hour ?? 9, _scheduledTime?.minute ?? 0);
-                              final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
-                                heading: currentLocale.value == 'ru' ? 'Начало' : 'Start');
-                              if (picked != null && mounted) {
-                                _applyPickedPlanPoint(picked, start: true);
-                              }
-                            },
-                            onEnd: (anchor) async {
-                              final initial = DateTime(
-                                (_endTime ?? _date).year, (_endTime ?? _date).month,
-                                (_endTime ?? _date).day,
-                                _endTime?.hour ?? 10, _endTime?.minute ?? 0);
-                              final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
-                                heading: currentLocale.value == 'ru' ? 'Окончание' : 'End');
-                              if (picked != null && mounted) {
-                                _applyPickedPlanPoint(picked, start: false);
-                              }
-                            },
+                            onStart: (anchor) => _pickPlanPoint(
+                                start: true, anchor: anchor, headed: true),
+                            onEnd: (anchor) => _pickPlanPoint(
+                                start: false, anchor: anchor, headed: true),
                           ),
                         ),
                         Padding(
