@@ -81,13 +81,92 @@ function manage(e) {
 }
 function projection(r) {
     const d=doc(r);
-    return {title:title(r),items:d.blocks.map(b=>({id:b.id,type:b.type,text:text(b),checked:!!b.checked}))};
+    return {title:title(r),items:d.blocks.map(b=>Object.assign({id:b.id,type:b.type,text:text(b),checked:!!b.checked},b.type==="heading"?{level:headingLevel(b)}:{}))};
 }
 function read(e) { const n=publicNote(e,e.app); noCache(e); return e.json(200,projection(n.r)); }
 function project(r,d) {
     r.set("notes_delta",d);
     r.set("notes_plain",[title(r)].concat(d.blocks.map(b=>text(b).trim())).filter(Boolean).join("\n"));
     r.set("checklist",d.blocks.filter(b=>b.type==="checklist").map(b=>({text:text(b),done:!!b.checked})));
+}
+// Structure changes use the exact ordered ID snapshot from the shared note.
+// The transaction only moves existing block objects or creates typed blocks;
+// untouched text, inline marks and checkbox states remain intact.
+const blockId = v => typeof v==="string" && v.length>0 && v.length<=160;
+const newId = v => typeof v==="string" && /^[a-zA-Z0-9_-]{16,80}$/.test(v);
+const headingLevel = b => [1,2,3].indexOf(b.level)>=0 ? b.level : 2;
+function makeBlock(id,type,value,level,checked) {
+    if (!newId(id) || plainTypes.indexOf(type)<0 ||
+        typeof value!=="string" || value.length>10000 ||
+        (type==="heading" && ([1,2,3].indexOf(level)<0 || !value.trim())) ||
+        (type!=="heading" && level!==undefined) ||
+        (type==="checklist" && (!value.trim() || typeof checked!=="boolean")) ||
+        (type!=="checklist" && checked!==undefined)) throw new BadRequestError("Invalid shared block");
+    const b={id,type,text:value};
+    if(value)b.runs=[{text:value}];
+    if(type==="heading")b.level=level;
+    if(type==="checklist")b.checked=checked;
+    return b;
+}
+function structure(d,op) {
+    const before=op.beforeOrder;
+    if(!Array.isArray(before) || before.length>300 || !before.every(blockId) ||
+        new Set(before).size!==before.length)throw new BadRequestError("Invalid block order");
+    const current=d.blocks.map(b=>b.id), existing=Object.create(null), created=Object.create(null);
+    for(const b of d.blocks)existing[b.id]=b;
+    let desired=before.slice(), checklistIds=[];
+    const create=b=>{
+        if(before.indexOf(b.id)>=0 || created[b.id])throw new BadRequestError("Duplicate block id");
+        created[b.id]=b;
+    };
+    const position=(order,anchor)=>{
+        if(anchor===null)return order.length;
+        const i=order.indexOf(anchor);
+        if(i<0)throw new BadRequestError("Invalid insertion anchor");
+        return i;
+    };
+    if(op.action==="insert") {
+        const b=makeBlock(op.id,op.type,op.text,op.level,op.checked);create(b);
+        desired.splice(position(desired,op.beforeId),0,b.id);
+    } else if(op.action==="move") {
+        if(before.indexOf(op.id)<0 || op.id===op.beforeId)throw new BadRequestError("Invalid moved block");
+        desired=desired.filter(id=>id!==op.id);
+        desired.splice(position(desired,op.beforeId),0,op.id);
+    } else if(op.action==="group") {
+        if(!Array.isArray(op.groups) || !op.groups.length || op.groups.length>40)throw new BadRequestError("Invalid groups");
+        const assigned=Object.create(null), at=Object.create(null);
+        for(const g of op.groups) {
+            if(!g || !Array.isArray(g.itemIds) || !g.itemIds.length || g.itemIds.length>300 ||
+                !g.itemIds.every(id=>blockId(id)&&before.indexOf(id)>=0&&!assigned[id]) ||
+                new Set(g.itemIds).size!==g.itemIds.length)throw new BadRequestError("Group must contain distinct checklist ids");
+            const heading=makeBlock(g.id,"heading",g.text,2);create(heading);
+            const first=g.itemIds.reduce((a,b)=>before.indexOf(a)<before.indexOf(b)?a:b);
+            for(const id of g.itemIds){assigned[id]=true;checklistIds.push(id);}
+            // Keep each group's internal checklist order as originally stored.
+            at[first]=[heading.id].concat(before.filter(id=>g.itemIds.indexOf(id)>=0));
+        }
+        desired=[];
+        for(const id of before) {
+            if(at[id])desired=desired.concat(at[id]);
+            if(!assigned[id])desired.push(id);
+        }
+    } else throw new BadRequestError("Invalid shared structure operation");
+    if(desired.length>300)throw new BadRequestError("Too many shared blocks");
+    if(!checklistIds.every(id=>existing[id] && existing[id].type==="checklist"))throw new ApiError(409,"Checklist changed");
+    // A replay of the exact requested structure is successful without another
+    // write. A subsequent move, deletion, or change to the inserted heading
+    // returns a conflict rather than silently resetting the new state.
+    if(same(current,desired)) {
+        for(const id of Object.keys(created)) {
+            const b=existing[id], c=created[id];
+            if(!b || b.type!==c.type || text(b)!==text(c) ||
+                (c.type==="heading" && headingLevel(b)!==c.level))throw new ApiError(409,"Inserted block changed");
+        }
+        return false;
+    }
+    if(!same(current,before))throw new ApiError(409,"Block order changed");
+    d.blocks=desired.map(id=>created[id]||existing[id]);
+    return true;
 }
 // Guest operations are narrow and compare the touched field, not the entire
 // note. Independent edits commute and a stale same-item edit is never hidden.
@@ -120,7 +199,10 @@ function write(e) {
         const n=publicNote(e,tx);
         if (!/^[a-f0-9]{64}$/.test(op.editKey||"") || !$security.equal(op.editKey,n.reg.edit_key)) throw new ForbiddenError("Read-only link");
         const d=doc(n.r);
-        mutate(d,op); requireValid(d);
+        if (["insert","move","group"].indexOf(op.action)>=0) {
+            if(!structure(d,op)){response=projection(n.r);return;}
+        } else mutate(d,op);
+        requireValid(d);
         project(n.r,d);
         n.r.set("__lifeosSharedGuestWrite",true);
         tx.save(n.r);
@@ -137,9 +219,23 @@ function merge(base, next, current, alternatives) {
     const ids=d=>d.blocks.map(b=>b.id);
     const orderChanged=!same(ids(base).filter(x=>nm[x]),ids(next).filter(x=>bm[x]));
     const curReordered=!same(ids(base).filter(x=>cm[x]),ids(current).filter(x=>bm[x]));
-    if (orderChanged && curReordered) throw new ApiError(409,"Concurrent note reorder");
-    const ownerAdded=ids(next).some(id=>!bm[id]);
-    const order=orderChanged||ownerAdded?ids(next).concat(ids(current).filter(x=>!nm[x])):ids(current).concat(ids(next).filter(x=>!cm[x]));
+    const guestAdded=ids(current).some(id=>!bm[id]);
+    if (orderChanged && (curReordered || guestAdded)) throw new ApiError(409,"Concurrent note reorder");
+    let order;
+    if(orderChanged)order=ids(next).concat(ids(current).filter(x=>!nm[x]));
+    else {
+        // Preserve the guest's grouped order when the owner edits a field or
+        // inserts unrelated blocks from an older local snapshot. Anchor new
+        // owner blocks before their next surviving block, or at the end.
+        order=ids(current);
+        const nextIds=ids(next);
+        for(let i=0;i<nextIds.length;i++){
+            const id=nextIds[i];
+            if(order.indexOf(id)>=0)continue;
+            const anchor=nextIds.slice(i+1).find(x=>order.indexOf(x)>=0);
+            order.splice(anchor===undefined?order.length:order.indexOf(anchor),0,id);
+        }
+    }
     for (const id of order) {
         let b=bm[id];const n=nm[id],c=cm[id];
         // An earlier coalesced revision may already have reached the server.

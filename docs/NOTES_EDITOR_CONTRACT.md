@@ -147,3 +147,5 @@ business UUID after the create response. Opening the dialog during creation
 does not report a conflict. An explicit link creation waits only for that
 note's pending durable mutations, then uses the server-verified snapshot;
 unrelated queued plans do not block sharing.
+
+The private LIFE OS plugin can arrange the existing standard text blocks (H1–H3, paragraph, checklist, bullets/numbered lists, quote, code) through the same shared edit capability. Insert/move/group operations use an exact ordered ID snapshot and a single transaction. Grouping adds standard H2 blocks and moves existing checklist objects without rewriting IDs, text, inline marks or completion flags. If structure has changed, return 409 and require a fresh read; an exact already-applied retry does not write again. The owner merge retains guest order while adding unrelated content, and conflicts rather than overwriting when both sides reorder. Public guest-page presentation and native editor layout are unchanged.

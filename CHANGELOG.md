@@ -1,3 +1,7 @@
+## [2026-12-24] — Shared note structure operations
+
+- Add atomic, capability-scoped insert/move/group operations for standard text blocks. Group checklist items under ordinary H2 headings without rewriting existing blocks. Compare exact ordered IDs; unchanged retries are no-ops, conflicts fail closed. No UI or access expansion.
+
 ## [2026-12-24] — Isolate Android outgoing sync from read-only cooldown
 
 - Slow health or bulk catalog reads without HTTP responses no longer pause durable plan/list or category writes. Confirmed HTTP throttling and authorization guards remain. Foreground plan/category sends start independently without changing record handoff ordering; plan create acknowledgements do not wait for passive tag reads. Full-plan reads have a bounded timeout and avoid duplicate transport retries.
