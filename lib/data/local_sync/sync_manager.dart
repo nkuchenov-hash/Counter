@@ -19,6 +19,18 @@ int lifeOsOutgoingRetryCapSeconds(String? error, {required bool authPaused}) {
   return 300;
 }
 
+/// Only a real route transition can require an incoming catch-up. Ignore
+/// order/duplicate interface notifications and the initial connectivity sample.
+@visibleForTesting
+String lifeOsNetworkRouteSignature(List<ConnectivityResult> results) =>
+    (results.map((result) => result.name).toSet().toList()..sort()).join(',');
+
+@visibleForTesting
+bool lifeOsNetworkRouteNeedsCatchUp(String? previous, List<ConnectivityResult> results) =>
+    previous != null && results.isNotEmpty &&
+    results.any((result) => result != ConnectivityResult.none) &&
+    previous != lifeOsNetworkRouteSignature(results);
+
 /// Watches connectivity and continuously drains local PocketBase mutation
 /// outboxes whenever a valid online session can reach the server.
 ///
@@ -35,6 +47,8 @@ class SyncManager {
   Timer? _offlineRecoveryTimer;
   int _offlineRecoveryAttempts = 0;
   bool _attached = false;
+  String? _lastNetworkRoute;
+  int _networkEventRevision = 0;
   bool _drainInFlight = false;
   int _stalledDrainAttempts = 0;
 
@@ -48,10 +62,13 @@ class SyncManager {
   }
 
   Future<void> _probeInitialConnectivity() async {
+    final revision = _networkEventRevision;
     try {
       final results = await Connectivity().checkConnectivity();
-      _applyConnectivity(results);
+      // A late initial sample cannot undo a newer streamed route event.
+      if (_attached && revision == _networkEventRevision) _applyConnectivity(results);
     } catch (_) {}
+    if (!_attached) return;
     final db = DatabaseService.instance;
     // The Web shell schedules its own owner-scoped journal recovery.
     if (kIsWeb && (!db.isInitialized || WebRecordJournal.startupRecoveryPending)) return;
@@ -59,14 +76,38 @@ class SyncManager {
     _onSyncStateChanged();
   }
 
+  /// Native boot has restored the authenticated owner's durable local state.
+  /// Count pending mutations now, even when auth refresh/snapshot has no HTTP
+  /// response. Never make journal visibility depend on a server round-trip.
+  Future<void> localSessionReady() async {
+    final db = DatabaseService.instance;
+    final owner = db.currentProfileId;
+    if (!_attached || !db.isInitialized || owner == null || owner.isEmpty) return;
+    final authOwner = db.pocketBase.authStore.record?.id;
+    if (authOwner == null || authOwner.isEmpty) return;
+    // The initial sample may have observed an empty pre-login queue and
+    // suppressed a stale offline flag. Restore the actual known offline route.
+    if (_lastNetworkRoute == ConnectivityResult.none.name) {
+      db.offlineSync.setConnectivityOffline(true);
+    }
+    await db.offlineSync.bootstrapFromOutboxes(pbBackoffActive: db.pbHttpBackoffActive);
+    if (_attached && db.isInitialized && db.currentProfileId == owner &&
+        db.pocketBase.authStore.record?.id == authOwner) {
+      _onSyncStateChanged();
+    }
+  }
+
   void _onConnectivity(List<ConnectivityResult> results) {
+    if (!_attached || results.isEmpty) return;
+    _networkEventRevision++;
     _applyConnectivity(results);
   }
 
   void _applyConnectivity(List<ConnectivityResult> results) {
     if (results.isEmpty) return;
-    final onlyOffline =
-        results.length == 1 && results.first == ConnectivityResult.none;
+    final catchUp = lifeOsNetworkRouteNeedsCatchUp(_lastNetworkRoute, results);
+    _lastNetworkRoute = lifeOsNetworkRouteSignature(results);
+    final onlyOffline = results.every((result) => result == ConnectivityResult.none);
     final sync = DatabaseService.instance.offlineSync;
     sync.setConnectivityOffline(onlyOffline);
     if (onlyOffline) {
@@ -78,6 +119,7 @@ class SyncManager {
     _offlineRecoveryTimer?.cancel();
     _offlineRecoveryTimer = null;
     _offlineRecoveryAttempts = 0;
+    if (catchUp) DatabaseService.instance.scheduleIncomingSyncAfterNetworkChange();
     _schedulePendingDrain();
   }
 
@@ -232,5 +274,7 @@ class SyncManager {
     await _sub?.cancel();
     _sub = null;
     _attached = false;
+    _lastNetworkRoute = null;
+    _networkEventRevision++;
   }
 }
