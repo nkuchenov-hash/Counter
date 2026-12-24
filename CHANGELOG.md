@@ -1,3 +1,7 @@
+## [2026-12-24] — Move both dates when rescheduling a plan
+
+- Changing an existing plan endpoint’s calendar date moves its other endpoint by the same number of profile-wall calendar days. Clock values and overnight span are retained; the edited endpoint’s explicit clock change remains independent. Save the actual end date and invalidate stale UTC projections whenever the interval changes. No layout or record changes.
+
 ## [2026-12-24] — Recover sync after local restore and network route changes
 
 - Count the native owner’s durable record, plan and category queues immediately after local restoration, before server auth/reads. An actual online route transition re-arms owner-scoped incoming catch-up even with no queued writes; suppress duplicated route events and stale initial connectivity samples. Retry an old route’s transport-only read failure without bypassing a confirmed HTTP throttle; late auth-refresh errors cannot act on a different session. No UI, admin access, overlap or schema changes.
