@@ -108,7 +108,7 @@ extension TagCatalogExtension on DatabaseService {
     if (owner == null) {
       throw StateError('Tag catalog requires an authenticated profile');
     }
-    await ensurePocketBaseReady();
+    await ensurePocketBaseReady(verifyReachability: false);
     if (_activeTagCatalogOwner != owner || !_pb.authStore.isValid) {
       throw StateError('Tag catalog session changed');
     }

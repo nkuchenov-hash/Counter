@@ -193,12 +193,12 @@ mixin ShellMoreMenu on ShellVoiceIntegration {
         break;
       case LifeOsMenuAction.syncStatus:
       case LifeOsMenuAction.diagnostics:
-        if (!DatabaseService.instance.settings.isAdmin) return;
+        if (!DatabaseService.instance.canViewVerifiedProfileAdmin) return;
         Navigator.of(context).push<void>(MaterialPageRoute<void>(
           builder: (_) => const LifeOsSyncStatusPage()));
         break;
       case LifeOsMenuAction.componentLab:
-        if (!DatabaseService.instance.settings.isAdmin) return;
+        if (!DatabaseService.instance.canViewVerifiedProfileAdmin) return;
         Navigator.of(context).push<void>(MaterialPageRoute<void>(
           builder: (_) => const ComponentLabPage()));
         break;

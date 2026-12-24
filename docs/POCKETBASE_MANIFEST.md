@@ -318,3 +318,5 @@ must not wait for unrelated read cooldowns. Foreground plan/category writes
 start independently while record handoff keeps its existing ordering. An acknowledged plan create does not wait
 for passive tag hydration. Full plans expansion retries are restricted to
 explicit validation errors, never transport failures or throttling.
+
+A no-response optional health probe paces only the next health probe, not authenticated reads or writes on Android or Web. Actual bulk read failures pace reads and schedule an owner-scoped retry after an active snapshot finishes. Confirmed HTTP statuses retain network cooldown. Foreground authorization has a bounded 12-second deadline, does not authorize stale/foreign sessions, and a no-response refresh does not block already authorized outgoing writes. A later Web journal read failure re-enters existing read-only recovery, displaying verified server rows without discarding durable mutations.

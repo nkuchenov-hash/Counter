@@ -473,7 +473,7 @@ void main() {
     expect(foreground, contains('_categoriesRealtimeUnsubscribe != null'));
     expect(foreground, contains('_tagsRealtimeUnsubscribe != null'));
     expect(foreground, contains('_profileRealtimeUnsubscribe != null'));
-    expect(foreground, contains('if (!realtimeBridgesRegistered)'));
+    for (final expected in ['if (!realtimeBridgesRegistered)', 'if (!recordsRegistered) _startRecordsRealtimeSubscription()', 'if (!catalogsRegistered) _startCatalogRealtimeSubscriptions()', 'if (!recordsRegistered && startedPull']) { expect(foreground, contains(expected)); }
 
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('pocketbase: ^0.23.3'));

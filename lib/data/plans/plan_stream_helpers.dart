@@ -602,7 +602,7 @@ extension PlanRealtimeBridgeExtension on DatabaseService {
     }
     planStreamLifecycleLog('realtimeSubscribe status=start collection=plans');
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (!sameSession()) return;
       if (_pbHttpBackoffActive) {
         _schedulePlansRealtimeReconnectAfterFailure();

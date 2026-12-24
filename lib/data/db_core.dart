@@ -90,7 +90,7 @@ extension DbCoreExtension on DatabaseService {
       }
     }
     // Boot needs an authStore instance, not a blocking health round-trip.
-    // The first post-shell foreground sync verifies connectivity.
+    // Explicit health diagnostics only; authenticated data traffic is independent.
     if (verifyReachability) await _maybeVerifyPocketBaseReachable();
     _attachPocketBaseRealtimeGuards();
     SyncManager.instance.attachIfNeeded();
@@ -160,111 +160,6 @@ extension DbCoreExtension on DatabaseService {
     planStreamLifecycleLog(
       'realtimeSubscribe status=error source=$source exception=$e',
     );
-  }
-
-  Future<void> _maybeVerifyPocketBaseReachable() async {
-    final now = DateTime.now();
-    final until = _pbReadBackoffUntil;
-    if (until != null && now.isBefore(until)) {
-      return;
-    }
-    final lastProbe = _pbLastHealthProbeAt;
-    if (lastProbe != null &&
-        _pbLastHealthOk == true &&
-        now.difference(lastProbe) < DatabaseService._kMinGapHealthWhenOk) {
-      return;
-    }
-    final report = _captureSyncFailure();
-    try {
-      await _pb.health.check().timeout(const Duration(seconds: 3));
-      _clearPocketBaseConnectivityBackoff();
-      _pbLastHealthProbeAt = DateTime.now();
-      final wasOk = _pbLastHealthOk;
-      _pbLastHealthOk = true;
-      if (kDebugMode && wasOk != true) {
-        debugPrint('[PB] /api/health OK — $kPocketBaseUrl');
-      }
-    } catch (e) {
-      report(SyncDiagnosticOperation.serverCheck, e is ClientException ? e.statusCode : null);
-      _registerPocketBaseUnreachable(e);
-    }
-  }
-
-  void _registerPocketBaseUnreachable(Object e) {
-    final until = DateTime.now().add(const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds));
-    if (_androidSyncDiagnostics && (e is! ClientException || e.statusCode <= 0)) {
-      _pbAndroidReadTimeoutUntil = until;
-    } else {
-      _pbNextAllowedNetworkAt = until;
-    }
-    if (_androidSyncDiagnostics) {
-      syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
-    }
-    _pbLastHealthProbeAt = DateTime.now();
-    final wasOk = _pbLastHealthOk;
-    _pbLastHealthOk = false;
-    if (kDebugMode && wasOk != false) {
-      debugPrint(
-        '[PB] /api/health failed — circuit ${DatabaseService._pbCircuitCooldownSeconds}s: $e',
-      );
-    }
-  }
-
-  void _clearPocketBaseConnectivityBackoff() {
-    _pbNextAllowedNetworkAt = null;
-    _pbAndroidReadTimeoutUntil = null;
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
-  }
-
-  bool _isPbCircuitWorthyFailure(Object e) {
-    if (e is ClientException) {
-      final c = e.statusCode;
-      if (c == 404 || c == 408 || c == 425 || c == 429) return true;
-      if (c >= 500) return true;
-      if (c <= 0) return true;
-      final blob = '${e.originalError} $e'.toLowerCase();
-      if (blob.contains('socket') ||
-          blob.contains('connection refused') ||
-          blob.contains('failed host lookup') ||
-          blob.contains('network is unreachable') ||
-          blob.contains('timed out') ||
-          blob.contains('connection reset')) {
-        return true;
-      }
-    }
-    final s = e.toString().toLowerCase();
-    return e is TimeoutException ||
-        s.contains('socketexception') ||
-        s.contains('connection refused') ||
-        s.contains('failed host lookup') ||
-        s.contains('connection reset') ||
-        s.contains('err_connection_refused');
-  }
-
-  void _maybeOpenPbCircuitFromListFailure(Object e, String reason) {
-    if (!_isPbCircuitWorthyFailure(e)) return;
-    final until = DateTime.now().add(
-      const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
-    );
-    final isBulkRead = const {'fetchTags', 'fetchRecords', 'fetchPlans',
-      'fetchCategories', 'fetchAllCategories'}.contains(reason);
-    if (_androidSyncDiagnostics && isBulkRead &&
-        (e is! ClientException || e.statusCode <= 0)) {
-      _pbAndroidReadTimeoutUntil = until;
-    } else {
-      _pbNextAllowedNetworkAt = until;
-    }
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
-    if (kDebugMode) {
-      debugPrint(
-        '[PB] $reason — circuit ${DatabaseService._pbCircuitCooldownSeconds}s (404/connection): $e',
-      );
-    }
-  }
-
-  /// Same as [_maybeVerifyPocketBaseReachable] — used from [_loadInner] (debug builds).
-  Future<void> _debugPocketBaseHealth() async {
-    await _maybeVerifyPocketBaseReachable();
   }
 
   // ---------------------------------------------------------------------------
@@ -375,27 +270,12 @@ extension DbCoreExtension on DatabaseService {
   // Lifecycle observer
   // ---------------------------------------------------------------------------
 
-  void _scheduleAppOpenSyncRetry() {
-    _appOpenSyncRetryTimer?.cancel();
-    final until = _pbReadBackoffUntil;
-    final remaining = until?.difference(DateTime.now()) ?? Duration.zero;
-    final delay = remaining.isNegative ? Duration.zero : remaining;
-    _appOpenSyncRetryTimer = Timer(
-      delay + const Duration(milliseconds: 250),
-      () {
-        _appOpenSyncRetryTimer = null;
-        if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
-          return;
-        }
-        unawaited(refreshForegroundData());
-      },
-    );
-  }
-
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
-    DatabaseService._appLifecycleObserver.onResumed =
-        () => unawaited(refreshForegroundData());
+    DatabaseService._appLifecycleObserver.onResumed = () {
+      SyncManager.instance.retryPendingOnForeground();
+      unawaited(refreshForegroundData());
+    };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
   }
@@ -460,6 +340,8 @@ extension DbCoreExtension on DatabaseService {
     _clearPocketBaseConnectivityBackoff();
     _lastSuccessfulRecordsNetworkFetchAt = null;
     _pbLastHealthProbeAt = null;
+    _pbHealthProbeRetryAt = null;
+    _pbHealthProbeInFlight = null;
     _pbLastHealthOk = null;
     try {
       _isInitialized = false;
@@ -809,11 +691,8 @@ extension DbCoreExtension on DatabaseService {
     return run;
   }
 
-  // Allow the existing authenticated refresh to complete on Android links
-  // where TLS and proxy setup can exceed the optional 3s health probe.
-  Duration get _foregroundAuthDeadline => _androidSyncDiagnostics
-      ? const Duration(seconds: 8)
-      : const Duration(seconds: 3);
+  // Authenticated verification is distinct from optional health telemetry.
+  Duration get _foregroundAuthDeadline => const Duration(seconds: 12);
 
   Future<void> _refreshForegroundDataBody() async {
     if (!(currentProfileId?.isNotEmpty ?? false) || !_isInitialized) return;
@@ -873,22 +752,22 @@ extension DbCoreExtension on DatabaseService {
     var startedPull = false;
     await lifeOsPrioritizeForegroundSnapshot(
       connectRealtime: () async {
-        final realtimeBridgesRegistered =
-            _recordsRealtimeUnsubscribe != null &&
-            _plansRealtimeUnsubscribe != null &&
-            _categoriesRealtimeUnsubscribe != null &&
-            _tagsRealtimeUnsubscribe != null &&
-            _profileRealtimeUnsubscribe != null;
+        final recordsRegistered = _recordsRealtimeUnsubscribe != null;
+        final catalogsRegistered = _categoriesRealtimeUnsubscribe != null &&
+            _tagsRealtimeUnsubscribe != null && _profileRealtimeUnsubscribe != null;
+        final realtimeBridgesRegistered = recordsRegistered &&
+            _plansRealtimeUnsubscribe != null && catalogsRegistered;
         if (!realtimeBridgesRegistered) {
           await Future.wait<void>([
-            _startRecordsRealtimeSubscription(),
+            if (!recordsRegistered) _startRecordsRealtimeSubscription(),
             if (_plansRealtimeUnsubscribe == null)
               _startPlansRealtimeSubscription(),
-            _startCatalogRealtimeSubscriptions(),
+            if (!catalogsRegistered) _startCatalogRealtimeSubscriptions(),
           ]);
-          // A handshake that finished after the read began might have
-          // missed events between the snapshot and topic registration.
-          if (startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
+          // Only a *new* Records handshake can miss records during this pull.
+          // A missing unrelated catalog must not tear down the healthy bridge
+          // or schedule another complete records snapshot on every retry.
+          if (!recordsRegistered && startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
             _realtimeTransportGapDetected = true;
             _scheduleRealtimeGapCatchUp();
           }

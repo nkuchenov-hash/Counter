@@ -119,6 +119,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
     if (id == 'planning' && _bounds == null) unawaited(_load());
     if (id == 'notes') unawaited(NotesLibraryPreferences.load());
     if (id == 'notifications') unawaited(UnfilledTimeGapService.instance.start());
+    if (id == 'about') unawaited(DatabaseService.instance.refreshProfileForDiagnostics());
   }
 
   void _open(LifeOsMenuAction action) => widget.onAction(action);
@@ -543,15 +544,19 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
   Widget _about() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _form(tr('Версия приложения', 'App version'), Text(
-        '${AppBuildInfo.gitCommit} · ${AppBuildInfo.builtAt}',
+        AppBuildInfo.displayLabel,
         style: Theme.of(context).textTheme.bodyMedium)),
-      if (DatabaseService.instance.settings.isAdmin)
-        _section(tr('Для разработчиков', 'Developer tools'), [
-          _link(tr('Диагностика', 'Diagnostics'), AppMenuIconRole.filter,
-            LifeOsMenuAction.diagnostics),
-          _link('Dev / Design Lab', AppMenuIconRole.appearance,
-            LifeOsMenuAction.componentLab),
-        ]),
+      StreamBuilder<UserSettings>(
+        stream: DatabaseService.instance.userSettingsStream,
+        builder: (context, _) => DatabaseService.instance.canViewVerifiedProfileAdmin
+            ? _section(tr('Для разработчиков', 'Developer tools'), [
+                _link(tr('Диагностика', 'Diagnostics'), AppMenuIconRole.filter,
+                  LifeOsMenuAction.diagnostics),
+                _link('Dev / Design Lab', AppMenuIconRole.appearance,
+                  LifeOsMenuAction.componentLab),
+              ])
+            : const SizedBox.shrink(),
+      ),
     ]);
 
   // Sections reuse the exact canonical category families, never a

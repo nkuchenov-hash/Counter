@@ -349,7 +349,7 @@ extension RecordRealtimeExtension on DatabaseService {
       return;
     }
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) {
         _realtimeTransportGapDetected = true;
         _logRecordsRealtimeSubscribeQuiet('pb_http_backoff_active');

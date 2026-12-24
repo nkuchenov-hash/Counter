@@ -161,7 +161,8 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `ai/viktor_gateway.dart` | Authenticated model-independent provider gateway and scoped per-account cloud BYOK connection, observation context for tools |
 | `ai/viktor_voice_recorder.dart` | Real PCM16 microphone capture and WAV encoding, audio-level and duration feedback |
 | `ai/viktor_voice_gateway.dart` | Signed-in transient BYOK cloud transcription and returned editable text |
-| `db_core.dart` | Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes *(part)* |
+| `db_core.dart` | Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes *(part)* |
+| `db_connectivity.dart` | Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing *(part)* |
 | `web_startup_recovery.dart` | web startup recovery *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
 | `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
@@ -223,7 +224,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `profile/profile_timezone.dart` | Timezone normalize/offset, projected today, TZ writes *(part)* |
 | `profile/profile_cache_helpers.dart` | Device prefs mirror/hydrate for profile settings *(part)* |
 | `profile/profile_preferences.dart` | Data region reload hook *(part)* |
-| `profile/profile_admin.dart` | Admin bool parse helper for hydration *(part)* |
+| `profile/profile_admin.dart` | Admin role parsing and single-flight verified-owner authority/refresh for existing diagnostics *(part)* |
 | `profile/tag_catalog.dart` | Tag catalog fetch/CRUD, sort order, PB `tags_link` id resolution *(part)* |
 | `profile/tag_display_settings.dart` | List tag strip visibility prefs, display-mode prefs merge *(part)* |
 | `models.dart` | `part` declarations; export surface for all model types |
@@ -889,4 +890,4 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 - `lib/features/notes/widgets/notes_share_dialog.dart` — existing Notes menu's link copy and revoke dialog, using canonical app controls.
 - `lib/l10n/langs/notes_sharing.dart` — shared Notes tools and link-dialog strings, composed into canonical EN/RU maps.
 
-- `test/plan_outbox_read_cooldown_test.dart` covers Android plan outbox delivery during a read-only timeout, confirmed server throttle retention, and independent foreground reads/writes.
+- `test/plan_outbox_read_cooldown_test.dart` covers Android plan read/write delivery despite optional health timeout, confirmed server throttle retention, and independent foreground reads/writes and retry sequencing. Browser journal regressions include the same independent read path and late journal recovery.

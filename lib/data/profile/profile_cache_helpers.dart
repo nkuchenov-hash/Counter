@@ -37,6 +37,9 @@ extension ProfileCacheExtension on DatabaseService {
         preferredTimeZone: resolvedTz,
         timezoneOffsetHours: tzOffset,
         themeMode: theme,
+        // Never persist or restore authority from preferences. A warm cache
+        // may retain an already verified role only for the same live owner.
+        isAdmin: canViewVerifiedProfileAdmin && _settings.userId == uid,
       );
       try {
         final showTags = prefs.getBool(
