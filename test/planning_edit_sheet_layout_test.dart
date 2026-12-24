@@ -124,6 +124,13 @@ void main() {
       final db = DatabaseService.instance;
       db.debugResetRecordBrainTestHarness();
       addTearDown(db.debugResetRecordBrainTestHarness);
+      // Wire the same category presentation seam used by the layout fixtures.
+      CategoryTreeSource.categoryExists = (id) => id == 1;
+      CategoryTreeSource.getCategoryPath = (_) => 'Work';
+      addTearDown(() {
+        CategoryTreeSource.categoryExists = null;
+        CategoryTreeSource.getCategoryPath = null;
+      });
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       final navigator = GlobalKey<NavigatorState>();
