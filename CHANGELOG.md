@@ -1,3 +1,11 @@
+## [2026-12-24] — Recover stale records and optional health checks
+
+- An optional health timeout no longer gates authenticated reads or writes. Foreground auth verification has a bounded 12s deadline on both platforms. Failed bulk reads arm an owner-scoped retry after active work finishes; record expansion retries only explicit validation errors. Repair only missing realtime bridges so unrelated catalog reconnects do not tear down the records subscription or schedule duplicate full pulls. A later Web journal failure re-enters existing read-only recovery while preserving pending data.
+
+## [2026-12-24] — Restore Android admin diagnostics and build identity
+
+- About reacts to the authenticated owner’s freshly verified admin role. A bounded profile retry is independent of bulk reads and optional health probes; late profile responses cannot cross account transitions. No new controls or layout changes. Android release APK embeds and verifies its actual source SHA, UTC build timestamp and versionCode.
+
 ## [2026-12-24] — Shared note structure operations
 
 - Add atomic, capability-scoped insert/move/group operations for standard text blocks. Group checklist items under ordinary H2 headings without rewriting existing blocks. Compare exact ordered IDs; unchanged retries are no-ops, conflicts fail closed. No UI or access expansion.

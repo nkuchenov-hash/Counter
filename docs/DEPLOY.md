@@ -148,6 +148,8 @@ The Android workflow runs its full Flutter test/analyze suite in five parallel v
 
 Routine Android source-only pushes restore Gradle caches without saving a new cache after every build. Android toolchain/dependency/workflow changes and manually dispatched main builds refresh the cache. If a previous revision cannot be fetched, the workflow refreshes the cache conservatively. Flutter retains its normal release plugin registration and dependency resolution. Manual cache refresh may take longer; all release verification and signing gates remain unchanged.
 
+Every Android release compiles the checked-out Git SHA, UTC build time and exact versionCode into About via Dart defines; CI verifies those values are present in the ARM64 Dart AOT image before publication.
+
 The Android release latency budget is 120 seconds from workflow creation (including queue delay) to the actual signed public release timestamp. The publish job reports the measured duration and warns when the budget is exceeded; it never labels a late release as on-budget. Hosted runners are ephemeral and cannot currently guarantee this target. A dedicated, isolated, persistent release builder with a preinstalled toolchain and retained incremental build state is needed to validate the warm-build target. Do not run untrusted public PR code on a privileged persistent release builder.
 
 - **Only official APK publisher:** `.github/workflows/android-apk-build.yml` on `main`. It restores the permanent v2 Android signing identity from the private, encrypted `life-os-android-signing-identity-v2` backup, verifies `com.example.counter` and compares the actual APK certificate fingerprint with the original v2 keystore certificate before artifact/release upload.

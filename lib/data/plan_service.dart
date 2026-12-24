@@ -396,7 +396,7 @@ extension PlanServiceExtension on DatabaseService {
   Future<List<Map<String, dynamic>>> fetchPlans() async {
     if (!(currentProfileId?.isNotEmpty ?? false)) return [];
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) {
         return [];
       }

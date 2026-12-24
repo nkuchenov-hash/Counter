@@ -21,7 +21,7 @@ class PlanFixture {
     'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
   })))}.unused';
   bool slowHealth = false, rejectHealth = false, brokenRead = false;
-  int patches = 0, bulkReads = 0, inserts = 0, tagReads = 0;
+  int patches = 0, bulkReads = 0, inserts = 0, tagReads = 0, healthReads = 0;
   final catalogStall = Completer<http.Response>();
   Map<String, dynamic> plan = {
     'id': row, 'plan_id': business, 'user_id': owner,
@@ -38,6 +38,7 @@ class PlanFixture {
   Future<http.Response> respond(http.Request request) async {
     final path = request.url.path;
     if(path=='/api/health') {
+      healthReads++;
       if(rejectHealth) return http.Response('{}',429);
       if(slowHealth) await Future<void>.delayed(const Duration(milliseconds:4500));
       return ok({'code':200,'message':'ok'});
@@ -101,17 +102,19 @@ Future<void> queueUpdate(SharedPreferences prefs) => PlanMutationOutbox.enqueue(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Android plan PATCH drains during optional health timeout', () async {
+  test('Android plan reads and PATCH drain during optional health timeout', () async {
     final fixture=PlanFixture()..slowHealth=true;
     await withFixture(fixture,(db,prefs) async {
       await db.ensurePocketBaseReady();
-      expect(db.pbHttpBackoffActive,isTrue);
+      expect(db.pbHttpBackoffActive,isFalse);
+      expect((await db.fetchPlans()).single['title'],'Fixture');
+      expect(fixture.healthReads,1);
       await queueUpdate(prefs);
       await db.flushPendingPlanMutations();
       expect(fixture.patches,1);
       expect(fixture.plan['title'],'Edited on phone');
       expect(await PlanMutationOutbox.load(prefs),isEmpty);
-      expect(db.pbHttpBackoffActive,isTrue);
+      expect(db.pbHttpBackoffActive,isFalse);
     });
   });
   test('Android failed bulk plan GET does not block owned plan PATCH', () async {
@@ -155,6 +158,23 @@ void main() {
       expect(fixture.catalogStall.isCompleted,isFalse);
       expect(fixture.tagReads,0);
     });
+  });
+  test('retry requested by a failed read waits for the active pull and checks ownership', () async {
+    final active=Completer<void>();
+    var calls=0;
+    var ownerCurrent=true;
+    final retry=lifeOsRetryAfterActiveRefresh(active.future,()=>ownerCurrent,() async {calls++;});
+    await Future<void>.delayed(Duration.zero);
+    expect(calls,0);
+    active.complete();
+    await retry;
+    expect(calls,1);
+    final stale=Completer<void>();
+    final rejected=lifeOsRetryAfterActiveRefresh(stale.future,()=>ownerCurrent,() async {calls++;});
+    ownerCurrent=false;
+    stale.complete();
+    await rejected;
+    expect(calls,1);
   });
   test('foreground writes start after read dispatch, before stalled snapshot completes', () async {
     final held=Completer<void>(), drain=Completer<void>(), recordDrain=Completer<void>();

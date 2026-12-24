@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `cd2e8df4` on 2026-12-24.**
+**Generated from input HEAD `efce77d` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1072 — each appears **exactly once** below.
+**Tracked files:** 1074 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,8 +27,8 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 209 |
-| `test` | 157 |
-| `Brain/data` | 131 |
+| `test` | 158 |
+| `Brain/data` | 132 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 591 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 289 |
+| `PROVEN_REQUIRED` | 592 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 290 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 984 |
+| `HIGH` | 986 |
 | `MEDIUM` | 88 |
 
 ---
@@ -16288,12 +16288,50 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`
 
 
+### `lib/data/db_connectivity.dart`
+
+EN:
+
+- **Human purpose:** Brain helper for data/sync — Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing. Shared PocketBase/auth/parse logic used by multiple tabs.
+- **What this is:** Brain helper for data/sync — Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing.
+- **Why needed:** Shared PocketBase/auth/parse logic used by multiple tabs.
+- **Contents:** Dart helpers and types (`DbConnectivityExtension`).
+- **Key code names:** `DbConnectivityExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing
+- **When to open:** When behavior tied to `db_connectivity.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; APP_STRUCTURE role: Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing
+
+RU:
+
+- **Зачем файл человеку:** Вспомогательный модуль данных — db_connectivity. Общая логика PocketBase и auth для нескольких вкладок.
+- **Что это:** Вспомогательный модуль данных — db_connectivity.
+- **Зачем:** Общая логика PocketBase и auth для нескольких вкладок.
+- **Содержимое:** Dart-хелперы и типы (logic in `db_connectivity`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Поддерживает операции данных в `db_connectivity`.
+- **Когда открывать:** Когда ломается поведение, связанное с `db_connectivity.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`
+
+
 ### `lib/data/db_core.dart`
 
 EN:
 
-- **Human purpose:** Brain helper for data/sync — Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes. Shared PocketBase/auth/parse logic used by multiple tabs.
-- **What this is:** Brain helper for data/sync — Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes.
+- **Human purpose:** Brain helper for data/sync — Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes. Shared PocketBase/auth/parse logic used by multiple tabs.
+- **What this is:** Brain helper for data/sync — Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes.
 - **Why needed:** Shared PocketBase/auth/parse logic used by multiple tabs.
 - **Contents:** Dart helpers and types (`DbCoreExtension`).
 - **Key code names:** `DbCoreExtension`
@@ -16303,10 +16341,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain/data
-- **Responsibilities:** Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes
+- **Responsibilities:** Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes
 - **When to open:** When behavior tied to `db_core.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; APP_STRUCTURE role: Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes
+- **Connected to:** UI calls via `DatabaseService.instance`; APP_STRUCTURE role: Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes
 
 RU:
 
@@ -18382,23 +18420,24 @@ EN:
 - **What this is:** Reads whether your account is admin (Component Lab gate).
 - **Why needed:** Only admins see More → Dev / Design Lab.
 - **Contents:** Parses `profiles.is_admin` during hydration — never written by normal UI.
+- **Key code names:** `ProfileAdminAuthority`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Profile
-- **Responsibilities:** Admin bool parse helper for hydration
+- **Responsibilities:** Admin role parsing and single-flight verified-owner authority/refresh for existing diagnostics
 - **When to open:** Profile settings, timezone, tags catalog, tag display prefs.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Profile, tag manager, header timezone; APP_STRUCTURE role: Admin bool parse helper for hydration
+- **Connected to:** UI calls via `DatabaseService.instance`; Profile, tag manager, header timezone; APP_STRUCTURE role: Admin role parsing and single-flight verified-owner authority/refresh for existing diagnostics
 
 RU:
 
 - **Зачем файл человеку:** Сфокусированный модуль данных для profile and tags — файл `profile_admin`. Держит profile and tags согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для profile and tags — файл `profile_admin`.
 - **Зачем:** Держит profile and tags согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (logic in `profile_admin`).
+- **Содержимое:** Dart-код (`ProfileAdminAuthority`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -41742,6 +41781,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `primary_handoff_projection`.
 - **Когда открывать:** Падение CI или правка кода рядом с `primary_handoff_projection`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/profile_admin_diagnostics_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `profile_admin_diagnostics_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `profile_admin_diagnostics_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/profile_admin_diagnostics_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `profile_admin_diagnostics_test` scenario.
+- **When to open:** CI failure or changing code near `profile_admin_diagnostics`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `profile_admin_diagnostics`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `profile_admin_diagnostics` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `profile_admin_diagnostics` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `profile_admin_diagnostics`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/profile_admin_diagnostics_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `profile_admin_diagnostics`.
+- **Когда открывать:** Падение CI или правка кода рядом с `profile_admin_diagnostics`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

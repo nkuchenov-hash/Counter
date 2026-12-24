@@ -842,7 +842,7 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 
 ## Settings organization and account changes
 
-- Keep existing desktop tabs and mobile settings presentation. About is outside Account; integrations have one normal-user destination. Detailed PocketBase queue diagnostics are admin-only; normal users receive actionable offline/auth/error state through existing status bars.
+- Keep existing desktop tabs and mobile settings presentation. About is outside Account; integrations have one normal-user destination. Detailed PocketBase queue diagnostics are admin-only; normal users receive actionable offline/auth/error state through existing status bars. The existing About developer section reacts to server-verified role hydration for the signed-in owner. Opening About retries verification independently from optional health/history, with no new controls or role loaded from local preferences; owner changes and stale replies cannot confer access.
 - Nested settings use AppSettingsBackHeader through AppSettingsBreadcrumbBar or the existing pinned mobile header, with header/content alignment. Never introduce a parallel small text Back control.
 - Display-name changes use one explicit-save editor; failed server writes restore the confirmed name while preserving the editable draft. Password change verifies the old password via PocketBase, and recovery uses a separate neutral email request. App lock is capability-gated; sign-out with pending data must not silently discard queued changes.
 

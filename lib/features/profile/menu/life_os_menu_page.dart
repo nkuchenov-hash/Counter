@@ -506,7 +506,7 @@ class _LifeOsMenuPageState extends State<LifeOsMenuPage> {
               for (final id in group.ids) _sectionRow(_section(id)),
             ]),
           ],
-          if (DatabaseService.instance.settings.isAdmin) ...[
+          if (DatabaseService.instance.canViewVerifiedProfileAdmin) ...[
             _heading(context, _ru ? 'РАЗРАБОТКА' : 'DEVELOPMENT'),
             _group(context, [
               AppSettingsNavigationRow(
