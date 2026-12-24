@@ -120,3 +120,20 @@ int _indexOfNoteBlock(NotesEditorDocumentController editor, String id) {
   };
   return indices[id] ?? -1;
 }
+
+extension SharedNotesEditorDocumentUpdates on NotesEditorDocumentController {
+  void acceptRemoteSharedDocument(NoteDocument doc) {
+    this._document = doc;
+    this._visibleBlocksCache = null;
+    this._blockIndices = null;
+    this._undoStack.clear();
+    if (this.blockById(this.activeBlockId) == null) {
+      this.activeBlockId = this.visibleBlocks.isEmpty ? null : this.visibleBlocks.first.id;
+      this.activeSelection = null;
+    }
+  }
+
+  void markShared() {
+    this._document = this._document.copyWith(meta: NoteDocumentMeta(pinned: this._document.meta.pinned, shared: true));
+  }
+}

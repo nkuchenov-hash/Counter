@@ -298,3 +298,13 @@ Collections: `people`, `people_circles`, `people_source_contacts`, `people_integ
 ## Viktor Russian providers + two-card swap proposals (candidate, 2026-10-20)
 
 `pb_hooks/viktor.propose.pb.js` recognizes BYOK providers `gigachat` and `yandex`, in addition to existing providers. Sber authorization keys are exchanged at a fixed OAuth endpoint with an allowlisted account scope; Yandex uses fixed AI Studio OpenAI-compatible endpoint and a user folder ID in `OpenAI-Project`. No provider-defined network URL, database write, or credential persistence. The proposal allowlist adds `swap_plan_positions {first_plan_id,second_plan_id,wall_day}`. All execution remains in the signed-in Flutter Brain; the model never edits PocketBase. See `docs/VIKTOR_RUSSIAN_AI_AND_SWAPS.md`.
+
+### Shared notes
+
+Migration `1798100000_shared_notes.js` adds the private SQLite capability
+registry `lifeos_shared_notes` (not an API collection). Authenticated owner-only
+`GET/POST /api/lifeos/notes/share/{id}` manage access to a single existing
+text/checklist note. Public `GET /api/lifeos/shared-note/{key}` supplies an
+escaped Open Graph preview and browser editor. The `/data` endpoint reads the
+same note; write operations additionally require a separately generated
+edit capability. The original owner-scoped plans collection stays private.

@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `4ff7819` on 2026-12-24.**
+**Generated from input HEAD `01653a6` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1061 — each appears **exactly once** below.
+**Tracked files:** 1071 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,22 +26,22 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 208 |
-| `test` | 155 |
-| `Brain/data` | 130 |
+| `production UI` | 209 |
+| `test` | 156 |
+| `Brain/data` | 131 |
 | `platform build` | 84 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
-| `test fixture` | 34 |
-| `PocketBase migration` | 30 |
-| `PocketBase backend` | 25 |
+| `test fixture` | 36 |
+| `PocketBase migration` | 31 |
+| `PocketBase backend` | 28 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
 | `historical engineering record` | 18 |
-| `localization` | 13 |
+| `localization` | 14 |
 | `installer` | 12 |
 | `Brain Voice` | 10 |
 | `shared time` | 9 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 584 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 285 |
+| `PROVEN_REQUIRED` | 591 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 288 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 973 |
+| `HIGH` | 983 |
 | `MEDIUM` | 88 |
 
 ---
@@ -18336,6 +18336,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
 
 
+### `lib/data/plans/shared_note_service.dart`
+
+EN:
+
+- **Human purpose:** Main coordinator for shared_note inside the brain. UI calls one shared_note entry point; this file delegates to focused modules in the subfolder.
+- **What this is:** Main coordinator for shared_note inside the brain.
+- **Why needed:** UI calls one shared_note entry point; this file delegates to focused modules in the subfolder.
+- **Contents:** Coordinator extensions plus links to `part` files under `shared_notes/` or `shared_note/`.
+- **Key code names:** `SharedNoteLinks`, `SharedNoteException`, `SharedNoteService`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Plans
+- **Responsibilities:** shared note service
+- **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: shared note service
+
+RU:
+
+- **Зачем файл человеку:** Главный координатор для shared_note. UI вызывает один вход; детали — в модулях subfolder.
+- **Что это:** Главный координатор для shared_note.
+- **Зачем:** UI вызывает один вход; детали — в модулях subfolder.
+- **Содержимое:** Extensions + `part` файлы для shared_note.
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — планы
+- **Обязанности:** Координатор домена: shared note service.
+- **Когда открывать:** Планы/списки: сохранение, Time View, повтор, теги.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
+
+
 ### `lib/data/profile/profile_admin.dart`
 
 EN:
@@ -21186,7 +21224,8 @@ EN:
 - **Human purpose:** `notes_current_line_conversion.dart` on notes area — Atomic caret-line structural conversion for Android notes without splitting prior Body paragraphs. Users see `notes_current_line_conversion.dart` when using notes area.
 - **What this is:** `notes_current_line_conversion.dart` on notes area — Atomic caret-line structural conversion for Android notes without splitting prior Body paragraphs.
 - **Why needed:** Users see `notes_current_line_conversion.dart` when using notes area.
-- **Contents:** Dart module `notes_current_line_conversion.dart` — open file for classes and helpers.
+- **Contents:** Primary symbols: `SharedNotesEditorDocumentUpdates`.
+- **Key code names:** `SharedNotesEditorDocumentUpdates`
 - **Repository role:** production UI
 - **Evidence of use:** Included by `lib/features/notes/notes_editor_document_controller.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
@@ -21895,6 +21934,44 @@ RU:
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Поддерживает поведение `notes_library_production_shell` в этой feature-зоне.
 - **Когда открывать:** Когда ломается поведение, связанное с `notes_library_production_shell.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/widgets/notes_share_dialog.dart`
+
+EN:
+
+- **Human purpose:** `notes_share_dialog.dart` on notes area — notes share dialog. Users see `notes_share_dialog.dart` when using notes area.
+- **What this is:** `notes_share_dialog.dart` on notes area — notes share dialog.
+- **Why needed:** Users see `notes_share_dialog.dart` when using notes area.
+- **Contents:** Primary symbols: `_SharedNoteDialog`, `_SharedNoteDialogState`.
+- **Key code names:** `_SharedNoteDialog`, `_SharedNoteDialogState`
+- **Repository role:** production UI
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_SharedNoteDialog` and related API in `notes_share_dialog.dart`.
+- **When to open:** When behavior tied to `notes_share_dialog.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: notes share dialog
+
+RU:
+
+- **Зачем файл человеку:** `notes_share_dialog.dart` на Notes library/editor (Lists + full-screen editor) — Пользователь открывает sheet/dialog из entry `notes_share_dialog`.. Пользователь видит UI из `notes_share_dialog.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `notes_share_dialog.dart` на Notes library/editor (Lists + full-screen editor) — Пользователь открывает sheet/dialog из entry `notes_share_dialog`..
+- **Зачем:** Пользователь видит UI из `notes_share_dialog.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Основные символы: `_SharedNoteDialog`, `_SharedNoteDialogState`.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Пользователь открывает sheet/dialog из entry `notes_share_dialog`.
+- **Когда открывать:** Когда ломается поведение, связанное с `notes_share_dialog.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
 
@@ -27529,6 +27606,43 @@ RU:
 - **Связано с:** `lib/l10n/langs/`, `docs/APP_STRUCTURE.md`
 
 
+### `lib/l10n/langs/notes_sharing.dart`
+
+EN:
+
+- **Human purpose:** Localization module `notes_sharing.dart` — строки локали `notes_sharing` (частичный перевод поверх English). UI labels resolve through l10n maps instead of hard-coded strings in widgets.
+- **What this is:** Localization module `notes_sharing.dart` — строки локали `notes_sharing` (частичный перевод поверх English).
+- **Why needed:** UI labels resolve through l10n maps instead of hard-coded strings in widgets.
+- **Contents:** Dart maps/keys in `notes_sharing.dart`.
+- **Repository role:** localization
+- **Evidence of use:** Imported/exported by production Dart: `lib/l10n/langs/en.dart`, `lib/l10n/langs/ru.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** localization
+- **Responsibilities:** Provide translated strings for `notes_sharing.dart`.
+- **When to open:** When behavior tied to `notes_sharing.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: notes sharing
+
+RU:
+
+- **Зачем файл человеку:** Модуль локализации `notes_sharing.dart` — строки локали `notes_sharing` (частичный перевод поверх English). Подписи UI берутся из l10n maps, а не из hard-coded строк в виджетах.
+- **Что это:** Модуль локализации `notes_sharing.dart` — строки локали `notes_sharing` (частичный перевод поверх English).
+- **Зачем:** Подписи UI берутся из l10n maps, а не из hard-coded строк в виджетах.
+- **Содержимое:** Dart-карты ключей в `notes_sharing.dart`.
+- **Роль в репозитории:** localization
+- **Доказательства использования:** Импортируется production Dart: `lib/l10n/langs/en.dart`, `lib/l10n/langs/ru.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** локализация
+- **Обязанности:** Даёт переведённые строки для `notes_sharing.dart`.
+- **Когда открывать:** Когда ломается поведение, связанное с `notes_sharing.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/l10n/langs/`, `docs/APP_STRUCTURE.md`
+
+
 ### `lib/l10n/langs/ru.dart`
 
 EN:
@@ -32859,6 +32973,117 @@ RU:
 - **Связано с:** `pb_hooks/`, Flutter embedder.
 
 
+### `pb_hooks/shared_notes.pb.js`
+
+EN:
+
+- **Human purpose:** PocketBase server hook `shared_notes` — runs on VPS when specific API events fire. Some rules (password reset email, overlapping records) must be enforced server-side.
+- **What this is:** PocketBase server hook `shared_notes` — runs on VPS when specific API events fire.
+- **Why needed:** Some rules (password reset email, overlapping records) must be enforced server-side.
+- **Contents:** JavaScript hook handler copied to PocketBase `pb_hooks/` on server.
+- **Repository role:** PocketBase backend
+- **Evidence of use:** Server-side PocketBase hook; deployed with the PB instance (see `docs/POCKETBASE_MANIFEST.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken server-side validation/automation for PB collections.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase backend
+- **Responsibilities:** Server-side logic for `shared_notes` (see `docs/POCKETBASE_MANIFEST.md`).
+- **When to open:** Server behavior differs from app expectations for auth/records.
+- **Can it be deleted?** No — production PocketBase deployment.
+- **Connected to:** PocketBase Admin, Flutter auth/records client.
+
+RU:
+
+- **Зачем файл человеку:** PocketBase hook `shared_notes` — серверная логика при API-событиях на VPS. Часть правил (reset пароля, overlap записей) должна выполняться на сервере, не в APK.
+- **Что это:** PocketBase hook `shared_notes` — серверная логика при API-событиях на VPS.
+- **Зачем:** Часть правил (reset пароля, overlap записей) должна выполняться на сервере, не в APK.
+- **Содержимое:** JavaScript handler `shared_notes.pb.js` — копируется в PocketBase `pb_hooks/` на VPS.
+- **Роль в репозитории:** PocketBase backend
+- **Доказательства использования:** Серверный hook PocketBase; деплоится вместе с PB (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается серверная логика PocketBase.
+- **Уверенность:** HIGH
+- **Владелец / слой:** PocketBase backend
+- **Обязанности:** Серверная логика для `shared_notes` (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Когда открывать:** Поведение auth/records на сервере не совпадает с ожиданиями приложения.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** PocketBase Admin, Flutter auth/records client.
+
+
+### `pb_hooks/shared_notes_helpers.js`
+
+EN:
+
+- **Human purpose:** pb_hooks build file `shared_notes_helpers.js` in `pb_hooks` — required by Flutter/native toolchain. Without `shared_notes_helpers.js`, pb_hooks compile or packaging step for this folder may fail.
+- **What this is:** pb_hooks build file `shared_notes_helpers.js` in `pb_hooks` — required by Flutter/native toolchain.
+- **Why needed:** Without `shared_notes_helpers.js`, pb_hooks compile or packaging step for this folder may fail.
+- **Contents:** Native/config source for `pb_hooks` (open file only when build errors cite it).
+- **Repository role:** PocketBase backend
+- **Evidence of use:** Server-side PocketBase hook; deployed with the PB instance (see `docs/POCKETBASE_MANIFEST.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken server-side validation/automation for PB collections.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase backend
+- **Responsibilities:** Support pb_hooks embedder build for `pb_hooks` — not Dart business logic.
+- **When to open:** Build log mentions `shared_notes_helpers.js` or `pb_hooks`.
+- **Can it be deleted?** Broken server-side validation/automation for PB collections.
+- **Connected to:** `pb_hooks/` platform folder, Flutter embedder.
+
+RU:
+
+- **Зачем файл человеку:** Platform file `shared_notes_helpers.js` в `pb_hooks` — читает Flutter platform tool при сборке pb_hooks build. Без этого файла Flutter platform tool может не собрать или упаковать pb_hooks build.
+- **Что это:** Platform file `shared_notes_helpers.js` в `pb_hooks` — читает Flutter platform tool при сборке pb_hooks build.
+- **Зачем:** Без этого файла Flutter platform tool может не собрать или упаковать pb_hooks build.
+- **Содержимое:** Содержимое native/config слоя `pb_hooks` (смотреть файл при build errors).
+- **Роль в репозитории:** PocketBase backend
+- **Доказательства использования:** Серверный hook PocketBase; деплоится вместе с PB (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается серверная логика PocketBase.
+- **Уверенность:** HIGH
+- **Владелец / слой:** PocketBase backend
+- **Обязанности:** Участвует в Flutter platform tool pipeline для pb_hooks build — не Dart business logic.
+- **Когда открывать:** Build log pb_hooks ссылается на `shared_notes_helpers.js` или `pb_hooks`.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `pb_hooks/`, Flutter embedder.
+
+
+### `pb_hooks/shared_notes_page.js`
+
+EN:
+
+- **Human purpose:** pb_hooks build file `shared_notes_page.js` in `pb_hooks` — required by Flutter/native toolchain. Without `shared_notes_page.js`, pb_hooks compile or packaging step for this folder may fail.
+- **What this is:** pb_hooks build file `shared_notes_page.js` in `pb_hooks` — required by Flutter/native toolchain.
+- **Why needed:** Without `shared_notes_page.js`, pb_hooks compile or packaging step for this folder may fail.
+- **Contents:** Native/config source for `pb_hooks` (open file only when build errors cite it).
+- **Repository role:** PocketBase backend
+- **Evidence of use:** Server-side PocketBase hook; deployed with the PB instance (see `docs/POCKETBASE_MANIFEST.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken server-side validation/automation for PB collections.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase backend
+- **Responsibilities:** Support pb_hooks embedder build for `pb_hooks` — not Dart business logic.
+- **When to open:** Build log mentions `shared_notes_page.js` or `pb_hooks`.
+- **Can it be deleted?** Broken server-side validation/automation for PB collections.
+- **Connected to:** `pb_hooks/` platform folder, Flutter embedder.
+
+RU:
+
+- **Зачем файл человеку:** Platform file `shared_notes_page.js` в `pb_hooks` — читает Flutter platform tool при сборке pb_hooks build. Без этого файла Flutter platform tool может не собрать или упаковать pb_hooks build.
+- **Что это:** Platform file `shared_notes_page.js` в `pb_hooks` — читает Flutter platform tool при сборке pb_hooks build.
+- **Зачем:** Без этого файла Flutter platform tool может не собрать или упаковать pb_hooks build.
+- **Содержимое:** Содержимое native/config слоя `pb_hooks` (смотреть файл при build errors).
+- **Роль в репозитории:** PocketBase backend
+- **Доказательства использования:** Серверный hook PocketBase; деплоится вместе с PB (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается серверная логика PocketBase.
+- **Уверенность:** HIGH
+- **Владелец / слой:** PocketBase backend
+- **Обязанности:** Участвует в Flutter platform tool pipeline для pb_hooks build — не Dart business logic.
+- **Когда открывать:** Build log pb_hooks ссылается на `shared_notes_page.js` или `pb_hooks`.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `pb_hooks/`, Flutter embedder.
+
+
 ### `pb_hooks/sleep_sync.pb.js`
 
 EN:
@@ -34483,6 +34708,43 @@ RU:
 - **Владелец / слой:** миграции PocketBase
 - **Обязанности:** Реализует JavaScript-часть сценария `1797800002_primary_interval_barrier.js` в своём каталоге.
 - **Когда открывать:** When результат сборки or maintenance cites `1797800002_primary_interval_barrier.js`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+
+### `pb_migrations/1798100000_shared_notes.js`
+
+EN:
+
+- **Human purpose:** JavaScript source `1798100000_shared_notes.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1798100000_shared_notes.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1798100000_shared_notes.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1798100000_shared_notes.js` for build, CI, or maintenance.
+- **Contents:** Open `1798100000_shared_notes.js` when working on `pb_migrations` (see folder section above).
+- **Repository role:** PocketBase migration
+- **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase migrations
+- **Responsibilities:** Supports `pb_migrations` workflow for `1798100000_shared_notes.js`.
+- **When to open:** When build output or maintenance cites `1798100000_shared_notes.js`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** `1798100000_shared_notes.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1798100000_shared_notes.js`.
+- **Что это:** `1798100000_shared_notes.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1798100000_shared_notes.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1798100000_shared_notes.js`.
+- **Роль в репозитории:** PocketBase migration
+- **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
+- **Уверенность:** HIGH
+- **Владелец / слой:** миграции PocketBase
+- **Обязанности:** Реализует JavaScript-часть сценария `1798100000_shared_notes.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1798100000_shared_notes.js`.
 - **Можно удалить?** Нет — конфигурация/инструмент репозитория.
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
@@ -41296,6 +41558,80 @@ RU:
 - **Связано с:** Набор `test/`; production-субъект около `client_handoff_batch`.
 
 
+### `test/pocketbase/shared_notes_browser_test.cjs`
+
+EN:
+
+- **Human purpose:** Automated test `shared_notes_browser_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `shared_notes_browser_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test fixture
+- **Evidence of use:** Read/referenced by: `.github/workflows/deploy-pocketbase.yml`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken fixture-backed test or missing diagnostic sample.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `shared_notes_browser_test` scenario.
+- **When to open:** CI failure or changing code near `shared_notes_browser`.
+- **Can it be deleted?** Broken fixture-backed test or missing diagnostic sample.
+- **Connected to:** `test/` suite; production subject near `shared_notes_browser`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `shared_notes_browser_test` — проверяет поведение без ручных нажатий. Ловит регрессии при правках связанного production-кода.
+- **Что это:** Автотест `shared_notes_browser_test` — проверяет поведение без ручных нажатий.
+- **Зачем:** Ловит регрессии при правках связанного production-кода.
+- **Содержимое:** Тест-кейсы (символы: test groups).
+- **Роль в репозитории:** test fixture
+- **Доказательства использования:** Читается/упоминается: `.github/workflows/deploy-pocketbase.yml`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается тест на fixture или пропадёт диагностический образец.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Проверяет ожидаемое поведение сценария `shared_notes_browser_test`.
+- **Когда открывать:** Падение CI или правка кода около `shared_notes_browser`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Набор `test/`; production-субъект около `shared_notes_browser`.
+
+
+### `test/pocketbase/shared_notes_test.py`
+
+EN:
+
+- **Human purpose:** Automated test `shared_notes_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `shared_notes_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test fixture
+- **Evidence of use:** Read/referenced by: `.github/workflows/deploy-pocketbase.yml`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken fixture-backed test or missing diagnostic sample.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `shared_notes_test` scenario.
+- **When to open:** CI failure or changing code near `shared_notes`.
+- **Can it be deleted?** Broken fixture-backed test or missing diagnostic sample.
+- **Connected to:** `test/` suite; production subject near `shared_notes`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `shared_notes_test` — проверяет поведение без ручных нажатий. Ловит регрессии при правках связанного production-кода.
+- **Что это:** Автотест `shared_notes_test` — проверяет поведение без ручных нажатий.
+- **Зачем:** Ловит регрессии при правках связанного production-кода.
+- **Содержимое:** Тест-кейсы (символы: test groups).
+- **Роль в репозитории:** test fixture
+- **Доказательства использования:** Читается/упоминается: `.github/workflows/deploy-pocketbase.yml`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается тест на fixture или пропадёт диагностический образец.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Проверяет ожидаемое поведение сценария `shared_notes_test`.
+- **Когда открывать:** Падение CI или правка кода около `shared_notes`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Набор `test/`; production-субъект около `shared_notes`.
+
+
 ### `test/pocketbase_production_origin_test.dart`
 
 EN:
@@ -41672,6 +42008,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `plan_alarm_schedule`.
 - **Когда открывать:** Падение CI или правка кода рядом с `plan_alarm_schedule`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/shared_notes_menu_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `shared_notes_menu_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `shared_notes_menu_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/shared_notes_menu_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `shared_notes_menu_test` scenario.
+- **When to open:** CI failure or changing code near `shared_notes_menu`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `shared_notes_menu`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `shared_notes_menu` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `shared_notes_menu` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `shared_notes_menu`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/shared_notes_menu_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `shared_notes_menu`.
+- **Когда открывать:** Падение CI или правка кода рядом с `shared_notes_menu`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

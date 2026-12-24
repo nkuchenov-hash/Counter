@@ -68,6 +68,7 @@ part 'plans/plan_optimistic_helpers.dart';
 part 'plans/plan_order_helpers.dart';
 part 'plans/plan_record_link_helpers.dart';
 part 'plans/notes_brain_helpers.dart';
+part 'plans/shared_note_service.dart';
 part 'plans/plan_alarm_helpers.dart';
 part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
