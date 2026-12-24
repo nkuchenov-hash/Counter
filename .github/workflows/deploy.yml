@@ -228,26 +228,24 @@ jobs:
               encoding='utf-8',
           )
 
-          # A new dedicated, cache-independent guest entrypoint uses the
-          # same release JS, without loading any account/OAuth scripts. The
-          # edit capability remains in the URL fragment. Never render account
-          # authentication or log the fragment from this entry.
+          # Preserve the source guest HTML and pin its first-party loader to
+          # the same release. The source also supports older deploy workflows
+          # by reading the live release marker before loading the bootstrap.
           guest = Path('build/web/shared-editor.html')
-          guest.write_text(
-              '<!doctype html><html><head><base href="/Counter/">'
-              '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">'
-              '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">'
-              '<title>LIFE OS</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}</style>'
-              '</head><body><script src="flutter_bootstrap.js?v=' + sha + '" async></script></body></html>',
-              encoding='utf-8',
-          )
+          guest_text = guest.read_text(encoding='utf-8')
+          marker = "let sha = ''; // RELEASE_SHA"
+          if marker not in guest_text:
+              raise SystemExit('Guest release marker missing')
+          guest.write_text(guest_text.replace(marker, f"let sha = '{sha}'; // RELEASE_SHA", 1), encoding='utf-8')
           Path('build/web/lifeos-build.txt').write_text(sha + '\n', encoding='utf-8')
           PY
           grep -Fq "main.dart.js?v=$FULL_SHA" build/web/flutter_bootstrap.js
           grep -Fq 'canvasKitBaseUrl:"canvaskit/"' build/web/flutter_bootstrap.js
           ! grep -Fq '_flutter.loader.load();' build/web/flutter_bootstrap.js
           grep -Fq "flutter_bootstrap.js?v=$FULL_SHA" build/web/index.html
-          grep -Fq "flutter_bootstrap.js?v=$FULL_SHA" build/web/shared-editor.html
+          grep -Fq "let sha = '$FULL_SHA'; // RELEASE_SHA" build/web/shared-editor.html
+          grep -Fq "flutter_bootstrap.js?v=" build/web/shared-editor.html
+          ! grep -Eq 'apis.google.com|accounts.google.com' build/web/shared-editor.html
           test -f build/web/shared-editor-ready.json
           test "$(tr -d '\r\n' < build/web/lifeos-build.txt)" = "$FULL_SHA"
 

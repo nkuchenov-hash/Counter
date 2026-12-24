@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `9b25766f` on 2026-12-24.**
+**Generated from input HEAD `bcb9a42` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1084 — each appears **exactly once** below.
+**Tracked files:** 1085 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -29,7 +29,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `production UI` | 216 |
 | `test` | 159 |
 | `Brain/data` | 133 |
-| `platform build` | 85 |
+| `platform build` | 86 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
 | `governing documentation` | 45 |
@@ -59,7 +59,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | :--- | ---: |
 | `PROVEN_REQUIRED` | 599 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 292 |
-| `REQUIRED_BY_PLATFORM_CONVENTION` | 129 |
+| `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
 | `GENERATED_CANONICAL_OUTPUT` | 1 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 995 |
+| `HIGH` | 996 |
 | `MEDIUM` | 89 |
 
 ---
@@ -44609,6 +44609,43 @@ RU:
 - **Когда открывать:** Web deploy issue involving `shared-editor-ready.json`.
 - **Можно удалить?** Нет — без него не соберётся web deploy на GitHub Pages.
 - **Связано с:** `web/index.html`, Flutter web результат сборки.
+
+
+### `web/shared-editor.html`
+
+EN:
+
+- **Human purpose:** web build file `shared-editor.html` in `web` — required by Flutter/native toolchain. Without `shared-editor.html`, web compile or packaging step for this folder may fail.
+- **What this is:** web build file `shared-editor.html` in `web` — required by Flutter/native toolchain.
+- **Why needed:** Without `shared-editor.html`, web compile or packaging step for this folder may fail.
+- **Contents:** Native/config source for `web` (open file only when build errors cite it).
+- **Repository role:** platform build
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor.html` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `docs/APP_STRUCTURE.md`, `docs/DEPLOY.md`.
+- **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
+- **Deletion consequence:** Unavailable or broken platform build for that OS target.
+- **Confidence:** HIGH
+- **Owner / layer:** Web runner
+- **Responsibilities:** Support web embedder build for `web` — not Dart business logic.
+- **When to open:** Build log mentions `shared-editor.html` or `web`.
+- **Can it be deleted?** Unavailable or broken platform build for that OS target.
+- **Connected to:** `web/` platform folder, Flutter embedder.
+
+RU:
+
+- **Зачем файл человеку:** Platform file `shared-editor.html` в `web` — читает Flutter web tool при сборке GitHub Pages web build. Без этого файла Flutter web tool может не собрать или упаковать GitHub Pages web build.
+- **Что это:** Platform file `shared-editor.html` в `web` — читает Flutter web tool при сборке GitHub Pages web build.
+- **Зачем:** Без этого файла Flutter web tool может не собрать или упаковать GitHub Pages web build.
+- **Содержимое:** Содержимое native/config слоя `web` (смотреть файл при build errors).
+- **Роль в репозитории:** platform build
+- **Доказательства использования:** Файл Flutter platform-проекта `web/shared-editor.html`.
+- **Статус необходимости:** REQUIRED_BY_PLATFORM_CONVENTION
+- **Что будет, если удалить:** Сломается сборка этой платформы.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Web runner
+- **Обязанности:** Участвует в Flutter web tool pipeline для GitHub Pages web build — не Dart business logic.
+- **Когда открывать:** Build log web ссылается на `shared-editor.html` или `web`.
+- **Можно удалить?** Нет — без него не соберётся web deploy на GitHub Pages.
+- **Связано с:** `web/`, Flutter embedder, Flutter web tool.
 
 
 ### `windows/.gitignore`
