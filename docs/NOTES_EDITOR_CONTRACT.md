@@ -137,3 +137,9 @@ projections, never a second independent copy. Bounded per-item operations
 preserve edits to unrelated items; conflicting same-item edits do not
 silently overwrite. Telegram may cache the Open Graph title and description.
 Interactive Telegram bot messages require a separate configured bot.
+
+The sharing dialog normalizes a retained optimistic note ID through its stable
+business UUID after the create response. Opening the dialog during creation
+does not report a conflict. An explicit link creation waits only for that
+note's pending durable mutations, then uses the server-verified snapshot;
+unrelated queued plans do not block sharing.

@@ -52,25 +52,43 @@ extension SharedNoteService on DatabaseService {
     if (!_isCurrentPlanOwner(owner) || !_pb.authStore.isValid) {
       throw const SharedNoteException(401);
     }
-    // Only the explicit sharing action may wait for the remote confirmation.
-    // The existing editor's local-first save path is never network-blocked.
-    if (action == 'enable') {
-      await flushPendingPlanMutations();
-      final existingDrain = _planMutationDrainCompletion;
-      if (existingDrain != null) {
-        await existingDrain.future.timeout(const Duration(seconds: 12));
-      }
-    }
     bool sameOwner() => _isCurrentPlanOwner(owner) &&
       _recordsSessionGeneration == session && _pb.authStore.isValid;
+    final rowKey = noteRowId.trim();
+    final business = _outboxBusinessPlanId(rowKey);
+    String? cachedId() => _tryResolvePlanPbIdFromCacheOnly(
+      rowKey, planBusinessId: business,
+    );
+    bool pending() => _hasPendingPlanMutationForBusinessId(business) ||
+      _directPlanCreatesInFlight.contains((owner, business));
+    bool localDraft() => rowKey.startsWith('optimistic-') &&
+        _findCachedNoteTaskForEdit(rowKey) != null && cachedId() == null;
+
+    // The editor retains the optimistic ID after the real row arrives.
+    // Normalize it through the stable business key for both GET and POST.
+    // Opening the share dialog on a newly staged draft is not a sync error.
+    if (action == null && localDraft()) return const SharedNoteLinks();
+
+    // Only an explicit enable waits for the selected note's durable writes.
+    // A global plan drain can finish before a direct create / successor edit;
+    // do not send a stale snapshot and do not wait for unrelated plan writes.
+    if (action == 'enable' && (pending() || localDraft())) {
+      _requestPlanMutationDrain();
+      final deadline = Stopwatch()..start();
+      while (sameOwner() && (pending() || localDraft()) &&
+          deadline.elapsed < const Duration(seconds: 12)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      if (!sameOwner()) throw const SharedNoteException(401);
+      if (pending()) throw const SharedNoteException(409);
+    }
     if (!sameOwner()) throw const SharedNoteException(401);
-    final cachedId = _tryResolvePlanPbIdFromCacheOnly(noteRowId);
-    final business = noteRowId.startsWith('optimistic-')
-        ? noteRowId.substring('optimistic-'.length) : noteRowId;
-    final id = cachedId ?? (action == 'enable'
-      ? await _fetchPbPlanSysIdByPlanIdField(business) : null);
+    final id = cachedId() ?? await _fetchPbPlanSysIdByPlanIdField(business);
     if (!sameOwner()) throw const SharedNoteException(401);
-    if (id == null) throw const SharedNoteException(409);
+    if (id == null) {
+      if (action == null && localDraft()) return const SharedNoteLinks();
+      throw const SharedNoteException(409);
+    }
     final root = kPocketBaseUrl.replaceFirst(RegExp(r'/$'), '');
     final endpoint = Uri.parse('$root/api/lifeos/notes/share/$id');
     final headers = {'Authorization': 'Bearer ${_pb.authStore.token}',
