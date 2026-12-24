@@ -56,11 +56,20 @@ extension SharedNoteService on DatabaseService {
     // The existing editor's local-first save path is never network-blocked.
     if (action == 'enable') {
       await flushPendingPlanMutations();
+      final existingDrain = _planMutationDrainCompletion;
+      if (existingDrain != null) {
+        await existingDrain.future.timeout(const Duration(seconds: 12));
+      }
     }
     bool sameOwner() => _isCurrentPlanOwner(owner) &&
       _recordsSessionGeneration == session && _pb.authStore.isValid;
     if (!sameOwner()) throw const SharedNoteException(401);
-    final id = _tryResolvePlanPbIdFromCacheOnly(noteRowId);
+    final cachedId = _tryResolvePlanPbIdFromCacheOnly(noteRowId);
+    final business = noteRowId.startsWith('optimistic-')
+        ? noteRowId.substring('optimistic-'.length) : noteRowId;
+    final id = cachedId ?? (action == 'enable'
+      ? await _fetchPbPlanSysIdByPlanIdField(business) : null);
+    if (!sameOwner()) throw const SharedNoteException(401);
     if (id == null) throw const SharedNoteException(409);
     final root = kPocketBaseUrl.replaceFirst(RegExp(r'/$'), '');
     final endpoint = Uri.parse('$root/api/lifeos/notes/share/$id');
