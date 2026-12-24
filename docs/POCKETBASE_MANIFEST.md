@@ -312,6 +312,7 @@ edit capability. The original owner-scoped plans collection stays private.
 On Android, a health probe or bulk catalog read with no HTTP response opens
 only the read cooldown. The durable Records, Plans/Notes and known-category
 write paths honor confirmed server/network cooldown and authorization but
-must not wait for unrelated reads; an acknowledged plan create does not wait
+must not wait for unrelated read cooldowns. Foreground plan/category writes
+start independently while record handoff keeps its existing ordering. An acknowledged plan create does not wait
 for passive tag hydration. Full plans expansion retries are restricted to
 explicit validation errors, never transport failures or throttling.

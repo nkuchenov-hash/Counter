@@ -3,14 +3,14 @@ part of 'database_service.dart';
 
 Future<void>? _foregroundDataRefreshFuture;
 Timer? _appOpenSyncRetryTimer;
-
-/// Start realtime first, then both independent authenticated read/write lanes.
-/// A slow read or handshake must not keep durable outgoing work waiting.
+/// Start realtime first; optional independent plan/category writes can run
+/// during the snapshot, while record handoff keeps its existing ordering.
 @visibleForTesting
 Future<void> lifeOsPrioritizeForegroundSnapshot({
   required Future<void> Function() connectRealtime,
   required Future<void> Function() pullSnapshot,
   required Future<void> Function() drainOutbox,
+  Future<void> Function()? drainIndependentOutboxes,
   Duration realtimeGrace = const Duration(seconds: 1),
 }) async {
   try {
@@ -18,9 +18,11 @@ Future<void> lifeOsPrioritizeForegroundSnapshot({
   } catch (_) {
     // The subscriptions handle their own retries.
   }
-  final snapshot = Future<void>.sync(pullSnapshot);
-  unawaited(Future<void>.sync(drainOutbox).catchError((Object _, StackTrace _) {}));
-  await snapshot;
+  try {
+    final snapshot = Future<void>.sync(pullSnapshot);
+    if (drainIndependentOutboxes != null) unawaited(Future<void>.sync(drainIndependentOutboxes).catchError((Object _, StackTrace _) {}));
+    await snapshot;
+  } finally { unawaited(drainOutbox().catchError((Object _, StackTrace _) {})); }
 }
 
 /// Start both independent authenticated reads before waiting for either one.
@@ -814,18 +816,16 @@ extension DbCoreExtension on DatabaseService {
       : const Duration(seconds: 3);
 
   Future<void> _refreshForegroundDataBody() async {
-    if (!(currentProfileId?.isNotEmpty ?? false)) return;
-    if (!_isInitialized) return;
+    if (!(currentProfileId?.isNotEmpty ?? false) || !_isInitialized) return;
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
       if (!_recordOutboxBackoffActive && offlineSync.pendingCount > 0) {
-        unawaited(flushPendingLocalMutations().catchError((Object _, StackTrace _) {}));
+        unawaited(_drainPlanAndCategoryWrites().catchError((Object _, StackTrace _) {}));
       }
       return;
     }
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
-
     final foregroundOwner = currentProfileId;
     final authenticatedOwner = _pb.authStore.record?.id ?? '';
     bool sameOwner() => _isInitialized &&
@@ -928,16 +928,16 @@ extension DbCoreExtension on DatabaseService {
           if (sameOwner() && _pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
         }
       },
+      drainIndependentOutboxes: () async { if (sameOwner()) await _drainPlanAndCategoryWrites(); },
       drainOutbox: () async {
-        if (!sameOwner() || _recordOutboxBackoffActive) return;
+        if (!sameOwner() || _recordOutboxBackoffActive || offlineSync.authPaused) return;
         await offlineSync.bootstrapFromOutboxes(pbBackoffActive: false);
-        if (!sameOwner()) return;
+        if (!sameOwner() || offlineSync.authPaused) return;
         await flushPendingLocalMutations();
         if (sameOwner()) await _reconcileDuplicatePrimaryRunningRecords();
       },
     );
   }
-
   /// Recover a write-paused queue independently of incoming realtime.
   /// A locally valid token is not proof of server authentication.
   Future<void> retryAuthPausedOutgoingSync() async {

@@ -1,6 +1,11 @@
 part of '../database_service.dart';
 
 extension PlanOutboxDrainExtension on DatabaseService {
+  Future<void> _drainPlanAndCategoryWrites() async {
+    if (!_androidSyncDiagnostics || _recordOutboxBackoffActive || offlineSync.authPaused) return;
+    await Future.wait<void>([flushPendingPlanMutations(), flushPendingCategoryMutations()]);
+  }
+
   /// A new local write during a drain gets one follow-up pass, but retry
   /// timer calls do not spin the worker on an unchanged failed operation.
   void _requestPlanMutationDrain() {

@@ -157,15 +157,18 @@ void main() {
     });
   });
   test('foreground writes start after read dispatch, before stalled snapshot completes', () async {
-    final held=Completer<void>(), drain=Completer<void>();
+    final held=Completer<void>(), drain=Completer<void>(), recordDrain=Completer<void>();
     final running=lifeOsPrioritizeForegroundSnapshot(
       connectRealtime:() async {},
       pullSnapshot:()=>held.future,
-      drainOutbox:() async {drain.complete();},
+      drainIndependentOutboxes:() async {drain.complete();},
+      drainOutbox:() async {recordDrain.complete();},
     );
     await drain.future.timeout(const Duration(seconds:1));
     expect(held.isCompleted,isFalse);
+    expect(recordDrain.isCompleted,isFalse);
     held.complete();
     await running;
+    await recordDrain.future;
   });
 }
