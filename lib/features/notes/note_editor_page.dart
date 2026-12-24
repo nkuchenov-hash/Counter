@@ -154,6 +154,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   Timer? _guestPoll;
   VoidCallback? _guestUnloadCleanup;
   bool _guestReading = false;
+  bool _guestRevoked = false;
   String? _guestStatus;
   bool get _guest => widget.guestSession != null;
   bool get _guestReadOnly => _guest && !widget.guestSession!.canEdit;
@@ -188,7 +189,10 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
         setState(() => _acceptGuestSnapshot(snapshot));
       }
     } on SharedNoteGuestException catch (error) {
-      if (error.status == 404 && mounted) widget.onGuestUnavailable?.call();
+      if (error.status == 404 && mounted) {
+        _guestRevoked = true;
+        widget.onGuestUnavailable?.call();
+      }
     } catch (_) {
       // A transient read cannot erase or replace the active note.
     } finally { _guestReading = false; }
@@ -267,7 +271,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       timer.cancel();
     }
     _imeSplitTimers.clear();
-    if (_dirty && !widget.parityPreview) {
+    if (_dirty && !widget.parityPreview && !_guestRevoked) {
       _gate.flush(_syncToBrain, force: true);
     }
     if (identical(widget.saveGuard?._flush, _flushDraft)) {
@@ -328,11 +332,12 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     final title = _titleController.text.trim();
     final document = _editor.document;
     if (_guest) {
-      if (_guestReadOnly) return Future<bool>.value(false);
+      if (_guestReadOnly || _guestRevoked) return Future<bool>.value(false);
       _dispatchedRevision = revision;
       late final Future<bool> flight;
       flight = (() async {
         if (previous != null && !await previous) return false;
+        if (_guestRevoked) return false;
         final base = _guestBase!;
         try {
           final receipt = await widget.guestSession!.save(base, title, document);
@@ -348,7 +353,10 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
           }
           return true;
         } on SharedNoteGuestException catch (error) {
-          if (error.status == 404 && mounted) widget.onGuestUnavailable?.call();
+          if (error.status == 404 && mounted) {
+            _guestRevoked = true;
+            widget.onGuestUnavailable?.call();
+          }
           _setGuestStatus(error.status == 409
               ? _guestText('Конфликт. Черновик не сохранён', 'Conflict. Draft not saved')
               : _guestText('Не сохранено. Повторить', 'Not saved. Retry'));
@@ -1289,6 +1297,7 @@ _editor.insertAfter(
     );
   }
   Future<void> _showInsertMenu(String anchorId) {
+    if (_guestReadOnly) return Future<void>.value();
     return showNotesInsertMenu(
       context: context,
       onHeading: () => _insertAfter(anchorId, NoteBlockType.heading, level: 1),
@@ -1641,7 +1650,7 @@ block.type == NoteBlockType.image ||
 ? (caption) =>
       _applyMutation(_editor.updateCaption(block.id, caption))
 : null,
-      onEmptyLongPress: editable && block.effectiveText.isEmpty
+      onEmptyLongPress: !_guestReadOnly && editable && block.effectiveText.isEmpty
 ? () => _showInsertMenu(block.id)
 : null,
       audioState: block.type == NoteBlockType.audio

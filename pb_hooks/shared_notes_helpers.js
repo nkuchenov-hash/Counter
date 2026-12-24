@@ -116,7 +116,7 @@ function validateGuestDocument(d) {
         if(typeof b.text!=="string" || (b.runs!==undefined&&!Array.isArray(b.runs)) ||
            (b.type==="heading"&&[1,2,3].indexOf(b.level)<0) ||
            (b.type==="checklist"&&typeof b.checked!=="boolean"))throw new BadRequestError("Invalid shared block");
-        if(b.runs&&b.runs.map(r=>r.text).join("")!==b.text)throw new BadRequestError("Text and marks differ");
+        if(b.runs&&b.runs.length&&b.runs.map(r=>r.text).join("")!==b.text)throw new BadRequestError("Text and marks differ");
         for(const r of b.runs||[]) {
             if(typeof r.text!=="string" || (r.marks && Object.keys(r.marks).some(k=>
                 ["bold","italic","underline","strike","inlineCode"].indexOf(k)>=0 ? typeof r.marks[k]!=="boolean" :

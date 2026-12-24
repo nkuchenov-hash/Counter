@@ -21643,7 +21643,7 @@ EN:
 - **Why needed:** Users see `shared_note_guest_unload_web.dart` when using notes area.
 - **Contents:** Dart module `shared_note_guest_unload_web.dart` — open file for classes and helpers.
 - **Repository role:** production UI
-- **Evidence of use:** Mentioned by tracked docs/scripts: `lib/features/notes/shared_note_guest_unload.dart`.
+- **Evidence of use:** Mentioned by tracked docs/scripts: `docs/APP_STRUCTURE.md`, `lib/features/notes/shared_note_guest_unload.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Deletion consequence:** Removing it breaks a required repository capability.
 - **Confidence:** MEDIUM
@@ -21660,7 +21660,7 @@ RU:
 - **Зачем:** Пользователь видит UI из `shared_note_guest_unload_web.dart` на Notes library/editor (Lists + full-screen editor).
 - **Содержимое:** Dart-модуль `shared_note_guest_unload_web.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** production UI
-- **Доказательства использования:** Упоминается в docs/scripts: `lib/features/notes/shared_note_guest_unload.dart`.
+- **Доказательства использования:** Упоминается в docs/scripts: `docs/APP_STRUCTURE.md`, `lib/features/notes/shared_note_guest_unload.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Что будет, если удалить:** Удаление ломает нужную возможность репозитория.
 - **Уверенность:** MEDIUM
