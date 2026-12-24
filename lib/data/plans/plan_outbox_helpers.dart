@@ -269,6 +269,18 @@ extension PlanOutboxSyncExtension on DatabaseService {
         _pendingPlanMutationRevisionByBusinessId.containsKey(key);
   }
 
+  /// An optimistic card with a captured durable create can be edited before
+  /// its PocketBase ID arrives. A merely painted (unstaged) card cannot.
+  bool canMutateLocallyCreatedPlan(PlanningTask task) {
+    final row = task.planRowIdForBackend.trim();
+    if (!row.startsWith('optimistic-')) return row.isNotEmpty;
+    final business = task.planRowId?.trim() ?? '';
+    return business.isNotEmpty && row == 'optimistic-$business' &&
+        _isCurrentPlanOwner(_userIdForWhere) &&
+        _hasPendingPlanMutationForBusinessId(business) &&
+        !_isOptimisticPlanDeleted(task);
+  }
+
   Future<bool> _acknowledgePlanMutation(PlanMutationReceipt? receipt) async {
     if (receipt == null) return false;
     try {
@@ -507,13 +519,19 @@ extension PlanOutboxSyncExtension on DatabaseService {
           }
           body['category_id'] = category;
         }
-        if (!active()) return false;
-        var record = existingId != null && existingId.isNotEmpty
-            ? await _pb.collection(PbCollections.plans).getOne(existingId)
-            : await _pb.collection(PbCollections.plans).create(body: body);
-        if (!active()) return false;
         final replayTags = _planTagsFromSnapshot(tagsSnapshot);
-        if (replayTags.isNotEmpty || tagsSnapshot is List) {
+        final recoveringExisting = existingId != null && existingId.isNotEmpty;
+        if (!recoveringExisting && tagsSnapshot is List) {
+          body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(replayTags);
+        }
+        if (!active()) return false;
+        var record = recoveringExisting
+            ? await _pb.collection(PbCollections.plans).getOne(existingId)
+            : await _pb.collection(PbCollections.plans).create(body: body, expand: kPbPlanTagsExpand);
+        if (!active()) return false;
+        // Legacy creates may have materialized without tags before journal
+        // acknowledgement. New creates send tags in the same request.
+        if (recoveringExisting && (replayTags.isNotEmpty || tagsSnapshot is List)) {
           if (!active()) return false;
           await _syncPlanTagsPocket(record.id, replayTags, canContinue: active);
           if (!active()) return false;

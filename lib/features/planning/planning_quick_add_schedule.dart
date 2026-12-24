@@ -187,6 +187,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             localPlan,
             clientPlanId: clientPlanId,
             preserveExplicitSchedule: explicitStartWall != null,
+            returnAfterStaging: true,
             onCreateStaged: () => staged.complete(true),
           );
           if (!ok) {

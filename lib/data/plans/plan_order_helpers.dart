@@ -22,7 +22,7 @@ extension PlanOrderSyncExtension on DatabaseService {
     if (_planReorderBaselineByPlanId != null) return;
     final m = <String, int>{};
     for (final t in tasksWithServerOrders) {
-      if (t.planRowIdForBackend.startsWith('optimistic-')) continue;
+      if (!canMutateLocallyCreatedPlan(t)) continue;
       final id = t.planRowIdForBackend.trim();
       if (id.isEmpty) continue;
       m[id] = t.order;
@@ -122,15 +122,16 @@ extension PlanOrderSyncExtension on DatabaseService {
     if (!_isInitialized || !_hasAuthenticatedUserId) return;
     if (!_isPlansTableConfigured) return;
 
-    for (final task in ordered) {
+    final durable = ordered.where(canMutateLocallyCreatedPlan).toList();
+    for (final task in durable) {
       applyOptimisticPlanningTask(task);
     }
-    notifyPlanningRefresh(scheduleNetworkRefresh: false);
+    notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
 
     if (baselineBeforeReorder != null) {
       _ensurePlanningOrderBaseline(baselineBeforeReorder);
     }
-    _pendingPlanOrderSyncList = List<PlanningTask>.from(ordered);
+    _pendingPlanOrderSyncList = durable;
     _cancelPlanOrderDebounceTimer();
     DatabaseService._log(
       'PLAN_ORDER_SYNC: debounce arm ${ordered.length} task(s) — fire in ${_planOrderDebounce.inSeconds}s',
