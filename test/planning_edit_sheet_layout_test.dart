@@ -196,6 +196,10 @@ void main() {
       expect(saved!.endUtcInstant, isNull);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      // Dispose releases a deferred 50 ms Notes refresh; the saved plan also
+      // schedules a 400 ms network refresh. Drain those real debounce callbacks.
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
       // Flutter checks foundation debug invariants before addTearDown runs.
       debugDefaultTargetPlatformOverride = null;
     });
