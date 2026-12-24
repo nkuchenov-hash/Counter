@@ -110,6 +110,7 @@ class _PlanningPageState extends State<PlanningPage>
   final Set<String> _selectedPlanKeys = {};
   final List<PlanningTask> _optimisticTasks = [];
   final Map<String, Completer<bool>> _quickAddDurability = {};
+  final Map<String, Future<bool>> _planDoneSaves = {};
   bool _planQuickAddInFlight = false;
   int _planQuickAddCreateGeneration = 0;
   /// Last server list for this day from [planningStream] (avoids `nextPlanningOrderForDate` network on quick-add).
@@ -734,48 +735,8 @@ class _PlanningPageState extends State<PlanningPage>
 
   Future<void> _addTask() => this._addTaskImpl();
 
-  Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) async {
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return;
-    final key = _planKey(task);
-    final next = !currentDisplayDone;
-    setState(() {
-      _planDoneOverride[key] = next;
-      if (next) {
-        _beginPlanCompletionHold(key);
-      } else {
-        _cancelPlanCompletionHold(key);
-      }
-    });
-    try {
-      final ok = await DatabaseService.instance.updatePlanningTask(
-        task.planRowIdForBackend,
-        planBusinessId: task.planRowId,
-        isDone: next,
-        recurrenceInstanceDateKey: task.recurrenceInstanceDateKey,
-      );
-      if (!mounted) return;
-      if (!ok) {
-        setState(() {
-          _planDoneOverride.remove(key);
-          _cancelPlanCompletionHold(key);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
-        );
-      }
-    } catch (e) {
-      debugPrint('UI ERROR: $e');
-      if (mounted) {
-        setState(() {
-          _planDoneOverride.remove(key);
-          _cancelPlanCompletionHold(key);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
-        );
-      }
-    }
-  }
+  Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) =>
+      _toggleDoneLocalFirst(task, currentDisplayDone);
 
   List<Tag> _tagSortMasterBarOrder() => planningTagSortMasterBarOrder(
     quickAddAvailableTags: _quickAddTags.availableTags,
@@ -813,7 +774,8 @@ class _PlanningPageState extends State<PlanningPage>
       timelineScheduleConflict: timelineScheduleConflict,
       timelineTimeLabel: timelineTimeLabel,
       timelineBlockHeightPx: timelineBlockHeightPx,
-      toggleDoneEnabled: !task.planRowIdForBackend.startsWith('optimistic-'),
+      toggleDoneEnabled: !task.planRowIdForBackend.startsWith('optimistic-') ||
+          pendingTimelineCreate(task) != null,
       onToggleDone: () => _toggleDone(task, displayDone),
       onBodyTap: () {
         if (_planSelectMode) {

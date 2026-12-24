@@ -16,6 +16,51 @@ String _planKey(PlanningTask t) {
 }
 
 extension PlanningQuickAddScheduling on _PlanningPageState {
+  Future<void> _toggleDoneLocalFirst(PlanningTask task, bool currentDone) async {
+    final pendingCreate = pendingTimelineCreate(task);
+    final optimistic = task.planRowIdForBackend.startsWith('optimistic-');
+    if (optimistic && pendingCreate == null) return;
+    final key = _planKey(task);
+    final next = !(_planDoneOverride[key] ?? currentDone);
+    final db = DatabaseService.instance;
+    final owner = db.currentProfileId;
+    final previous = _planDoneSaves[key];
+    notifySetState(() {
+      _planDoneOverride[key] = next;
+      if (next) {
+        _beginPlanCompletionHold(key);
+      } else {
+        _cancelPlanCompletionHold(key);
+      }
+    });
+    Future<bool> stage() async {
+      try {
+        if (previous != null) await previous;
+        if (pendingCreate != null && !await pendingCreate) return false;
+        if (owner == null || db.currentProfileId != owner) return false;
+        final row = optimistic ? (task.planRowId ?? '').trim() : task.planRowIdForBackend;
+        if (row.isEmpty) return false;
+        return await db.updatePlanningTask(row, planBusinessId: task.planRowId,
+          isDone: next, recurrenceInstanceDateKey: task.recurrenceInstanceDateKey);
+      } catch (_) {
+        return false;
+      }
+    }
+    final operation = stage();
+    _planDoneSaves[key] = operation;
+    final ok = await operation;
+    if (!identical(_planDoneSaves[key], operation)) return;
+    _planDoneSaves.remove(key);
+    if (ok || !mounted || db.currentProfileId != owner) return;
+    notifySetState(() {
+      _planDoneOverride.remove(key);
+      _cancelPlanCompletionHold(key);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
+    );
+  }
+
   String _planWallDateKey(DateTime wall) =>
       '${wall.year}-${wall.month.toString().padLeft(2, '0')}-'
       '${wall.day.toString().padLeft(2, '0')}';
