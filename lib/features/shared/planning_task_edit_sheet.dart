@@ -395,6 +395,56 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
 
   String _dateKeyFromDate(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  // Plans use profile-wall calendar dates. Count days in UTC only for
+  // calendar arithmetic, not elapsed local time across a DST transition.
+  int _calendarDayDelta(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
+
+  DateTime _shiftWallDays(DateTime value, int days) => DateTime(
+        value.year, value.month, value.day + days, value.hour, value.minute,
+        value.second, value.millisecond, value.microsecond,
+      );
+
+  DateTime _editedPoint(DateTime? previous, DateTime picked) {
+    // The standard picker has minute precision. A date-only move must not
+    // silently round an existing time or alter its duration.
+    if (previous != null &&
+        previous.hour == picked.hour && previous.minute == picked.minute) {
+      return _shiftWallDays(previous, _calendarDayDelta(previous, picked));
+    }
+    return picked;
+  }
+
+  void _applyPickedPlanPoint(DateTime picked, {required bool start}) {
+    setState(() {
+      if (start) {
+        final days = _calendarDayDelta(_scheduledTime ?? _date, picked);
+        _scheduledTime = _editedPoint(_scheduledTime, picked);
+        _date = DateTime(picked.year, picked.month, picked.day);
+        if (_endTime != null && days != 0) {
+          _endTime = _shiftWallDays(_endTime!, days);
+        }
+      } else {
+        final previousEnd = _endTime;
+        // A newly specified end is not a move of an existing endpoint.
+        final days = previousEnd == null
+            ? 0
+            : _calendarDayDelta(previousEnd, picked);
+        _endTime = _editedPoint(previousEnd, picked);
+        if (days != 0) {
+          _date = _shiftWallDays(_date, days);
+          if (_scheduledTime != null) {
+            _scheduledTime = _shiftWallDays(_scheduledTime!, days);
+          }
+        }
+      }
+    });
+    // Both endpoints enter the normal optimistic/autosave transaction together.
+    _onPlanFieldChanged(immediate: true);
+  }
+
   String _shortMonth(int month) =>
       month >= 1 && month <= 12 ? kShortMonths[month - 1] : '';
 
@@ -443,6 +493,8 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
       ),
     );
     final newDateKey = _dateKeyFromDate(_date);
+    final scheduleChanged = _scheduledTime != widget.task.startTime ||
+        _endTime != widget.task.endDateTime;
     final List<Map<String, dynamic>> checklist = _noteDocument.blocks
         .where((block) => block.type == NoteBlockType.checklist)
         .map(
@@ -477,16 +529,13 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
             startTime: _scheduledTime,
             date: _date,
             dateKey: newDateKey,
-            endDateTime: _endTime != null
-                ? DateTime(
-                    _date.year,
-                    _date.month,
-                    _date.day,
-                    _endTime!.hour,
-                    _endTime!.minute,
-                  )
-                : null,
-            endDateKey: _endTime != null ? newDateKey : null,
+            endDateTime: _endTime,
+            endDateKey: _endTime != null ? _dateKeyFromDate(_endTime!) : null,
+            clearEnd: _endTime == null,
+            // A changed wall interval must be projected from its new times,
+            // never from the stale UTC instants copied from the original row.
+            clearStartUtc: scheduleChanged,
+            clearEndUtc: scheduleChanged,
             checklist: checklist,
             clearNotes: true,
             tags: List<Tag>.from(_selectedTags),
@@ -504,16 +553,13 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
             startTime: _scheduledTime,
             date: _date,
             dateKey: newDateKey,
-            endDateTime: _endTime != null
-                ? DateTime(
-                    _date.year,
-                    _date.month,
-                    _date.day,
-                    _endTime!.hour,
-                    _endTime!.minute,
-                  )
-                : null,
-            endDateKey: _endTime != null ? newDateKey : null,
+            endDateTime: _endTime,
+            endDateKey: _endTime != null ? _dateKeyFromDate(_endTime!) : null,
+            clearEnd: _endTime == null,
+            // A changed wall interval must be projected from its new times,
+            // never from the stale UTC instants copied from the original row.
+            clearStartUtc: scheduleChanged,
+            clearEndUtc: scheduleChanged,
             checklist: checklist,
             notesPlain: notesPlainOut,
             notesDeltaJson: notesDeltaJsonOut,
@@ -721,15 +767,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                   initial: initial,
                                 );
                                 if (picked != null && mounted) {
-                                  setState(() {
-                                    _date = DateTime(
-                                      picked.year,
-                                      picked.month,
-                                      picked.day,
-                                    );
-                                    _scheduledTime = picked;
-                                  });
-                                  _onPlanFieldChanged(immediate: true);
+                                  _applyPickedPlanPoint(picked, start: true);
                                 }
                               },
                             ),
@@ -744,9 +782,9 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                               trailing: const Icon(Icons.schedule_rounded),
                               onTap: () async {
                                 final initial = DateTime(
-                                  _date.year,
-                                  _date.month,
-                                  _date.day,
+                                  (_endTime ?? _date).year,
+                                  (_endTime ?? _date).month,
+                                  (_endTime ?? _date).day,
                                   _endTime?.hour ?? 10,
                                   _endTime?.minute ?? 0,
                                 );
@@ -755,16 +793,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                   initial: initial,
                                 );
                                 if (picked != null && mounted) {
-                                  setState(
-                                    () => _endTime = DateTime(
-                                      _date.year,
-                                      _date.month,
-                                      _date.day,
-                                      picked.hour,
-                                      picked.minute,
-                                    ),
-                                  );
-                                  _onPlanFieldChanged(immediate: true);
+                                  _applyPickedPlanPoint(picked, start: false);
                                 }
                               },
                             ),
@@ -937,22 +966,18 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                               final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
                                 heading: currentLocale.value == 'ru' ? 'Начало' : 'Start');
                               if (picked != null && mounted) {
-                                setState(() {
-                                  _date = DateTime(picked.year, picked.month, picked.day);
-                                  _scheduledTime = picked;
-                                });
-                                _onPlanFieldChanged(immediate: true);
+                                _applyPickedPlanPoint(picked, start: true);
                               }
                             },
                             onEnd: (anchor) async {
-                              final initial = DateTime(_date.year, _date.month, _date.day,
+                              final initial = DateTime(
+                                (_endTime ?? _date).year, (_endTime ?? _date).month,
+                                (_endTime ?? _date).day,
                                 _endTime?.hour ?? 10, _endTime?.minute ?? 0);
                               final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
                                 heading: currentLocale.value == 'ru' ? 'Окончание' : 'End');
                               if (picked != null && mounted) {
-                                setState(() => _endTime = DateTime(_date.year, _date.month, _date.day,
-                                  picked.hour, picked.minute));
-                                _onPlanFieldChanged(immediate: true);
+                                _applyPickedPlanPoint(picked, start: false);
                               }
                             },
                           ),
