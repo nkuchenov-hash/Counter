@@ -283,3 +283,5 @@ review routing, not a substitute for configured branch protection.
 ### Generated structure map and PR checks
 
 The `.github/workflows/viktor-structure-regen.yml` workflow is read-only. It regenerates the detailed map in its isolated checkout, uploads the generated document and patch when substantive changes exist, and checks the committed tracked-file manifest. It never writes a bot commit to the PR branch. Authors must run `python scripts/manual/generate_app_structure_detailed.py` and include `docs/APP_STRUCTURE_DETAILED.md` in the same source commit when the tracked-file inventory changes; if regeneration is only available in CI, apply its artifact in a normal author commit. This avoids GitHub's additional approval requirement for workflow-authored PR updates. Documentation parity and PocketBase-before-Web release ordering remain mandatory.
+
+Shared note links open the release-generated `shared-editor.html` entry (same Flutter bundle, no OAuth scripts). Both HTML entrypoints use the identical revisioned bootstrap; the guest-ready marker is published with the Web build.

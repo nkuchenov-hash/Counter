@@ -273,4 +273,4 @@ Shared text/checklist notes use the existing plan row; the server-only
 `lifeos_shared_notes` registry scopes view and edit credentials to that row.
 The `notes_delta.meta.shared` marker enables live refresh in the Notes editor.
 The transient `_lifeosSharedEditBase` envelope carries a note edit's original
-document/title for conflict detection and is stripped before persistence.
+document/title for conflict detection and is stripped before persistence. Guest editing uses a sealed capability route and the same original document. The scoped document response excludes private pin/category/tag/profile metadata; atomic merge retains unchanged raw blocks and owner-only fields.

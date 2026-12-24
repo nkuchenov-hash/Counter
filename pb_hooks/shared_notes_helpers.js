@@ -84,6 +84,84 @@ function projection(r) {
     return {title:title(r),items:d.blocks.map(b=>Object.assign({id:b.id,type:b.type,text:text(b),checked:!!b.checked},b.type==="heading"?{level:headingLevel(b)}:{}))};
 }
 function read(e) { const n=publicNote(e,e.app); noCache(e); return e.json(200,projection(n.r)); }
+// The guest Flutter editor receives the same typed blocks, never account
+// metadata, relations, the owner pin, or a token from the registry.
+const guestBlockFields=["id","type","text","runs","checked","level","indent","alignment","bold","italic","underline","color","codeLanguage"];
+const guestMarkFields=["bold","italic","underline","strike","textColor","highlightColor","link","inlineCode"];
+function guestBlock(b) {
+    const out={};
+    for(const k of guestBlockFields)if(b[k]!==undefined)out[k]=clone(b[k]);
+    if(Array.isArray(out.runs))out.runs=out.runs.map(run=>{
+        const clean={text:String(run.text||"")};
+        if(run.marks&&typeof run.marks==="object"){
+            const marks={};
+            for(const k of guestMarkFields)if(run.marks[k]!==undefined)marks[k]=clone(run.marks[k]);
+            if(Object.keys(marks).length)clean.marks=marks;
+        }
+        return clean;
+    });
+    out.text=text(b);
+    if(b.type==="heading")out.level=headingLevel(b);
+    if(b.type==="checklist")out.checked=!!b.checked;
+    return out;
+}
+function guestDocument(d) {
+    return {format:d.format,version:d.version,meta:{shared:true},blocks:d.blocks.map(guestBlock)};
+}
+function guestSnapshot(r) { return {title:title(r),document:guestDocument(doc(r))}; }
+function validateGuestDocument(d) {
+    requireValid(d);
+    if(d.version!==2||!same(d,guestDocument(d)))throw new BadRequestError("Invalid shared editor document");
+    for(const b of d.blocks) {
+        if(typeof b.text!=="string" || (b.runs!==undefined&&!Array.isArray(b.runs)) ||
+           (b.type==="heading"&&[1,2,3].indexOf(b.level)<0) ||
+           (b.type==="checklist"&&typeof b.checked!=="boolean"))throw new BadRequestError("Invalid shared block");
+        if(b.runs&&b.runs.length&&b.runs.map(r=>r.text).join("")!==b.text)throw new BadRequestError("Text and marks differ");
+        for(const r of b.runs||[]) {
+            if(typeof r.text!=="string" || (r.marks && Object.keys(r.marks).some(k=>
+                ["bold","italic","underline","strike","inlineCode"].indexOf(k)>=0 ? typeof r.marks[k]!=="boolean" :
+                typeof r.marks[k]!=="string" || r.marks[k].length>2048)))throw new BadRequestError("Invalid text marks");
+        }
+    }
+}
+function readDocument(e) {const n=publicNote(e,e.app);noCache(e);return e.json(200,guestSnapshot(n.r));}
+function writeDocument(e) {
+    const op=e.requestInfo().body||{};
+    let response;
+    e.app.runInTransaction(tx=>{
+        const n=publicNote(e,tx);
+        if(!/^[a-f0-9]{64}$/.test(op.editKey||"")||!$security.equal(op.editKey,n.reg.edit_key))throw new ForbiddenError("Read-only link");
+        if(op.action==="access"){response=guestSnapshot(n.r);return;}
+        if(op.action!=="save" || typeof op.title!=="string" || op.title.length>2000 ||
+            typeof op.beforeTitle!=="string" || op.beforeTitle.length>2000)throw new BadRequestError("Invalid shared editor action");
+        validateGuestDocument(op.before);validateGuestDocument(op.document);
+        const current=doc(n.r), currentTitle=title(n.r);
+        if(op.title!==op.beforeTitle&&currentTitle!==op.beforeTitle&&currentTitle!==op.title)throw new ApiError(409,"Concurrent note title edit");
+        const nextTitle=op.title===op.beforeTitle?currentTitle:op.title.replace(/\u2060/g,"");
+        // Preserve the owner's existing document metadata and all untouched
+        // raw block fields. Merge by stable id using the owner merge rules.
+        const projected=guestDocument(current);
+        const mergedView=same(op.document,projected)?projected:merge(op.before,op.document,projected,[]);
+        const rawById=Object.create(null),viewById=Object.create(null);
+        for(const b of current.blocks)rawById[b.id]=b;
+        for(const b of projected.blocks)viewById[b.id]=b;
+        const merged=Object.assign({},current,{blocks:mergedView.blocks.map(b=>{
+            const raw=rawById[b.id];
+            if(!raw)return b;
+            if(same(viewById[b.id],b))return raw;
+            const keep=clone(raw);
+            for(const k of guestBlockFields)delete keep[k];
+            return Object.assign(keep,b);
+        }),meta:Object.assign({},current.meta,{shared:true})});
+        requireValid(merged);
+        if(nextTitle!==currentTitle||!same(merged,current)){
+            n.r.set("title",nextTitle||"\u2060");project(n.r,merged);
+            n.r.set("__lifeosSharedGuestWrite",true);tx.save(n.r);
+        }
+        response=guestSnapshot(n.r);
+    });
+    noCache(e);return e.json(200,response);
+}
 function project(r,d) {
     r.set("notes_delta",d);
     r.set("notes_plain",[title(r)].concat(d.blocks.map(b=>text(b).trim())).filter(Boolean).join("\n"));
@@ -305,7 +383,7 @@ function ownerUpdate(e) {
 function page(e) {
     const n=publicNote(e,e.app), data=projection(n.r);
     noCache(e);
-    e.response.header().set("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
-    return e.html(200,require(__hooks+"/shared_notes_page.js").render(data));
+    e.response.header().set("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://nkuchenov-hash.github.io; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    return e.html(200,require(__hooks+"/shared_notes_page.js").render(data,e.request.pathValue("key")));
 }
-module.exports={status,manage,read,write,page,ownerUpdate,merge,mutate,valid,projection};
+module.exports={status,manage,read,write,readDocument,writeDocument,page,ownerUpdate,merge,mutate,valid,projection};

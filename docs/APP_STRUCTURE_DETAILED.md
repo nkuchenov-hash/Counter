@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `ff0aa7b4` on 2026-12-24.**
+**Generated from input HEAD `c1e66d6` on 2026-12-24.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1074 — each appears **exactly once** below.
+**Tracked files:** 1084 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -26,10 +26,10 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Role | Count |
 | :--- | ---: |
-| `production UI` | 209 |
-| `test` | 158 |
-| `Brain/data` | 132 |
-| `platform build` | 84 |
+| `production UI` | 216 |
+| `test` | 159 |
+| `Brain/data` | 133 |
+| `platform build` | 85 |
 | `shared foundation` | 73 |
 | `developer tool` | 66 |
 | `governing documentation` | 45 |
@@ -57,9 +57,9 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 592 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 290 |
-| `REQUIRED_BY_PLATFORM_CONVENTION` | 128 |
+| `PROVEN_REQUIRED` | 599 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 292 |
+| `REQUIRED_BY_PLATFORM_CONVENTION` | 129 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
 | `GENERATED_CANONICAL_OUTPUT` | 1 |
@@ -68,8 +68,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 986 |
-| `MEDIUM` | 88 |
+| `HIGH` | 995 |
+| `MEDIUM` | 89 |
 
 ---
 
@@ -13192,7 +13192,7 @@ EN:
 - **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
 - **Contents:** Dart module `theme.dart` — open file for classes and helpers.
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/auth/auth_view.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/quill_toolbar_config.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/auth/auth_view.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/quill_toolbar_config.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -13209,7 +13209,7 @@ RU:
 - **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
 - **Содержимое:** Dart-модуль `theme.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/auth/auth_view.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/quill_toolbar_config.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/auth/auth_view.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/quill_toolbar_config.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -18374,6 +18374,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
 
 
+### `lib/data/plans/shared_note_guest_session.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for plans and lists: shared note guest session. Maintains plans and lists consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for plans and lists: shared note guest session.
+- **Why needed:** Maintains plans and lists consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`SharedNoteGuestAccess`, `SharedNoteGuestSnapshot`, `SharedNoteGuestReceipt`, `SharedNoteGuestException`, `SharedNoteGuestSession`).
+- **Key code names:** `SharedNoteGuestAccess`, `SharedNoteGuestSnapshot`, `SharedNoteGuestReceipt`, `SharedNoteGuestException`, `SharedNoteGuestSession`
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/note_editor_page.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/main.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Plans
+- **Responsibilities:** shared note guest session
+- **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: shared note guest session
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для plans and lists — файл `shared_note_guest_session`. Держит plans and lists согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для plans and lists — файл `shared_note_guest_session`.
+- **Зачем:** Держит plans and lists согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`SharedNoteGuestAccess`, `SharedNoteGuestSnapshot`, `SharedNoteGuestReceipt`, `SharedNoteGuestException`, `SharedNoteGuestSession`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/note_editor_page.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/main.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — планы
+- **Обязанности:** Реализует назначение `shared_note_guest_session.dart` для области `lib/data/plans`.
+- **Когда открывать:** Планы/списки: сохранение, Time View, повтор, теги.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Plans, Lists, Time View
+
+
 ### `lib/data/plans/shared_note_service.dart`
 
 EN:
@@ -21180,6 +21218,44 @@ RU:
 - **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
 
 
+### `lib/features/notes/note_editor_guest.dart`
+
+EN:
+
+- **Human purpose:** `note_editor_guest.dart` on notes area — note editor guest. Users see `note_editor_guest.dart` when using notes area.
+- **What this is:** `note_editor_guest.dart` on notes area — note editor guest.
+- **Why needed:** Users see `note_editor_guest.dart` when using notes area.
+- **Contents:** Primary symbols: `_SharedGuestEditor`.
+- **Key code names:** `_SharedGuestEditor`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/note_editor_page.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_SharedGuestEditor` and related API in `note_editor_guest.dart`.
+- **When to open:** When behavior tied to `note_editor_guest.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: note editor guest
+
+RU:
+
+- **Зачем файл человеку:** `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_guest` в этой feature-зоне.. Пользователь видит UI из `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_guest` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `note_editor_guest.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `note_editor_guest.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/note_editor_page.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/note_editor_page.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `note_editor_guest` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `note_editor_guest.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
 ### `lib/features/notes/note_editor_page.dart`
 
 EN:
@@ -21190,7 +21266,7 @@ EN:
 - **Contents:** Primary symbols: `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorSaveGuard`, `NoteEditorPage`, `_NoteEditorPageState`.
 - **Key code names:** `_NotesStructuredClipboard`, `_NotesStructuredCopyAction`, `NoteEditorSaveGuard`, `NoteEditorPage`, `_NoteEditorPageState`
 - **Repository role:** production UI
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/lists_view.dart`, `lib/features/notes/widgets/notes_library_body.dart`, `lib/features/notes/widgets/notes_library_production_shell.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/lists_view.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/features/notes/widgets/notes_library_body.dart`, `lib/features/notes/widgets/notes_library_production_shell.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -21207,13 +21283,51 @@ RU:
 - **Зачем:** Пользователь видит UI из `note_editor_page.dart` на Notes library/editor (Lists + full-screen editor).
 - **Содержимое:** Компоновка экрана и state в `note_editor_page.dart`.
 - **Роль в репозитории:** production UI
-- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/lists_view.dart`, `lib/features/notes/widgets/notes_library_body.dart`, `lib/features/notes/widgets/notes_library_production_shell.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/lists_view.dart`, `lib/features/notes/shared_note_guest_app.dart`, `lib/features/notes/widgets/notes_library_body.dart`, `lib/features/notes/widgets/notes_library_production_shell.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Отвечает за видимый UI, собранный в `note_editor_page.dart`.
 - **Когда открывать:** Когда ломается поведение, связанное с `note_editor_page.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/note_editor_screen_composition.dart`
+
+EN:
+
+- **Human purpose:** `note_editor_screen_composition.dart` on notes area — note editor screen composition. Users see `note_editor_screen_composition.dart` when using notes area.
+- **What this is:** `note_editor_screen_composition.dart` on notes area — note editor screen composition.
+- **Why needed:** Users see `note_editor_screen_composition.dart` when using notes area.
+- **Contents:** Primary symbols: `_NoteEditorScreenComposition`.
+- **Key code names:** `_NoteEditorScreenComposition`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/note_editor_page.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_NoteEditorScreenComposition` and related API in `note_editor_screen_composition.dart`.
+- **When to open:** When behavior tied to `note_editor_screen_composition.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/note_editor_page.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: note editor screen composition
+
+RU:
+
+- **Зачем файл человеку:** `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне.. Пользователь видит UI из `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `note_editor_screen_composition.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `note_editor_screen_composition.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/note_editor_page.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/note_editor_page.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `note_editor_screen_composition` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `note_editor_screen_composition.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
 
@@ -21480,6 +21594,155 @@ RU:
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Поддерживает поведение `notes_visual_tokens` в этой feature-зоне.
 - **Когда открывать:** Когда ломается поведение, связанное с `notes_visual_tokens.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/shared_note_guest_app.dart`
+
+EN:
+
+- **Human purpose:** `shared_note_guest_app.dart` on notes area — shared note guest app. Users see `shared_note_guest_app.dart` when using notes area.
+- **What this is:** `shared_note_guest_app.dart` on notes area — shared note guest app.
+- **Why needed:** Users see `shared_note_guest_app.dart` when using notes area.
+- **Contents:** Primary symbols: `SharedNoteGuestApp`, `_SharedNoteGuestAppState`.
+- **Key code names:** `SharedNoteGuestApp`, `_SharedNoteGuestAppState`
+- **Repository role:** production UI
+- **Evidence of use:** Imported/exported by production Dart: `lib/main.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `SharedNoteGuestApp` and related API in `shared_note_guest_app.dart`.
+- **When to open:** When behavior tied to `shared_note_guest_app.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: shared note guest app
+
+RU:
+
+- **Зачем файл человеку:** `shared_note_guest_app.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_app` в этой feature-зоне.. Пользователь видит UI из `shared_note_guest_app.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `shared_note_guest_app.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_app` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `shared_note_guest_app.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `shared_note_guest_app.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Импортируется production Dart: `lib/main.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `shared_note_guest_app` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `shared_note_guest_app.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/shared_note_guest_unload.dart`
+
+EN:
+
+- **Human purpose:** Barrel `shared_note_guest_unload.dart` for notes area — re-exports entry modules. Users see `shared_note_guest_unload.dart` when using notes area.
+- **What this is:** Barrel `shared_note_guest_unload.dart` for notes area — re-exports entry modules.
+- **Why needed:** Users see `shared_note_guest_unload.dart` when using notes area.
+- **Contents:** Barrel `export` lines: `shared_note_guest_unload_stub.dart`.
+- **Repository role:** production UI
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Re-exports planning entry modules via `shared_note_guest_unload.dart`.
+- **When to open:** When behavior tied to `shared_note_guest_unload.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: shared note guest unload
+
+RU:
+
+- **Зачем файл человеку:** `shared_note_guest_unload.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload` в этой feature-зоне.. Пользователь видит UI из `shared_note_guest_unload.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `shared_note_guest_unload.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `shared_note_guest_unload.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `shared_note_guest_unload.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/note_editor_page.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `shared_note_guest_unload` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `shared_note_guest_unload.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/shared_note_guest_unload_stub.dart`
+
+EN:
+
+- **Human purpose:** `shared_note_guest_unload_stub.dart` on notes area — shared note guest unload stub. Users see `shared_note_guest_unload_stub.dart` when using notes area.
+- **What this is:** `shared_note_guest_unload_stub.dart` on notes area — shared note guest unload stub.
+- **Why needed:** Users see `shared_note_guest_unload_stub.dart` when using notes area.
+- **Contents:** Dart module `shared_note_guest_unload_stub.dart` — open file for classes and helpers.
+- **Repository role:** production UI
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/notes/shared_note_guest_unload.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Supports `shared_note_guest_unload_stub` behavior in this feature area.
+- **When to open:** When behavior tied to `shared_note_guest_unload_stub.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: shared note guest unload stub
+
+RU:
+
+- **Зачем файл человеку:** `shared_note_guest_unload_stub.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload_stub` в этой feature-зоне.. Пользователь видит UI из `shared_note_guest_unload_stub.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `shared_note_guest_unload_stub.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload_stub` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `shared_note_guest_unload_stub.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `shared_note_guest_unload_stub.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Импортируется production Dart: `lib/features/notes/shared_note_guest_unload.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `shared_note_guest_unload_stub` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `shared_note_guest_unload_stub.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/shared_note_guest_unload_web.dart`
+
+EN:
+
+- **Human purpose:** `shared_note_guest_unload_web.dart` on notes area — shared note guest unload web. Users see `shared_note_guest_unload_web.dart` when using notes area.
+- **What this is:** `shared_note_guest_unload_web.dart` on notes area — shared note guest unload web.
+- **Why needed:** Users see `shared_note_guest_unload_web.dart` when using notes area.
+- **Contents:** Dart module `shared_note_guest_unload_web.dart` — open file for classes and helpers.
+- **Repository role:** production UI
+- **Evidence of use:** Mentioned by tracked docs/scripts: `docs/APP_STRUCTURE.md`, `lib/features/notes/shared_note_guest_unload.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Removing it breaks a required repository capability.
+- **Confidence:** MEDIUM
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Supports `shared_note_guest_unload_web` behavior in this feature area.
+- **When to open:** When behavior tied to `shared_note_guest_unload_web.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Removing it breaks a required repository capability.
+- **Connected to:** APP_STRUCTURE role: shared note guest unload web
+
+RU:
+
+- **Зачем файл человеку:** `shared_note_guest_unload_web.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload_web` в этой feature-зоне.. Пользователь видит UI из `shared_note_guest_unload_web.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `shared_note_guest_unload_web.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `shared_note_guest_unload_web` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `shared_note_guest_unload_web.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `shared_note_guest_unload_web.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Упоминается в docs/scripts: `docs/APP_STRUCTURE.md`, `lib/features/notes/shared_note_guest_unload.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Удаление ломает нужную возможность репозитория.
+- **Уверенность:** MEDIUM
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `shared_note_guest_unload_web` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `shared_note_guest_unload_web.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/`, `docs/APP_STRUCTURE.md`
 
@@ -21783,6 +22046,44 @@ RU:
 - **Владелец / слой:** UI заметок
 - **Обязанности:** Поддерживает поведение `notes_component_tools` в этой feature-зоне.
 - **Когда открывать:** Когда ломается поведение, связанное с `notes_component_tools.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/features/notes/widgets/notes_editor_navigation_header.dart`
+
+EN:
+
+- **Human purpose:** `notes_editor_navigation_header.dart` on notes area — notes editor navigation header. Users see `notes_editor_navigation_header.dart` when using notes area.
+- **What this is:** `notes_editor_navigation_header.dart` on notes area — notes editor navigation header.
+- **Why needed:** Users see `notes_editor_navigation_header.dart` when using notes area.
+- **Contents:** Primary symbols: `_NotesNavigationHeader`.
+- **Key code names:** `_NotesNavigationHeader`
+- **Repository role:** production UI
+- **Evidence of use:** Included by `lib/features/notes/widgets/notes_editor_screen.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/features/notes/widgets/notes_editor_screen.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Notes UI
+- **Responsibilities:** Implements `_NotesNavigationHeader` and related API in `notes_editor_navigation_header.dart`.
+- **When to open:** When behavior tied to `notes_editor_navigation_header.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Brain/library compile failure in `lib/features/notes/widgets/notes_editor_screen.dart` and broken related UI/data ops.
+- **Connected to:** APP_STRUCTURE role: notes editor navigation header
+
+RU:
+
+- **Зачем файл человеку:** `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне.. Пользователь видит UI из `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor).
+- **Что это:** `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor) — Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне..
+- **Зачем:** Пользователь видит UI из `notes_editor_navigation_header.dart` на Notes library/editor (Lists + full-screen editor).
+- **Содержимое:** Dart-модуль `notes_editor_navigation_header.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** production UI
+- **Доказательства использования:** Подключён из `lib/features/notes/widgets/notes_editor_screen.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/features/notes/widgets/notes_editor_screen.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** UI заметок
+- **Обязанности:** Поддерживает поведение `notes_editor_navigation_header` в этой feature-зоне.
+- **Когда открывать:** Когда ломается поведение, связанное с `notes_editor_navigation_header.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/features/notes/widgets/`, `docs/APP_STRUCTURE.md`
 
@@ -40655,8 +40956,8 @@ EN:
 - **Human purpose:** Automated test `plan_outbox_read_cooldown_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
 - **What this is:** Automated test `plan_outbox_read_cooldown_test` — verifies behavior without manual tapping.
 - **Why needed:** Prevents regressions when related production code changes.
-- **Contents:** Test cases (symbols: PlanFixture, main).
-- **Key code names:** `PlanFixture`, `main`
+- **Contents:** Test cases (symbols: RouteFixture, PlanFixture, main).
+- **Key code names:** `RouteFixture`, `PlanFixture`, `main`
 - **Repository role:** test
 - **Evidence of use:** Flutter test file; exercised via `flutter test test/plan_outbox_read_cooldown_test.dart` / CI when enabled.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
@@ -42123,6 +42424,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `plan_alarm_schedule`.
 - **Когда открывать:** Падение CI или правка кода рядом с `plan_alarm_schedule`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/shared_note_guest_editor_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `shared_note_guest_editor_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `shared_note_guest_editor_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: Fixture, main).
+- **Key code names:** `Fixture`, `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/shared_note_guest_editor_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `shared_note_guest_editor_test` scenario.
+- **When to open:** CI failure or changing code near `shared_note_guest_editor`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `shared_note_guest_editor`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `shared_note_guest_editor` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `shared_note_guest_editor` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `shared_note_guest_editor`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/shared_note_guest_editor_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `shared_note_guest_editor`.
+- **Когда открывать:** Падение CI или правка кода рядом с `shared_note_guest_editor`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 
@@ -44059,7 +44398,7 @@ EN:
 - **Why needed:** Browsers pick closest icon size for install banner.
 - **Contents:** PNG at fixed square size.
 - **Repository role:** platform resource
-- **Evidence of use:** (1) Tracked Flutter platform file under `web/icons/` (individual role: `Icon-512.png` for that platform project). (2) Also referenced by: `web/manifest.json`.
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/icons/` (individual role: `Icon-512.png` for that platform project). (2) Also referenced by: `pb_hooks/shared_notes_page.js`, `web/manifest.json`.
 - **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
 - **Deletion consequence:** Unavailable or broken platform build for that OS target.
 - **Confidence:** HIGH
@@ -44233,6 +44572,43 @@ RU:
 - **Когда открывать:** PWA install prompt или theme color неверны на web.
 - **Можно удалить?** Нет — без него не соберётся web deploy на GitHub Pages.
 - **Связано с:** Flutter `web` tooling.
+
+
+### `web/shared-editor-ready.json`
+
+EN:
+
+- **Human purpose:** web build file `shared-editor-ready.json` in `web` — required by Flutter/native toolchain. Without `shared-editor-ready.json`, web compile or packaging step for this folder may fail.
+- **What this is:** web build file `shared-editor-ready.json` in `web` — required by Flutter/native toolchain.
+- **Why needed:** Without `shared-editor-ready.json`, web compile or packaging step for this folder may fail.
+- **Contents:** Native/config source for `web` (open file only when build errors cite it).
+- **Repository role:** platform build
+- **Evidence of use:** (1) Tracked Flutter platform file under `web/` (individual role: `shared-editor-ready.json` for that platform project). (2) Also referenced by: `.github/workflows/deploy.yml`, `pb_hooks/shared_notes_page.js`.
+- **Necessity status:** REQUIRED_BY_PLATFORM_CONVENTION
+- **Deletion consequence:** Unavailable or broken platform build for that OS target.
+- **Confidence:** HIGH
+- **Owner / layer:** Web runner
+- **Responsibilities:** Support web embedder build for `web` — not Dart business logic.
+- **When to open:** Build log mentions `shared-editor-ready.json` or `web`.
+- **Can it be deleted?** Unavailable or broken platform build for that OS target.
+- **Connected to:** `web/` platform folder, Flutter embedder.
+
+RU:
+
+- **Зачем файл человеку:** Web JSON config `shared-editor-ready.json` — metadata для browser/PWA (manifest or flutter service config). Browser/Flutter web tool reads `shared-editor-ready.json` when loading GitHub Pages web build.
+- **Что это:** Web JSON config `shared-editor-ready.json` — metadata для browser/PWA (manifest or flutter service config).
+- **Зачем:** Browser/Flutter web tool reads `shared-editor-ready.json` when loading GitHub Pages web build.
+- **Содержимое:** JSON keys for web/PWA integration.
+- **Роль в репозитории:** platform build
+- **Доказательства использования:** Файл Flutter platform-проекта `web/shared-editor-ready.json`.
+- **Статус необходимости:** REQUIRED_BY_PLATFORM_CONVENTION
+- **Что будет, если удалить:** Сломается сборка этой платформы.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Web runner
+- **Обязанности:** Configure web runtime behavior referenced by `shared-editor-ready.json`.
+- **Когда открывать:** Web deploy issue involving `shared-editor-ready.json`.
+- **Можно удалить?** Нет — без него не соберётся web deploy на GitHub Pages.
+- **Связано с:** `web/index.html`, Flutter web результат сборки.
 
 
 ### `windows/.gitignore`

@@ -1,3 +1,7 @@
+## [2026-12-25] — Canonical shared note editor and link preview
+
+- Shared note links open the existing Flutter Notes editor in isolated guest mode instead of a parallel HTML editor. Preserve H1–H3, inline formatting and checklist interactions, distinguish view-only and edit capabilities, merge scoped document edits with the original note, and keep private category/tag/profile and pin state hidden. Improve crawler preview with structured headings, list summary, check progress and public LIFE OS icon. Private Notes layout unchanged; existing links remain valid.
+
 ## [2026-12-24] — Move both dates when rescheduling a plan
 
 - Changing an existing plan endpoint’s calendar date moves its other endpoint by the same number of profile-wall calendar days. Clock values and overnight span are retained; the edited endpoint’s explicit clock change remains independent. Save the actual end date and invalidate stale UTC projections whenever the interval changes. No layout or record changes.

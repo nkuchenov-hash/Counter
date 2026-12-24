@@ -55,7 +55,7 @@ class NotesEditorToolbarHost extends StatefulWidget {
     this.onBulletedList,
     this.onNumberedList,
     required this.onChecklist,
-    required this.onTable,
+    this.onTable,
     this.selectionFormats = const <NotesInlineFormat>{},
     this.onFormatting,
     this.onMore,
@@ -74,7 +74,7 @@ class NotesEditorToolbarHost extends StatefulWidget {
   final VoidCallback? onBulletedList;
   final VoidCallback? onNumberedList;
   final VoidCallback onChecklist;
-  final VoidCallback onTable;
+  final VoidCallback? onTable;
   final VoidCallback? onMore;
   final VoidCallback? onDrawing;
   final VoidCallback? onImage;
@@ -205,12 +205,12 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
             enabled: convertible,
             onPressed: widget.onChecklist,
           ),
-        NotesToolbarAction(
+        if (widget.onTable != null) NotesToolbarAction(
           tool: NotesToolbarTool.table,
           icon: Icons.table_chart_outlined,
           tooltip: 'Insert table',
           selected: type == NoteBlockType.table,
-          onPressed: widget.onTable,
+          onPressed: widget.onTable!,
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.drawing,
@@ -399,8 +399,8 @@ Future<void> showNotesInsertMenu({
   required VoidCallback onBulletedList,
   required VoidCallback onNumberedList,
   required VoidCallback onChecklist,
-  required VoidCallback onTable,
-  required VoidCallback onDivider,
+  VoidCallback? onTable,
+  VoidCallback? onDivider,
   VoidCallback? onDrawing,
   VoidCallback? onImage,
   VoidCallback? onAudio,
@@ -459,7 +459,7 @@ Future<void> showNotesInsertMenu({
               'Checklist',
               onChecklist,
             ),
-            _menuAction(
+            if (onTable != null) _menuAction(
               dialogContext,
               Icons.table_chart_rounded,
               'Table',
@@ -472,7 +472,7 @@ Future<void> showNotesInsertMenu({
                 'Audio record',
                 onAudio,
               ),
-            _menuAction(
+            if (onDivider != null) _menuAction(
               dialogContext,
               Icons.horizontal_rule_rounded,
               'Divider',
