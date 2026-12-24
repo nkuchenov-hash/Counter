@@ -308,3 +308,10 @@ text/checklist note. Public `GET /api/lifeos/shared-note/{key}` supplies an
 escaped Open Graph preview and browser editor. The `/data` endpoint reads the
 same note; write operations additionally require a separately generated
 edit capability. The original owner-scoped plans collection stays private.
+
+On Android, a health probe or bulk catalog read with no HTTP response opens
+only the read cooldown. The durable Records, Plans/Notes and known-category
+write paths honor confirmed server/network cooldown and authorization but
+must not wait for unrelated reads; an acknowledged plan create does not wait
+for passive tag hydration. Full plans expansion retries are restricted to
+explicit validation errors, never transport failures or throttling.

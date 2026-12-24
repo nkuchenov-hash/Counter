@@ -120,7 +120,7 @@ extension TagCatalogExtension on DatabaseService {
       throw StateError('Tag catalog owner unavailable');
     }
     final list = await _pb.collection(PbCollections.tags)
-        .getFullList(filter: ownerFilter);
+        .getFullList(filter: ownerFilter).timeout(const Duration(seconds: 25));
     if (_activeTagCatalogOwner != owner || !_pb.authStore.isValid) {
       throw StateError('Tag catalog session changed');
     }

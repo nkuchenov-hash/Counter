@@ -1,3 +1,11 @@
+## [2026-12-24] — Isolate Android outgoing sync from read-only cooldown
+
+- Slow health or bulk catalog reads without HTTP responses no longer pause durable plan/list or category writes. Confirmed HTTP throttling and authorization guards remain. Foreground sends start independently; plan create acknowledgements do not wait for passive tag reads. Full-plan reads have a bounded timeout and avoid duplicate transport retries.
+
+## [2026-12-24] — Centered desktop Notes canvas
+
+- Center the embedded Notes paper in the available detail pane, capped at its canonical 960 logical px surface width; preserve the document rail, toolbar, scroll and mobile layout.
+
 ## [2026-12-24] — Shared text and checklist notes
 
 - Share from the existing Notes more menu: separate view/edit links, reversible access, scoped browser editing and Telegram-readable preview. Guest item mutations preserve the original note; owner merges retain unrelated guest edits. No changes to private note layout.

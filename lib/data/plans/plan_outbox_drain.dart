@@ -34,7 +34,7 @@ extension PlanOutboxDrainExtension on DatabaseService {
     offlineSync.setSyncing(true);
     try {
       await ensurePocketBaseReady(verifyReachability: false);
-      if (_pbHttpBackoffActive) return;
+      if (_recordOutboxBackoffActive) return;
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final snapshot = await PlanMutationOutbox.load(prefs);
       if (snapshot.isEmpty) return;
@@ -45,7 +45,7 @@ extension PlanOutboxDrainExtension on DatabaseService {
         owner: sessionOwner,
         legacyDraftOwner: _verifiedPlanDraftAlias,
         canContinue: () =>
-            sameSession() && !offlineSync.authPaused && !_pbHttpBackoffActive,
+            sameSession() && !offlineSync.authPaused && !_recordOutboxBackoffActive,
         replay: (item) async {
           final receipt = PlanMutationOutbox.receiptForItem(item);
           if (receipt == null) {

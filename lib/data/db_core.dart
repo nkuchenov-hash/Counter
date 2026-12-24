@@ -4,8 +4,8 @@ part of 'database_service.dart';
 Future<void>? _foregroundDataRefreshFuture;
 Timer? _appOpenSyncRetryTimer;
 
-/// Start realtime first, but never let a slow handshake or write queue gate
-/// the initial authenticated snapshot. Realtime keeps connecting in parallel.
+/// Start realtime first, then both independent authenticated read/write lanes.
+/// A slow read or handshake must not keep durable outgoing work waiting.
 @visibleForTesting
 Future<void> lifeOsPrioritizeForegroundSnapshot({
   required Future<void> Function() connectRealtime,
@@ -18,11 +18,9 @@ Future<void> lifeOsPrioritizeForegroundSnapshot({
   } catch (_) {
     // The subscriptions handle their own retries.
   }
-  try {
-    await pullSnapshot();
-  } finally {
-    unawaited(drainOutbox().catchError((Object _, StackTrace _) {}));
-  }
+  final snapshot = Future<void>.sync(pullSnapshot);
+  unawaited(Future<void>.sync(drainOutbox).catchError((Object _, StackTrace _) {}));
+  await snapshot;
 }
 
 /// Start both independent authenticated reads before waiting for either one.
@@ -191,11 +189,9 @@ extension DbCoreExtension on DatabaseService {
   }
 
   void _registerPocketBaseUnreachable(Object e) {
-    final until = DateTime.now().add(
-      const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
-    );
-    if (_androidSyncDiagnostics && e is TimeoutException) {
-      _pbAndroidHealthTimeoutUntil = until;
+    final until = DateTime.now().add(const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds));
+    if (_androidSyncDiagnostics && (e is! ClientException || e.statusCode <= 0)) {
+      _pbAndroidReadTimeoutUntil = until;
     } else {
       _pbNextAllowedNetworkAt = until;
     }
@@ -214,7 +210,7 @@ extension DbCoreExtension on DatabaseService {
 
   void _clearPocketBaseConnectivityBackoff() {
     _pbNextAllowedNetworkAt = null;
-    _pbAndroidHealthTimeoutUntil = null;
+    _pbAndroidReadTimeoutUntil = null;
     if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
   }
 
@@ -245,9 +241,17 @@ extension DbCoreExtension on DatabaseService {
 
   void _maybeOpenPbCircuitFromListFailure(Object e, String reason) {
     if (!_isPbCircuitWorthyFailure(e)) return;
-    _pbNextAllowedNetworkAt = DateTime.now().add(
+    final until = DateTime.now().add(
       const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
     );
+    final isBulkRead = const {'fetchTags', 'fetchRecords', 'fetchPlans',
+      'fetchCategories', 'fetchAllCategories'}.contains(reason);
+    if (_androidSyncDiagnostics && isBulkRead &&
+        (e is! ClientException || e.statusCode <= 0)) {
+      _pbAndroidReadTimeoutUntil = until;
+    } else {
+      _pbNextAllowedNetworkAt = until;
+    }
     if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
     if (kDebugMode) {
       debugPrint(
@@ -388,13 +392,8 @@ extension DbCoreExtension on DatabaseService {
 
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
-    DatabaseService._appLifecycleObserver.onResumed = () {
-      if (_pbHttpBackoffActive) {
-        _scheduleAppOpenSyncRetry();
-      } else {
-        unawaited(refreshForegroundData());
-      }
-    };
+    DatabaseService._appLifecycleObserver.onResumed =
+        () => unawaited(refreshForegroundData());
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
   }
@@ -819,6 +818,9 @@ extension DbCoreExtension on DatabaseService {
     if (!_isInitialized) return;
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
+      if (!_recordOutboxBackoffActive && offlineSync.pendingCount > 0) {
+        unawaited(flushPendingLocalMutations().catchError((Object _, StackTrace _) {}));
+      }
       return;
     }
     _appOpenSyncRetryTimer?.cancel();
@@ -927,7 +929,7 @@ extension DbCoreExtension on DatabaseService {
         }
       },
       drainOutbox: () async {
-        if (!sameOwner() || _pbHttpBackoffActive) return;
+        if (!sameOwner() || _recordOutboxBackoffActive) return;
         await offlineSync.bootstrapFromOutboxes(pbBackoffActive: false);
         if (!sameOwner()) return;
         await flushPendingLocalMutations();

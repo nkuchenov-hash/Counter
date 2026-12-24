@@ -349,12 +349,12 @@ class DatabaseService {
   /// After **health** or **list-sync** failure (404 / connection-style): no bulk list HTTP until this instant.
   /// Fixed **15s** cooldown to stop millisecond-rate retries (**@POCKETBASE_MANIFEST** / VPS).
   DateTime? _pbNextAllowedNetworkAt;
-  // A slow Android health probe is not a failed authenticated record write.
-  // Limit read retries without blocking the durable record outbox.
-  DateTime? _pbAndroidHealthTimeoutUntil;
+  // An Android read without an HTTP response is not a failed authenticated write.
+  // Limit read retries without blocking the durable outboxes.
+  DateTime? _pbAndroidReadTimeoutUntil;
   DateTime? get _pbReadBackoffUntil {
     final network = _pbNextAllowedNetworkAt;
-    final health = _pbAndroidHealthTimeoutUntil;
+    final health = _pbAndroidReadTimeoutUntil;
     return health != null && (network == null || health.isAfter(network))
         ? health
         : network;
