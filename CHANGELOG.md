@@ -1,3 +1,7 @@
+## [2026-12-24] — Shared text and checklist notes
+
+- Share from the existing Notes more menu: separate view/edit links, reversible access, scoped browser editing and Telegram-readable preview. Guest item mutations preserve the original note; owner merges retain unrelated guest edits. No changes to private note layout.
+
 ## [2026-12-24] — Independent incoming Plans synchronization
 
 - Android foreground reads Plans alongside Records, not after full history. A missed or late Plans realtime registration retries after HTTP cooldown and catches up independently with a verified server snapshot. Session guards prevent late work from crossing accounts; queued Web mutations are preserved. No visual or scheduling changes.

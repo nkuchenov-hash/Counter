@@ -882,3 +882,9 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 ### Shared record and plan editor chrome
 
 `lib/features/shared/edit_sheet/editor_v45_chrome.dart` — shared B1 time card, inline title using canonical `AppTextField`, category metadata, contextual note chrome and feathered actions; host sheets retain domain mutations.
+
+### Shared notes
+
+- `lib/data/plans/shared_note_service.dart` — owner-scoped link management and base-document encoding for shared note edits.
+- `lib/features/notes/widgets/notes_share_dialog.dart` — existing Notes menu's link copy and revoke dialog, using canonical app controls.
+- `lib/l10n/langs/notes_sharing.dart` — shared Notes tools and link-dialog strings, composed into canonical EN/RU maps.

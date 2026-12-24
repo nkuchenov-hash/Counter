@@ -3,6 +3,7 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/l10n/dictionary.dart';
 
 class NotesEditorMetadataTag {
   const NotesEditorMetadataTag({required this.label, this.color});
@@ -107,6 +108,7 @@ class NotesEditorScreen extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     this.bulkSelectionMode = false,
     this.onExitBulkSelection,
     required this.content,
@@ -126,7 +128,7 @@ class NotesEditorScreen extends StatelessWidget {
   final bool pinned;
   final VoidCallback onTogglePinned;
   final VoidCallback onDelete;
-  final VoidCallback? onUndo;
+  final VoidCallback? onUndo, onShare;
   final bool bulkSelectionMode;
   final VoidCallback? onExitBulkSelection;
   final Widget content;
@@ -188,7 +190,7 @@ class NotesEditorScreen extends StatelessWidget {
               pinned: pinned,
               onTogglePinned: onTogglePinned,
               onDelete: onDelete,
-              onUndo: onUndo,
+              onUndo: onUndo, onShare: onShare,
               bulkSelectionMode: bulkSelectionMode,
               onExitBulkSelection: onExitBulkSelection,
               titleController: titleController,
@@ -232,6 +234,7 @@ class _NotesEditorRail extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     required this.bulkSelectionMode,
     required this.onExitBulkSelection,
     required this.titleController,
@@ -250,7 +253,7 @@ class _NotesEditorRail extends StatelessWidget {
   final bool pinned;
   final VoidCallback onTogglePinned;
   final VoidCallback? onDelete;
-  final VoidCallback? onUndo;
+  final VoidCallback? onUndo, onShare;
   final bool bulkSelectionMode;
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
@@ -294,7 +297,7 @@ class _NotesEditorRail extends StatelessWidget {
                   pinned: pinned,
                   onTogglePinned: onTogglePinned,
                   onDelete: onDelete,
-                  onUndo: onUndo,
+                  onUndo: onUndo, onShare: onShare,
                   bulkSelectionMode: bulkSelectionMode,
                   onExitBulkSelection: onExitBulkSelection,
                   titleController: titleController,
@@ -389,6 +392,7 @@ class _NotesNavigationHeader extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     required this.bulkSelectionMode,
     required this.onExitBulkSelection,
     required this.titleController,
@@ -400,7 +404,7 @@ class _NotesNavigationHeader extends StatelessWidget {
   final bool pinned;
   final VoidCallback onTogglePinned;
   final VoidCallback? onDelete;
-  final VoidCallback? onUndo;
+  final VoidCallback? onUndo, onShare;
   final bool bulkSelectionMode;
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
@@ -418,7 +422,7 @@ class _NotesNavigationHeader extends StatelessWidget {
             _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
             _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
-              onDelete: onDelete, onUndo: onUndo, compact: true),
+              onDelete: onDelete, onUndo: onUndo, onShare: onShare, compact: true),
           ]),
           const Spacer(),
           AppIconButton(icon: Icons.close_rounded, tooltip: 'Done', onPressed: onDone,
@@ -495,6 +499,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                         pinned: pinned,
                         onTogglePinned: onTogglePinned,
                         onDelete: onDelete,
+                        onShare: onShare,
                       ),
                     ],
                   ),
@@ -594,7 +599,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
   }
 }
 
-enum _NotesHeaderMenuAction { pin, delete, undo }
+enum _NotesHeaderMenuAction { pin, delete, undo, share }
 
 class _NotesHeaderMoreMenu extends StatelessWidget {
   const _NotesHeaderMoreMenu({
@@ -602,12 +607,13 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     this.compact = false,
   });
 
   final bool pinned;
   final VoidCallback onTogglePinned;
-  final VoidCallback? onDelete, onUndo;
+  final VoidCallback? onDelete, onUndo, onShare;
   final bool compact;
 
   @override
@@ -621,11 +627,18 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
             onTogglePinned();
           case _NotesHeaderMenuAction.delete:
             onDelete?.call();
+          case _NotesHeaderMenuAction.share:
+            onShare?.call();
           case _NotesHeaderMenuAction.undo:
             onUndo?.call();
         }
       },
       itemBuilder: (context) => [
+        if (onShare != null) PopupMenuItem<_NotesHeaderMenuAction>(
+          value: _NotesHeaderMenuAction.share,
+          child: Row(children: [const Icon(Icons.share_outlined), const SizedBox(width: 10),
+            Text(t(currentLocale.value, 'notes_share_title'))]),
+        ),
         if (onUndo != null) const PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.undo,
           child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text('Undo')]),

@@ -12,6 +12,7 @@ on:
       - 'scripts/audit/canonical_navigation_law.py'
       - 'test/record_notes_ime_stability_test.dart'
       - 'test/notes_mobile_keyboard_regression_test.dart'
+      - 'test/shared_notes_menu_test.dart'
       - 'test/app_control_consistency_test.dart'
       - 'test/viktor_multiday_agent_test.dart'
       - 'test/viktor_priority_insertion_test.dart'
@@ -44,6 +45,7 @@ on:
       - 'scripts/audit/canonical_navigation_law.py'
       - 'test/record_notes_ime_stability_test.dart'
       - 'test/notes_mobile_keyboard_regression_test.dart'
+      - 'test/shared_notes_menu_test.dart'
       - 'test/app_control_consistency_test.dart'
       - 'test/live_sync_contract_test.dart'
       - 'test/record_write_durability_test.dart'
@@ -116,7 +118,7 @@ jobs:
 
       - name: Verify mobile Notes input hot path and keyboard stability
         if: matrix.lane == 'native'
-        run: flutter test test/record_notes_ime_stability_test.dart test/notes_mobile_keyboard_regression_test.dart
+        run: flutter test test/record_notes_ime_stability_test.dart test/notes_mobile_keyboard_regression_test.dart test/shared_notes_menu_test.dart
 
       - name: Verify cloud-first sleep synchronization contract
         if: matrix.lane == 'native'

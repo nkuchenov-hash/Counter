@@ -13,6 +13,7 @@ import 'package:counter/features/notes/drawing_canvas_page.dart';
 import 'package:counter/features/notes/notes_audio_controller.dart';
 import 'package:counter/features/notes/notes_editor_document_controller.dart';
 import 'package:counter/features/notes/widgets/notes_editor_screen.dart';
+import 'package:counter/features/notes/widgets/notes_share_dialog.dart';
 import 'package:counter/features/notes/notes_image_tools.dart';
 import 'package:counter/features/notes/widgets/note_editor_block_widgets.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
@@ -138,6 +139,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   late final String? _draftOwner;
   late final Future<bool> Function() _flushDraft;
   int? _notesEditorSessionGeneration;
+  StreamSubscription<void>? _sharedNoteUpdates;
 
   @override
   void initState() {
@@ -158,6 +160,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       _notesEditorSessionGeneration = DatabaseService.instance.beginNotesEditorSession();
     }
     _syncEditorsWithDocument();
+    if (!widget.parityPreview && !widget.inlineBodyOnly && widget.onDocumentChanged == null) {
+      _sharedNoteUpdates = DatabaseService.instance.planningRefreshEvents.listen((_) => _refreshSharedNote(this));
+    }
     // Existing documents open in the v45 reading state, without stealing
     // keyboard focus. A genuinely empty standalone draft can start writing.
     if (!widget.inlineBodyOnly && _sourceDocument.isEmpty) {
@@ -192,6 +197,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_sharedNoteUpdates?.cancel());
     _secondarySelectionGuardTimer?.cancel();
     for (final timer in _imeSplitTimers.values) {
       timer.cancel();
@@ -226,6 +232,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
     widget.onClosed?.call();
     super.dispose();
   }
+
+  void _applySharedRemote(VoidCallback apply) => setState(apply);
 
   void _onAudioPlaybackChanged() {
     if (mounted) setState(() {});
@@ -270,16 +278,18 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       final accepted = await brain.applyNoteEdit(
         planRowIdForBackend: task.planRowIdForBackend,
         doc: document,
+        baseDocument: _sourceDocument,
+        baseTitle: _task.title,
         title: title,
       );
-      if (accepted && _draftRevision == revision) {
+      if (accepted) {
         _sourceDocument = document;
         _task = task.copyWith(
           title: title,
           notesDeltaJson: document.encode(),
           updatedAt: DateTime.now(),
         );
-        _dirty = false;
+        if (_draftRevision == revision) _dirty = false;
       } else if (!accepted && mounted && _draftRevision == revision) {
         AppSnack.failed();
       }
@@ -288,7 +298,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> with WidgetsBindingObse
       if (mounted && _draftRevision == revision) AppSnack.failed();
       return false;
     }).whenComplete(() {
-      if (identical(_saveInFlight, flight)) _saveInFlight = null;
+      if (identical(_saveInFlight, flight)) { _saveInFlight = null; _refreshSharedNote(this); }
     });
     _saveInFlight = flight;
     return flight;
@@ -1717,6 +1727,8 @@ Positioned(
       onTogglePinned: _togglePinned,
       onDelete: _deleteCurrentNote,
       onUndo: _undoLastEdit,
+      onShare: widget.parityPreview || widget.inlineBodyOnly || widget.onDocumentChanged != null
+          ? null : () => _shareCurrentNote(this),
       bulkSelectionMode: _blockSelectionMode,
       onExitBulkSelection: _exitBlockSelectionMode,
       categoryLabel: category?.name,
@@ -1803,17 +1815,4 @@ activeType == NoteBlockType.bulletedList
       child: screen,
     );
   }
-}
-
-bool _sameRuns(List<NoteTextRun> left, List<NoteTextRun> right) {
-  if (identical(left, right)) return true;
-  if (left.length != right.length) return false;
-  for (var index = 0; index < left.length; index++) {
-    if (left[index].text != right[index].text ||
-        left[index].marks.toJson().toString() !=
-            right[index].marks.toJson().toString()) {
-      return false;
-    }
-  }
-  return true;
 }

@@ -326,10 +326,7 @@ abstract final class PlanMutationOutbox {
           final nextPayload = item['payload'] is Map
               ? Map<String, dynamic>.from(item['payload'] as Map)
               : <String, dynamic>{};
-          existing['payload'] = <String, dynamic>{
-            ...prevPayload,
-            ...nextPayload,
-          };
+          existing['payload'] = mergePlanMutationPayloads(prevPayload, nextPayload);
           final pb = (item['pocketBaseId'] ?? '').toString().trim();
           if (pb.isNotEmpty) existing['pocketBaseId'] = pb;
           existing['revision'] = _revisionOf(existing) + 1;
@@ -764,4 +761,33 @@ abstract final class PlanMutationOutbox {
         .toList();
     if (next.length != q.length) await save(prefs, next);
   });
+}
+
+// Coalescing two offline owner edits must not discard the earlier edit base.
+// Otherwise a guest merge could mistake the first unsent edit for remote state.
+Map<String, dynamic> mergePlanMutationPayloads(
+  Map<String, dynamic> previous, Map<String, dynamic> next,
+) {
+  final oldDoc = previous['notes_delta'];
+  final newDoc = next['notes_delta'];
+  final merged = <String, dynamic>{...previous, ...next};
+  const key = '_lifeosSharedEditBase';
+  if (oldDoc is Map && newDoc is Map && oldDoc[key] is Map && newDoc[key] is Map) {
+    final original = Map<String, dynamic>.from(oldDoc[key] as Map);
+    final intermediate = Map<String, dynamic>.from(newDoc[key] as Map);
+    final alternatives = <dynamic>[
+      if (original['alternatives'] is List) ...original['alternatives'] as List,
+      if (intermediate['alternatives'] is List) ...intermediate['alternatives'] as List,
+      {'document': intermediate['document'], 'title': intermediate['title']},
+    ];
+    // A previous revision may have reached PocketBase while a newer local
+    // edit was coalesced. Keep bounded intermediate bases for idempotent replay.
+    final bounded = alternatives.length > 8
+        ? alternatives.sublist(alternatives.length - 8) : alternatives;
+    merged['notes_delta'] = <String, dynamic>{
+      ...Map<String, dynamic>.from(newDoc),
+      key: {...original, 'alternatives': bounded},
+    };
+  }
+  return merged;
 }

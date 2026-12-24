@@ -124,3 +124,16 @@ The successful production deploy from that source was published to `gh-pages` as
 `3d344c2453a0bcd0c88544d998ca5f750fbe12f4`
 
 This contract records the architecture lesson from that regression so future Notes work preserves the stable editor structure rather than rediscovering it through production failures.
+
+## Shared text and checklist notes
+
+The standalone editor's existing three-dot menu offers Share. Sharing is
+explicit, limited to a selected text/checklist note, and not inherited by
+other notes or accounts. The owner can copy a view link or an edit link and
+revoke both. The edit credential stays in the URL fragment; the preview
+crawler receives only the read capability. Browser guests do not require a
+Life OS account. The server updates the original plan document and
+projections, never a second independent copy. Bounded per-item operations
+preserve edits to unrelated items; conflicting same-item edits do not
+silently overwrite. Telegram may cache the Open Graph title and description.
+Interactive Telegram bot messages require a separate configured bot.
