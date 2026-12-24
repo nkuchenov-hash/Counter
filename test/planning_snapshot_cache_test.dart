@@ -82,7 +82,7 @@ void main() {
     expect(foreground, contains('await lifeOsReadForegroundRecordsAndPlans('));
     expect(foreground, isNot(contains('await pullPlanningCatalog();')));
     expect(foreground, isNot(contains('if (kIsWeb) {')));
-    final plans = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync();
+    final plans = File('lib/data/plans/plan_stream_helpers.dart').readAsStringSync().replaceAll('\r\n', '\n');
     final start = plans.substring(plans.indexOf('Future<void> _startPlansRealtimeSubscriptionBody()'));
     expect(start, contains('if (_pbHttpBackoffActive) {\n        _schedulePlansRealtimeReconnectAfterFailure();'));
     expect(start, contains('unawaited(_catchUpPlansAfterSubscription(stillCurrent));'));
