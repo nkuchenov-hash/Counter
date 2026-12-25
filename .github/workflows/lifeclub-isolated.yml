@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: nkuchenov-hash/Random-projects
-          ref: 57988fd1fd7a094d51448903e123f7eb6ba97fa4
+          ref: e1f3c4a4acbce29188c1709f4a8ee25bdebd832b
           persist-credentials: false
       - run: cd lifeclub-server && python -m unittest -v test_sync
       - name: Install isolated service on existing VPS
@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           url='https://lifeclub.137-22-146-109.sslip.io/api/lifeclub-2026-12'
           for i in {1..20}; do
-            if curl -fsS --max-time 10 -H 'Origin: https://nkuchenov-hash.github.io' -D /tmp/lifeclub-headers "$url" -o /tmp/lifeclub-public.json && grep -iq '^access-control-allow-origin: https://nkuchenov-hash.github.io' /tmp/lifeclub-headers && python -c 'import json; d=json.load(open("/tmp/lifeclub-public.json")); assert set(d)=={"plan","revision"} and set(d["plan"])=={"sat","sun","times"}'; then
+            if curl -fsS --max-time 10 -H 'Origin: https://nkuchenov-hash.github.io' -D /tmp/lifeclub-headers "$url" -o /tmp/lifeclub-public.json && grep -iq '^access-control-allow-origin: https://nkuchenov-hash.github.io' /tmp/lifeclub-headers && grep -iq '^X-Lifeclub-Schema: 5' /tmp/lifeclub-headers && python -c 'import json; d=json.load(open("/tmp/lifeclub-public.json")); assert set(d)=={"plan","revision"} and {"sat","sun","times"}<=set(d["plan"])<={"sat","sun","times","durations"}'; then
               echo 'Public isolated plan API and CORS OK'
               exit 0
             fi
