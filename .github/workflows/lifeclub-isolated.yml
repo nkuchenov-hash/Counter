@@ -1,0 +1,68 @@
+name: Deploy dedicated Lifeclub service from Random-projects
+on:
+  push:
+    branches: [deploy/lifeclub-isolated-2026-12]
+    paths: ['.github/workflows/lifeclub-isolated.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lifeclub-isolated-vps
+  cancel-in-progress: false
+jobs:
+  deploy-lifeclub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout only approved public weekend project
+        uses: actions/checkout@v4
+        with:
+          repository: nkuchenov-hash/Random-projects
+          ref: 57988fd1fd7a094d51448903e123f7eb6ba97fa4
+          persist-credentials: false
+      - run: cd lifeclub-server && python -m unittest -v test_sync
+      - name: Install isolated service on existing VPS
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.POCKETBASE_SSH_PRIVATE_KEY || secrets.VPS_SSH_KEY || secrets.SSH_PRIVATE_KEY }}
+          SSH_USER: ${{ secrets.POCKETBASE_SSH_USER || secrets.VPS_SSH_USER || secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.POCKETBASE_SSH_HOST || secrets.VPS_HOST || secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.POCKETBASE_SSH_PORT || secrets.VPS_SSH_PORT || '22' }}
+          SSH_KNOWN_HOSTS: ${{ secrets.LIFECLUB_SSH_KNOWN_HOSTS || secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SSH_PRIVATE_KEY" ]] || { echo "::error::Existing VPS credential unavailable"; exit 1; }
+          host=${SSH_HOST:-137.22.146.109}
+          user=${SSH_USER:-root}
+          port=${SSH_PORT:-22}
+          [[ "$host" =~ ^[a-zA-Z0-9.-]+$ && "$user" =~ ^[a-zA-Z0-9_-]+$ && "$port" =~ ^[0-9]+$ ]]
+          if ! getent ahostsv4 "$host" | awk '{print $1}' | grep -Fxq '137.22.146.109'; then
+            echo "::error::Existing deployment host does not match the authorized Lifeclub VPS; refusing deployment."
+            exit 1
+          fi
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key"
+          if [[ -n "$SSH_KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          else
+            ssh-keyscan -T 10 -p "$port" -H "$host" > "$dir/known_hosts" 2>/dev/null
+          fi
+          opts=(-i "$dir/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=20)
+          remote=$(ssh "${opts[@]}" -p "$port" "$user@$host" 'mktemp -d /tmp/lifeclub-deploy.XXXXXX')
+          [[ "$remote" =~ ^/tmp/lifeclub-deploy\.[[:alnum:]]+$ ]]
+          scp "${opts[@]}" -P "$port" lifeclub-server/{server.py,seed.json,install.sh} "$user@$host:$remote/"
+          ssh "${opts[@]}" -p "$port" "$user@$host" "cd '$remote' || exit 1; if [ \$(id -u) -eq 0 ]; then bash install.sh; else sudo -n bash install.sh; fi; code=\$?; rm -rf '$remote'; exit \$code"
+      - name: Verify the public isolated API and CORS
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://lifeclub.137-22-146-109.sslip.io/api/lifeclub-2026-12'
+          for i in {1..20}; do
+            if curl -fsS --max-time 10 -H 'Origin: https://nkuchenov-hash.github.io' -D /tmp/lifeclub-headers "$url" -o /tmp/lifeclub-public.json && grep -iq '^access-control-allow-origin: https://nkuchenov-hash.github.io' /tmp/lifeclub-headers && python -c 'import json; d=json.load(open("/tmp/lifeclub-public.json")); assert set(d)=={"plan","revision"} and set(d["plan"])=={"sat","sun","times"}'; then
+              echo 'Public isolated plan API and CORS OK'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
