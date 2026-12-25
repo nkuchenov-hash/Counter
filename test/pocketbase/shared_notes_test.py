@@ -40,6 +40,13 @@ with tempfile.TemporaryDirectory() as tmp:
             except OSError:
                 if p.poll() is not None or i==99:raise
                 time.sleep(.1)
+        # Public control contains only static data and has no script, no
+        # capability, no private note storage or redirect.
+        control='/api/lifeos/share-preview-check-20261225'
+        control_html=api(control,raw=True)
+        assert control_html==api(control+'?untrusted=must-not-echo',raw=True)
+        assert all('property="og:'+field+'"' in control_html for field in ('title','type','url','image','description'))
+        assert 'noindex' not in control_html and '<script' not in control_html and 'shared-note/' not in control_html
         owner,token=profile(1);other,othertoken=profile(2)
         d={'format':'lifeos_notes_blocks_v2','version':2,'meta':{'pinned':False},'blocks':[{'id':'item-one','type':'checklist','text':'Молоко','checked':False},{'id':'item-two','type':'checklist','text':'<script>test</script>','checked':False}]}
         rows='/api/collections/plans/records'
