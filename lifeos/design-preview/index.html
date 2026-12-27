@@ -2257,7 +2257,7 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
 /* V75 — rejected layouts removed; vertical menu retained. */
 
 /* Keep the time row inset consistent with the card content. */
-html .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-right:16px!important;padding-bottom:16px!important;}
+html .record .record-inner{padding-right:16px!important;padding-bottom:8px!important;}
 html[data-card-layout="quiet"] .record .record-inner{padding-bottom:10px!important;}
 
 /* Final card layout overrides: equal specificity and later source order. */
@@ -2275,6 +2275,9 @@ html[data-card-layout="quiet"] .record .record-duration,html[data-card-layout="q
 html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more,html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:transparent!important;box-shadow:none!important;border:0!important;}
 @media(hover:hover){html .record .more:hover,html[data-card-layout]:not([data-card-layout="base"]) .record .more:hover{background:rgba(128,128,128,.12)!important;}}
 html .record .more:active,html[data-card-layout]:not([data-card-layout="base"]) .record .more:active{background:rgba(128,128,128,.18)!important;}
+
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-inner{padding-bottom:7px!important;}
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{margin:7px 0 0!important;min-height:0!important;line-height:18px!important;}
 </style>
 </head>
 <body>
