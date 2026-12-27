@@ -2310,6 +2310,9 @@ html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-ti
 html[data-card-layout] .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-top:14px!important;padding-bottom:12px!important;padding-left:16px!important;padding-right:16px!important;}
 html[data-card-layout] .record .breadcrumb,html[data-card-layout]:not([data-card-layout="base"]) .record .breadcrumb{margin:2px 0 0!important;}
 html[data-card-layout] .record .record-time,html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{margin:12px 0 0!important;min-height:0!important;}
+
+/* Optical overflow glyph: larger dots, top edge aligned with card text inset. */
+html[data-card-layout] .record .more svg{width:24px!important;height:24px!important;transform:translateY(-8px);flex:none;}
 </style>
 </head>
 <body>
@@ -2326,7 +2329,7 @@ html[data-card-layout] .record .record-time,html[data-card-layout]:not([data-car
  <symbol id="i-settings-filled" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.35 1.7h5.3l.75 2.3 2 1.14 2.34-.52 2.6 4.5-1.65 1.83v2.13l1.65 1.8-2.6 4.53-2.34-.53-2 1.16-.75 2.26h-5.3l-.75-2.26-2-1.16-2.34.53-2.6-4.53 1.65-1.8v-2.13L1.66 9.12l2.6-4.5 2.34.52 2-1.14.75-2.3ZM12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z" clip-rule="evenodd"/></symbol>
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7.5 C7 5.9 8.6 5 10 5.8 L18 10.3 C19.4 11.1 19.4 12.9 18 13.7 L10 18.2 C8.6 19 7 18.1 7 16.5 Z"/></symbol>
  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
- <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></g></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></g></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></g></symbol>
  <symbol id="i-time" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6-7 5 3 7-10"/><circle cx="3" cy="19" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="14" cy="15" r="1.5"/><circle cx="21" cy="5" r="1.5"/></g></symbol>
  <symbol id="i-plan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 2 2 3-3M11 6h10M3 13l2 2 3-3M11 14h10M3 21l2 2 3-3M11 22h10"/></g></symbol>
