@@ -163,9 +163,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(navigator.currentState!.canPop(), isTrue);
-        // Return a minute-precision selection through the real native or
-        // browser Omni picker route, exactly as its Save action does.
-        navigator.currentState!.pop<DateTime>(picked);
+        final dateField = find.descendant(of: find.byKey(const ValueKey('omni-date-input')),
+          matching: find.byType(EditableText));
+        final timeField = find.descendant(of: find.byKey(const ValueKey('omni-time-input')),
+          matching: find.byType(EditableText));
+        await tester.enterText(dateField, '${picked.month.toString().padLeft(2, '0')}/${picked.day.toString().padLeft(2, '0')}/${picked.year}');
+        await tester.enterText(timeField, '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('omni-picker-submit')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }

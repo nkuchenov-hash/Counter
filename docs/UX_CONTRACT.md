@@ -857,3 +857,8 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
 - Opening an editor with a known catalog must not depend on network. Failed, deferred or unauthorized fetches preserve the last known catalog and assigned chips. Only a confirmed empty snapshot permits the first-tag empty state.
 - Never write partial tag relations when a tag ID cannot be resolved; retain the pending mutation for recovery.
 - A passive empty response cannot erase a nonempty local catalog. Explicit tag deletion events or successful user deletion may remove known tags.
+
+### Record entry and date/time selection (2026-12-27)
+
+- A new completed record uses the same natural clock parser as Plans. Explicit ranges such as `19.12-19.44 прогулка до дома` populate exact profile-wall endpoints on the selected day; clean leading time text on submit, never rewrite an existing record just because its title contains numbers. Existing overlap and duration validation still govern Save.
+- Date/time selectors are adaptive sheets or a full-screen picker for compact combined content; manual fields and touch controls synchronize. A title keyboard must not cover or overlap the Record footer; reserve the footer outside the scrollable body while preserving Notes’ single scroll owner.

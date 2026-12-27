@@ -11,7 +11,7 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-/// **Timeline record category** — text-only breadcrumbs, not a tag chip.
+/// Hierarchical category breadcrumb, independent of tag display mode.
 ///
 /// Hierarchical path (`Parent > Child`). Independent of `profiles.tag_display_mode`.
 /// Uses the exact same semantic fill, stroke and foreground as plan tag chips.
@@ -20,11 +20,15 @@ class CategoryBreadcrumb extends StatelessWidget {
     super.key,
     required this.breadcrumbPath,
     required this.accentColor,
+    this.showPlate = true,
+    this.leadingIcon,
   });
 
   /// e.g. from [DatabaseService.categoryDisplayPathForRecordData] / [DatabaseService.getCategoryPath].
   final String breadcrumbPath;
   final Color accentColor;
+  final bool showPlate;
+  final Widget Function(Color foreground)? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -61,17 +65,19 @@ class CategoryBreadcrumb extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
+        padding: showPlate ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4) : EdgeInsets.zero,
+        decoration: showPlate ? BoxDecoration(
           color: plate,
           borderRadius: BorderRadius.circular(100),
           border: Border.all(color: border),
-        ),
+        ) : null,
         child: Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 0,
           runSpacing: 2,
           children: [
+            if (leadingIcon != null) Padding(
+              padding: const EdgeInsetsDirectional.only(end: 5), child: leadingIcon!(fg)),
             for (var i = 0; i < parts.length; i++) ...[
               if (i > 0)
                 Padding(

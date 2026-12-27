@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `365e58a8` on 2026-12-24.**
+**Generated from input HEAD `8c349845` on 2026-12-27.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1085 — each appears **exactly once** below.
+**Tracked files:** 1086 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,7 +27,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 216 |
-| `test` | 159 |
+| `test` | 160 |
 | `Brain/data` | 133 |
 | `platform build` | 86 |
 | `shared foundation` | 73 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 599 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 292 |
+| `PROVEN_REQUIRED` | 598 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 294 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -69,7 +69,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Confidence | Count |
 | :--- | ---: |
 | `HIGH` | 996 |
-| `MEDIUM` | 89 |
+| `MEDIUM` | 90 |
 
 ---
 
@@ -12892,14 +12892,14 @@ EN:
 - **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
 - **Contents:** Dart module `picker_entry_modes.dart` — open file for classes and helpers.
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/planning/time_view/time_view_search_delegate.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/sheet_time_picker.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
-- **Necessity status:** PROVEN_REQUIRED
-- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
-- **Confidence:** HIGH
+- **Evidence of use:** Mentioned by tracked docs/scripts: `docs/APP_STRUCTURE.md`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Removing it breaks a required repository capability.
+- **Confidence:** MEDIUM
 - **Owner / layer:** shared foundation
 - **Responsibilities:** Platform-aware picker entry (keyboard vs touch)
 - **When to open:** When behavior tied to `picker_entry_modes.dart` breaks or you need to change its documented role.
-- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Can it be deleted?** Removing it breaks a required repository capability.
 - **Connected to:** APP_STRUCTURE role: Platform-aware picker entry (keyboard vs touch)
 
 RU:
@@ -12909,10 +12909,10 @@ RU:
 - **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
 - **Содержимое:** Dart-модуль `picker_entry_modes.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/planning/time_view/time_view_search_delegate.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/edit_sheet/sheet_time_picker.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
-- **Статус необходимости:** PROVEN_REQUIRED
-- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
-- **Уверенность:** HIGH
+- **Доказательства использования:** Упоминается в docs/scripts: `docs/APP_STRUCTURE.md`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Удаление ломает нужную возможность репозитория.
+- **Уверенность:** MEDIUM
 - **Владелец / слой:** общая foundation
 - **Обязанности:** Foundation-логика: Platform-aware picker entry (keyboard vs touch).
 - **Когда открывать:** Когда ломается поведение, связанное с `picker_entry_modes.dart`.
@@ -14059,10 +14059,10 @@ EN:
 - **Human purpose:** Shared design-system widget — Unified date+time picker. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
 - **What this is:** Shared design-system widget — Unified date+time picker.
 - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
-- **Contents:** Canonical Flutter widget (`_OmniDateTimePickerDialog`, `_OmniDateTimePickerDialogState`).
-- **Key code names:** `_OmniDateTimePickerDialog`, `_OmniDateTimePickerDialogState`
+- **Contents:** Canonical Flutter widget (`_PickerContent`, `_OmniPicker`, `_OmniPickerState`).
+- **Key code names:** `_PickerContent`, `_OmniPicker`, `_OmniPickerState`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/settings/people/people_person_editor.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/planning/bulk_planning_edit_sheet.dart`, `lib/features/planning/settings/default_plan_times_settings_block.dart`, `lib/features/planning/time_view/time_view_search_delegate.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/features/settings/people/people_person_editor.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -14079,7 +14079,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `omni_date_time_picker_dialog`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/settings/people/people_person_editor.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/planning/bulk_planning_edit_sheet.dart`, `lib/features/planning/settings/default_plan_times_settings_block.dart`, `lib/features/planning/time_view/time_view_search_delegate.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/features/settings/people/people_person_editor.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -42272,6 +42272,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `record_category_edit_brain`.
 - **Когда открывать:** Падение CI или правка кода рядом с `record_category_edit_brain`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/record_editor_picker_regression_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `record_editor_picker_regression_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `record_editor_picker_regression_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/record_editor_picker_regression_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `record_editor_picker_regression_test` scenario.
+- **When to open:** CI failure or changing code near `record_editor_picker_regression`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `record_editor_picker_regression`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `record_editor_picker_regression` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `record_editor_picker_regression` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `record_editor_picker_regression`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/record_editor_picker_regression_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `record_editor_picker_regression`.
+- **Когда открывать:** Падение CI или правка кода рядом с `record_editor_picker_regression`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

@@ -190,7 +190,7 @@ Viktor's model may propose a different application action after a **pre-write** 
 ### 8.1 Omni-Picker (UI Iron Rule)
 
 - **Omni-Picker Law:** Date and Time selection must always happen simultaneously within a single unified dialog or sheet. Never chain `showDatePicker` and `showTimePicker` consecutively.
-- **Implementation:** `lib/core/widgets/omni_date_time_picker_dialog.dart` (keyboard / desktop text-first path); entry point `showAppDateTimePicker` in `lib/features/shared/shared_widgets.dart`; keyboard vs touch modes in `lib/core/picker_entry_modes.dart` (`useKeyboardFriendlyMaterialPickers`, `appDatePickerEntryMode` / `appTimePickerEntryMode`, retained for any future Material surfaces). **Date-only** navigation (e.g. changing the timeline day) may use a single `showDatePicker` with no time component.
+- **Implementation:** `lib/core/widgets/omni_date_time_picker_dialog.dart` is the canonical selector for all surfaces. Combined date/time uses one near-full-height bottom sheet, or a full-screen route on short phone viewports. Explicit date-only and time-only selectors use content-sized bottom sheets. Each applicable field accepts manual input and is synchronized with its calendar or minute-precision wheel. The `showAppDateTimePicker` entry point in `lib/features/shared/edit_sheet/sheet_time_picker.dart` supplies profile-wall values; never infer a timezone conversion inside the picker.
 
 ---
 

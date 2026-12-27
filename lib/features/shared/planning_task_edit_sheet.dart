@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
-import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
-import 'package:counter/core/picker_entry_modes.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/features/shared/edit_sheet/category_edit_draft.dart';
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
@@ -18,7 +16,6 @@ import 'package:counter/features/profile/tag_settings_hub.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:omni_datetime_picker/omni_datetime_picker.dart';
 
 import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/features/shared/edit_sheet/plan_repeat_helpers.dart';
