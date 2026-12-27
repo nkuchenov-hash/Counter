@@ -2305,6 +2305,11 @@ html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .breadcrum
 html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{
  margin:12px 0 0!important;min-height:0!important;
 }
+
+/* Shared optical spacing and hierarchy across every card layout. */
+html[data-card-layout] .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-top:14px!important;padding-bottom:12px!important;padding-left:16px!important;padding-right:16px!important;}
+html[data-card-layout] .record .breadcrumb,html[data-card-layout]:not([data-card-layout="base"]) .record .breadcrumb{margin:2px 0 0!important;}
+html[data-card-layout] .record .record-time,html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{margin:12px 0 0!important;min-height:0!important;}
 </style>
 </head>
 <body>
