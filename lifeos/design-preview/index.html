@@ -2270,6 +2270,11 @@ html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card
 html[data-card-layout="quiet"] .record .record-inner{padding:14px 16px 9px!important;}
 html[data-card-layout="quiet"] .record .record-time{min-height:0!important;height:auto!important;line-height:18px!important;margin-bottom:0!important;padding:0!important;align-items:center!important;}
 html[data-card-layout="quiet"] .record .record-duration,html[data-card-layout="quiet"] .record .record-interval{margin-bottom:0!important;padding-bottom:0!important;line-height:1!important;}
+
+/* Invisible circular overflow hit target; feedback only on interaction. */
+html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more,html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:transparent!important;box-shadow:none!important;border:0!important;}
+@media(hover:hover){html .record .more:hover,html[data-card-layout]:not([data-card-layout="base"]) .record .more:hover{background:rgba(128,128,128,.12)!important;}}
+html .record .more:active,html[data-card-layout]:not([data-card-layout="base"]) .record .more:active{background:rgba(128,128,128,.18)!important;}
 </style>
 </head>
 <body>
