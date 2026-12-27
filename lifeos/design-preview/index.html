@@ -2259,6 +2259,12 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
 /* Keep the time row inset consistent with the card content. */
 html .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-right:16px!important;padding-bottom:16px!important;}
 html[data-card-layout="quiet"] .record .record-inner{padding-bottom:10px!important;}
+
+/* Final card layout overrides: equal specificity and later source order. */
+html[data-card-layout="quiet"] .record .record-inner{padding-bottom:7px!important;}
+html[data-card-layout="quiet"] .record .record-time{min-height:0!important;margin-top:7px!important;line-height:20px!important;padding-bottom:0!important;}
+html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more{width:36px!important;height:36px!important;min-width:36px;border-radius:50%!important;padding:0!important;background:rgba(255,255,255,.09)!important;}
+html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:rgba(39,54,71,.07)!important;}
 </style>
 </head>
 <body>
