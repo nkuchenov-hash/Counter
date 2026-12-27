@@ -340,44 +340,44 @@ void main() {
     expect(categoryIconPlateColor(custom).a, closeTo(0.15, 0.001));
   });
 
-  testWidgets('category outlines share one visual stroke across all hues',
+  testWidgets('category icons use a single original glyph at every size and hue',
       (tester) async {
+    final cases = [
+      ('dog', false, 22.0, kNordicFood[500]!),
+      ('cat', false, 18.0, kNordicWork[500]!),
+      ('tree', false, 24.0, kNordicPeople[500]!),
+      ('car', false, 32.0, kNordicFood[500]!),
+      ('folder', true, 22.0, kNordicFood[500]!),
+    ];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: Row(children: <Widget>[
-          CategorySvgIcon(
-            selection: const CategoryIconSelection('folder'),
-            size: 22,
-            color: kNordicFood[500],
-          ),
-          CategorySvgIcon(
-            selection: const CategoryIconSelection('heart'),
-            size: 22,
-            color: kNordicWork[500],
-          ),
-          CategorySvgIcon(
-            selection: const CategoryIconSelection('clock'),
-            size: 22,
-            color: kNordicPeople[500],
-          ),
-          CategorySvgIcon(
-            selection: const CategoryIconSelection('folder', filled: true),
-            size: 22,
-            color: kNordicFood[500],
-          ),
+        body: Row(children: [
+          for (final (key, filled, size, color) in cases)
+            CategorySvgIcon(
+              key: ValueKey(key),
+              selection: CategoryIconSelection(key, filled: filled),
+              size: size,
+              color: color,
+              semanticLabel: key,
+            ),
         ]),
       ),
     ));
-    final outlines = tester.widgetList<Text>(
-      find.byKey(const ValueKey('category-outline-optical-stroke')),
-    ).toList();
-    expect(outlines, hasLength(3),
-        reason: 'Filled styles must not receive artificial outlines');
-    for (final outline in outlines) {
-      final paint = outline.style!.foreground!;
-      expect(paint.style, PaintingStyle.stroke);
-      expect(paint.strokeWidth, closeTo(22 * 0.03, 0.001));
-      expect(paint.strokeJoin, StrokeJoin.round);
+    for (final (key, filled, size, color) in cases) {
+      final component = find.byKey(ValueKey(key));
+      final glyph = find.descendant(of: component, matching: find.byType(Icon));
+      final artwork = kMatchedCategoryIcons[key]!;
+      expect(glyph, findsOneWidget);
+      final icon = tester.widget<Icon>(glyph);
+      expect(icon.icon, filled ? artwork.fluentFilled : artwork.fluentOutline);
+      expect(icon.size, size);
+      expect(icon.color, categoryIconGlyphColor(color));
+      expect(icon.semanticLabel, key);
+      expect(tester.getSize(component), Size.square(size));
+      expect(find.descendant(of: component, matching: find.byType(Stack)),
+          findsNothing, reason: 'No overlaid glyph layer');
+      expect(find.descendant(of: component, matching: find.byType(Text)),
+          findsNothing, reason: 'No second stroked text glyph');
     }
   });
 }

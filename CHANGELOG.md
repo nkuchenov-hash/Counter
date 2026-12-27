@@ -1,3 +1,7 @@
+## [2026-12-27] — Single-layer category icon rendering
+
+- Remove the synthetic stroked text overlay that caused double outlines. Render the original Fluent category glyph once in all screens; preserve selected icon keys, fill preferences, tint, sizes and layout.
+
 ## [2026-12-27] — Record title time, adaptive date/time pickers and record category rows
 
 - New completed Record drafts recognize exact time phrases like Plans on the selected profile-wall day. Use one canonical adaptive date/time route with manual controls synchronized to the calendar and wheel, including date-only and time-only. Keep Record action buttons in a non-overlapping footer when the title keyboard is open. Show the saved category glyph and color beside a record breadcrumb with no pill. Preserve existing record timeline/overlap rules and Notes scroll ownership.
