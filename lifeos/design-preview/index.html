@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#000000" />
-<title>Life OS Glass V86 — Card comparison</title>
+<title>Life OS Glass V87 — Card comparison</title>
 <style>
 :root{color-scheme:dark;--accent:#aebacb;--accent-soft:color-mix(in srgb,var(--accent) 22%,transparent);--accent-line:color-mix(in srgb,var(--accent) 52%,transparent);--glass-alpha:.31;--glass-blur:23px;--text:#f2f2f6;--muted:#b2b4be;--edge:rgba(255,255,255,.16);--bg:#07090d;--card-radius:20px}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#000000;color:var(--text)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}body{overflow-x:hidden}
@@ -2255,6 +2255,64 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
 
 
 /* V75 — rejected layouts removed; vertical menu retained. */
+
+/* Keep the time row inset consistent with the card content. */
+html .record .record-inner{padding-right:16px!important;padding-bottom:8px!important;}
+html[data-card-layout="quiet"] .record .record-inner{padding-bottom:10px!important;}
+
+/* Final card layout overrides: equal specificity and later source order. */
+html[data-card-layout="quiet"] .record .record-inner{padding-bottom:7px!important;}
+html[data-card-layout="quiet"] .record .record-time{min-height:0!important;margin-top:7px!important;line-height:20px!important;padding-bottom:0!important;}
+html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more{width:36px!important;height:36px!important;min-width:36px;border-radius:50%!important;padding:0!important;background:rgba(255,255,255,.09)!important;}
+html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:rgba(39,54,71,.07)!important;}
+
+/* Quiet: match optical top and bottom text insets. */
+html[data-card-layout="quiet"] .record .record-inner{padding:14px 16px 9px!important;}
+html[data-card-layout="quiet"] .record .record-time{min-height:0!important;height:auto!important;line-height:18px!important;margin-bottom:0!important;padding:0!important;align-items:center!important;}
+html[data-card-layout="quiet"] .record .record-duration,html[data-card-layout="quiet"] .record .record-interval{margin-bottom:0!important;padding-bottom:0!important;line-height:1!important;}
+
+/* Invisible circular overflow hit target; feedback only on interaction. */
+html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more,html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:transparent!important;box-shadow:none!important;border:0!important;}
+@media(hover:hover){html .record .more:hover,html[data-card-layout]:not([data-card-layout="base"]) .record .more:hover{background:rgba(128,128,128,.12)!important;}}
+html .record .more:active,html[data-card-layout]:not([data-card-layout="base"]) .record .more:active{background:rgba(128,128,128,.18)!important;}
+
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-inner{padding-bottom:7px!important;}
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{margin:7px 0 0!important;min-height:0!important;line-height:18px!important;}
+/* V81: shared card optical alignment and consistent bottom spacing.
+   36px target stays intact; the drawn dots, not its box, align to duration text. */
+html[data-card-layout] .record .record-inner,
+html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{
+ padding-right:16px!important;padding-bottom:7px!important;
+}
+html[data-card-layout] .record .more{
+ transform:translateX(16px);
+}
+html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{
+ margin:6px 0 0!important;min-height:0!important;
+}
+html[data-card-layout="editorial"] .record .record-time,
+html[data-card-layout="instrument"] .record .record-time{padding-top:5px!important;}
+html[data-card-layout="fluid"] .record .record-duration{
+ padding:2px 6px!important;
+}
+html[data-card-layout="fluid"] .record .more{transform:translateX(10px);}
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-inner{
+ padding-top:14px!important;padding-bottom:12px!important;
+}
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .breadcrumb{
+ margin:2px 0 0!important;
+}
+html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{
+ margin:12px 0 0!important;min-height:0!important;
+}
+
+/* Shared optical spacing and hierarchy across every card layout. */
+html[data-card-layout] .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-top:14px!important;padding-bottom:12px!important;padding-left:16px!important;padding-right:16px!important;}
+html[data-card-layout] .record .breadcrumb,html[data-card-layout]:not([data-card-layout="base"]) .record .breadcrumb{margin:2px 0 0!important;}
+html[data-card-layout] .record .record-time,html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{margin:12px 0 0!important;min-height:0!important;}
+
+/* Optical overflow glyph: larger dots, top edge aligned with card text inset. */
+html[data-card-layout] .record .more svg{width:21px!important;height:21px!important;transform:translate(-3px,-4px);flex:none;}
 html .record .category-primary{display:inline-flex;align-items:center;gap:4px;}
 html .record .record-category-icon{width:14px;height:14px;flex:none;color:inherit;fill:currentColor;}
 html.hide-category-icons .record .record-category-icon{display:none;}
@@ -2274,7 +2332,7 @@ html.hide-category-icons .record .record-category-icon{display:none;}
  <symbol id="i-settings-filled" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.35 1.7h5.3l.75 2.3 2 1.14 2.34-.52 2.6 4.5-1.65 1.83v2.13l1.65 1.8-2.6 4.53-2.34-.53-2 1.16-.75 2.26h-5.3l-.75-2.26-2-1.16-2.34.53-2.6-4.53 1.65-1.8v-2.13L1.66 9.12l2.6-4.5 2.34.52 2-1.14.75-2.3ZM12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z" clip-rule="evenodd"/></symbol>
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7.5 C7 5.9 8.6 5 10 5.8 L18 10.3 C19.4 11.1 19.4 12.9 18 13.7 L10 18.2 C8.6 19 7 18.1 7 16.5 Z"/></symbol>
  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
- <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></g></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></g></symbol>
  <symbol id="i-time" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6-7 5 3 7-10"/><circle cx="3" cy="19" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="14" cy="15" r="1.5"/><circle cx="21" cy="5" r="1.5"/></g></symbol>
  <symbol id="i-plan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 2 2 3-3M11 6h10M3 13l2 2 3-3M11 14h10M3 21l2 2 3-3M11 22h10"/></g></symbol>
