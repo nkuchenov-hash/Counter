@@ -263,15 +263,17 @@ class EditorV45Collapsible extends StatelessWidget {
   final bool collapsed;
   final Widget child;
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: MediaQuery.disableAnimationsOf(context) ||
-      MediaQuery.viewInsetsOf(context).bottom > 0
-      ? Duration.zero : const Duration(milliseconds: 240),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    clipBehavior: Clip.hardEdge,
-    child: collapsed ? const SizedBox(width: double.infinity) : child,
-  );
+  Widget build(BuildContext context) {
+    final content = collapsed ? const SizedBox(width: double.infinity) : child;
+    // AnimatedSize with a zero-duration controller can re-dirty its own
+    // layout while Android's IME is changing the viewport. In that case the
+    // approved compact chrome is immediate, with no animation object.
+    if (MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.viewInsetsOf(context).bottom > 0) return content;
+    return AnimatedSize(duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
+      clipBehavior: Clip.hardEdge, child: content);
+  }
 }
 
 double _v45ActionBottomInset(BuildContext context) =>
