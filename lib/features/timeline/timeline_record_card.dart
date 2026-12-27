@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/life_color_compat.dart' show canonicalLifeColorValue;
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/data/database_service.dart';
@@ -118,6 +119,9 @@ class TimelineRecordCardState extends State<TimelineRecordCard> {
     // plan and calendar. Historical palette colors must not leak through.
     final categoryAccent =
         Color(canonicalLifeColorValue(widget.vm.categoryColor.toARGB32()));
+    final db = DatabaseService.instance;
+    final rule = db.categoryRuleForRecordCategoryId(
+      db.resolvedCategoryIdForRecord(widget.vm.rawData));
 
     // Timeline cards and planning cards use the same white/neutral surface.
     final cardFill = scheme.surfaceContainerHighest;
@@ -175,6 +179,11 @@ class TimelineRecordCardState extends State<TimelineRecordCard> {
                 CategoryBreadcrumb(
                   breadcrumbPath: widget.vm.categoryPath,
                   accentColor: categoryAccent,
+                  showPlate: false,
+                  leadingIcon: (foreground) => rule.id != CategoryRule.uncategorizedSyntheticId
+                      ? CategoryGlyph(category: rule, size: 17, color: foreground)
+                      : Icon(db.categoryDisplayIconForRecordData(widget.vm.rawData),
+                          size: 17, color: foreground),
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),

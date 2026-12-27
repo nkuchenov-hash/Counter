@@ -1,3 +1,7 @@
+## [2026-12-27] — Record title time, adaptive date/time pickers and record category rows
+
+- New completed Record drafts recognize exact time phrases like Plans on the selected profile-wall day. Use one canonical adaptive date/time route with manual controls synchronized to the calendar and wheel, including date-only and time-only. Keep Record action buttons in a non-overlapping footer when the title keyboard is open. Show the saved category glyph and color beside a record breadcrumb with no pill. Preserve existing record timeline/overlap rules and Notes scroll ownership.
+
 ## [2026-12-25] — Canonical shared note editor and link preview
 
 - Shared note links open the existing Flutter Notes editor in isolated guest mode instead of a parallel HTML editor. Preserve H1–H3, inline formatting and checklist interactions, distinguish view-only and edit capabilities, merge scoped document edits with the original note, and keep private category/tag/profile and pin state hidden. Improve crawler preview with structured headings, list summary, check progress and public LIFE OS icon. Private Notes layout unchanged; existing links remain valid.

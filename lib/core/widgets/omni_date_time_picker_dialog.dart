@@ -1,18 +1,16 @@
-// ---------------------------------------------------------------------------
-// Omni-Picker (Web / desktop): single dialog — typed date + calendar, typed time + drum.
-// See ARCHITECTURE.md §8.1 Omni-Picker Law — never chain showDatePicker + showTimePicker.
-// A fixed full-year 2000 range is the canonical month/day-only mode used for
-// yearless birthdays: no year and no time are shown in the picker UI.
-// ---------------------------------------------------------------------------
+// Canonical Omni picker: one adaptive route, editable wall-clock fields and
+// touch controls. Date-only/time-only callers keep their explicit semantics.
+import 'dart:math' as math;
 
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-/// Unified date+time picker for keyboard-friendly surfaces. Single dialog only.
+enum _PickerContent { dateAndTime, dateOnly, timeOnly, monthDay }
+
+/// Keep the established entry point; all platforms now share the same picker.
 Future<DateTime?> showOmniDateTimePickerDialog(
   BuildContext context, {
   required DateTime initial,
@@ -21,611 +19,478 @@ Future<DateTime?> showOmniDateTimePickerDialog(
   Rect? sourceRect,
   String? heading,
 }) {
-  final picker = _OmniDateTimePickerDialog(
+  final monthDay =
+      firstDate.year == 2000 &&
+      firstDate.month == 1 &&
+      firstDate.day == 1 &&
+      lastDate.year == 2000 &&
+      lastDate.month == 12 &&
+      lastDate.day == 31;
+  return _showPicker(
+    context,
     initial: initial,
-    firstDate: DateTime(firstDate.year, firstDate.month, firstDate.day),
-    lastDate: DateTime(lastDate.year, lastDate.month, lastDate.day),
+    firstDate: firstDate,
+    lastDate: lastDate,
     heading: heading,
-  );
-  if (sourceRect == null || MediaQuery.disableAnimationsOf(context)) {
-    return showDialog<DateTime>(context: context, builder: (_) => picker);
-  }
-  final themes = InheritedTheme.capture(from: context,
-    to: Navigator.of(context, rootNavigator: true).context);
-  return showGeneralDialog<DateTime>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .45),
-    transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (ctx, _, _) => SafeArea(child: themes.wrap(picker)),
-    transitionBuilder: (ctx, animation, _, child) =>
-        omniPickerOriginTransition(ctx, animation, sourceRect, child),
+    content: monthDay ? _PickerContent.monthDay : _PickerContent.dateAndTime,
   );
 }
 
-/// Route transition shared with the mobile Omni picker; no new date logic.
-Widget omniPickerOriginTransition(BuildContext context,
-    Animation<double> animation, Rect source, Widget child) {
-  if (MediaQuery.disableAnimationsOf(context)) return child;
-  final size = MediaQuery.sizeOf(context);
-  final anchor = Alignment(
-    (source.center.dx / size.width * 2 - 1).clamp(-1.0, 1.0).toDouble(),
-    (source.center.dy / size.height * 2 - 1).clamp(-1.0, 1.0).toDouble(),
-  );
-  return AnimatedBuilder(
-    animation: animation,
-    child: child,
-    builder: (context, child) {
-      final progress = Curves.easeOutCubic.transform(animation.value);
-      return Opacity(
-        opacity: progress,
-        child: Transform.scale(
-          scale: .06 + .94 * progress,
-          alignment: anchor,
-          child: child,
-        ),
-      );
-    },
-  );
-}
-
-Widget omniPickerHeading(BuildContext context, String heading) => Column(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    Text(heading, style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-      fontSize: 23, fontWeight: FontWeight.w700)),
-    const SizedBox(height: 3),
-    Text(currentLocale.value == 'ru' ? 'Дата и время' : 'Date and time',
-      style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-  ],
+Future<DateTime?> showAppDateOnlyPicker({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  String? heading,
+}) => _showPicker(
+  context,
+  initial: initialDate,
+  firstDate: firstDate,
+  lastDate: lastDate,
+  heading: heading,
+  content: _PickerContent.dateOnly,
 );
 
-class _OmniDateTimePickerDialog extends StatefulWidget {
-  const _OmniDateTimePickerDialog({
+Future<TimeOfDay?> showAppTimeOnlyPicker({
+  required BuildContext context,
+  required TimeOfDay initialTime,
+  String? heading,
+}) async {
+  final picked = await _showPicker(
+    context,
+    initial: DateTime(2000, 1, 1, initialTime.hour, initialTime.minute),
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2000),
+    heading: heading,
+    content: _PickerContent.timeOnly,
+  );
+  return picked == null ? null : TimeOfDay.fromDateTime(picked);
+}
+
+Future<DateTime?> _showPicker(
+  BuildContext context, {
+  required DateTime initial,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  required _PickerContent content,
+  String? heading,
+}) {
+  final size = MediaQuery.sizeOf(context);
+  final combined = content == _PickerContent.dateAndTime;
+  final compact = size.width < 600;
+  final fullscreen = combined && compact && size.height < 720;
+  final picker = _OmniPicker(
+    initial: initial,
+    firstDate: DateUtils.dateOnly(firstDate),
+    lastDate: DateUtils.dateOnly(lastDate),
+    content: content,
+    heading: heading,
+  );
+  // The keyboard must have exactly one inset owner. Scaffold owns it on a
+  // full-screen route; the bottom sheet owns it explicitly otherwise.
+  FocusManager.instance.primaryFocus?.unfocus();
+  if (fullscreen) {
+    return Navigator.of(context, rootNavigator: true).push<DateTime>(
+      MaterialPageRoute<DateTime>(
+        fullscreenDialog: true,
+        builder: (ctx) => Scaffold(body: SafeArea(child: picker)),
+      ),
+    );
+  }
+  return showModalBottomSheet<DateTime>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: BoxConstraints(maxWidth: combined ? 720 : 480),
+    builder: (ctx) => LayoutBuilder(
+      builder: (ctx, constraints) {
+        final inset = MediaQuery.viewInsetsOf(ctx).bottom;
+        final available = math.max(0.0, constraints.maxHeight - inset);
+        final target = switch (content) {
+          _PickerContent.dateAndTime => compact ? size.height * .96 : 660.0,
+          _PickerContent.dateOnly => 490.0,
+          _PickerContent.timeOnly => 360.0,
+          _PickerContent.monthDay => 510.0,
+        };
+        return Padding(
+          padding: EdgeInsets.only(bottom: inset),
+          child: SizedBox(
+            height: math.min(target, available),
+            child: SafeArea(top: false, child: picker),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _OmniPicker extends StatefulWidget {
+  const _OmniPicker({
     required this.initial,
     required this.firstDate,
     required this.lastDate,
+    required this.content,
     this.heading,
   });
-
-  final DateTime initial;
-  final DateTime firstDate;
-  final DateTime lastDate;
+  final DateTime initial, firstDate, lastDate;
+  final _PickerContent content;
   final String? heading;
-
   @override
-  State<_OmniDateTimePickerDialog> createState() =>
-      _OmniDateTimePickerDialogState();
+  State<_OmniPicker> createState() => _OmniPickerState();
 }
 
-class _OmniDateTimePickerDialogState extends State<_OmniDateTimePickerDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _hourFocus = FocusNode();
-  final _minuteFocus = FocusNode();
-
-  late TextEditingController _hourController;
-  late TextEditingController _minuteController;
-  late TextEditingController _dateTextController;
-
-  late DateTime _selectedDay;
-  /// Fixed calendar date for the Cupertino time wheel (time-of-day only).
-  late DateTime _wheelTime;
-
-  bool _dateTextFromCalendar = false;
-  bool _ignoreWheelCallback = false;
-
-  bool get _monthDayOnly =>
-      widget.firstDate.year == 2000 &&
-      widget.firstDate.month == 1 &&
-      widget.firstDate.day == 1 &&
-      widget.lastDate.year == 2000 &&
-      widget.lastDate.month == 12 &&
-      widget.lastDate.day == 31;
+class _OmniPickerState extends State<_OmniPicker> {
+  final _form = GlobalKey<FormState>();
+  final _dateFocus = FocusNode();
+  final _timeFocus = FocusNode();
+  late final TextEditingController _date, _time;
+  late DateTime _day, _wheel;
+  int _calendarRevision = 0;
+  int _wheelRevision = 0;
+  bool get _ru => currentLocale.value.toLowerCase().startsWith('ru');
+  bool get _monthDay => widget.content == _PickerContent.monthDay;
+  bool get _hasDate => widget.content != _PickerContent.timeOnly;
+  bool get _hasTime =>
+      widget.content == _PickerContent.dateAndTime ||
+      widget.content == _PickerContent.timeOnly;
 
   DateTime _clampDay(DateTime d) {
-    final day = DateTime(d.year, d.month, d.day);
+    final day = DateUtils.dateOnly(d);
     if (day.isBefore(widget.firstDate)) return widget.firstDate;
     if (day.isAfter(widget.lastDate)) return widget.lastDate;
     return day;
   }
 
-  String _formatDateField(DateTime d) {
-    final loc = currentLocale.value;
-    return DateFormat.yMd(loc).format(DateTime(d.year, d.month, d.day));
-  }
+  String _dateFormat(DateTime d) =>
+      DateFormat(_ru ? 'dd.MM.yyyy' : 'MM/dd/yyyy').format(d);
+  String _timeFormat(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  DateTime? _tryParseDateField(String raw) {
-    final s = raw.trim();
-    if (s.isEmpty) return null;
-    final loc = currentLocale.value;
-    try {
-      return DateFormat.yMd(loc).parseStrict(s);
-    } catch (_) {
+  DateTime? _parseDate(String raw) {
+    final value = raw.trim();
+    for (final pattern in [
+      _ru ? 'dd.MM.yyyy' : 'MM/dd/yyyy',
+      'dd.MM.yyyy',
+      'yyyy-MM-dd',
+    ]) {
       try {
-        return DateFormat.yMd(loc).parseLoose(s);
-      } catch (_) {
-        return DateTime.tryParse(s);
+        final parsed = DateFormat(pattern).parseStrict(value);
+        // Do not turn a partially entered year into a different date.
+        if (DateFormat(pattern).format(parsed) == value) return parsed;
+      } on FormatException {
+        /* keep the unfinished text */
       }
     }
+    return null;
+  }
+
+  DateTime? _parseTime(String raw) {
+    final value = raw.trim();
+    final match =
+        RegExp(r'^([0-9]{1,2})[:.]([0-9]{2})$').firstMatch(value) ??
+        RegExp(r'^([0-9]{2})([0-9]{2})$').firstMatch(value);
+    if (match == null) return null;
+    final h = int.parse(match[1]!);
+    final m = int.parse(match[2]!);
+    if (h > 23 || m > 59) return null;
+    return DateTime(2000, 1, 1, h, m);
   }
 
   @override
   void initState() {
     super.initState();
-    final i = widget.initial;
-    _selectedDay = _clampDay(DateTime(i.year, i.month, i.day));
-    _dateTextController = TextEditingController(text: _formatDateField(_selectedDay));
-    _hourController = TextEditingController(
-      text: i.hour.toString().padLeft(2, '0'),
-    );
-    _minuteController = TextEditingController(
-      text: i.minute.toString().padLeft(2, '0'),
-    );
-    _wheelTime = DateTime(2000, 1, 1, i.hour, i.minute);
+    _day = _clampDay(widget.initial);
+    _wheel = DateTime(2000, 1, 1, widget.initial.hour, widget.initial.minute);
+    _date = TextEditingController(text: _dateFormat(_day));
+    _time = TextEditingController(text: _timeFormat(_wheel));
   }
 
   @override
   void dispose() {
-    _dateTextController.dispose();
-    _hourController.dispose();
-    _minuteController.dispose();
-    _hourFocus.dispose();
-    _minuteFocus.dispose();
+    _date.dispose();
+    _time.dispose();
+    _dateFocus.dispose();
+    _timeFocus.dispose();
     super.dispose();
   }
 
-  void _onDateTextChanged(String value) {
-    if (_dateTextFromCalendar) return;
-    final parsed = _tryParseDateField(value);
-    if (parsed == null) return;
-    final next = _clampDay(parsed);
-    if (next == _selectedDay &&
-        _formatDateField(next) == value.trim()) {
-      return;
-    }
+  bool _inRange(DateTime d) =>
+      !d.isBefore(widget.firstDate) && !d.isAfter(widget.lastDate);
+  void _typedDate(String value) {
+    final parsed = _parseDate(value);
+    if (parsed == null || !_inRange(parsed) || parsed == _day) return;
     setState(() {
-      _selectedDay = next;
-      _dateTextFromCalendar = true;
-      _dateTextController.value = TextEditingValue(
-        text: _formatDateField(next),
-        selection: TextSelection.collapsed(offset: _formatDateField(next).length),
-      );
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _dateTextFromCalendar = false;
+      _day = parsed;
+      _calendarRevision++;
     });
   }
 
-  void _onCalendarDateChanged(DateTime d) {
-    final next = _clampDay(DateTime(d.year, d.month, d.day));
-    _dateTextFromCalendar = true;
+  void _typedTime(String value) {
+    final parsed = _parseTime(value);
+    if (parsed == null || parsed == _wheel) return;
     setState(() {
-      _selectedDay = next;
-      _dateTextController.text = _formatDateField(next);
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _dateTextFromCalendar = false;
+      _wheel = parsed;
+      _wheelRevision++;
     });
   }
 
-  void _setMonth(int month) {
-    final maxDay = DateTime(2000, month + 1, 0).day;
-    final day = _selectedDay.day.clamp(1, maxDay);
+  void _calendarChanged(DateTime value) {
     setState(() {
-      _selectedDay = DateTime(2000, month, day);
+      _day = _clampDay(value);
+      _date.text = _dateFormat(_day);
     });
   }
 
-  void _setDay(int day) {
-    setState(() {
-      _selectedDay = DateTime(2000, _selectedDay.month, day);
-    });
-  }
-
-  void _applyTimeFromWheel(DateTime dt) {
-    if (_ignoreWheelCallback) return;
-    final h = dt.hour.clamp(0, 23);
-    final m = dt.minute.clamp(0, 59);
-    _hourController.text = h.toString().padLeft(2, '0');
-    _minuteController.text = m.toString().padLeft(2, '0');
-    setState(() {
-      _wheelTime = DateTime(2000, 1, 1, h, m);
-    });
-  }
-
-  void _syncWheelFromTypedTime() {
-    final h = int.tryParse(_hourController.text.trim());
-    final m = int.tryParse(_minuteController.text.trim());
-    if (h == null || m == null) return;
-    final ch = h.clamp(0, 23);
-    final cm = m.clamp(0, 59);
-    if (ch == _wheelTime.hour && cm == _wheelTime.minute) return;
-    _ignoreWheelCallback = true;
-    setState(() {
-      _wheelTime = DateTime(2000, 1, 1, ch, cm);
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ignoreWheelCallback = false;
-    });
-  }
-
-  String? _validateHour(String? s) {
-    final mat = MaterialLocalizations.of(context);
-    if (s == null || s.trim().isEmpty) return mat.invalidTimeLabel;
-    final h = int.tryParse(s.trim());
-    if (h == null || h < 0 || h > 23) return mat.invalidTimeLabel;
-    return null;
-  }
-
-  String? _validateMinute(String? s) {
-    final mat = MaterialLocalizations.of(context);
-    if (s == null || s.trim().isEmpty) return mat.invalidTimeLabel;
-    final m = int.tryParse(s.trim());
-    if (m == null || m < 0 || m > 59) return mat.invalidTimeLabel;
-    return null;
-  }
-
-  String? _validateDateText(String? s) {
-    if (s == null || s.trim().isEmpty) {
-      return MaterialLocalizations.of(context).invalidDateFormatLabel;
-    }
-    final p = _tryParseDateField(s);
-    if (p == null) {
-      return MaterialLocalizations.of(context).invalidDateFormatLabel;
-    }
-    final day = DateTime(p.year, p.month, p.day);
-    if (day.isBefore(widget.firstDate) || day.isAfter(widget.lastDate)) {
-      return MaterialLocalizations.of(context).dateOutOfRangeLabel;
-    }
-    return null;
+  void _wheelChanged(DateTime value) {
+    // Do not rebuild/re-key a moving wheel on its own scroll callbacks.
+    _wheel = DateTime(2000, 1, 1, value.hour, value.minute);
+    _time.text = _timeFormat(_wheel);
   }
 
   void _submit() {
-    if (_monthDayOnly) {
-      final d = _selectedDay;
-      Navigator.of(context).pop(DateTime(2000, d.month, d.day));
+    if (_monthDay) {
+      Navigator.of(context).pop(DateTime(2000, _day.month, _day.day));
       return;
     }
-    final form = _formKey.currentState;
-    if (form == null) return;
-    if (!form.validate()) return;
-    if (!mounted) return;
-    final h = int.parse(_hourController.text.trim());
-    final m = int.parse(_minuteController.text.trim());
-    final d = _selectedDay;
-    Navigator.of(context).pop(DateTime(d.year, d.month, d.day, h, m));
+    if (_form.currentState?.validate() != true) return;
+    final day = _hasDate ? _parseDate(_date.text)! : _day;
+    final time = _hasTime ? _parseTime(_time.text)! : DateTime(2000);
+    Navigator.of(
+      context,
+    ).pop(DateTime(day.year, day.month, day.day, time.hour, time.minute));
   }
 
-  static const double _kDialogContentMaxWidth = 600;
-  static const double _kDigitalFontSize = 24;
-  static const double _kTimeBoxWidth = 76;
-  static const double _kDrumHeight = 216;
-
-  Widget _buildMonthDayPicker(
-    BuildContext context,
-    ThemeData theme,
-    ColorScheme scheme,
-  ) {
-    final loc = currentLocale.value;
-    final maxDay = DateTime(2000, _selectedDay.month + 1, 0).day;
-    final months = List<int>.generate(12, (index) => index + 1);
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DropdownButtonFormField<int>(
-            initialValue: _selectedDay.month,
-            decoration: InputDecoration(
-              labelText: loc.toLowerCase().startsWith('ru') ? 'Месяц' : 'Month',
-            ),
-            items: [
-              for (final month in months)
-                DropdownMenuItem<int>(
-                  value: month,
-                  child: Text(
-                    DateFormat.MMMM(loc).format(DateTime(2000, month, 1)),
-                  ),
+  Widget _monthDayBody() {
+    final maxDay = DateTime(2000, _day.month + 1, 0).day;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<int>(
+          initialValue: _day.month,
+          decoration: InputDecoration(labelText: _ru ? 'Месяц' : 'Month'),
+          items: [
+            for (var m = 1; m <= 12; m++)
+              DropdownMenuItem(
+                value: m,
+                child: Text(
+                  DateFormat.MMMM(
+                    currentLocale.value,
+                  ).format(DateTime(2000, m, 1)),
                 ),
-            ],
-            onChanged: (value) {
-              if (value != null) _setMonth(value);
-            },
-          ),
-          const SizedBox(height: 18),
-          Text(
-            loc.toLowerCase().startsWith('ru') ? 'День' : 'Day',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var day = 1; day <= maxDay; day++)
-                SizedBox(
-                  width: 44,
-                  height: 40,
-                  child: day == _selectedDay.day
-                      ? FilledButton(
-                          onPressed: () => _setDay(day),
-                          style: FilledButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(44, 40),
-                          ),
-                          child: Text('$day'),
-                        )
-                      : TextButton(
-                          onPressed: () => _setDay(day),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(44, 40),
-                          ),
-                          child: Text('$day'),
+              ),
+          ],
+          onChanged: (m) {
+            if (m != null)
+              setState(
+                () => _day = DateTime(
+                  2000,
+                  m,
+                  _day.day.clamp(1, DateTime(2000, m + 1, 0).day),
+                ),
+              );
+          },
+        ),
+        const SizedBox(height: 16),
+        Text(_ru ? 'День' : 'Day'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var day = 1; day <= maxDay; day++)
+              SizedBox(
+                width: 44,
+                height: 40,
+                child: day == _day.day
+                    ? FilledButton(
+                        onPressed: () => setState(
+                          () => _day = DateTime(2000, _day.month, day),
                         ),
-                ),
-            ],
-          ),
-        ],
-      ),
+                        style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                        child: Text('$day'),
+                      )
+                    : TextButton(
+                        onPressed: () => setState(
+                          () => _day = DateTime(2000, _day.month, day),
+                        ),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        child: Text('$day'),
+                      ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final loc = currentLocale.value;
     final theme = Theme.of(context);
     final mat = MaterialLocalizations.of(context);
-    final scheme = theme.colorScheme;
-
-    if (_monthDayOnly) {
-      return AlertDialog(
-        title: Text(loc.toLowerCase().startsWith('ru') ? 'Дата рождения' : 'Birthday date'),
-        content: _buildMonthDayPicker(context, theme, scheme),
-        actionsAlignment: MainAxisAlignment.end,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(loc, 'cancel')),
-          ),
-          FilledButton(
-            onPressed: _submit,
-            child: Text(t(loc, 'save')),
-          ),
-        ],
-      );
-    }
-
-    final screenW = MediaQuery.sizeOf(context).width;
-    final dialogW = screenW - 48 < _kDialogContentMaxWidth
-        ? screenW - 48
-        : _kDialogContentMaxWidth;
-    final wide = screenW >= 560;
-
-    final timeFill = scheme.surfaceContainerHighest.withValues(alpha: 0.65);
-    final timeBorder = scheme.outlineVariant.withValues(alpha: 0.5);
-    final sectionBorder = scheme.outlineVariant.withValues(alpha: 0.45);
-
-    InputDecoration digitalDecoration() {
-      return const InputDecoration(
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        errorBorder: InputBorder.none,
-        focusedErrorBorder: InputBorder.none,
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        counterText: '',
-        filled: false,
-      );
-    }
-
-    Widget digitalField({
-      required TextEditingController controller,
-      required FocusNode focusNode,
-      required String? Function(String?) validator,
-      required TextInputAction textInputAction,
-      required void Function(String?) onFieldSubmitted,
-      required void Function(String) onChanged,
-    }) {
-      return Container(
-        width: _kTimeBoxWidth,
-        decoration: BoxDecoration(
-          color: timeFill,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: timeBorder, width: 1),
+    final loc = currentLocale.value;
+    final title =
+        widget.heading ??
+        (_monthDay
+            ? (_ru ? 'Дата рождения' : 'Birthday date')
+            : _hasTime && _hasDate
+            ? (_ru ? 'Дата и время' : 'Date and time')
+            : _hasDate
+            ? (_ru ? 'Дата' : 'Date')
+            : (_ru ? 'Время' : 'Time'));
+    final dateField = AppTextField(
+      key: const ValueKey('omni-date-input'),
+      controller: _date,
+      focusNode: _dateFocus,
+      labelText: _ru ? 'Дата' : 'Date',
+      hintText: _ru ? 'ДД.ММ.ГГГГ' : 'MM/DD/YYYY',
+      keyboardType: TextInputType.datetime,
+      textInputAction: _hasTime ? TextInputAction.next : TextInputAction.done,
+      onChanged: _typedDate,
+      onSubmitted: (_) {
+        if (_hasTime) {
+          _timeFocus.requestFocus();
+        } else {
+          _submit();
+        }
+      },
+      validator: (raw) {
+        final value = _parseDate(raw ?? '');
+        if (value == null) return mat.invalidDateFormatLabel;
+        return _inRange(value) ? null : mat.dateOutOfRangeLabel;
+      },
+    );
+    final timeField = AppTextField(
+      key: const ValueKey('omni-time-input'),
+      controller: _time,
+      focusNode: _timeFocus,
+      labelText: _ru ? 'Время' : 'Time',
+      hintText: 'HH:MM',
+      keyboardType: TextInputType.datetime,
+      textInputAction: TextInputAction.done,
+      onChanged: _typedTime,
+      onSubmitted: (_) => _submit(),
+      validator: (raw) =>
+          _parseTime(raw ?? '') == null ? mat.invalidTimeLabel : null,
+    );
+    final calendar = CalendarDatePicker(
+      key: ValueKey('omni-calendar-$_calendarRevision'),
+      initialDate: _day,
+      firstDate: widget.firstDate,
+      lastDate: widget.lastDate,
+      onDateChanged: _calendarChanged,
+    );
+    final wheel = SizedBox(
+      height: 192,
+      child: CupertinoTheme(
+        data: CupertinoThemeData(
+          brightness: theme.brightness,
+          primaryColor: theme.colorScheme.primary,
         ),
-        alignment: Alignment.center,
-        child: TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: _kDigitalFontSize,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-            height: 1.1,
-          ),
-          decoration: digitalDecoration(),
-          keyboardType: TextInputType.number,
-          textInputAction: textInputAction,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(2),
-          ],
-          validator: validator,
-          onFieldSubmitted: onFieldSubmitted,
-          onChanged: onChanged,
+        child: CupertinoDatePicker(
+          key: ValueKey('omni-wheel-$_wheelRevision'),
+          mode: CupertinoDatePickerMode.time,
+          use24hFormat: true,
+          minuteInterval: 1,
+          initialDateTime: _wheel,
+          onDateTimeChanged: _wheelChanged,
         ),
-      );
-    }
-
-    final dateSection = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: sectionBorder),
-        borderRadius: BorderRadius.circular(12),
-        color: scheme.surfaceContainerLowest.withValues(alpha: 0.35),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            mat.datePickerHelpText,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          AppTextField(
-            controller: _dateTextController,
-            labelText: mat.dateInputLabel,
-            keyboardType: TextInputType.datetime,
-            textInputAction: TextInputAction.next,
-            onChanged: _onDateTextChanged,
-            validator: _validateDateText,
-          ),
-          const SizedBox(height: 12),
-          CalendarDatePicker(
-            initialDate: _selectedDay,
-            firstDate: widget.firstDate,
-            lastDate: widget.lastDate,
-            onDateChanged: _onCalendarDateChanged,
-          ),
-        ],
       ),
     );
-
-    final timeSection = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: sectionBorder),
-        borderRadius: BorderRadius.circular(12),
-        color: scheme.surfaceContainerLowest.withValues(alpha: 0.35),
-      ),
+    return Material(
+      key: const ValueKey('omni-picker-surface'),
+      color: theme.colorScheme.surface,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            mat.timePickerInputHelpText,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              digitalField(
-                controller: _hourController,
-                focusNode: _hourFocus,
-                validator: _validateHour,
-                textInputAction: TextInputAction.next,
-                onFieldSubmitted: (_) => _minuteFocus.requestFocus(),
-                onChanged: (_) => _syncWheelFromTypedTime(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+            child: Text(
+              title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  ':',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: _kDigitalFontSize + 2,
-                    fontWeight: FontWeight.w300,
-                    color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (widget.heading != null && _hasDate && _hasTime)
+            Text(
+              _ru ? 'Дата и время' : 'Date and time',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          Expanded(
+            child: Form(
+              key: _form,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                child: _monthDay
+                    ? _monthDayBody()
+                    : LayoutBuilder(
+                        builder: (ctx, constraints) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_hasDate &&
+                                _hasTime &&
+                                constraints.maxWidth >= 300)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: dateField),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: timeField),
+                                ],
+                              )
+                            else ...[
+                              if (_hasDate) dateField,
+                              if (_hasTime) timeField,
+                            ],
+                            const SizedBox(height: 12),
+                            if (_hasDate &&
+                                _hasTime &&
+                                constraints.maxWidth >= 600)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(child: calendar),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: wheel),
+                                ],
+                              )
+                            else ...[
+                              if (_hasDate) calendar,
+                              if (_hasDate && _hasTime) const Divider(),
+                              if (_hasTime) wheel,
+                            ],
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(t(loc, 'cancel')),
                   ),
                 ),
-              ),
-              digitalField(
-                controller: _minuteController,
-                focusNode: _minuteFocus,
-                validator: _validateMinute,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                onChanged: (_) => _syncWheelFromTypedTime(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: _kDrumHeight,
-            child: CupertinoTheme(
-              data: CupertinoThemeData(
-                brightness: theme.brightness,
-                primaryColor: scheme.primary,
-              ),
-              child: CupertinoDatePicker(
-                key: ValueKey<int>(
-                  _wheelTime.hour * 60 + _wheelTime.minute,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('omni-picker-submit'),
+                    onPressed: _submit,
+                    child: Text(t(loc, 'save')),
+                  ),
                 ),
-                mode: CupertinoDatePickerMode.time,
-                use24hFormat: true,
-                minuteInterval: 1,
-                initialDateTime: _wheelTime,
-                onDateTimeChanged: (DateTime dt) {
-                  if (_ignoreWheelCallback) return;
-                  _applyTimeFromWheel(dt);
-                },
-              ),
+              ],
             ),
           ),
         ],
       ),
-    );
-
-    final body = wide
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: dateSection),
-              const SizedBox(width: 12),
-              Expanded(child: timeSection),
-            ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              dateSection,
-              const SizedBox(height: 12),
-              timeSection,
-            ],
-          );
-
-    return AlertDialog(
-      title: widget.heading == null ? Text(t(loc, 'omni_picker_dialog_title')) : omniPickerHeading(context, widget.heading!),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: dialogW),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: body,
-          ),
-        ),
-      ),
-      actionsAlignment: MainAxisAlignment.end,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(loc, 'cancel')),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(t(loc, 'save')),
-        ),
-      ],
     );
   }
 }

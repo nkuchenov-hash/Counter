@@ -351,7 +351,8 @@ not recreate local duration-specific copies.
 ### Inputs
 
 - Future canonical input components should cover text fields, search fields, time/date entry, pickers, and inline editors.
-- Date+time selection must follow the Omni-Picker law.
+- Date+time selection must follow the Omni-Picker law: one adaptive bottom sheet or full-screen selection, with manual date/time fields synchronized to touch controls. Explicit date-only/time-only sheets show only their relevant controls.
+- Timeline record category rows use the saved category glyph and color beside the breadcrumb text, without a separate pill/background/border; the generic chip component remains available to other surfaces.
 
 ### Loading / Empty / Error States
 

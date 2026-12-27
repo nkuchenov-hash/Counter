@@ -39,6 +39,10 @@ jobs:
           V45_CAPTURE_DIR: visual-v45/flutter
         run: flutter test test/editor_v45_chrome_test.dart
       - run: flutter test test/app_control_consistency_test.dart
+      - name: Record title, adaptive picker, IME footer and category icon regressions
+        run: flutter test test/record_editor_picker_regression_test.dart
+      - name: Verify the same adaptive picker and record editor on Chrome
+        run: flutter test --platform chrome test/record_editor_picker_regression_test.dart
       - name: Record minute-boundary native editor and Android picker contract
         run: flutter test test/stopped_record_minute_boundary_test.dart
       - name: Record minute-boundary Chrome editor

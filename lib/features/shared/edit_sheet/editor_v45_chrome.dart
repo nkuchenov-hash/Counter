@@ -16,9 +16,10 @@ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 class EditorV45Title extends StatefulWidget {
   const EditorV45Title({super.key, required this.controller, required this.onChanged,
     required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime});
+    this.contextLabel, this.contextTime, this.onSubmitted});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback onClose;
   final bool creating, writing;
   final String? contextLabel, contextTime;
@@ -53,7 +54,7 @@ class _EditorV45TitleState extends State<EditorV45Title> {
             textCapitalization: TextCapitalization.sentences,
             inlineTitleStyle: titleStyle,
             onChanged: widget.onChanged,
-            onSubmitted: (_) { if (!widget.creating) setState(() => _editing = false); _focus.unfocus(); },
+            onSubmitted: (raw) { widget.onSubmitted?.call(raw); if (!widget.creating) setState(() => _editing = false); _focus.unfocus(); },
             onTap: () { if (!widget.creating && !widget.writing && !_editing) {
               setState(() => _editing = true); _focus.requestFocus();
             }},
