@@ -2255,7 +2255,6 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
 
 
 /* V75 — rejected layouts removed; vertical menu retained. */
-.category-label .record-category-icon{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px;color:var(--category);flex:none;pointer-events:none}html.hide-category-icons .record-category-icon{display:none}html.theme-light .record-category-icon{color:color-mix(in srgb,var(--category) 86%,#222)}
 </style>
 </head>
 <body>
@@ -2334,7 +2333,6 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
  <div class="rangebox"><span>Затемнение светлого фона</span><span id="lightToneVal">0%</span></div>
  <input id="lightTone" type="range" min="0" max="18" value="0" step="1" aria-label="Затемнение светлого фона"/>
  <label class="smalllabel">Силуэты категорий</label>
- <label class="watermark-control"><input type="checkbox" id="categoryIconToggle" checked /> Иконки категорий</label>
  <label class="watermark-control"><input type="checkbox" id="watermarkToggle" checked /> Заполненные силуэты категорий</label>
  <label class="smalllabel">Акцент интерфейса</label>
  <div class="colors" id="colors"></div>
@@ -2455,7 +2453,7 @@ function durationMarkup(x){
 
 function render(){const scroll=el('scroll');scroll.scrollTop=0;if(mode==='stats'){scroll.innerHTML=`<div class="stats"><div class="stats-title">Время по категориям</div>${[['Работа', '4 ч 25 мин',68,'#9f83e0'],['Личное', '2 ч 17 мин',38,'#df945c'],['Сон','6 ч 52 мин',91,'#9b9cba']].map(i=>`<div class="statbar"><div class="stathead"><span>${i[0]}</span><span>${i[1]}</span></div><div class="statrail"><span style="width:${i[2]}%;background:${i[3]}"></span></div></div>`).join('')}</div>`;return}
 if(day!==20){scroll.innerHTML='<div class="empty">Для этой даты нет записей в прототипе.<br>Выберите 20 ноября.</div>';return}
-const renderCard=x=>{const parts=x.path.split(' › ');const main=parts[0]||x.path;const sub=parts.slice(1).join(' · ');return `<article class="record ${x.running?'running':''}" style="--category:${x.cat}" data-id="${x.id}"><span class="record-watermark-clip" aria-hidden="true"><svg class="record-watermark"><use href="#wm-${x.wm||'work'}"/></svg></span><div class="record-inner"><div class="record-info"><div class="record-title">${escapeHtml(x.title)}</div><div class="breadcrumb"><span class="category-label"><svg class="record-category-icon" aria-hidden="true"><use href="#wm-${x.wm||'work'}"/></svg>${escapeHtml(main)}</span>${sub?`<span class="chev">·</span><span class="category-label">${escapeHtml(sub)}</span>`:''}</div></div><div class="record-tools">${x.running?`<button class="stop" data-stop="${x.id}" title="Остановить запись" aria-label="Стоп">${icon('stop')}</button>`:''}<button class="more" data-more="${x.id}" aria-label="Ещё">${icon('more')}</button><div class="menu" id="menu-${x.id}"><button data-delete="${x.id}">Удалить запись</button></div></div><div class="record-time">${intervalMarkup(x)}${durationMarkup(x)}</div></div></article>`};
+const renderCard=x=>{const parts=x.path.split(' › ');const main=parts[0]||x.path;const sub=parts.slice(1).join(' · ');return `<article class="record ${x.running?'running':''}" style="--category:${x.cat}" data-id="${x.id}"><span class="record-watermark-clip" aria-hidden="true"><svg class="record-watermark"><use href="#wm-${x.wm||'work'}"/></svg></span><div class="record-inner"><div class="record-info"><div class="record-title">${escapeHtml(x.title)}</div><div class="breadcrumb"><span class="category-label">${escapeHtml(main)}</span>${sub?`<span class="chev">·</span><span class="category-label">${escapeHtml(sub)}</span>`:''}</div></div><div class="record-tools">${x.running?`<button class="stop" data-stop="${x.id}" title="Остановить запись" aria-label="Стоп">${icon('stop')}</button>`:''}<button class="more" data-more="${x.id}" aria-label="Ещё">${icon('more')}</button><div class="menu" id="menu-${x.id}"><button data-delete="${x.id}">Удалить запись</button></div></div><div class="record-time">${intervalMarkup(x)}${durationMarkup(x)}</div></div></article>`};
 scroll.innerHTML=records.map(renderCard).join('')+`<div class="demo-divider"><span>Дополнительные записи · демонстрация прокрутки</span></div>`+demoRecords.map(renderCard).join('');
 const closeMenus=(except)=>{scroll.querySelectorAll('.menu').forEach(m=>{if(m!==except){m.classList.remove('open');m.closest('.record')?.classList.remove('menu-open')}})};
 scroll.querySelectorAll('[data-more]').forEach(btn=>btn.addEventListener('click',(e)=>{e.stopPropagation(); const menu=el('menu-'+btn.dataset.more); const open=!menu.classList.contains('open'); closeMenus(open?menu:null); menu.classList.toggle('open',open);menu.closest('.record')?.classList.toggle('menu-open',open)}));
@@ -2490,7 +2488,6 @@ function setTheme(theme){
 }
 themeButtons.forEach(btn=>btn.addEventListener('click',()=>setTheme(btn.dataset.theme)));
 el('themeToggle').addEventListener('click',()=>setTheme(root.classList.contains('theme-light')?'dark':'light'));
-el('categoryIconToggle').addEventListener('change',e=>root.classList.toggle('hide-category-icons',!e.target.checked));
 el('watermarkToggle').addEventListener('change',e=>root.classList.toggle('show-watermarks',e.target.checked));
 root.classList.toggle('show-watermarks',el('watermarkToggle').checked);
 // V43 — link visual settings to the actual light-theme material values.
