@@ -196,7 +196,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `plans/plan_snapshot_helpers.dart` | Planning warm snapshots, rendered day bodies, P0t render-snapshot pipeline, disk restore/persist *(part)* |
 | `plans/plan_stream_helpers.dart` | Shared Planning day-stream hubs, refresh-event publication, ref-counted lifecycle, cache-first/network-pump coordination, 400ms refresh debounce *(part)* |
 | `plans/plan_optimistic_helpers.dart` | Dated/backlog optimistic overlay state, apply/clear lifecycle, cross-day hiding, server/cache overlay merge, timezone rekey *(part)* |
-| `plans/plan_order_helpers.dart` | Planning optimistic reorder, first-drag baseline tracking, debounced diff-only PocketBase order synchronization, rollback, and lifecycle flush *(part)* |
+| `plans/plan_order_helpers.dart` | Planning optimistic reorder, atomic write-ahead order staging, rollback, and lifecycle flush *(part)* |
 | `plans/plan_record_link_helpers.dart` | Plan↔record linkage, source-plan matching, suggestion preferences/dismissal/auto-link policy, actual-time aggregation and plan-vs-fact day statistics *(part)* |
 | `plans/plan_ai_parse_helpers.dart` | AI `parse-task` helpers: `parseTaskViaAiBackend`, `parsePlanningItemsViaAiBackend` *(part)* |
 | `plans/plan_alarm_helpers.dart` | Hydrated-cache plan reminder reconciliation and debounced OS alarm bridge *(part)* |
