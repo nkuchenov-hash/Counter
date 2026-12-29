@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#000000" />
-<title>Life OS Glass V89 — Card comparison</title>
+<title>Life OS Glass V76 — Card comparison</title>
 <style>
 :root{color-scheme:dark;--accent:#aebacb;--accent-soft:color-mix(in srgb,var(--accent) 22%,transparent);--accent-line:color-mix(in srgb,var(--accent) 52%,transparent);--glass-alpha:.31;--glass-blur:23px;--text:#f2f2f6;--muted:#b2b4be;--edge:rgba(255,255,255,.16);--bg:#07090d;--card-radius:20px}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#000000;color:var(--text)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}body{overflow-x:hidden}
@@ -1750,7 +1750,7 @@ html.theme-light .footerfade::after {
 
 
 /* V53 — type scale +1px exclusively inside record cards */
-.record .record-title { font-size:18px !important; }
+.record .record-title { font-size:17px !important; }
 .record .breadcrumb { font-size:13px !important; }
 .record .record-time { font-size:13px !important; }
 
@@ -2221,7 +2221,7 @@ html:not(.theme-light) #add.action svg {
 #cardLayouts .preset{font-size:13px;min-height:40px;padding:8px 4px;}
 #cardLayouts .preset:first-child{grid-column:1/-1;}
 html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding:12px 12px 11px 16px!important;column-gap:8px;row-gap:0;align-items:start;}
-html[data-card-layout]:not([data-card-layout="base"]) .record .record-title{font-size:18px!important;font-weight:550!important;line-height:1.27!important;letter-spacing:-.35px!important;overflow-wrap:anywhere;white-space:normal;}
+html[data-card-layout]:not([data-card-layout="base"]) .record .record-title{font-size:17px!important;font-weight:550!important;line-height:1.27!important;letter-spacing:-.35px!important;overflow-wrap:anywhere;white-space:normal;}
 html[data-card-layout]:not([data-card-layout="base"]) .record .breadcrumb{font-size:13px!important;margin:5px 0 0!important;line-height:1.35!important;flex-wrap:wrap;white-space:normal;overflow:visible;}
 html[data-card-layout]:not([data-card-layout="base"]) .record .category-label{font-weight:400!important;overflow-wrap:anywhere;}
 html[data-card-layout]:not([data-card-layout="base"]) .record .record-tools{gap:4px;align-items:center;}
@@ -2240,7 +2240,7 @@ html[data-card-layout="fluid"] .record-interval{display:flex;align-items:center;
 html[data-card-layout="fluid"] .record-interval .time-point{width:5px;height:5px;border-radius:50%;background:var(--category);flex:none;}
 html[data-card-layout="fluid"] .record-interval .time-rail{width:17px;height:1px;background:var(--category);opacity:.55;flex:0 1 17px;}
 html[data-card-layout="quiet"] .record .record-inner{padding-top:14px!important;padding-bottom:14px!important;}
-html[data-card-layout="quiet"] .record .record-title{font-size:20px!important;font-weight:500!important;letter-spacing:-.55px!important;}
+html[data-card-layout="quiet"] .record .record-title{font-size:19px!important;font-weight:500!important;letter-spacing:-.55px!important;}
 html[data-card-layout="quiet"] .record .record-time{margin-top:7px!important;}
 html[data-card-layout="quiet"] .record .record-duration{font-weight:600!important;}
 html[data-card-layout="quiet"] .record .record-interval{opacity:.85;}
@@ -2255,67 +2255,6 @@ html[data-card-layout="instrument"] .duration-cell{text-align:right;display:flex
 
 
 /* V75 — rejected layouts removed; vertical menu retained. */
-
-/* Keep the time row inset consistent with the card content. */
-html .record .record-inner{padding-right:16px!important;padding-bottom:8px!important;}
-html[data-card-layout="quiet"] .record .record-inner{padding-bottom:10px!important;}
-
-/* Final card layout overrides: equal specificity and later source order. */
-html[data-card-layout="quiet"] .record .record-inner{padding-bottom:7px!important;}
-html[data-card-layout="quiet"] .record .record-time{min-height:0!important;margin-top:7px!important;line-height:20px!important;padding-bottom:0!important;}
-html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more{width:36px!important;height:36px!important;min-width:36px;border-radius:50%!important;padding:0!important;background:rgba(255,255,255,.09)!important;}
-html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:rgba(39,54,71,.07)!important;}
-
-/* Quiet: match optical top and bottom text insets. */
-html[data-card-layout="quiet"] .record .record-inner{padding:14px 16px 9px!important;}
-html[data-card-layout="quiet"] .record .record-time{min-height:0!important;height:auto!important;line-height:18px!important;margin-bottom:0!important;padding:0!important;align-items:center!important;}
-html[data-card-layout="quiet"] .record .record-duration,html[data-card-layout="quiet"] .record .record-interval{margin-bottom:0!important;padding-bottom:0!important;line-height:1!important;}
-
-/* Invisible circular overflow hit target; feedback only on interaction. */
-html .record .more,html[data-card-layout]:not([data-card-layout="base"]) .record .more,html.theme-light .record .more,html.theme-light[data-card-layout]:not([data-card-layout="base"]) .record .more{background:transparent!important;box-shadow:none!important;border:0!important;}
-@media(hover:hover){html .record .more:hover,html[data-card-layout]:not([data-card-layout="base"]) .record .more:hover{background:rgba(128,128,128,.12)!important;}}
-html .record .more:active,html[data-card-layout]:not([data-card-layout="base"]) .record .more:active{background:rgba(128,128,128,.18)!important;}
-
-html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-inner{padding-bottom:7px!important;}
-html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{margin:7px 0 0!important;min-height:0!important;line-height:18px!important;}
-/* V81: shared card optical alignment and consistent bottom spacing.
-   36px target stays intact; the drawn dots, not its box, align to duration text. */
-html[data-card-layout] .record .record-inner,
-html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{
- padding-right:16px!important;padding-bottom:7px!important;
-}
-html[data-card-layout] .record .more{
- transform:translateX(16px);
-}
-html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{
- margin:6px 0 0!important;min-height:0!important;
-}
-html[data-card-layout="editorial"] .record .record-time,
-html[data-card-layout="instrument"] .record .record-time{padding-top:5px!important;}
-html[data-card-layout="fluid"] .record .record-duration{
- padding:2px 6px!important;
-}
-html[data-card-layout="fluid"] .record .more{transform:translateX(10px);}
-html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-inner{
- padding-top:14px!important;padding-bottom:12px!important;
-}
-html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .breadcrumb{
- margin:2px 0 0!important;
-}
-html[data-card-layout="quiet"]:not([data-card-layout="base"]) .record .record-time{
- margin:12px 0 0!important;min-height:0!important;
-}
-
-/* Shared optical spacing and hierarchy across every card layout. */
-html[data-card-layout] .record .record-inner,html[data-card-layout]:not([data-card-layout="base"]) .record .record-inner{padding-top:14px!important;padding-bottom:12px!important;padding-left:16px!important;padding-right:16px!important;}
-html[data-card-layout] .record .breadcrumb,html[data-card-layout]:not([data-card-layout="base"]) .record .breadcrumb{margin:4px 0 0!important;}
-html[data-card-layout] .record .record-time,html[data-card-layout]:not([data-card-layout="base"]) .record .record-time{margin:12px 0 0!important;min-height:0!important;}
-
-/* Optical overflow glyph: larger dots, top edge aligned with card text inset. */
-html[data-card-layout] .record .more svg{width:21px!important;height:21px!important;transform:translate(-3px,-4px);flex:none;}
-html .record .category-primary{display:inline-flex;align-items:center;gap:4px;}
-html .record .record-category-icon{width:14px;height:14px;flex:none;color:inherit;fill:currentColor;}
-html.hide-category-icons .record .record-category-icon{display:none;}
 </style>
 </head>
 <body>
@@ -2332,7 +2271,7 @@ html.hide-category-icons .record .record-category-icon{display:none;}
  <symbol id="i-settings-filled" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.35 1.7h5.3l.75 2.3 2 1.14 2.34-.52 2.6 4.5-1.65 1.83v2.13l1.65 1.8-2.6 4.53-2.34-.53-2 1.16-.75 2.26h-5.3l-.75-2.26-2-1.16-2.34.53-2.6-4.53 1.65-1.8v-2.13L1.66 9.12l2.6-4.5 2.34.52 2-1.14.75-2.3ZM12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z" clip-rule="evenodd"/></symbol>
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7.5 C7 5.9 8.6 5 10 5.8 L18 10.3 C19.4 11.1 19.4 12.9 18 13.7 L10 18.2 C8.6 19 7 18.1 7 16.5 Z"/></symbol>
  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
- <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></g></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></g></symbol>
  <symbol id="i-time" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 19 6-7 5 3 7-10"/><circle cx="3" cy="19" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="14" cy="15" r="1.5"/><circle cx="21" cy="5" r="1.5"/></g></symbol>
  <symbol id="i-plan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 2 2 3-3M11 6h10M3 13l2 2 3-3M11 14h10M3 21l2 2 3-3M11 22h10"/></g></symbol>
@@ -2394,7 +2333,6 @@ html.hide-category-icons .record .record-category-icon{display:none;}
  <div class="rangebox"><span>Затемнение светлого фона</span><span id="lightToneVal">0%</span></div>
  <input id="lightTone" type="range" min="0" max="18" value="0" step="1" aria-label="Затемнение светлого фона"/>
  <label class="smalllabel">Силуэты категорий</label>
- <label class="watermark-control"><input type="checkbox" id="categoryIconToggle" checked /> Иконки категорий</label>
  <label class="watermark-control"><input type="checkbox" id="watermarkToggle" checked /> Заполненные силуэты категорий</label>
  <label class="smalllabel">Акцент интерфейса</label>
  <div class="colors" id="colors"></div>
@@ -2515,7 +2453,7 @@ function durationMarkup(x){
 
 function render(){const scroll=el('scroll');scroll.scrollTop=0;if(mode==='stats'){scroll.innerHTML=`<div class="stats"><div class="stats-title">Время по категориям</div>${[['Работа', '4 ч 25 мин',68,'#9f83e0'],['Личное', '2 ч 17 мин',38,'#df945c'],['Сон','6 ч 52 мин',91,'#9b9cba']].map(i=>`<div class="statbar"><div class="stathead"><span>${i[0]}</span><span>${i[1]}</span></div><div class="statrail"><span style="width:${i[2]}%;background:${i[3]}"></span></div></div>`).join('')}</div>`;return}
 if(day!==20){scroll.innerHTML='<div class="empty">Для этой даты нет записей в прототипе.<br>Выберите 20 ноября.</div>';return}
-const renderCard=x=>{const parts=x.path.split(' › ');const main=parts[0]||x.path;const sub=parts.slice(1).join(' · ');return `<article class="record ${x.running?'running':''}" style="--category:${x.cat}" data-id="${x.id}"><span class="record-watermark-clip" aria-hidden="true"><svg class="record-watermark"><use href="#wm-${x.wm||'work'}"/></svg></span><div class="record-inner"><div class="record-info"><div class="record-title">${escapeHtml(x.title)}</div><div class="breadcrumb"><span class="category-label category-primary"><svg class="record-category-icon" aria-hidden="true"><use href="#wm-${x.wm||'work'}"/></svg>${escapeHtml(main)}</span>${sub?`<span class="chev">·</span><span class="category-label">${escapeHtml(sub)}</span>`:''}</div></div><div class="record-tools">${x.running?`<button class="stop" data-stop="${x.id}" title="Остановить запись" aria-label="Стоп">${icon('stop')}</button>`:''}<button class="more" data-more="${x.id}" aria-label="Ещё">${icon('more')}</button><div class="menu" id="menu-${x.id}"><button data-delete="${x.id}">Удалить запись</button></div></div><div class="record-time">${intervalMarkup(x)}${durationMarkup(x)}</div></div></article>`};
+const renderCard=x=>{const parts=x.path.split(' › ');const main=parts[0]||x.path;const sub=parts.slice(1).join(' · ');return `<article class="record ${x.running?'running':''}" style="--category:${x.cat}" data-id="${x.id}"><span class="record-watermark-clip" aria-hidden="true"><svg class="record-watermark"><use href="#wm-${x.wm||'work'}"/></svg></span><div class="record-inner"><div class="record-info"><div class="record-title">${escapeHtml(x.title)}</div><div class="breadcrumb"><span class="category-label">${escapeHtml(main)}</span>${sub?`<span class="chev">·</span><span class="category-label">${escapeHtml(sub)}</span>`:''}</div></div><div class="record-tools">${x.running?`<button class="stop" data-stop="${x.id}" title="Остановить запись" aria-label="Стоп">${icon('stop')}</button>`:''}<button class="more" data-more="${x.id}" aria-label="Ещё">${icon('more')}</button><div class="menu" id="menu-${x.id}"><button data-delete="${x.id}">Удалить запись</button></div></div><div class="record-time">${intervalMarkup(x)}${durationMarkup(x)}</div></div></article>`};
 scroll.innerHTML=records.map(renderCard).join('')+`<div class="demo-divider"><span>Дополнительные записи · демонстрация прокрутки</span></div>`+demoRecords.map(renderCard).join('');
 const closeMenus=(except)=>{scroll.querySelectorAll('.menu').forEach(m=>{if(m!==except){m.classList.remove('open');m.closest('.record')?.classList.remove('menu-open')}})};
 scroll.querySelectorAll('[data-more]').forEach(btn=>btn.addEventListener('click',(e)=>{e.stopPropagation(); const menu=el('menu-'+btn.dataset.more); const open=!menu.classList.contains('open'); closeMenus(open?menu:null); menu.classList.toggle('open',open);menu.closest('.record')?.classList.toggle('menu-open',open)}));
@@ -2550,7 +2488,6 @@ function setTheme(theme){
 }
 themeButtons.forEach(btn=>btn.addEventListener('click',()=>setTheme(btn.dataset.theme)));
 el('themeToggle').addEventListener('click',()=>setTheme(root.classList.contains('theme-light')?'dark':'light'));
-el('categoryIconToggle').addEventListener('change',e=>root.classList.toggle('hide-category-icons',!e.target.checked));
 el('watermarkToggle').addEventListener('change',e=>root.classList.toggle('show-watermarks',e.target.checked));
 root.classList.toggle('show-watermarks',el('watermarkToggle').checked);
 // V43 — link visual settings to the actual light-theme material values.
