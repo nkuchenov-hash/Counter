@@ -1210,6 +1210,13 @@ class _PlanningPageState extends State<PlanningPage>
                 ? snapshot.data!
                 : _latestPlanningDayTasks;
             _latestPlanningDayTasks = server;
+            for (final task in server) {
+              final key = _planKey(task);
+              if (!_planDoneSaves.containsKey(key) &&
+                  _planDoneOverride[key] == task.isDone) {
+                _planDoneOverride.remove(key);
+              }
+            }
             if (server.isNotEmpty && _optimisticTasks.isNotEmpty) {
               final toDrop = _optimisticTasks
                   .where(

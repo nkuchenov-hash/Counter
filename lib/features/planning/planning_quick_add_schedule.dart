@@ -51,11 +51,11 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     if (!identical(_planDoneSaves[key], operation)) return;
     _planDoneSaves.remove(key);
     if (!mounted || db.currentProfileId != owner) return;
+    if (ok) return; // the displayed stream acknowledges the same value
     notifySetState(() {
       _planDoneOverride.remove(key);
-      if (!ok) _cancelPlanCompletionHold(key);
+      _cancelPlanCompletionHold(key);
     });
-    if (ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
     );
