@@ -110,6 +110,7 @@ class _PlanningPageState extends State<PlanningPage>
   final Set<String> _selectedPlanKeys = {};
   final List<PlanningTask> _optimisticTasks = [];
   final Map<String, Completer<bool>> _quickAddDurability = {};
+  final Map<String, Future<bool>> _planDoneSaves = {};
   bool _planQuickAddInFlight = false;
   int _planQuickAddCreateGeneration = 0;
   /// Last server list for this day from [planningStream] (avoids `nextPlanningOrderForDate` network on quick-add).
@@ -734,43 +735,8 @@ class _PlanningPageState extends State<PlanningPage>
 
   Future<void> _addTask() => this._addTaskImpl();
 
-  Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) async {
-    final db = DatabaseService.instance;
-    final profile = db.currentProfileId;
-    final pending = pendingTimelineCreate(task);
-    if (!db.canMutateLocallyCreatedPlan(task) && pending == null) return;
-    final key = _planKey(task);
-    final next = !currentDisplayDone;
-    setState(() {
-      _planDoneOverride[key] = next;
-      if (next) {
-        _beginPlanCompletionHold(key);
-      } else {
-        _cancelPlanCompletionHold(key);
-      }
-    });
-    try {
-      final accepted = pending == null || await pending;
-      if (!mounted || db.currentProfileId != profile) return;
-      final ok = accepted && await db.updatePlanningTask(
-        task.planRowIdForBackend,
-        planBusinessId: task.planRowId,
-        isDone: next,
-        recurrenceInstanceDateKey: task.recurrenceInstanceDateKey,
-      );
-      if (!ok) throw StateError('Plan completion not staged');
-    } catch (e) {
-      if (mounted && _planDoneOverride[key] == next) {
-        setState(() {
-          _planDoneOverride.remove(key);
-          _cancelPlanCompletionHold(key);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
-        );
-      }
-    }
-  }
+  Future<void> _toggleDone(PlanningTask task, bool currentDisplayDone) =>
+      _toggleDoneLocalFirst(task, currentDisplayDone);
 
   List<Tag> _tagSortMasterBarOrder() => planningTagSortMasterBarOrder(
     quickAddAvailableTags: _quickAddTags.availableTags,
@@ -1244,6 +1210,13 @@ class _PlanningPageState extends State<PlanningPage>
                 ? snapshot.data!
                 : _latestPlanningDayTasks;
             _latestPlanningDayTasks = server;
+            for (final task in server) {
+              final key = _planKey(task);
+              if (!_planDoneSaves.containsKey(key) &&
+                  _planDoneOverride[key] == task.isDone) {
+                _planDoneOverride.remove(key);
+              }
+            }
             if (server.isNotEmpty && _optimisticTasks.isNotEmpty) {
               final toDrop = _optimisticTasks
                   .where(
