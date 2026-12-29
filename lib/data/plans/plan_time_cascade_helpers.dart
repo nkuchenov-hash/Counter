@@ -422,6 +422,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
     // Grid gestures and edit controls already use the profile display clock.
     String? explicitInputTimezoneIana,
     bool exactExplicitInput = false,
+    DateTime? currentWall,
   }) {
     if (exactExplicitInput && explicitStartWall != null) {
       return resolveExactTextPlanSchedule(
@@ -526,6 +527,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
     // An impossible work window must not silently create an invisible card.
     if (duration > endMinutes - startMinutes) return null;
 
+    final nowWall = currentWall ?? _profileWallFromUtc(DatabaseService.getPlanetaryNow());
     // Bounded, synchronous cache-only search: no network or full-history fetch.
     for (var dayOffset = 0; dayOffset <= 14; dayOffset++) {
       final day = DateTime(wallDay.year, wallDay.month, wallDay.day + dayOffset);
@@ -560,6 +562,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
         existingDayPlans: dayTasks,
         timelineDayStartHour: timelineDayStartHour,
         explicitDurationMinutes: explicitDurationMinutes,
+        currentWall: nowWall,
       );
       if (!schedule.startWall.isBefore(dayStart) &&
           !schedule.endWall.isAfter(dayEnd)) {
@@ -647,6 +650,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
   }
 
   /// Auto start/end for a new plan on a day. Explicit parsed range always wins.
+  /// Today caps automatic placement at the current profile-wall time.
   /// Default automatic placement uses the earliest free slot where the full
   /// plan duration fits; when no fitting gap remains it naturally appends after
   /// the last scheduled plan. `afterLastPlan` remains an explicit user option.
@@ -719,6 +723,14 @@ extension PlanTimeCascadeExtension on DatabaseService {
         ? explicitDurationMinutes.clamp(1, 24 * 60)
         : resolvePlanDurationMinutesFromTags(tags);
 
+    // Today's untimed plans must never fill elapsed time. Compare profile-wall
+    // dates, and ceil to the existing five-minute snap rather than rounding back.
+    final nowWall = currentWall ?? _profileWallFromUtc(DatabaseService.getPlanetaryNow());
+    final todayFloor = _dateKeyFromDate(wallDay) == _dateKeyFromDate(nowWall)
+        ? _ceilPlanWallDateTime(nowWall) : null;
+    DateTime notBeforeNow(DateTime candidate) =>
+        todayFloor != null && candidate.isBefore(todayFloor) ? todayFloor : candidate;
+
     var usedCategoryDefault = false;
     late final DateTime startWall;
     if (explicitStartWall != null) {
@@ -736,9 +748,9 @@ extension PlanTimeCascadeExtension on DatabaseService {
       );
       if (categoryStart != null) {
         usedCategoryDefault = true;
-        startWall = afterLast.isBefore(categoryStart) ? categoryStart : afterLast;
+        startWall = notBeforeNow(afterLast.isBefore(categoryStart) ? categoryStart : afterLast);
       } else {
-        startWall = afterLast;
+        startWall = notBeforeNow(afterLast);
       }
     } else {
       final categoryStart = categoryDefaultStartProfileWallForDay(
@@ -747,7 +759,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
       if (categoryStart != null) {
         usedCategoryDefault = true;
         startWall = _firstAvailablePlanWallStart(
-          earliestStartWall: _snapPlanWallDateTime(categoryStart),
+          earliestStartWall: notBeforeNow(_snapPlanWallDateTime(categoryStart)),
           durationMin: durationMin,
           existingDayPlans: relevantDayPlans,
         );
@@ -757,7 +769,7 @@ extension PlanTimeCascadeExtension on DatabaseService {
           timelineDayStartHour,
         );
         startWall = _firstAvailablePlanWallStart(
-          earliestStartWall: windowStart,
+          earliestStartWall: notBeforeNow(windowStart),
           durationMin: durationMin,
           existingDayPlans: relevantDayPlans,
         );
@@ -796,8 +808,11 @@ extension PlanTimeCascadeExtension on DatabaseService {
       ...relevantDayPlans,
       probe,
     ]).firstWhere((t) => t.planRowId == probePlanId);
-    resolvedStart = cascadedProbe.startTime ?? resolvedStart;
-    endWall = cascadedProbe.endDateTime ?? endWall;
+    if (explicitStartWall != null || todayFloor == null ||
+        cascadedProbe.startTime == null || !cascadedProbe.startTime!.isBefore(todayFloor)) {
+      resolvedStart = cascadedProbe.startTime ?? resolvedStart;
+      endWall = cascadedProbe.endDateTime ?? endWall;
+    }
 
     if (usedCategoryDefault) {
       // Collision/cascade already ran in profile wall time. Converting that

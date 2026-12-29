@@ -68,6 +68,7 @@ part 'plans/plan_optimistic_helpers.dart';
 part 'plans/plan_order_helpers.dart';
 part 'plans/plan_record_link_helpers.dart';
 part 'plans/notes_brain_helpers.dart';
+part 'plans/shared_note_service.dart';
 part 'plans/plan_alarm_helpers.dart';
 part 'plans/plan_ai_parse_helpers.dart';
 part 'realtime/catalog_realtime.dart';
@@ -95,6 +96,7 @@ part 'categories/category_cache_helpers.dart';
 part 'categories/category_order_helpers.dart';
 part 'category_service.dart';
 part 'db_core.dart';
+part 'db_connectivity.dart';
 part 'web_startup_recovery.dart';
 
 // Brain: PocketBase for profiles, records, categories, plans, tags.
@@ -315,6 +317,7 @@ class DatabaseService {
   set currentProfileId(String? value) {
     if (_currentProfileId == value) return;
     _currentProfileId = value;
+    _invalidateProfileAuthority();
     if (_androidSyncDiagnostics) syncDiagnostics.resetSession();
   }
 
@@ -323,12 +326,8 @@ class DatabaseService {
   bool get _androidSyncDiagnostics =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  bool get canViewAndroidSyncDiagnostics {
-    if (!_androidSyncDiagnostics || !_profileHydratedFromPb) return false;
-    final owner = _pocketBase?.authStore.record?.id;
-    return owner != null && owner.isNotEmpty &&
-        _settings.isAdmin && _settings.userId == owner;
-  }
+  bool get canViewAndroidSyncDiagnostics =>
+      _androidSyncDiagnostics && this.canViewVerifiedProfileAdmin;
 
   static void _ignoreSyncFailure(SyncDiagnosticOperation _, [int? __]) {}
 
@@ -348,14 +347,15 @@ class DatabaseService {
   /// After **health** or **list-sync** failure (404 / connection-style): no bulk list HTTP until this instant.
   /// Fixed **15s** cooldown to stop millisecond-rate retries (**@POCKETBASE_MANIFEST** / VPS).
   DateTime? _pbNextAllowedNetworkAt;
-  // A slow Android health probe is not a failed authenticated record write.
-  // Limit read retries without blocking the durable record outbox.
-  DateTime? _pbAndroidHealthTimeoutUntil;
+  // A read without an HTTP response is not a failed authenticated write.
+  DateTime? _pbReadFailureUntil;
+  DateTime? _pbHealthProbeRetryAt;
+  Future<void>? _pbHealthProbeInFlight;
   DateTime? get _pbReadBackoffUntil {
     final network = _pbNextAllowedNetworkAt;
-    final health = _pbAndroidHealthTimeoutUntil;
-    return health != null && (network == null || health.isAfter(network))
-        ? health
+    final read = _pbReadFailureUntil;
+    return read != null && (network == null || read.isAfter(network))
+        ? read
         : network;
   }
 

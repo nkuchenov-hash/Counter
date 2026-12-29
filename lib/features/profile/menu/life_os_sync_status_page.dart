@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -284,7 +285,7 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
       : MaterialLocalizations.of(context).formatCompactDate(date);
 
   Future<void> _pickDate({required bool start}) async {
-    final date = await showDatePicker(
+    final date = await showAppDateOnlyPicker(
       context: context,
       initialDate: (start ? _from : _through) ?? DateTime.now(),
       firstDate: DateTime(1900),

@@ -553,42 +553,10 @@ class CategorySvgIcon extends StatelessWidget {
     final glyph = selection.filled
         ? artwork.fluentFilled
         : artwork.fluentOutline;
-    final icon = Icon(glyph, size: size, color: tint,
+    // Paint the original Fluent glyph exactly once. Overlaying a stroked
+    // Text on Icon uses different font metrics and causes a double contour.
+    return Icon(glyph, size: size, color: tint,
         semanticLabel: semanticLabel);
-    if (selection.filled) return icon;
-
-    // Fluent icons are font glyphs, not SVGs with an adjustable strokeWidth.
-    // Reinforce every outline by the SAME proportional amount, regardless
-    // of palette hue or screen, matching the approved v7 optical weight.
-    // The original Icon paints on top and keeps its shape/semantics intact.
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          ExcludeSemantics(
-            child: Text(
-              String.fromCharCode(glyph.codePoint),
-              key: const ValueKey('category-outline-optical-stroke'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                inherit: false,
-                fontFamily: glyph.fontFamily,
-                package: glyph.fontPackage,
-                fontSize: size,
-                height: 1,
-                foreground: Paint()
-                  ..color = tint
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = size * 0.03
-                  ..strokeJoin = StrokeJoin.round,
-              ),
-            ),
-          ),
-          icon,
-        ],
-      ),
-    );
   }
 }
 

@@ -210,7 +210,7 @@ extension NotesBrainExtension on DatabaseService {
     final next = doc.copyWith(
       meta: doc.meta.copyWith(pinned: !doc.meta.pinned),
     );
-    unawaited(_applyNoteDocument(task, next).then((accepted) {
+    unawaited(_applyNoteDocument(task, next, baseDocument: doc, baseTitle: task.title).then((accepted) {
       if (!accepted) AppSnack.failed();
     }));
   }
@@ -235,6 +235,8 @@ extension NotesBrainExtension on DatabaseService {
   Future<bool> applyNoteEdit({
     required String planRowIdForBackend,
     required NoteDocument doc,
+    NoteDocument? baseDocument,
+    String? baseTitle,
     String? title,
     int? categoryId,
     List<Tag>? tags,
@@ -245,6 +247,8 @@ extension NotesBrainExtension on DatabaseService {
     return _applyNoteDocument(
       task,
       doc,
+      baseDocument: baseDocument,
+      baseTitle: baseTitle,
       title: title,
       categoryId: categoryId,
       tags: tags,
@@ -255,6 +259,8 @@ extension NotesBrainExtension on DatabaseService {
   Future<bool> _applyNoteDocument(
     PlanningTask task,
     NoteDocument doc, {
+    NoteDocument? baseDocument,
+    String? baseTitle,
     String? title,
     int? categoryId,
     List<Tag>? tags,
@@ -267,7 +273,7 @@ extension NotesBrainExtension on DatabaseService {
       title: _notesPersistenceTitle(visibleTitle),
       categoryId: categoryId ?? task.categoryId,
       notesPlain: doc.toPlainText(title: visibleTitle),
-      notesDeltaJson: doc.encode(),
+      notesDeltaJson: encodeSharedNoteEdit(doc, baseDocument, baseTitle),
       checklist: doc.toChecklistProjection(),
       isDone: isDone,
       tags: tags,

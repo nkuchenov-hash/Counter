@@ -1,9 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
-import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
-import 'package:counter/core/picker_entry_modes.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/features/shared/edit_sheet/category_edit_draft.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
@@ -21,7 +20,6 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:omni_datetime_picker/omni_datetime_picker.dart';
 
 import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/features/shared/edit_sheet/record_edit_save_policy.dart';
@@ -66,8 +64,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   /// PocketBase **plans** row id; empty = no link.
   late String _sourcePlanPbId;
   List<PlanningTask> _plansForLink = [];
-  bool _plansLoading = false;
-  bool _plansLoaded = false;
   bool _notesEditorFocused = false;
   bool _notesReading = false;
   bool _readingScroll(ScrollNotification n) {
@@ -84,6 +80,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       FocusNode(debugLabel: 'record-notes-scope', skipTraversal: true);
   Timer? _notesFocusExitTimer;
   Timer? _titleAssistDebounce;
+  String? _recordTimeTitleRaw;
+  String? _recordTimeTitleClean;
   final _recordAutosaveGate = EditSheetAutosaveGate(debounce: const Duration(milliseconds: 1500));
   /// Existing/optimistic record key for edits.
   bool get _isPersistedRecord => recordEditHasUpdatableRecordKey(
@@ -285,6 +283,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     _sourcePlanPbId =
         DatabaseService.pocketRelationIdOrNull(widget.record.sourcePlanId) ??
         '';
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
   }
 
   Future<void> _restoreLocalPhotos() async {
@@ -407,121 +406,39 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     return DateTime(now.year, now.month, now.day);
   }
 
-  Future<void> _loadPlansForLink() async {
-    if (_plansLoading) return;
-    if (mounted) setState(() => _plansLoading = true);
-    try {
-      final list = await DatabaseService.instance
-          .getPlanningTasksForWallDate(_wallDayForRecord())
-          .timeout(const Duration(seconds: 8));
-      if (!mounted) return;
-      setState(() {
-        _plansForLink = list;
-        _plansLoaded = true;
-      });
-    } catch (e) {
-      debugPrint('UI ERROR: failed to load plans for record link: $e');
-    } finally {
-      if (mounted) setState(() => _plansLoading = false);
+  List<MapEntry<String, String>> _planLinkOptions(List<PlanningTask> plans) {
+    final options = <String, String>{'': t(currentLocale.value, 'record_no_plan_link')};
+    for (final plan in plans) {
+      final id = DatabaseService.pocketRelationIdOrNull(plan.pocketRecordId);
+      if (id != null) options.putIfAbsent(id, () => plan.title);
     }
+    final selected = DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId);
+    if (selected != null && !options.containsKey(selected)) {
+      return [options.entries.first, MapEntry(selected, '—'), ...options.entries.skip(1)];
+    }
+    return options.entries.toList();
   }
 
   Future<void> _openPlanLinkPicker(BuildContext context) async {
-    if (!_plansLoaded) {
-      await _loadPlansForLink();
-      if (!mounted) return;
-    }
-    final loc = currentLocale.value;
-    final options = <MapEntry<String, String>>[
-      MapEntry('', t(loc, 'record_no_plan_link')),
-    ];
-    final seen = <String>{''};
-    for (final p in _plansForLink) {
-      final pid = DatabaseService.pocketRelationIdOrNull(p.pocketRecordId);
-      if (pid == null || seen.contains(pid)) continue;
-      seen.add(pid);
-      options.add(MapEntry(pid, p.title));
-    }
-    var selectedKey = _sourcePlanPbId;
-    if (selectedKey.isNotEmpty && !seen.contains(selectedKey)) {
-      final normalized = DatabaseService.pocketRelationIdOrNull(selectedKey);
-      if (normalized != null) {
-        options.insert(1, MapEntry(normalized, '—'));
-        selectedKey = normalized;
-      } else {
-        selectedKey = '';
-      }
-    }
-    await _showPlanLinkPickerSheet(
+    final db = DatabaseService.instance;
+    final owner = db.currentProfileId;
+    final day = _wallDayForRecord();
+    bool isCurrent() => mounted && db.currentProfileId == owner && _wallDayForRecord() == day;
+    final cached = db.planningDayTasksSnapshot(day);
+    setState(() => _plansForLink = cached);
+    final picked = await showRecordPlanLinkPicker(
       context,
-      options: options,
-      selectedKey: selectedKey,
-    );
-  }
-
-  Future<void> _showPlanLinkPickerSheet(
-    BuildContext context, {
-    required List<MapEntry<String, String>> options,
-    required String selectedKey,
-  }) async {
-    final loc = currentLocale.value;
-    final theme = Theme.of(context);
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        final viewInsets = MediaQuery.viewInsetsOf(sheetCtx).bottom;
-        final h = (MediaQuery.sizeOf(sheetCtx).height * 0.55).clamp(
-          240.0,
-          520.0,
-        );
-        return Padding(
-          padding: EdgeInsets.only(bottom: viewInsets),
-          child: SizedBox(
-            height: h,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text(
-                    t(loc, 'record_link_plan_label'),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.only(
-                      left: 8,
-                      right: 8,
-                      bottom: 16,
-                    ),
-                    itemCount: options.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1),
-                    itemBuilder: (ctx, i) {
-                      final o = options[i];
-                      return ListTile(
-                        title: Text(
-                          o.value,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        selected: o.key == selectedKey,
-                        onTap: () => Navigator.of(sheetCtx).pop(o.key),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+      cached: _planLinkOptions(cached),
+      selectedKey: DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId) ?? '',
+      isCurrent: isCurrent,
+      refreshOptions: () async {
+        final plans = await db.getPlanningTasksForWallDate(day).timeout(const Duration(seconds: 8));
+        if (!isCurrent()) return const [];
+        setState(() => _plansForLink = plans);
+        return _planLinkOptions(plans);
       },
     );
-    if (picked != null && mounted) {
+    if (picked != null && isCurrent()) {
       setState(() => _sourcePlanPbId = picked);
       _onRecordFieldChanged(immediate: true);
     }
@@ -530,42 +447,14 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   /// Full-screen-width tap target; list opens in a sheet with a real [ListView] (always scrolls).
   Widget _buildPlanLinkDropdown(BuildContext context) {
     final loc = currentLocale.value;
-    final options = <MapEntry<String, String>>[
-      MapEntry('', t(loc, 'record_no_plan_link')),
-    ];
-    final seen = <String>{''};
-    for (final p in _plansForLink) {
-      final pid = DatabaseService.pocketRelationIdOrNull(p.pocketRecordId);
-      if (pid == null || seen.contains(pid)) continue;
-      seen.add(pid);
-      options.add(MapEntry(pid, p.title));
-    }
-    var value = _sourcePlanPbId;
-    if (value.isNotEmpty &&
-        !seen.contains(value) &&
-        DatabaseService.pocketRelationIdOrNull(value) != null) {
-      final v = DatabaseService.pocketRelationIdOrNull(value)!;
-      options.insert(1, MapEntry(v, '—'));
-      seen.add(v);
-      value = v;
-    }
-    if (value.isNotEmpty && !seen.contains(value)) {
-      value = '';
-    }
-    final desired = value.isEmpty ? '' : value;
-    final initial = options.any((e) => e.key == desired) ? desired : '';
-    var displayLabel = t(loc, 'record_no_plan_link');
-    for (final o in options) {
-      if (o.key == initial) {
-        displayLabel = o.value;
-        break;
-      }
-    }
+    final initial = DatabaseService.pocketRelationIdOrNull(_sourcePlanPbId) ?? '';
+    final displayLabel = initial.isEmpty ? '' :
+        _plansForLink.where((p) => p.pocketRecordId == initial).firstOrNull?.title ?? '—';
     return EditorV45MetadataRow(
       icon: Icons.link_rounded,
       label: loc == 'ru' ? 'Связь с планом' : 'Linked plan',
-      value: _plansLoading ? t(loc, 'record_link_plan_loading') : (initial.isEmpty ? (loc == 'ru' ? 'Без связи' : 'Not linked') : displayLabel),
-      onTap: _plansLoading ? null : () => unawaited(_openPlanLinkPicker(context)),
+      value: initial.isEmpty ? (loc == 'ru' ? 'Без связи' : 'Not linked') : displayLabel,
+      onTap: () => unawaited(_openPlanLinkPicker(context)),
     );
   }
 
@@ -601,6 +490,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _pickStart([Rect? anchor]) async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     final initial = _startDisplay ?? displayNow();
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Начало' : 'Start');
@@ -608,7 +498,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       if (_stoppedTime?.pick(picked, start: true, toDisplay: utcToDisplay, toUtc: displayToUtc) == false) return;
       setState(() {
         _startDisplay = picked;
-        _plansLoaded = false;
         _plansForLink = [];
       });
       _onRecordFieldChanged(immediate: true);
@@ -616,6 +505,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _pickEnd([Rect? anchor]) async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     final initial = _endDisplay ?? displayNow();
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Окончание' : 'End');
@@ -627,6 +517,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _save() async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     await _photosReady;
     try { await _photoJournal?.pending; } catch (_) {
       if (mounted) AppSnack.failed();
@@ -874,26 +765,36 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         : (pairs.isNotEmpty
               ? pairs.first.id
               : CategoryRule.uncategorizedSyntheticId);
-    return Material(
-      clipBehavior: Clip.none,
-      color: NotesFigmaTokens.surfaceCard(context),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Column(
-        children: [
-          EditorV45Title(
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final dockActions = keyboardOpen && !notesEditing;
+    final actions = EditorV45Actions(
+                      primaryLabel: _isPersistedRecord ? (currentLocale.value == 'ru' ? 'Закрыть' : 'Close') : (currentLocale.value == 'ru' ? 'Создать запись' : 'Create record'),
+                      onPrimary: _save,
+                      onCancel: _isPersistedRecord ? null : () => Navigator.of(context).pop(),
+                      onDelete: _isPersistedRecord ? widget.onDelete : null,
+                      onStop: isRunning ? widget.onStop : null,
+                    );
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min, children: [
+        EditorV45Title(
             controller: _titleController,
-            onChanged: (raw) => _handleRecordTitleInput(this, raw),
+            onChanged: (raw) {
+              if (!_isPersistedRecord && widget.record.endTime != null) {
+                final oldStart = _startDisplay;
+                final oldEnd = _endDisplay;
+                _applyRecordTitleSchedule(this, raw, normalize: false);
+                if (oldStart != _startDisplay || oldEnd != _endDisplay) setState(() {});
+              }
+              _handleRecordTitleInput(this, raw);
+            },
+            onSubmitted: (raw) => setState(() => _applyRecordTitleSchedule(this, raw, normalize: true)),
             onClose: _closeRecordEditor,
             creating: !_isPersistedRecord,
             writing: notesEditing,
             contextLabel: currentLocale.value == 'ru' ? 'Заметка записи' : 'Record note',
             contextTime: editorV45Range(_startDisplay, _endDisplay),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                EditorV45Collapsible(collapsed: notesEditing,
+        EditorV45Collapsible(collapsed: notesEditing,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(24, 4, 24, _notesReading ? 12 : 16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -908,7 +809,6 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                         onChanged: (id) { setState(() => _categoryId = id); _onRecordFieldChanged(immediate: true); },
                       ),
                       _buildPlanLinkDropdown(context),
-                      if (_plansLoading) const LinearProgressIndicator(minHeight: 2),
                     ]),
                   )),
                 EditorV45Collapsible(collapsed: notesEditing, child: Padding(
@@ -936,16 +836,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                     ),
                   ),
                 )),
-                Expanded(
-                  child: EditorV45ActionOverlay(visible: !notesEditing,
-                    actions: EditorV45Actions(
-                      primaryLabel: _isPersistedRecord ? (currentLocale.value == 'ru' ? 'Закрыть' : 'Close') : (currentLocale.value == 'ru' ? 'Создать запись' : 'Create record'),
-                      onPrimary: _save,
-                      onCancel: _isPersistedRecord ? null : () => Navigator.of(context).pop(),
-                      onDelete: _isPersistedRecord ? widget.onDelete : null,
-                      onStop: isRunning ? widget.onStop : null,
-                    ),
-                    content: TabBarView(
+      ]);
+    final tabContent = TabBarView(
                     controller: _tabController,
                     children: [
                       Focus(
@@ -978,15 +870,119 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                         scrollController: widget.scrollController,
                         categoryId: catVal,
                       )),
-                    ],
-                  )),
-                ),
-
-              ],
+                    ]);
+    // The title/metadata header may scroll independently, never wrap Notes in
+    // another scroll owner. During title IME, reserve a real footer outside
+    // the tabs instead of painting a 100px overlay into a shrunken viewport.
+    return Material(
+      clipBehavior: Clip.none,
+      color: NotesFigmaTokens.surfaceCard(context),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: Column(children: [
+        Expanded(child: LayoutBuilder(builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: math.max(0.0,
+                constraints.maxHeight - (dockActions ? 46.0 : 80.0))),
+              child: SingleChildScrollView(key: const ValueKey('record-editor-header-scroll'),
+                primary: false, child: header),
             ),
-          ),
-        ],
-      ),
+            Expanded(child: EditorV45ActionOverlay(
+              visible: !notesEditing && !dockActions,
+              actions: actions, content: tabContent,
+            )),
+          ],
+        ))),
+        if (dockActions) actions,
+      ]),
     );
   }
+}
+
+/// Present cached choices before scheduling any remote refresh. The same
+/// modal remains interactive while fresh options arrive.
+Future<String?> showRecordPlanLinkPicker(
+  BuildContext context, {
+  required List<MapEntry<String, String>> cached,
+  required String selectedKey,
+  required bool Function() isCurrent,
+  required Future<List<MapEntry<String, String>>> Function() refreshOptions,
+}) {
+  final refresh = Completer<List<MapEntry<String, String>>>();
+  final loc = currentLocale.value;
+  final theme = Theme.of(context);
+  final picker = showModalBottomSheet<String>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetCtx) {
+      final viewInsets = MediaQuery.viewInsetsOf(sheetCtx).bottom;
+      final h = (MediaQuery.sizeOf(sheetCtx).height * 0.55).clamp(
+        240.0,
+        520.0,
+      );
+      return Padding(
+        padding: EdgeInsets.only(bottom: viewInsets),
+        child: SizedBox(
+          height: h,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  t(loc, 'record_link_plan_label'),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              Expanded(
+                child: FutureBuilder<List<MapEntry<String, String>>>(
+                  future: refresh.future,
+                  initialData: cached,
+                  builder: (context, snapshot) {
+                    final options = isCurrent() ? snapshot.data ?? cached : <MapEntry<String, String>>[];
+                    return Column(
+                      children: [
+                        if (snapshot.connectionState != ConnectionState.done)
+                          const LinearProgressIndicator(minHeight: 2),
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.only(left: 8, right: 8, bottom: 16),
+                            itemCount: options.length,
+                            separatorBuilder: (_, _) => const Divider(height: 1),
+                            itemBuilder: (ctx, i) {
+                              final o = options[i];
+                              return ListTile(
+                                title: Text(o.value, maxLines: 3, overflow: TextOverflow.ellipsis),
+                                selected: o.key == selectedKey,
+                                onTap: () => Navigator.of(sheetCtx).pop(o.key),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    if (!isCurrent()) {
+      refresh.complete(const []);
+      return;
+    }
+    try {
+      final options = await refreshOptions();
+      refresh.complete(isCurrent() ? options : const []);
+    } catch (_) {
+      refresh.complete(isCurrent() ? cached : const []);
+    }
+  });
+  return picker;
 }

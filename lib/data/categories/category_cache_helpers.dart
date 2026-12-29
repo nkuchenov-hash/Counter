@@ -228,7 +228,7 @@ extension CategoryCacheExtension on DatabaseService {
 
   Future<List<Map<String, dynamic>>> fetchCategories() async {
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       final ownerFilter = _categoryOwnerFilterClauseForRead();
       if (_pbHttpBackoffActive || ownerFilter == null || ownerFilter.isEmpty) {
         final cached = await _readCachedCategoryMaps();

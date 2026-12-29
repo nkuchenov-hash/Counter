@@ -161,7 +161,8 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `ai/viktor_gateway.dart` | Authenticated model-independent provider gateway and scoped per-account cloud BYOK connection, observation context for tools |
 | `ai/viktor_voice_recorder.dart` | Real PCM16 microphone capture and WAV encoding, audio-level and duration feedback |
 | `ai/viktor_voice_gateway.dart` | Signed-in transient BYOK cloud transcription and returned editable text |
-| `db_core.dart` | Bootstrap: `loadInitialData`, PocketBase health, lifecycle, flush outboxes *(part)* |
+| `db_core.dart` | Bootstrap: `loadInitialData`, lifecycle, foreground sync and flush outboxes *(part)* |
+| `db_connectivity.dart` | Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing *(part)* |
 | `web_startup_recovery.dart` | web startup recovery *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
 | `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
@@ -223,7 +224,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `profile/profile_timezone.dart` | Timezone normalize/offset, projected today, TZ writes *(part)* |
 | `profile/profile_cache_helpers.dart` | Device prefs mirror/hydrate for profile settings *(part)* |
 | `profile/profile_preferences.dart` | Data region reload hook *(part)* |
-| `profile/profile_admin.dart` | Admin bool parse helper for hydration *(part)* |
+| `profile/profile_admin.dart` | Admin role parsing and single-flight verified-owner authority/refresh for existing diagnostics *(part)* |
 | `profile/tag_catalog.dart` | Tag catalog fetch/CRUD, sort order, PB `tags_link` id resolution *(part)* |
 | `profile/tag_display_settings.dart` | List tag strip visibility prefs, display-mode prefs merge *(part)* |
 | `models.dart` | `part` declarations; export surface for all model types |
@@ -559,7 +560,7 @@ Parser, live category/domain resolution, normalization, command execution (`writ
 | `notes/note_editor_format_actions.dart` | Editor formatting/heading focus helpers; stable Android keyboard ownership *(part)* |
 | `notes/widgets/note_editor_block_widgets.dart` | Editor block rows + add-block chrome; callbacks only; no Brain ownership |
 | `notes/widgets/notes_editor_tools.dart` | Contextual primary toolbar, Aa formatting panel, Insert panel, table/link dialogs |
-| `notes/widgets/notes_editor_screen.dart` | Shared responsive Figma production screen shell for mobile/web/desktop: header, title/meta, visible document viewport, desktop glass surface, pinned finite toolbar |
+| `notes/widgets/notes_editor_screen.dart` | Shared responsive Figma production screen shell for mobile/web/desktop: header, title/meta, visible document viewport, desktop glass surface, centered token-capped embedded paper, pinned finite toolbar |
 | `notes/widgets/notes_library_body.dart` | Grid/list body of `NoteCard`s for Lists tab |
 | `notes/widgets/notes_library_production_shell.dart` | Production Notes shell, physical slanted overlapping folder-edge tabs with fixed All/+ and scrollable category middle on mobile/desktop |
 | `notes/widgets/notes_category_plus_sheet.dart` | Explicit Notes + category actions: select existing categories or create and pin a new category via the shared picker |
@@ -882,3 +883,20 @@ Native entry: `android/app/src/main/kotlin/com/example/counter/ContextAwarenessB
 ### Shared record and plan editor chrome
 
 `lib/features/shared/edit_sheet/editor_v45_chrome.dart` — shared B1 time card, inline title using canonical `AppTextField`, category metadata, contextual note chrome and feathered actions; host sheets retain domain mutations.
+
+### Shared notes
+
+- `lib/data/plans/shared_note_service.dart` — owner-scoped link management and base-document encoding for shared note edits.
+- `web/shared-editor.html` — standalone account-free Web guest entrypoint; release-matched bootstrap with a fallback to the live build marker.
+- `lib/data/plans/shared_note_guest_session.dart` — isolated capability-only document read/merge transport, no private Brain state.
+- `lib/features/notes/shared_note_guest_app.dart` — guest route hosting the canonical Notes editor; no private account bootstrap.
+- `lib/features/notes/note_editor_guest.dart` — guest-only canonical editor persistence and refresh lifecycle.
+- `lib/features/notes/note_editor_screen_composition.dart` — common production canvas, block list and toolbar composition for owner and guest.
+- `lib/features/notes/widgets/notes_editor_navigation_header.dart` — canonical Notes navigation header and scoped guest status/actions.
+- `lib/features/notes/shared_note_guest_unload.dart` — guest-only browser unsaved-draft guard.
+- `lib/features/notes/shared_note_guest_unload_stub.dart` — native no-op unload guard.
+- `lib/features/notes/shared_note_guest_unload_web.dart` — only the guest draft warning for browser navigation.
+- `lib/features/notes/widgets/notes_share_dialog.dart` — existing Notes menu's link copy and revoke dialog, using canonical app controls.
+- `lib/l10n/langs/notes_sharing.dart` — shared Notes tools and link-dialog strings, composed into canonical EN/RU maps.
+
+- `test/plan_outbox_read_cooldown_test.dart` covers Android plan read/write delivery despite optional health timeout, confirmed server throttle retention, and independent foreground reads/writes and retry sequencing. Browser journal regressions include the same independent read path and late journal recovery.

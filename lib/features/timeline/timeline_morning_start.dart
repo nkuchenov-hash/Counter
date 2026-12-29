@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -261,12 +262,12 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
   }
 
   Future<void> _pickBed() async {
-    final next = await showTimePicker(context: context, initialTime: _bed);
+    final next = await showAppTimeOnlyPicker(context: context, initialTime: _bed);
     if (next != null && mounted) setState(() => _bed = next);
   }
 
   Future<void> _pickWake() async {
-    final next = await showTimePicker(context: context, initialTime: _wake);
+    final next = await showAppTimeOnlyPicker(context: context, initialTime: _wake);
     if (next != null && mounted) setState(() => _wake = next);
   }
 

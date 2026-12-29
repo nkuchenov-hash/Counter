@@ -8,6 +8,9 @@ import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:counter/data/local_sync/indexed_journal_web.dart';
 import 'package:sembast_web/sembast_web.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/shell_layout_state.dart';
 import 'package:counter/core/widgets/app_loading.dart';
@@ -25,6 +28,50 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Chrome plan GET does not wait for an optional health probe', () async {
+    final db=DatabaseService.instance;
+    final pb=PocketBase('http://127.0.0.1:9');
+    final previous=db.debugSwapPocketBaseForJournalTest(pb);
+    const owner='webhealthowner1';
+    final token='fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp':DateTime.now().add(const Duration(hours:1)).millisecondsSinceEpoch~/1000}))).replaceAll('=','')}.fixture';
+    pb.authStore.save(token,RecordModel.fromJson({'id':owner}));
+    SharedPreferences.setMockInitialValues({});
+    db.debugActivateRecordBrainTestHarness(userId:owner,categories:[]);
+    addTearDown(() async { await SyncManager.instance.dispose(); db.clearLocalStateOnSignOut(); db.debugSwapPocketBaseForJournalTest(previous); db.debugResetRecordBrainTestHarness(); });
+    final stall=Completer<http.Response>();
+    var healthCount=0;
+    try {
+      await http.runWithClient(() async {
+        final rows=await db.fetchPlans().timeout(const Duration(seconds:2));
+        expect(rows.single['title'],'Verified server plan');
+        expect(healthCount,0);
+      },()=>MockClient((request) async {
+        if(request.url.path=='/api/health'){healthCount++;return stall.future;}
+        expect(request.url.path,endsWith('/plans/records'));
+        expect(request.headers['authorization'],token);
+        return http.Response(jsonEncode({'page':1,'perPage':1000,'totalItems':1,'totalPages':1,'items':[{'id':'webplan00000001','plan_id':'web-fixture-plan','user_id':owner,'title':'Verified server plan'}]}),200);
+      }));
+    } finally { if(!stall.isCompleted)stall.complete(http.Response('{}',200)); }
+  });
+
+  test('late web journal read failure shows verified records and re-arms recovery', () async {
+    SharedPreferences.setMockInitialValues(<String,Object>{});
+    final prefs=await SharedPreferences.getInstance();
+    final db=DatabaseService.instance;
+    const owner='webjournalowner';
+    final day=DateTime(2026,12,24);
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId:owner,categories:[]);
+    WebRecordJournal.startupRecoveryPending=false;
+    final raw=await WebRecordJournal.readRaw();
+    addTearDown(() { db.clearLocalStateOnSignOut(); db.debugResetRecordBrainTestHarness(); WebRecordJournal.startupRecoveryPending=false; });
+    final row=<String,dynamic>{'id':'serverrow000001','record_id':'late-recovery-server','user_id':owner,'title':'New verified record','start_time':day.add(const Duration(hours:12)).toUtc().toIso8601String(),'end_time':day.add(const Duration(hours:13)).toUtc().toIso8601String(),'status':'stopped'};
+    expect(await db.debugApplyJournalOverlayForRecordRead([row],prefs,mergeForTest:() async {throw StateError('late journal unavailable');}),isFalse);
+    expect(WebRecordJournal.recordStartupRecoveryPending,isTrue);
+    expect(db.peekTimelineRecordsForDate(day).map((r)=>r['title']),contains('New verified record'));
+    expect(await WebRecordJournal.readRaw(),raw);
+  });
 
   test('native exact-key journal interoperates with the pinned Sembast writer under contention', () async {
     final name = 'lifeos-jdb-compat-${DateTime.now().microsecondsSinceEpoch}';

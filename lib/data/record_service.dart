@@ -299,7 +299,7 @@ extension RecordServiceExtension on DatabaseService {
     final authOwner = _pocketBase?.authStore.record?.id;
     _recordsFullFetchesInFlight++;
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive || sessionGeneration != _recordsSessionGeneration ||
           (authOwner != null && _pb.authStore.record?.id != authOwner)) {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
@@ -317,15 +317,16 @@ extension RecordServiceExtension on DatabaseService {
       try {
         list = await _pb
             .collection(PbCollections.records)
-            .getFullList(filter: filterClause, expand: expandRel);
-      } on ClientException catch (_) {
+            .getFullList(filter: filterClause, expand: expandRel).timeout(const Duration(seconds: 25));
+      } on ClientException catch (error) {
+        if (error.statusCode != 400 && error.statusCode != 422) rethrow;
         if (sessionGeneration != _recordsSessionGeneration ||
             !_isCurrentRecordCreateOwner(fetchOwner)) {
           return List<Map<String, dynamic>>.from(_cachedFlatRecords);
         }
         list = await _pb
             .collection(PbCollections.records)
-            .getFullList(filter: filterClause, expand: kPbRecordCategoryExpand);
+            .getFullList(filter: filterClause, expand: kPbRecordCategoryExpand).timeout(const Duration(seconds: 25));
         if (kDebugMode) {
           debugPrint(
             '[PB] fetchRecords: retry without $kPbRecordTagsExpand (schema?)',

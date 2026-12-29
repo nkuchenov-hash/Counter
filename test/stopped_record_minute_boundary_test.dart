@@ -258,36 +258,16 @@ void _stoppedEditorTests() {
               await tester.pump(const Duration(milliseconds: 400));
               final from = db.applyUserOffset(initial);
               final to = db.applyUserOffset(wanted ?? initial);
-              if (kIsWeb) {
-                final picker = find.byType(AlertDialog);
-                expect(picker, findsOneWidget);
-                Future<void> changeField(int oldValue, int value) async {
-                  if (oldValue == value) return;
-                  final field = find.descendant(
-                    of: picker,
-                    matching: find.byWidgetPredicate((w) =>
-                      w is TextFormField && w.controller?.text ==
-                        oldValue.toString().padLeft(2, '0')),
-                  );
-                  expect(field, findsOneWidget);
-                  await tester.enterText(field, value.toString().padLeft(2, '0'));
-                }
-                await changeField(from.hour, to.hour);
-                await changeField(from.minute, to.minute);
-                await tester.tap(find.descendant(
-                  of: picker, matching: find.text('Save'),
-                ));
-              } else {
-                // Android opens the actual touch Omni picker. Simulate its
-                // minute-precision completion result on its real route,
-                // rather than bypassing the sheet or invoking Brain directly.
-                final underlying = tester.element(
-                  find.text('Open activity', skipOffstage: false),
-                );
-                Navigator.of(underlying, rootNavigator: true).pop<DateTime>(
-                  DateTime(to.year, to.month, to.day, to.hour, to.minute),
-                );
+              final picker = find.byKey(const ValueKey('omni-picker-surface'));
+              expect(picker, findsOneWidget);
+              final time = find.descendant(of: find.byKey(const ValueKey('omni-time-input')),
+                matching: find.byType(EditableText));
+              expect(time, findsOneWidget);
+              if (from.hour != to.hour || from.minute != to.minute) {
+                await tester.enterText(time, '${to.hour.toString().padLeft(2, '0')}:${to.minute.toString().padLeft(2, '0')}');
+                await tester.pump();
               }
+              await tester.tap(find.byKey(const ValueKey('omni-picker-submit')));
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 400));
               expect(find.byType(ActivityDetailSheet), findsOneWidget);

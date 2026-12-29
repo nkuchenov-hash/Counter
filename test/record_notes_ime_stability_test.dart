@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:counter/data/models.dart';
 import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/data/database_service.dart';
@@ -55,7 +54,6 @@ void main() {
     expect(find.text('Hidden change'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-
   testWidgets('reading media has no empty caption space; captions remain editable', (tester) async {
     final caption = TextEditingController();
     var deletes = 0;
@@ -824,6 +822,8 @@ void main() {
   test('Record notes do not scroll their modal ancestors or chase the IME', () {
     final editor = File(
       'lib/features/notes/note_editor_page.dart',
+    ).readAsStringSync() + '\n' + File(
+      'lib/features/notes/note_editor_screen_composition.dart',
     ).readAsStringSync();
     final record = File(
       'lib/features/shared/timeline_record_edit_sheet.dart',
@@ -852,7 +852,7 @@ void main() {
     expect(record, contains('final notesEditing = recordNotesShouldUseCompactChrome('));
     // Native selection on every Android Notes editor avoids a competing
     // document-wide SelectionArea while typing.
-    expect(editor, contains('child: _blockSelectionMode ||'));
+    expect(editor, contains('_blockSelectionMode ||'));
     expect(editor, contains('Theme.of(context).platform == TargetPlatform.android'));
     expect(editor, contains('child: SelectionArea('));
     expect(editor, contains('final androidIme = Theme.of(context).platform == TargetPlatform.android;'));

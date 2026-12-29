@@ -1,4 +1,8 @@
-import 'package:counter/core/picker_entry_modes.dart';import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';import 'package:counter/data/database_service.dart';import 'package:flutter/material.dart';import 'package:omni_datetime_picker/omni_datetime_picker.dart';/// Shared start/end time control for Timeline and Planning edit sheets.
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:flutter/material.dart';
+
+/// Shared start/end time control for Timeline and Planning edit sheets.
 class AppEditSheetTimeButton extends StatelessWidget {
   const AppEditSheetTimeButton({
     super.key,
@@ -64,39 +68,22 @@ Future<DateTime?> showAppDateTimePicker(
   );
   final base = initial ?? defaultInitial;
 
-  if (useKeyboardFriendlyMaterialPickersFromContext(context)) {
-    final fd = firstDate ?? DateTime.utc(2020);
-    final ld = lastDate ?? DateTime.utc(2030);
-    final clampedDay = clampPickerDay(base, fd, ld);
-    final initialCombined = DateTime(
+  final fd = firstDate ?? DateTime.utc(2020);
+  final ld = lastDate ?? DateTime.utc(2030);
+  final clampedDay = clampPickerDay(base, fd, ld);
+  return showOmniDateTimePickerDialog(
+    context,
+    initial: DateTime(
       clampedDay.year,
       clampedDay.month,
       clampedDay.day,
       base.hour,
       base.minute,
-    );
-    return showOmniDateTimePickerDialog(
-      context,
-      initial: initialCombined,
-      firstDate: DateTime(fd.year, fd.month, fd.day),
-      lastDate: DateTime(ld.year, ld.month, ld.day),
-      sourceRect: sourceRect,
-      heading: heading,
-    );
-  }
-
-  final theme = Theme.of(context);
-  return showOmniDateTimePicker(
-    context: context,
-    initialDate: base,
-    firstDate: firstDate ?? DateTime.utc(2020),
-    lastDate: lastDate ?? DateTime.utc(2030),
-    is24HourMode: true,
-    theme: theme,
-    title: heading == null ? null : omniPickerHeading(context, heading),
-    transitionDuration: sourceRect == null ? null : const Duration(milliseconds: 280),
-    transitionBuilder: sourceRect == null ? null : (ctx, animation, _, child) =>
-        omniPickerOriginTransition(ctx, animation, sourceRect, child),
+    ),
+    firstDate: fd,
+    lastDate: ld,
+    sourceRect: sourceRect,
+    heading: heading,
   );
 }
 

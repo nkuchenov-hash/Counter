@@ -86,8 +86,8 @@ extension CatalogRealtimeExtension on DatabaseService {
     await _cancelCatalogRealtimeSubscriptions();
     if (!_hasAuthenticatedUserId || isPbRealtimeUnavailable) return;
     try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
+      await ensurePocketBaseReady(verifyReachability: false);
+      if (_pbHttpBackoffActive) { _scheduleCatalogRealtimeReconnectAfterFailure(); return; }
       final filter = _catalogOwnerFilter();
       final authId = _userIdForWhere?.trim() ?? '';
       if (filter == null || authId.isEmpty) return;
