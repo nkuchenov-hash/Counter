@@ -594,9 +594,8 @@ extension CategoryCrudExtension on DatabaseService {
       replace(_rules);
       category = updated;
     }
-    if (fields.containsKey('name') && fields['name'] is String) {
-      category.name = (fields['name'] as String);
-    }
+    if (fields['order'] is int) category.order = fields['order'] as int;
+    if (fields['name'] is String) category.name = fields['name'] as String;
     if (fields.containsKey('color_value')) {
       category.colorValue = (fields['color_value'] as num?)?.toInt();
     }

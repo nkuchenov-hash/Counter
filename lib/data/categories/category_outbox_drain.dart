@@ -14,10 +14,11 @@ extension CategoryOutboxDrainExtension on DatabaseService {
   /// Failed mutations remain durable, while independent category edits can
   /// still be sent after a row-specific rejection.
   Future<void> flushPendingCategoryMutations() async {
-    if (_categoryMutationFlushInFlight ||
-        offlineSync.isOffline ||
-        offlineSync.authPaused)
+    if (offlineSync.isOffline || offlineSync.authPaused) return;
+    if (_categoryMutationFlushInFlight) {
+      _categoryMutationFlushRequested = true;
       return;
+    }
     _categoryMutationFlushInFlight = true;
     try {
       final owner = _verifiedCategoryMutationOwner();
@@ -129,6 +130,10 @@ extension CategoryOutboxDrainExtension on DatabaseService {
     } finally {
       _categoryMutationFlushInFlight = false;
       offlineSync.setSyncing(isSyncFlushInFlight && !offlineSync.authPaused);
+      if (_categoryMutationFlushRequested) {
+        _categoryMutationFlushRequested = false;
+        unawaited(flushPendingCategoryMutations());
+      }
     }
   }
 }

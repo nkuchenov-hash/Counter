@@ -438,11 +438,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
           db.getCategoryRuleById(source)!);
       if (ordered.map((r) => r.id).join(',') ==
           before.map((r) => r.id).join(',')) return;
-      db.applyLocalCategorySiblingOrder(newParent, ordered);
-      _redraw();
       unawaited(db.persistCategorySiblingOrder(
         newParent, ordered, baselineBeforeReorder: before,
       ));
+      _redraw();
       _showDropUndo(source, oldParent, previousOrder);
       return;
     }
@@ -508,11 +507,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
           return (ai < 0 ? originalOrder.length : ai)
               .compareTo(bi < 0 ? originalOrder.length : bi);
         });
-      db.applyLocalCategorySiblingOrder(previousParent, restored);
-      _redraw();
       unawaited(db.persistCategorySiblingOrder(
         previousParent, restored, baselineBeforeReorder: before,
       ));
+      _redraw();
       return;
     }
     setState(() => _moving = true);

@@ -1,22 +1,7 @@
 part of '../database_service.dart';
 
-/// Category sibling optimistic reorder, baseline tracking, debounced PocketBase order sync.
-
+/// Optimistic sibling reorder with atomic local capture and background replay.
 extension CategoryOrderSyncExtension on DatabaseService {
-  void _cancelCategoryOrderDebounceTimer() {
-    _categoryOrderDebounceTimer?.cancel();
-    _categoryOrderDebounceTimer = null;
-  }
-
-  void _ensureCategoryOrderBaseline(List<CategoryRule> listBeforeFirstDrag) {
-    if (_categoryReorderBaselineByLocalId != null) return;
-    final m = <int, int>{};
-    for (var i = 0; i < listBeforeFirstDrag.length; i++) {
-      m[listBeforeFirstDrag[i].id] = i;
-    }
-    _categoryReorderBaselineByLocalId = m;
-  }
-
   /// Optimistic sibling order: sets [order] to 0..n-1 and replaces the sibling list in memory.
   void applyLocalCategorySiblingOrder(
     int? parentId,
@@ -78,95 +63,91 @@ extension CategoryOrderSyncExtension on DatabaseService {
     DatabaseService._log('$contextLabel: PocketBase order ok ($n row(s))');
   }
 
-  Future<void> _persistCategoryOrdersBulkNow(List<CategoryRule> ordered) async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) return;
-
-    var n = 0;
-    try {
-      await ensurePocketBaseReady();
-      for (var i = 0; i < ordered.length; i++) {
-        final r = ordered[i];
-        if (r.id == -1) continue;
-        final pbId = _categoryBackendRowIdStrict(r);
-        if (pbId == null) continue;
-        final base = _categoryReorderBaselineByLocalId?[r.id];
-        if (base != null && base == i) continue;
-
-        final biz = _categoryStringPkForApi(r);
-        final body = _nocoFieldsForPatch(
-          _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
-            'user_id': _pidForPbFilter,
-            if (biz != null && biz.isNotEmpty) 'category_id': biz,
-            'order': i,
-          }),
-        );
-        await _pb.collection(PbCollections.categories).update(pbId, body: body);
-        n++;
-      }
-    } catch (e, st) {
-      DatabaseService._log('CATEGORY_ORDER_SYNC: chunk exception $e');
-      DatabaseService._log(st.toString());
-      try {
-        final msg = t(currentLocale.value, 'sync_failed');
-        if (!_notify.isClosed) _notify.add(msg);
-      } catch (_) {}
-      return;
-    }
-
-    if (n == 0) {
-      DatabaseService._log(
-        'CATEGORY_ORDER_SYNC: skip — every index matches baseline (${ordered.length} row(s))',
-      );
-    } else {
-      DatabaseService._log('CATEGORY_ORDER_SYNC: PocketBase ok ($n row(s))');
-    }
-    _categoryReorderBaselineByLocalId = null;
-  }
-
-  /// Debounced bulk PATCH: [order] + [user_id] (@DATA_MAP.md `categories`).
-  ///
-  /// Pass [baselineBeforeReorder] as the sibling list **before** the drag; only the first non-null
-  /// list seeds [_categoryReorderBaselineByLocalId] until a successful sync clears it.
+  /// Paint synchronously; persist one complete sibling ordering before any
+  /// remote PATCH. Later drags (including undo) coalesce by category revision.
   Future<void> persistCategorySiblingOrder(
     int? parentId,
     List<CategoryRule> ordered, {
     List<CategoryRule>? baselineBeforeReorder,
   }) async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return;
-    if (parentId != null && getCategoryRuleById(parentId) == null) {
+    final owner = _verifiedCategoryMutationOwner();
+    if (!_isInitialized || owner == null || !_hasAuthenticatedUserId ||
+        (parentId != null && getCategoryRuleById(parentId) == null)) {
+      AppSnack.failed();
       return;
     }
-    if (baselineBeforeReorder != null) {
-      _ensureCategoryOrderBaseline(baselineBeforeReorder);
+    final before = baselineBeforeReorder ?? getChildrenOf(parentId);
+    final snapshot = {for (final row in before) row.id: row.order};
+    final currentIds = getChildrenOf(parentId).map((r) => r.id).toSet();
+    if (ordered.length != currentIds.length ||
+        ordered.map((r) => r.id).toSet().length != currentIds.length ||
+        !ordered.every((r) => currentIds.contains(r.id))) {
+      AppSnack.failed();
+      return;
     }
-    _pendingCategoryOrderSyncList = List<CategoryRule>.from(ordered);
-    _cancelCategoryOrderDebounceTimer();
-    DatabaseService._log(
-      'CATEGORY_ORDER_SYNC: debounce arm ${ordered.length} row(s) parent=$parentId — fire in ${DatabaseService._categoryOrderDebounce.inSeconds}s',
-    );
-    _categoryOrderDebounceTimer = Timer(
-      DatabaseService._categoryOrderDebounce,
-      () {
-        _categoryOrderDebounceTimer = null;
-        final pending = _pendingCategoryOrderSyncList;
-        _pendingCategoryOrderSyncList = null;
-        if (pending == null || pending.isEmpty) return;
-        DatabaseService._log(
-          'CATEGORY_ORDER_SYNC: debounce elapsed — syncing ${pending.length} row(s)',
-        );
-        unawaited(_persistCategoryOrdersBulkNow(pending));
-      },
-    );
+    final changes = [
+      for (var i = 0; i < ordered.length; i++)
+        if (ordered[i].id != -1)
+          (categoryId: ordered[i].id,
+           pocketBaseId: _categoryBackendRowIdStrict(ordered[i]) ?? '',
+           fields: <String, dynamic>{'order': i}),
+    ];
+    if (changes.isEmpty) return;
+    final previous = _categoryOrderLocalStages[parentId];
+    applyLocalCategorySiblingOrder(parentId, ordered);
+    final operation = () async {
+      final accepted = previous == null ? snapshot : await previous;
+      if (_verifiedCategoryMutationOwner() != owner) return accepted;
+      try {
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
+        if (_verifiedCategoryMutationOwner() != owner) return accepted;
+        await CategoryMutationOutbox.enqueueBatch(prefs, owner, changes);
+        if (_verifiedCategoryMutationOwner() == owner) {
+          if (_optimisticCategoryOwner != owner) {
+            _optimisticCategoryEdits.clear();
+            _optimisticCategoryOwner = owner;
+          }
+          for (final change in changes) {
+            _optimisticCategoryEdits[change.categoryId] = {
+              ...?_optimisticCategoryEdits[change.categoryId],
+              ...change.fields,
+            };
+          }
+        }
+        return {for (final change in changes)
+          change.categoryId: change.fields['order'] as int};
+      } catch (e) {
+        DatabaseService._log('CATEGORY_ORDER_LOCAL: $e');
+        return accepted;
+      }
+    }();
+    _categoryOrderLocalStages[parentId] = operation;
+    final accepted = await operation;
+    if (_verifiedCategoryMutationOwner() != owner) return;
+    if (identical(_categoryOrderLocalStages[parentId], operation)) {
+      _categoryOrderLocalStages.remove(parentId);
+      // A failed latest stage restores the most recent durable ordering,
+      // never an intermediate drag that also failed local acceptance.
+      final current = getChildrenOf(parentId);
+      if (changes.any((change) =>
+          accepted[change.categoryId] != change.fields['order'])) {
+        for (final row in current) {
+          final prior = accepted[row.id];
+          if (prior != null) row.order = prior;
+        }
+        _sortCategoryBranch(_rules);
+        _categoryController.add(List.from(_rules));
+        AppSnack.failed();
+      }
+    }
+    await offlineSync.refreshPendingCount();
+    if (_verifiedCategoryMutationOwner() == owner) {
+      unawaited(flushPendingCategoryMutations());
+    }
   }
 
+  /// Lifecycle flush waits only for local acceptance, never the network.
   Future<void> flushCategoryOrderSyncNow() async {
-    _cancelCategoryOrderDebounceTimer();
-    final pending = _pendingCategoryOrderSyncList;
-    _pendingCategoryOrderSyncList = null;
-    DatabaseService._log(
-      'CATEGORY_ORDER_SYNC: immediate flush (${pending?.length ?? 0} pending row(s))',
-    );
-    if (pending == null || pending.isEmpty) return;
-    await _persistCategoryOrdersBulkNow(pending);
+    await Future.wait(_categoryOrderLocalStages.values.toList());
   }
 }

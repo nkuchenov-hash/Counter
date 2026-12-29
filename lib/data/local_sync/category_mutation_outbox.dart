@@ -62,25 +62,42 @@ abstract final class CategoryMutationOutbox {
     required int categoryId,
     required String pocketBaseId,
     required Map<String, dynamic> fields,
-  }) => _serialize(() async {
+  }) => enqueueBatch(prefs, owner, [
+    (categoryId: categoryId, pocketBaseId: pocketBaseId, fields: fields),
+  ]);
+
+  /// Capture all rows of one reorder with one serialized journal write.
+  static Future<void> enqueueBatch(
+    SharedPreferences prefs,
+    String owner,
+    List<({int categoryId, String pocketBaseId, Map<String, dynamic> fields})> changes,
+  ) => _serialize(() async {
+    if (changes.isEmpty) return;
     final key = _key(owner);
     final rows = _decode(prefs.getString(key));
-    final i = rows.indexWhere((row) => row['categoryId'] == categoryId);
-    final old = i < 0 ? <String, dynamic>{} : rows[i];
-    final previous = old['fields'] is Map
-        ? Map<String, dynamic>.from(old['fields'] as Map)
-        : <String, dynamic>{};
-    final revision = ((old['revision'] as num?)?.toInt() ?? 0) + 1;
-    final value = <String, dynamic>{
-      'categoryId': categoryId,
-      'pocketBaseId': pocketBaseId,
-      'fields': <String, dynamic>{...previous, ...fields},
-      'revision': revision,
-    };
-    if (i < 0) {
-      rows.add(value);
-    } else {
-      rows[i] = value;
+    final seen = <int>{};
+    for (final change in changes) {
+      if (!seen.add(change.categoryId)) {
+        throw StateError('Duplicate category in a mutation batch');
+      }
+      final i = rows.indexWhere((row) => row['categoryId'] == change.categoryId);
+      final old = i < 0 ? <String, dynamic>{} : rows[i];
+      final previous = old['fields'] is Map
+          ? Map<String, dynamic>.from(old['fields'] as Map)
+          : <String, dynamic>{};
+      final revision = ((old['revision'] as num?)?.toInt() ?? 0) + 1;
+      final value = <String, dynamic>{
+        'categoryId': change.categoryId,
+        'pocketBaseId': change.pocketBaseId.isNotEmpty
+            ? change.pocketBaseId : (old['pocketBaseId'] ?? ''),
+        'fields': <String, dynamic>{...previous, ...change.fields},
+        'revision': revision,
+      };
+      if (i < 0) {
+        rows.add(value);
+      } else {
+        rows[i] = value;
+      }
     }
     if (!await prefs.setString(key, jsonEncode(rows))) {
       throw StateError('Failed to save category mutation locally');
