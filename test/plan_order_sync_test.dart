@@ -19,7 +19,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final db = DatabaseService.instance;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    const owner = 'testowner000001', a = 'testplan0000001', b = 'testplan0000002';
+    const owner = 'testowner000001', a = 'testplan0000001', b = 'testplan0000002', cat = 'testcategory001';
     final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
       'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
     })))}.unused';
@@ -30,6 +30,12 @@ void main() {
         PlanningTask(id: order + 1, title: id, categoryId: 1, isDone: false,
           dateKey: '', order: order, planRowId: 'biz-$id', pocketRecordId: id),
     ];
+    final rows = {
+      for (final task in tasks) task.pocketRecordId!: <String, dynamic>{
+        'id': task.pocketRecordId, 'plan_id': task.planRowId, 'user_id': owner,
+        'title': task.title, 'category_id': cat, 'is_done': false, 'order': task.order,
+      },
+    };
     addTearDown(() async {
       if (!held.isCompleted) held.complete(http.Response('{}', 503));
       await SyncManager.instance.dispose();
@@ -40,7 +46,9 @@ void main() {
     await http.runWithClient(() async {
       await db.ensurePocketBaseReady(verifyReachability: false);
       db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
-      db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: [
+        CategoryRule(id: 1, name: 'Work', backendRowId: cat, normalizedId: 'work'),
+      ]);
       for (final task in tasks) {
         db.applyOptimisticPlanningTask(task);
         db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
@@ -72,6 +80,15 @@ void main() {
     }, () => MockClient((req) async {
       if (req.url.path == '/api/health') {
         return http.Response('{"code":200,"message":"ok"}', 200);
+      }
+      if (req.url.path.endsWith('/plans/records')) {
+        final filter = req.url.queryParameters['filter'] ?? '';
+        final items = rows.values.where((r) => filter.contains(r['plan_id'] as String)).toList();
+        return http.Response(jsonEncode({'items': items, 'page': 1, 'perPage': 200,
+          'totalPages': 1, 'totalItems': items.length}), 200);
+      }
+      if (req.method == 'GET' && rows.containsKey(req.url.pathSegments.last)) {
+        return http.Response(jsonEncode(rows[req.url.pathSegments.last]), 200);
       }
       if (req.method == 'PATCH' && req.url.path.contains('/plans/records/')) {
         if (!sent.isCompleted) sent.complete();
