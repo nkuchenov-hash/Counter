@@ -376,9 +376,7 @@ extension DbCoreExtension on DatabaseService {
       clearOptimisticTimelineUi();
       _stopRecordInFlightKeys.clear();
       _writeRecordMutationInFlight = false;
-      _cancelPlanOrderDebounceTimer();
-      _pendingPlanOrderSyncList = null;
-      _planReorderBaselineByPlanId = null;
+      _planOrderLocalStages.clear();
       _cancelCategoryOrderDebounceTimer();
       _pendingCategoryOrderSyncList = null;
       _categoryReorderBaselineByLocalId = null;

@@ -110,9 +110,9 @@ PLAN_PART: dict[str, tuple[str, str, str]] = {
         "`_planningOptimisticByDateKey`; `applyOptimisticPlanningTask`; `clearOptimisticPlanningForPlanRow`; `_mergePlanningOptimistic`; `getBacklogPlansSnapshot`.",
     ),
     "plan_order_helpers": (
-        "Owns Planning optimistic reorder, first-drag baseline tracking, and debounced diff-only PocketBase order sync.",
-        "Plan drag-reorder must update UI instantly, PATCH only changed `order` values after a 2s debounce, and roll back on total failure.",
-        "`persistPlanningTaskOrder`; `flushPlanningOrderSyncNow`; `_planReorderBaselineByPlanId`; rollback on all-patch failure.",
+        "Owns Planning optimistic reorder and atomic local write-ahead order staging.",
+        "Plan drag-reorder must update UI instantly and stage changed `order` values in one transaction; the remote worker owns replay and local failure rolls back only unchanged optimistic rows.",
+        "`persistPlanningTaskOrder`; `flushPlanningOrderSyncNow`; `_planOrderLocalStages`; atomic local journal staging.",
     ),
     "plan_record_link_helpers": (
         "Owns plan-to-record source linkage, actual-time aggregation, and plan-vs-fact day statistics.",
