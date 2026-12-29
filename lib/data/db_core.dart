@@ -3,14 +3,14 @@ part of 'database_service.dart';
 
 Future<void>? _foregroundDataRefreshFuture;
 Timer? _appOpenSyncRetryTimer;
-
-/// Start realtime first, but never let a slow handshake or write queue gate
-/// the initial authenticated snapshot. Realtime keeps connecting in parallel.
+/// Start realtime first; optional independent plan/category writes can run
+/// during the snapshot, while record handoff keeps its existing ordering.
 @visibleForTesting
 Future<void> lifeOsPrioritizeForegroundSnapshot({
   required Future<void> Function() connectRealtime,
   required Future<void> Function() pullSnapshot,
   required Future<void> Function() drainOutbox,
+  Future<void> Function()? drainIndependentOutboxes,
   Duration realtimeGrace = const Duration(seconds: 1),
 }) async {
   try {
@@ -19,10 +19,10 @@ Future<void> lifeOsPrioritizeForegroundSnapshot({
     // The subscriptions handle their own retries.
   }
   try {
-    await pullSnapshot();
-  } finally {
-    unawaited(drainOutbox().catchError((Object _, StackTrace _) {}));
-  }
+    final snapshot = Future<void>.sync(pullSnapshot);
+    if (drainIndependentOutboxes != null) unawaited(Future<void>.sync(drainIndependentOutboxes).catchError((Object _, StackTrace _) {}));
+    await snapshot;
+  } finally { unawaited(drainOutbox().catchError((Object _, StackTrace _) {})); }
 }
 
 /// Start both independent authenticated reads before waiting for either one.
@@ -90,7 +90,7 @@ extension DbCoreExtension on DatabaseService {
       }
     }
     // Boot needs an authStore instance, not a blocking health round-trip.
-    // The first post-shell foreground sync verifies connectivity.
+    // Explicit health diagnostics only; authenticated data traffic is independent.
     if (verifyReachability) await _maybeVerifyPocketBaseReachable();
     _attachPocketBaseRealtimeGuards();
     SyncManager.instance.attachIfNeeded();
@@ -160,105 +160,6 @@ extension DbCoreExtension on DatabaseService {
     planStreamLifecycleLog(
       'realtimeSubscribe status=error source=$source exception=$e',
     );
-  }
-
-  Future<void> _maybeVerifyPocketBaseReachable() async {
-    final now = DateTime.now();
-    final until = _pbReadBackoffUntil;
-    if (until != null && now.isBefore(until)) {
-      return;
-    }
-    final lastProbe = _pbLastHealthProbeAt;
-    if (lastProbe != null &&
-        _pbLastHealthOk == true &&
-        now.difference(lastProbe) < DatabaseService._kMinGapHealthWhenOk) {
-      return;
-    }
-    final report = _captureSyncFailure();
-    try {
-      await _pb.health.check().timeout(const Duration(seconds: 3));
-      _clearPocketBaseConnectivityBackoff();
-      _pbLastHealthProbeAt = DateTime.now();
-      final wasOk = _pbLastHealthOk;
-      _pbLastHealthOk = true;
-      if (kDebugMode && wasOk != true) {
-        debugPrint('[PB] /api/health OK — $kPocketBaseUrl');
-      }
-    } catch (e) {
-      report(SyncDiagnosticOperation.serverCheck, e is ClientException ? e.statusCode : null);
-      _registerPocketBaseUnreachable(e);
-    }
-  }
-
-  void _registerPocketBaseUnreachable(Object e) {
-    final until = DateTime.now().add(
-      const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
-    );
-    if (_androidSyncDiagnostics && e is TimeoutException) {
-      _pbAndroidHealthTimeoutUntil = until;
-    } else {
-      _pbNextAllowedNetworkAt = until;
-    }
-    if (_androidSyncDiagnostics) {
-      syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
-    }
-    _pbLastHealthProbeAt = DateTime.now();
-    final wasOk = _pbLastHealthOk;
-    _pbLastHealthOk = false;
-    if (kDebugMode && wasOk != false) {
-      debugPrint(
-        '[PB] /api/health failed — circuit ${DatabaseService._pbCircuitCooldownSeconds}s: $e',
-      );
-    }
-  }
-
-  void _clearPocketBaseConnectivityBackoff() {
-    _pbNextAllowedNetworkAt = null;
-    _pbAndroidHealthTimeoutUntil = null;
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(null);
-  }
-
-  bool _isPbCircuitWorthyFailure(Object e) {
-    if (e is ClientException) {
-      final c = e.statusCode;
-      if (c == 404 || c == 408 || c == 425 || c == 429) return true;
-      if (c >= 500) return true;
-      if (c <= 0) return true;
-      final blob = '${e.originalError} $e'.toLowerCase();
-      if (blob.contains('socket') ||
-          blob.contains('connection refused') ||
-          blob.contains('failed host lookup') ||
-          blob.contains('network is unreachable') ||
-          blob.contains('timed out') ||
-          blob.contains('connection reset')) {
-        return true;
-      }
-    }
-    final s = e.toString().toLowerCase();
-    return e is TimeoutException ||
-        s.contains('socketexception') ||
-        s.contains('connection refused') ||
-        s.contains('failed host lookup') ||
-        s.contains('connection reset') ||
-        s.contains('err_connection_refused');
-  }
-
-  void _maybeOpenPbCircuitFromListFailure(Object e, String reason) {
-    if (!_isPbCircuitWorthyFailure(e)) return;
-    _pbNextAllowedNetworkAt = DateTime.now().add(
-      const Duration(seconds: DatabaseService._pbCircuitCooldownSeconds),
-    );
-    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
-    if (kDebugMode) {
-      debugPrint(
-        '[PB] $reason — circuit ${DatabaseService._pbCircuitCooldownSeconds}s (404/connection): $e',
-      );
-    }
-  }
-
-  /// Same as [_maybeVerifyPocketBaseReachable] — used from [_loadInner] (debug builds).
-  Future<void> _debugPocketBaseHealth() async {
-    await _maybeVerifyPocketBaseReachable();
   }
 
   // ---------------------------------------------------------------------------
@@ -369,31 +270,11 @@ extension DbCoreExtension on DatabaseService {
   // Lifecycle observer
   // ---------------------------------------------------------------------------
 
-  void _scheduleAppOpenSyncRetry() {
-    _appOpenSyncRetryTimer?.cancel();
-    final until = _pbReadBackoffUntil;
-    final remaining = until?.difference(DateTime.now()) ?? Duration.zero;
-    final delay = remaining.isNegative ? Duration.zero : remaining;
-    _appOpenSyncRetryTimer = Timer(
-      delay + const Duration(milliseconds: 250),
-      () {
-        _appOpenSyncRetryTimer = null;
-        if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
-          return;
-        }
-        unawaited(refreshForegroundData());
-      },
-    );
-  }
-
   void _registerAppLifecycleObserverOnce() {
     if (DatabaseService._appLifecycleObserverRegistered) return;
     DatabaseService._appLifecycleObserver.onResumed = () {
-      if (_pbHttpBackoffActive) {
-        _scheduleAppOpenSyncRetry();
-      } else {
-        unawaited(refreshForegroundData());
-      }
+      SyncManager.instance.retryPendingOnForeground();
+      unawaited(refreshForegroundData());
     };
     WidgetsBinding.instance.addObserver(DatabaseService._appLifecycleObserver);
     DatabaseService._appLifecycleObserverRegistered = true;
@@ -440,6 +321,9 @@ extension DbCoreExtension on DatabaseService {
     _planningRefreshWantsNetworkPump = false;
     unawaited(NotificationService.instance.cancelAllPlanReminders());
     unawaited(_cancelPlansRealtimeSubscription());
+    _plansRealtimeReconnectTimer?.cancel();
+    _plansRealtimeReconnectTimer = null;
+    _plansRealtimeFailureStreak = 0;
     unawaited(_cancelCatalogRealtimeSubscriptions());
     _catalogRealtimeReconnectTimer?.cancel();
     _catalogRealtimeReconnectTimer = null;
@@ -456,6 +340,8 @@ extension DbCoreExtension on DatabaseService {
     _clearPocketBaseConnectivityBackoff();
     _lastSuccessfulRecordsNetworkFetchAt = null;
     _pbLastHealthProbeAt = null;
+    _pbHealthProbeRetryAt = null;
+    _pbHealthProbeInFlight = null;
     _pbLastHealthOk = null;
     try {
       _isInitialized = false;
@@ -704,6 +590,7 @@ extension DbCoreExtension on DatabaseService {
       _categoryController.add(List.from(_rules));
       _tasksController.add(List.from(_tasksCache));
       _isInitialized = true;
+      unawaited(SyncManager.instance.localSessionReady());
       _registerAppLifecycleObserverOnce();
       _scheduleAppOpenSyncRetry();
       StartupLog.scheduleAfterFirstFrame(
@@ -719,6 +606,7 @@ extension DbCoreExtension on DatabaseService {
     _categoryController.add(List.from(_rules));
     _tasksController.add(List.from(_tasksCache));
     _isInitialized = true;
+    unawaited(SyncManager.instance.localSessionReady());
     _registerAppLifecycleObserverOnce();
     // Category reconciliation cannot gate first paint. Empty server lists
     // cannot erase the cached tree (enforced by _loadRulesFromNoco).
@@ -790,6 +678,19 @@ extension DbCoreExtension on DatabaseService {
     StartupLog.markInteractive();
   }
 
+  /// A Wi-Fi/mobile/VPN route change may leave the old SSE socket apparently
+  /// connected. Reuse the owner-scoped catch-up scheduler even with no writes
+  /// queued, and wait for an older in-flight snapshot before taking a new one.
+  void scheduleIncomingSyncAfterNetworkChange() {
+    if (!_isInitialized || !_hasAuthenticatedUserId ||
+        !(currentProfileId?.isNotEmpty ?? false)) return;
+    // The transport-only read cooldown belonged to the old route. A real
+    // server throttle (_pbNextAllowedNetworkAt) still governs every request.
+    _pbReadFailureUntil = null;
+    if (_androidSyncDiagnostics) syncDiagnostics.updateCooldown(_pbReadBackoffUntil);
+    _scheduleAppOpenSyncRetry();
+  }
+
   /// Foreground/app-open refresh: arm push first, then one catch-up pull.
   /// Never polls and never requires a user gesture.
   Future<void> refreshForegroundData() {
@@ -805,29 +706,28 @@ extension DbCoreExtension on DatabaseService {
     return run;
   }
 
-  // Allow the existing authenticated refresh to complete on Android links
-  // where TLS and proxy setup can exceed the optional 3s health probe.
-  Duration get _foregroundAuthDeadline => _androidSyncDiagnostics
-      ? const Duration(seconds: 8)
-      : const Duration(seconds: 3);
+  // Authenticated verification is distinct from optional health telemetry.
+  Duration get _foregroundAuthDeadline => const Duration(seconds: 12);
 
   Future<void> _refreshForegroundDataBody() async {
-    if (!(currentProfileId?.isNotEmpty ?? false)) return;
-    if (!_isInitialized) return;
+    if (!(currentProfileId?.isNotEmpty ?? false) || !_isInitialized) return;
     if (_pbHttpBackoffActive) {
       _scheduleAppOpenSyncRetry();
+      if (!_recordOutboxBackoffActive && offlineSync.pendingCount > 0) {
+        unawaited(_drainPlanAndCategoryWrites().catchError((Object _, StackTrace _) {}));
+      }
       return;
     }
     _appOpenSyncRetryTimer?.cancel();
     _appOpenSyncRetryTimer = null;
-
     final foregroundOwner = currentProfileId;
     final authenticatedOwner = _pb.authStore.record?.id ?? '';
-    bool sameOwner() => _isInitialized &&
-        _pb.authStore.isValid &&
+    final generation = _recordsSessionGeneration;
+    bool sameSession() => _isInitialized && generation == _recordsSessionGeneration &&
         authenticatedOwner.isNotEmpty &&
         currentProfileId == foregroundOwner &&
         _pb.authStore.record?.id == authenticatedOwner;
+    bool sameOwner() => sameSession() && _pb.authStore.isValid;
     if (authenticatedOwner.isEmpty) return;
 
     // Never let an expired/revoked server token turn protected collections
@@ -839,6 +739,7 @@ extension DbCoreExtension on DatabaseService {
           .authRefresh()
           .timeout(_foregroundAuthDeadline);
     } on ClientException catch (e) {
+      if (!sameSession()) return;
       if (isPocketBaseSessionRejected(e.statusCode)) {
         final handler = onSessionInvalid;
         if (handler != null) {
@@ -852,6 +753,7 @@ extension DbCoreExtension on DatabaseService {
       }
       return;
     } catch (e) {
+      if (!sameSession()) return;
       _maybeOpenPbCircuitFromListFailure(e, 'foregroundAuthRefresh');
       if (_pbHttpBackoffActive) {
         _scheduleAppOpenSyncRetry();
@@ -868,21 +770,22 @@ extension DbCoreExtension on DatabaseService {
     var startedPull = false;
     await lifeOsPrioritizeForegroundSnapshot(
       connectRealtime: () async {
-        final realtimeBridgesRegistered =
-            _recordsRealtimeUnsubscribe != null &&
-            _plansRealtimeUnsubscribe != null &&
-            _categoriesRealtimeUnsubscribe != null &&
-            _tagsRealtimeUnsubscribe != null &&
-            _profileRealtimeUnsubscribe != null;
+        final recordsRegistered = _recordsRealtimeUnsubscribe != null;
+        final catalogsRegistered = _categoriesRealtimeUnsubscribe != null &&
+            _tagsRealtimeUnsubscribe != null && _profileRealtimeUnsubscribe != null;
+        final realtimeBridgesRegistered = recordsRegistered &&
+            _plansRealtimeUnsubscribe != null && catalogsRegistered;
         if (!realtimeBridgesRegistered) {
           await Future.wait<void>([
-            _startRecordsRealtimeSubscription(),
-            _startPlansRealtimeSubscription(),
-            _startCatalogRealtimeSubscriptions(),
+            if (!recordsRegistered) _startRecordsRealtimeSubscription(),
+            if (_plansRealtimeUnsubscribe == null)
+              _startPlansRealtimeSubscription(),
+            if (!catalogsRegistered) _startCatalogRealtimeSubscriptions(),
           ]);
-          // A handshake that finished after the read began might have
-          // missed events between the snapshot and topic registration.
-          if (startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
+          // Only a *new* Records handshake can miss records during this pull.
+          // A missing unrelated catalog must not tear down the healthy bridge
+          // or schedule another complete records snapshot on every retry.
+          if (!recordsRegistered && startedPull && sameOwner() && _recordsRealtimeUnsubscribe != null) {
             _realtimeTransportGapDetected = true;
             _scheduleRealtimeGapCatchUp();
           }
@@ -908,15 +811,11 @@ extension DbCoreExtension on DatabaseService {
             notifyPlanningRefresh(scheduleNetworkRefresh: false);
             persistPlansWarmSnapshotsToDisk();
           }
-          if (kIsWeb) {
-            await lifeOsReadForegroundRecordsAndPlans(
-              readPlans: pullPlanningCatalog,
-              readRecords: () async { await _fetchRecordsIntoCache(forceNetwork: true); },
-            );
-          } else {
-            await _fetchRecordsIntoCache(forceNetwork: true);
-            await pullPlanningCatalog();
-          }
+          // Android and Web have the same independent incoming lanes.
+          await lifeOsReadForegroundRecordsAndPlans(
+            readPlans: pullPlanningCatalog,
+            readRecords: () async { await _fetchRecordsIntoCache(forceNetwork: true); },
+          );
           if (!sameOwner()) return;
           unawaited(_loadRulesFromNoco().catchError((Object _, StackTrace _) {}));
           notifyPlanningRefresh(scheduleNetworkRefresh: false, pumpNetworkNow: true);
@@ -926,16 +825,16 @@ extension DbCoreExtension on DatabaseService {
           if (sameOwner() && _pbHttpBackoffActive) _scheduleAppOpenSyncRetry();
         }
       },
+      drainIndependentOutboxes: () async { if (sameOwner()) await _drainPlanAndCategoryWrites(); },
       drainOutbox: () async {
-        if (!sameOwner() || _pbHttpBackoffActive) return;
+        if (!sameOwner() || _recordOutboxBackoffActive || offlineSync.authPaused) return;
         await offlineSync.bootstrapFromOutboxes(pbBackoffActive: false);
-        if (!sameOwner()) return;
+        if (!sameOwner() || offlineSync.authPaused) return;
         await flushPendingLocalMutations();
         if (sameOwner()) await _reconcileDuplicatePrimaryRunningRecords();
       },
     );
   }
-
   /// Recover a write-paused queue independently of incoming realtime.
   /// A locally valid token is not proof of server authentication.
   Future<void> retryAuthPausedOutgoingSync() async {

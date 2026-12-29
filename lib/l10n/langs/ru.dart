@@ -1,5 +1,7 @@
 // App strings (RU).
 
+import 'package:counter/l10n/langs/notes_sharing.dart';
+
 const Map<String, String> kRuL10n = {
   'app_title': 'Life OS',
   'save': 'Сохранить',
@@ -1063,18 +1065,6 @@ const Map<String, String> kRuL10n = {
   'notes_tools_special_blocks': 'Специальные блоки',
   'notes_tools_code_block': 'Блок кода',
   'notes_tools_collapsible': 'Сворачиваемый раздел',
-  'notes_tools_data_links': 'Данные и ссылки',
-  'notes_tools_table': 'Таблица',
-  'notes_tools_link_card': 'Карточка ссылки',
-  'notes_tools_more_hint':
-      'Действия блока и ссылки Life OS появляются здесь контекстно.',
-  'notes_tools_table_size': 'Размер таблицы',
-  'notes_tools_add_row': 'Добавить строку',
-  'notes_tools_add_column': 'Добавить столбец',
-  'notes_tools_header_row': 'Строка заголовков',
-  'notes_tools_remove_row': 'Удалить строку',
-  'notes_tools_remove_column': 'Удалить столбец',
-  'notes_tools_create_plan': 'Создать план из выделения',
-  'notes_tools_plan_created': 'План добавлен в Списки',
+  ...kRuNotesSharing,
   'plan_schedule_adjusted': 'Пересекается с другой задачей — перенесено на %s',
 };

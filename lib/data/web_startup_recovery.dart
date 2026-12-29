@@ -332,6 +332,7 @@ extension WebStartupRecordReadExtension on DatabaseService {
     int? requestSequence,
     int? changeSequence,
     String? fetchOwner,
+    Future<void> Function()? mergeForTest,
   }) async {
     if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) {
       if (stillCurrent()) _publishWebReadOnlyRecords(rows, stillCurrent,
@@ -339,14 +340,28 @@ extension WebStartupRecordReadExtension on DatabaseService {
         fetchOwner: fetchOwner);
       return false;
     }
+    final verifiedServerRows = kIsWeb ? List<Map<String,dynamic>>.of(rows) : rows;
     try {
-      await _mergePendingRecordCreatesIntoRows(rows, prefs);
+      if (mergeForTest != null) { await mergeForTest(); } else { await _mergePendingRecordCreatesIntoRows(rows, prefs); }
       return true;
     } catch (error) {
       if (!kIsWeb) rethrow;
       if (stillCurrent()) {
         // A local journal failure is not a PocketBase transport failure.
+        WebRecordJournal.recordStartupRecoveryPending = true;
         offlineSync.markRecordJournalUnavailable();
+        // A journal can fail after boot too. Continue showing authenticated
+        // server rows with the existing pending shadows, then recover the
+        // original queue; do not overwrite or interpret it as empty.
+        _publishWebReadOnlyRecords(verifiedServerRows, stillCurrent,
+          requestSequence: requestSequence, changeSequence: changeSequence, fetchOwner: fetchOwner);
+        final owner = currentProfileId;
+        final generation = _recordsSessionGeneration;
+        _webStartupRecoveryTimer ??= Timer(const Duration(seconds: 5), () {
+          _webStartupRecoveryTimer = null;
+          unawaited(_recoverWebStartupJournal(owner, generation,
+            recoverRecords: true, recoverPlans: false));
+        });
         print('WEB_BOOT_STAGE stage=record_overlay status=retry error=${error.runtimeType}');
       }
       return false;
@@ -356,6 +371,6 @@ extension WebStartupRecordReadExtension on DatabaseService {
   @visibleForTesting
   Future<bool> debugApplyJournalOverlayForRecordRead(
     List<Map<String, dynamic>> rows,
-    SharedPreferences prefs,
-  ) => _applyJournalOverlayForRecordRead(rows, prefs, () => true);
+    SharedPreferences prefs, {Future<void> Function()? mergeForTest}
+  ) => _applyJournalOverlayForRecordRead(rows, prefs, () => true, mergeForTest: mergeForTest);
 }

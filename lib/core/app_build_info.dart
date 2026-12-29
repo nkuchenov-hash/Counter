@@ -12,6 +12,13 @@ abstract final class AppBuildInfo {
     defaultValue: 'unknown',
   );
 
+  static const String androidBuildNumber = String.fromEnvironment(
+    'ANDROID_BUILD_NUMBER',
+  );
+
+  static String get displayLabel =>
+      '${androidBuildNumber.isEmpty ? '' : '$androidBuildNumber · '}$gitCommit · $builtAt';
+
   static String bootLogLine({String? route}) {
     final r = route?.trim();
     final routePart = (r != null && r.isNotEmpty) ? ' route=$r' : '';

@@ -114,3 +114,51 @@ extension _NotesFormattingMenus on _NoteEditorPageState {
     );
   }
 }
+
+Future<void> _shareCurrentNote(_NoteEditorPageState state) async {
+  if (!await state._flushBeforeLeave() || !state.mounted) return;
+  await showSharedNoteDialog(
+    state.context, noteRowId: state._task.planRowIdForBackend,
+    title: state._titleController.text.trim(), document: state._editor.document,
+    onEnabled: () {
+      if (!state.mounted) return;
+      state._sourceDocument = state._sourceDocument.copyWith(
+        meta: NoteDocumentMeta(pinned: state._sourceDocument.meta.pinned, shared: true));
+      state._editor.markShared();
+    },
+  );
+}
+
+// Only consume an authoritative shared-note update; ordinary editors do not
+// rebuild on global planning events. Keep dirty local edits for the merge.
+void _refreshSharedNote(_NoteEditorPageState state) {
+  if (!state.mounted || state._dirty || state._saveInFlight != null ||
+      state._draftOwner != DatabaseService.instance.currentProfileId) return;
+  final brain = DatabaseService.instance;
+  final task = brain.getCachedPlanningTaskForEdit(state._task.planRowIdForBackend);
+  if (task == null || !task.isSynced) return;
+  if (!state._sourceDocument.meta.shared && !(task.notesDeltaJson?.contains('"shared":true') ?? false)) return;
+  final doc = brain.parseNoteDocument(task);
+  if (!doc.meta.shared || (task.notesDeltaJson == state._task.notesDeltaJson &&
+      task.title == state._task.title)) return;
+  state._applySharedRemote(() {
+    state._task = task;
+    state._sourceDocument = doc;
+    state._editor.acceptRemoteSharedDocument(doc);
+    if (state._titleController.text != task.title) state._titleController.text = task.title;
+    state._syncEditorsWithDocument();
+  });
+}
+
+bool _sameRuns(List<NoteTextRun> left, List<NoteTextRun> right) {
+  if (identical(left, right)) return true;
+  if (left.length != right.length) return false;
+  for (var index = 0; index < left.length; index++) {
+    if (left[index].text != right[index].text ||
+        left[index].marks.toJson().toString() !=
+            right[index].marks.toJson().toString()) {
+      return false;
+    }
+  }
+  return true;
+}

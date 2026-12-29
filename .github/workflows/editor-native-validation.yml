@@ -39,12 +39,20 @@ jobs:
           V45_CAPTURE_DIR: visual-v45/flutter
         run: flutter test test/editor_v45_chrome_test.dart
       - run: flutter test test/app_control_consistency_test.dart
+      - name: Record title, adaptive picker, IME footer and category icon regressions
+        run: flutter test test/record_editor_picker_regression_test.dart
+      - name: Verify the same adaptive picker and record editor on Chrome
+        run: flutter test --platform chrome test/record_editor_picker_regression_test.dart
       - name: Record minute-boundary native editor and Android picker contract
         run: flutter test test/stopped_record_minute_boundary_test.dart
       - name: Record minute-boundary Chrome editor
         run: flutter test --platform chrome test/stopped_record_minute_boundary_test.dart
       - run: flutter test test/notes_mobile_keyboard_regression_test.dart
+      - run: flutter test test/shared_note_guest_editor_test.dart
+      - run: flutter test --platform chrome test/shared_note_guest_editor_test.dart
       - run: flutter test test/planning_edit_sheet_layout_test.dart test/notes_canonical_components_test.dart
+      - name: Plan linked date picker in Chrome
+        run: flutter test --platform chrome test/planning_edit_sheet_layout_test.dart --plain-name "plan date picker moves both endpoints"
       - name: Capture the preserved v45 HTML at the same viewport sizes
         run: |
           set -euo pipefail

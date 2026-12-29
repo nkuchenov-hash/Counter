@@ -649,8 +649,8 @@ void main() {
       final backend = _Backend();
       await _withAndroidRecordSync(backend, (db, prefs) async {
         await db.ensurePocketBaseReady();
-        // Waited 3s for a 4.5s health endpoint: only reads may defer now.
-        expect(db.pbHttpBackoffActive, isTrue);
+        // Optional health timeout must not gate authenticated data traffic.
+        expect(db.pbHttpBackoffActive, isFalse);
         expect(backend.completedHealth, 0);
         backend.categoryAvailable = true;
         final first = _startItem('slow-health', fromPlan: true);

@@ -72,6 +72,10 @@ Do not change `web/index.html`, global `html/body` overflow behavior, global vie
 
 A Notes-only regression should be fixed inside the Notes feature whenever possible.
 
+## Embedded Notes canvas
+
+The desktop master/detail editor centers the full-height rounded paper within the available pane to the right of the library, with a maximum width of 960 logical px (the existing editor surface token). Narrower panes fill their available width, and the standalone/mobile editor and inline Planning sheet retain their existing layouts. The document rail, toolbar and scroll ownership are unchanged.
+
 ## Embedded Notes toolbar fade
 
 - The embedded editor keeps the canonical floating Notes formatting toolbar; it must not sit on a separate blurred or tinted rectangular backplate.
@@ -124,3 +128,30 @@ The successful production deploy from that source was published to `gh-pages` as
 `3d344c2453a0bcd0c88544d998ca5f750fbe12f4`
 
 This contract records the architecture lesson from that regression so future Notes work preserves the stable editor structure rather than rediscovering it through production failures.
+
+## Shared text and checklist notes
+
+The standalone editor's existing three-dot menu offers Share. Sharing is
+explicit, limited to a selected text/checklist note, and not inherited by
+other notes or accounts. The owner can copy a view link or an edit link and
+revoke both. The edit credential stays in the URL fragment; the preview
+crawler receives only the read capability. Browser guests do not require a
+Life OS account. The server updates the original plan document and
+projections, never a second independent copy. Bounded per-item operations
+preserve edits to unrelated items; conflicting same-item edits do not
+silently overwrite. Telegram may cache the Open Graph title and description.
+Interactive Telegram bot messages require a separate configured bot.
+
+The sharing dialog normalizes a retained optimistic note ID through its stable
+business UUID after the create response. Opening the dialog during creation
+does not report a conflict. An explicit link creation waits only for that
+note's pending durable mutations, then uses the server-verified snapshot;
+unrelated queued plans do not block sharing.
+
+The private LIFE OS plugin can arrange the existing standard text blocks (H1–H3, paragraph, checklist, bullets/numbered lists, quote, code) through the same shared edit capability. Insert/move/group operations use an exact ordered ID snapshot and a single transaction. Grouping adds standard H2 blocks and moves existing checklist objects without rewriting IDs, text, inline marks or completion flags. If structure has changed, return 409 and require a fresh read; an exact already-applied retry does not write again. The owner merge retains guest order while adding unrelated content, and conflicts rather than overwriting when both sides reorder. Public guest-page presentation and native editor layout are unchanged.
+
+## Canonical guest editor
+
+The shared link is an escaped crawler preview and semantic fallback, not an independently editable HTML application. Its browser navigation opens the existing Flutter NoteEditorPage through a dedicated release-versioned guest HTML bootstrap (no external account scripts) in an isolated guest shell before account bootstrap; the read/edit capabilities stay in the browser fragment and are never logged or placed in an HTTP URL for the edit credential. H1–H3, marks, quotations, lists and checklist blocks are rendered and edited by the existing production canvas. Guest mode removes owner-only pin/delete/share/navigation and unsupported account/media operations; a view capability is genuinely read-only. The document endpoint exposes only note title and existing shareable text blocks, not owner metadata. A guest draft is immediate, background saves use bounded transactions with raw-document merge bases, and conflicts/unavailable links never silently erase a pending draft. Revocation removes access; read-only preview uses the same canonical widgets. No change to private Notes layout.
+
+The crawler response includes escaped title, eight text items and check progress, with the public LIFE OS icon in Open Graph metadata. It neither sends the edit capability to a crawler nor guarantees that a messaging client will display or invalidate a cached preview.

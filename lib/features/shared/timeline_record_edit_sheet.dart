@@ -1,9 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
-import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
-import 'package:counter/core/picker_entry_modes.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/features/shared/edit_sheet/category_edit_draft.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
@@ -21,7 +20,6 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:omni_datetime_picker/omni_datetime_picker.dart';
 
 import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/features/shared/edit_sheet/record_edit_save_policy.dart';
@@ -82,6 +80,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       FocusNode(debugLabel: 'record-notes-scope', skipTraversal: true);
   Timer? _notesFocusExitTimer;
   Timer? _titleAssistDebounce;
+  String? _recordTimeTitleRaw;
+  String? _recordTimeTitleClean;
   final _recordAutosaveGate = EditSheetAutosaveGate(debounce: const Duration(milliseconds: 1500));
   /// Existing/optimistic record key for edits.
   bool get _isPersistedRecord => recordEditHasUpdatableRecordKey(
@@ -283,6 +283,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     _sourcePlanPbId =
         DatabaseService.pocketRelationIdOrNull(widget.record.sourcePlanId) ??
         '';
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
   }
 
   Future<void> _restoreLocalPhotos() async {
@@ -489,6 +490,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _pickStart([Rect? anchor]) async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     final initial = _startDisplay ?? displayNow();
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Начало' : 'Start');
@@ -503,6 +505,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _pickEnd([Rect? anchor]) async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     final initial = _endDisplay ?? displayNow();
     final picked = await showAppDateTimePicker(context, initial: initial, sourceRect: anchor,
       heading: currentLocale.value == 'ru' ? 'Окончание' : 'End');
@@ -514,6 +517,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _save() async {
+    _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     await _photosReady;
     try { await _photoJournal?.pending; } catch (_) {
       if (mounted) AppSnack.failed();
@@ -761,26 +765,36 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         : (pairs.isNotEmpty
               ? pairs.first.id
               : CategoryRule.uncategorizedSyntheticId);
-    return Material(
-      clipBehavior: Clip.none,
-      color: NotesFigmaTokens.surfaceCard(context),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Column(
-        children: [
-          EditorV45Title(
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final dockActions = keyboardOpen && !notesEditing;
+    final actions = EditorV45Actions(
+                      primaryLabel: _isPersistedRecord ? (currentLocale.value == 'ru' ? 'Закрыть' : 'Close') : (currentLocale.value == 'ru' ? 'Создать запись' : 'Create record'),
+                      onPrimary: _save,
+                      onCancel: _isPersistedRecord ? null : () => Navigator.of(context).pop(),
+                      onDelete: _isPersistedRecord ? widget.onDelete : null,
+                      onStop: isRunning ? widget.onStop : null,
+                    );
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min, children: [
+        EditorV45Title(
             controller: _titleController,
-            onChanged: (raw) => _handleRecordTitleInput(this, raw),
+            onChanged: (raw) {
+              if (!_isPersistedRecord && widget.record.endTime != null) {
+                final oldStart = _startDisplay;
+                final oldEnd = _endDisplay;
+                _applyRecordTitleSchedule(this, raw, normalize: false);
+                if (oldStart != _startDisplay || oldEnd != _endDisplay) setState(() {});
+              }
+              _handleRecordTitleInput(this, raw);
+            },
+            onSubmitted: (raw) => setState(() => _applyRecordTitleSchedule(this, raw, normalize: true)),
             onClose: _closeRecordEditor,
             creating: !_isPersistedRecord,
             writing: notesEditing,
             contextLabel: currentLocale.value == 'ru' ? 'Заметка записи' : 'Record note',
             contextTime: editorV45Range(_startDisplay, _endDisplay),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                EditorV45Collapsible(collapsed: notesEditing,
+        EditorV45Collapsible(collapsed: notesEditing,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(24, 4, 24, _notesReading ? 12 : 16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -822,16 +836,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                     ),
                   ),
                 )),
-                Expanded(
-                  child: EditorV45ActionOverlay(visible: !notesEditing,
-                    actions: EditorV45Actions(
-                      primaryLabel: _isPersistedRecord ? (currentLocale.value == 'ru' ? 'Закрыть' : 'Close') : (currentLocale.value == 'ru' ? 'Создать запись' : 'Create record'),
-                      onPrimary: _save,
-                      onCancel: _isPersistedRecord ? null : () => Navigator.of(context).pop(),
-                      onDelete: _isPersistedRecord ? widget.onDelete : null,
-                      onStop: isRunning ? widget.onStop : null,
-                    ),
-                    content: TabBarView(
+      ]);
+    final tabContent = TabBarView(
                     controller: _tabController,
                     children: [
                       Focus(
@@ -863,15 +869,31 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                         scrollController: widget.scrollController,
                         categoryId: catVal,
                       )),
-                    ],
-                  )),
-                ),
-
-              ],
+                    ]);
+    // The title/metadata header may scroll independently, never wrap Notes in
+    // another scroll owner. During title IME, reserve a real footer outside
+    // the tabs instead of painting a 100px overlay into a shrunken viewport.
+    return Material(
+      clipBehavior: Clip.none,
+      color: NotesFigmaTokens.surfaceCard(context),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: Column(children: [
+        Expanded(child: LayoutBuilder(builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: math.max(0.0,
+                constraints.maxHeight - (dockActions ? 46.0 : 80.0))),
+              child: SingleChildScrollView(key: const ValueKey('record-editor-header-scroll'),
+                primary: false, child: header),
             ),
-          ),
-        ],
-      ),
+            Expanded(child: EditorV45ActionOverlay(
+              visible: !notesEditing && !dockActions,
+              actions: actions, content: tabContent,
+            )),
+          ],
+        ))),
+        if (dockActions) actions,
+      ]),
     );
   }
 }

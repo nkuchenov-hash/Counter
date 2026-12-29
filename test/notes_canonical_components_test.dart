@@ -284,7 +284,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         SizedBox(
-          width: 960,
+          width: 760,
           height: 610,
           child: NotesEmbeddedEditorScope(
             onClose: () {},
@@ -308,6 +308,7 @@ void main() {
     expect(clip.borderRadius, BorderRadius.circular(20));
     final back = find.byIcon(Icons.arrow_back_rounded);
     final bounds = tester.getRect(find.byKey(surfaceKey));
+    expect(bounds.width, 760);
     expect(tester.getTopLeft(back).dy - bounds.top, greaterThan(20));
     final backMaterial = find.ancestor(
       of: back,
@@ -781,33 +782,48 @@ void main() {
       tester.view.physicalSize = const Size(1400, 900);
       await tester.pumpWidget(
         _host(
-          NotesEmbeddedEditorScope(
-            onClose: () {},
-            child: NotesEditorScreen(
-              titleController: headingController,
-              onTitleChanged: (_) {},
-              onDone: () {},
-              pinned: false,
-              onTogglePinned: () {},
-              onDelete: () {},
-              categoryLabel: 'Work',
-              content: const SizedBox.shrink(),
-              toolbar: NotesEditorToolbar(
-                actions: [
-                  for (final tool in NotesToolbarTool.values)
-                    NotesToolbarAction(
-                      tool: tool,
-                      icon: _iconFor(tool),
-                      tooltip: tool.name,
-                      onPressed: () {},
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(width: 379),
+              Expanded(
+                child: NotesEmbeddedEditorScope(
+                  onClose: () {},
+                  child: NotesEditorScreen(
+                    titleController: headingController,
+                    onTitleChanged: (_) {},
+                    onDone: () {},
+                    pinned: false,
+                    onTogglePinned: () {},
+                    onDelete: () {},
+                    categoryLabel: 'Work',
+                    content: const SizedBox.shrink(),
+                    toolbar: NotesEditorToolbar(
+                      actions: [
+                        for (final tool in NotesToolbarTool.values)
+                          NotesToolbarAction(
+                            tool: tool,
+                            icon: _iconFor(tool),
+                            tooltip: tool.name,
+                            onPressed: () {},
+                          ),
+                      ],
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       );
       await tester.pump();
+      final surface = tester.getRect(find.byKey(
+        const ValueKey('notes-embedded-editor-rounded-surface'),
+      ));
+      expect(surface.width, NotesFigmaTokens.editorSurfaceMaxWidth);
+      expect(surface.height, 900);
+      expect(surface.center.dx, closeTo((379 + 1400) / 2, 0.01));
+
       expect(
         tester
             .getSize(find.byKey(const ValueKey('notes-editor-content-rail')))

@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -72,7 +73,7 @@ class _DefaultPlanTimesSettingsBlockState
   }
 
   Future<void> _chooseTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimeOnlyPicker(
       context: context,
       initialTime: _draftTime,
     );

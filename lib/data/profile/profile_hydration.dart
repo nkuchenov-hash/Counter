@@ -64,7 +64,7 @@ extension ProfileHydrationExtension on DatabaseService {
     }
   }
   Future<Map<String, dynamic>?> getUserProfile(String id) async {
-    await ensurePocketBaseReady();
+    await ensurePocketBaseReady(verifyReachability: false);
     final authValid = _pb.authStore.isValid;
     final auth = _pb.authStore.record;
     final authId = auth?.id.trim() ?? '';
@@ -89,7 +89,6 @@ extension ProfileHydrationExtension on DatabaseService {
     try {
       final rec = await _pb.collection(PbCollections.profiles).getOne(authId);
       final data = Map<String, dynamic>.from(rec.data)..['id'] = rec.id;
-      _profilePbRecordId = rec.id;
       final lang = (data['primary_language'] ?? '-').toString();
       final tz = (data['preferred_timezone'] ?? '-').toString();
       final off = data['timezone_offset'];
@@ -141,7 +140,7 @@ extension ProfileHydrationExtension on DatabaseService {
         a.displayName != b.displayName ||
         a.isAdmin != b.isAdmin;
   }
-  void _applyProfileFromPbMap(Map<String, dynamic> data) {
+  void _applyProfileFromPbMap(Map<String, dynamic> data, {String? verifiedOwner}) {
     if (data.isEmpty) {
       throw _ProfileFetchFailedException(
         404,
@@ -210,7 +209,11 @@ extension ProfileHydrationExtension on DatabaseService {
     final settingsUserId = authUid.isNotEmpty
         ? authUid
         : (uid != null && uid.isNotEmpty ? uid : rowUid);
-    final parsedAdmin = _profileBool(data['is_admin']);
+    final parsedAdmin = verifiedOwner != null &&
+        verifiedOwner == _authenticatedProfileOwner &&
+        data['id']?.toString() == verifiedOwner && _profileBool(data['is_admin']);
+    _verifiedProfileAdminOwner = parsedAdmin ? verifiedOwner : null;
+    _profilePbRecordId = data['id']?.toString();
     _settings = UserSettings(
       userId: settingsUserId,
       language: primaryLang,
@@ -274,9 +277,7 @@ extension ProfileHydrationExtension on DatabaseService {
   }) async {
     final sw = Stopwatch()..start();
     try {
-      final data = await getCurrentUserProfileMap();
-      _applyProfileFromPbMap(data);
-      await _mirrorProfileSettingsToDeviceCache();
+      await _refreshProfileFromServerOnce();
       sw.stop();
     } catch (e) {
       sw.stop();
@@ -291,6 +292,7 @@ extension ProfileHydrationExtension on DatabaseService {
   }
 
   Future<void> _loadSettingsFromNoco() async {
+    _observeProfileAuthority();
     final hadCache = await _hydrateSettingsFromDeviceCacheIfAvailable();
     if (hadCache) {
       _profileHydratedFromPb = true;

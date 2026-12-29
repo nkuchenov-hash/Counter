@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>LIFE OS</title>
+  <style>html,body{margin:0;width:100%;height:100%;overflow:hidden}</style>
+</head><body>
+  <script>
+    // Keep this entrypoint in the source Web bundle, so even the previously
+    // published deployment workflow includes it. Only load release-matched
+    // first-party JS, never account/OAuth scripts. The hash stays in this tab.
+    (async function () {
+      try {
+        let sha = ''; // RELEASE_SHA: replaced by current release pipeline
+        if (!sha) {
+          const response = await fetch('lifeos-build.txt', {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+          if (!response.ok) throw Error('Release unavailable');
+          sha = (await response.text()).trim();
+        }
+        if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Release unavailable');
+        const script = document.createElement('script');
+        script.src = 'flutter_bootstrap.js?v=' + sha;
+        script.async = true;
+        script.onerror = failed;
+        document.body.appendChild(script);
+      } catch (_) { failed(); }
+      function failed() {
+        const button = document.createElement('button');
+        button.textContent = navigator.language.startsWith('ru') ? 'Повторить' : 'Retry';
+        button.onclick = () => location.reload();
+        document.body.appendChild(button);
+      }
+    })();
+  </script>
+</body></html>
