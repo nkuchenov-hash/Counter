@@ -19,7 +19,7 @@ extension RecordOptimisticExtension on DatabaseService {
         break;
       }
     }
-    if (p == null) return data;
+    if (p == null || data['_localRecordExplicitEnd'] == true) return data;
     final m = Map<String, dynamic>.from(data);
     m['endTime'] = p.endUtc;
     m['status'] = 'completed';
@@ -84,6 +84,7 @@ extension RecordOptimisticExtension on DatabaseService {
       'id': restKey,
       'backendRestPathId': restKey,
       'record_id': biz,
+      'user_id': _userIdForWhere,
       'backendNumericId': null,
       'docId': 0,
       'title': title,

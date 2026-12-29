@@ -1,45 +1,6 @@
 part of '../database_service.dart';
 
-// Serialize PATCH writes per record. Network writes dispatched by rapid Notes
-// autosaves must reach PocketBase in the same order as local revisions.
-// This queue is network-only: record UI updates remain fully optimistic.
-final Map<String, Future<void>> _recordPatchNetworkTails =
-    <String, Future<void>>{};
-
 extension RecordOutboxSyncExtension on DatabaseService {
-  Future<bool> _patchRecordUpdateNetworkPhase({
-    required String owner,
-    required String originalInput,
-    required String resolvedPbId,
-    required String businessId,
-    required Map<String, dynamic> updates,
-    Map<String, dynamic>? rollbackRow,
-    Map<String, dynamic>? expectedRow,
-  }) async {
-    final previous = _recordPatchNetworkTails[resolvedPbId];
-    final released = Completer<void>();
-    final tail = released.future;
-    _recordPatchNetworkTails[resolvedPbId] = tail;
-    try {
-      if (previous != null) await previous;
-      return await _patchRecordUpdateNetworkPhaseInOrder(
-        owner: owner,
-        originalInput: originalInput,
-        resolvedPbId: resolvedPbId,
-        businessId: businessId,
-        updates: updates,
-        rollbackRow: rollbackRow,
-        expectedRow: expectedRow,
-      );
-    } finally {
-      if (identical(_recordPatchNetworkTails[resolvedPbId], tail)) {
-        _recordPatchNetworkTails.remove(resolvedPbId);
-      }
-      released.complete();
-    }
-  }
-
-
   void _appendPendingRecordCreateShadow(Map<String, dynamic> fields) {
     final businessId = (fields['record_id'] ?? '').toString().trim();
     if (businessId.isEmpty) return;
@@ -208,7 +169,12 @@ extension RecordOutboxSyncExtension on DatabaseService {
 
   TimelineRecord? _timelineRecordFromCacheInput(String originalInput) {
     final idx = _indexOfCachedRecordRow(originalInput, originalInput);
-    if (idx < 0) return null;
+    if (idx < 0) {
+      final pending = _optimisticPendingStartRecordMap;
+      if (pending == null || pending['user_id'] != _userIdForWhere ||
+          !_pendingStartRecordMatchesKey(pending, originalInput, originalInput)) return null;
+      return TimelineRecord.fromMap(pending, timezoneOffsetHours: _settings.timezoneOffsetHours);
+    }
     final row = _cachedFlatRecords[idx];
     final sysId = CategoryServiceExtension.recordsTablePk(row);
     return TimelineRecord.fromMap(
@@ -216,38 +182,6 @@ extension RecordOutboxSyncExtension on DatabaseService {
       systemId: sysId.isNotEmpty ? sysId : originalInput,
       timezoneOffsetHours: _settings.timezoneOffsetHours,
     );
-  }
-
-  Future<void> _enqueueRecordUpdateMutation({
-    required String owner,
-    required String originalInput,
-    required String businessId,
-    required Map<String, dynamic> patchFields,
-    String? pocketBaseId,
-    Object? error,
-    String syncStatus = RecordMutationOutbox.syncStatusPending,
-  }) async {
-    try {
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final normalized =
-          jsonDecode(jsonEncode(patchFields)) as Map<String, dynamic>;
-      if (businessId.trim().isEmpty || normalized.isEmpty) return;
-      await RecordMutationOutbox.enqueue(
-        prefs,
-        RecordMutationOutbox.newRecordUpdateItem(
-          owner: owner,
-          businessId: businessId.trim(),
-          patchFields: normalized,
-          pocketBaseId: pocketBaseId?.trim(),
-          originalQueryId: originalInput.trim(),
-          error: error,
-          syncStatus: syncStatus,
-        ),
-      );
-      unawaited(offlineSync.refreshPendingCount());
-    } catch (e) {
-      DatabaseService._log('RECORD_OUTBOX_ENQUEUE update: $e');
-    }
   }
 
   Future<bool> _enqueueRecordDeleteMutation({
@@ -450,6 +384,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         if (_pb.authStore.record?.id != ownerId) break;
         if (ok) {
           await RecordMutationOutbox.acknowledge(prefs, operationId);
+          _forgetRecordEditProjection(operationId);
           refreshAfterReplay = true;
         } else {
           final error = replayError ?? 'sync_failed';
@@ -458,6 +393,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
             operationId,
             error: error,
           );
+          _markRecordEditProjectionFailure(operationId, error);
+          if (const ['record_update HTTP 400', 'record_update HTTP 422',
+              'record_update HTTP 409'].contains(error)) refreshAfterReplay = true;
           blocked = true;
           final unplaced = error == 'record_start HTTP 409';
           barriers.defer(item, placementConflict: unplaced);
@@ -483,7 +421,12 @@ extension RecordOutboxSyncExtension on DatabaseService {
     } finally {
       _recordMutationOutboxFlushInFlight = false;
       _recordMutationOutboxFlushCompletion = null;
+      final editDrainRequested = _recordEditDrainRequested;
+      _recordEditDrainRequested = false;
       completion.complete();
+      if (editDrainRequested && !offlineSync.authPaused && !_recordOutboxBackoffActive) {
+        unawaited(flushPendingRecordMutations());
+      }
       offlineSync.setSyncing(isSyncFlushInFlight && !offlineSync.authPaused);
       unawaited(offlineSync.refreshPendingCount());
     }
@@ -498,15 +441,17 @@ extension RecordOutboxSyncExtension on DatabaseService {
     required Map<String, dynamic> fields,
     required bool allowIdentityRecovery,
     ValueChanged<int>? onHttpFailure,
+    String? editOperationId,
   }) async {
     final ownerId = expectedOwner;
     if (!_isCurrentRecordCreateOwner(ownerId)) return 401;
     final code = await _patchRecordsRowWith404Recovery(
       expectedOwnerId: ownerId,
-      verifyReachability: !_androidSyncDiagnostics,
+      verifyReachability: false,
       originalQueryId: originalInput,
       restId: pbId,
       fields: fields,
+      skipRecordEditOperationId: editOperationId, expectedEditBusinessId: businessId,
       onHttpFailure: onHttpFailure,
     );
     if (code != 404 || !allowIdentityRecovery || businessId.isEmpty) return code;
@@ -521,10 +466,11 @@ extension RecordOutboxSyncExtension on DatabaseService {
       // Never pass the old dead-letter alias to the new row.
       return await _patchRecordsRowWith404Recovery(
         expectedOwnerId: ownerId,
-        verifyReachability: !_androidSyncDiagnostics,
+        verifyReachability: false,
         originalQueryId: existing.id,
         restId: existing.id,
         fields: fields,
+      skipRecordEditOperationId: editOperationId, expectedEditBusinessId: businessId,
       onHttpFailure: onHttpFailure,
       );
     } on ClientException catch (e) {
@@ -823,6 +769,15 @@ extension RecordOutboxSyncExtension on DatabaseService {
         return false;
       }
       final updates = Map<String, dynamic>.from(wrapped);
+      final plan = updates.remove(_recordEditPlanCategoryIntent);
+      if (plan is String && plan.isNotEmpty) {
+        final local = await _resolveCategoryIdFromSourcePlanPbId(plan, verifyReachability: false);
+        if (!_isCurrentRecordCreateOwner(expectedOwner)) return false;
+        final pair = _recordCategoryDualityForLocalId(local);
+        if (pair == null) { fail('record_update_plan_category_unresolved'); return false; }
+        updates['category_id'] = pair.relationId;
+        updates['category_link'] = pair.relationId;
+      }
       final businessId = _bizKey(item);
       final originalInput = (item['originalQueryId'] ?? businessId)
           .toString()
@@ -847,6 +802,7 @@ extension RecordOutboxSyncExtension on DatabaseService {
         pbId: pbId,
         expectedOwner: expectedOwner,
         fields: _nocoFieldsForPatch(updates),
+        editOperationId: item['operationId']?.toString(),
         allowIdentityRecovery: allowIdentityRecovery,
         onHttpFailure: http?.observe,
       );

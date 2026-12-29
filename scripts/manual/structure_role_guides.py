@@ -22,9 +22,9 @@ FEATURE_SCREENS: dict[str, str] = {
 
 RECORD_PART: dict[str, tuple[str, str, str]] = {
     "record_crud": (
-        "Sends timeline record start, stop, edit, and delete to PocketBase.",
-        "When you tap Start or Stop, this file builds the network request and updates the local record list.",
-        "POST/PATCH/DELETE for the `records` table; `writeRecord`, `stopRecord`, `updateRecord`.",
+        "Captures timeline creates and edits in the durable record journal; owns record CRUD.",
+        "Creates and edits paint local state before durable acceptance and background PocketBase replay.",
+        "Local CRUD entrypoints `writeRecord`, `updateRecord`, delete; exact journal stage.",
     ),
     "record_optimistic": (
         "Shows timer start/stop on screen immediately — before PocketBase confirms.",
@@ -42,8 +42,8 @@ RECORD_PART: dict[str, tuple[str, str, str]] = {
         "Day index, warm window, row view-model builders for Timeline cards.",
     ),
     "record_outbox_helpers": (
-        "Queues record changes when offline and replays them when back online.",
-        "Start/stop on bad Wi‑Fi must not be lost — changes wait in SharedPreferences.",
+        "Drains durable record mutations; verifies canonical responses and acknowledges exact operations.",
+        "Start/stop/edit on bad Wi‑Fi must not be lost — changes are captured durably on Android and Web before dispatch.",
         "Record mutation outbox enqueue, flush, Highlander server sync phase.",
     ),
     "record_overlap_helpers": (

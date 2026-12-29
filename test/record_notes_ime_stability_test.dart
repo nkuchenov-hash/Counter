@@ -948,7 +948,7 @@ void main() {
     expect(recordSheet, contains('alreadyAppliedOptimistically: true'));
     expect(brain, contains('bool alreadyAppliedOptimistically = false'));
     expect(brain, contains(
-        'if (!alreadyAppliedOptimistically) applyOptimisticRecordRowEdit('));
+        'if (!alreadyAppliedOptimistically) {'));
   });
 
   test('Block-id lookup survives typing, reorder, and Undo', () {

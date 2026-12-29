@@ -291,6 +291,10 @@ abstract final class RecordMutationOutbox {
           existing['payload'] = <String, dynamic>{...prevPayload, ...nextPayload};
           // A newer revision invalidates stale in-flight acknowledgements.
           existing['operationId'] = item['operationId'];
+          existing['retryCount'] = item['retryCount'] ?? 0;
+          existing['syncStatus'] = item['syncStatus'];
+          existing.remove('lastError');
+          if (item['lastError'] != null) existing['lastError'] = item['lastError'];
           final pb = (item['pocketBaseId'] ?? '').toString().trim();
           if (pb.isNotEmpty) existing['pocketBaseId'] = pb;
           out[idx] = existing;
@@ -442,6 +446,37 @@ abstract final class RecordMutationOutbox {
     SharedPreferences prefs,
     Map<String, dynamic> item,
   ) => enqueueAll(prefs, [item]);
+
+  /// Strict edit acceptance: the coalesced receipt must exist inside the
+  /// transaction. A pending delete cannot silently swallow an accepted edit.
+  static Future<List<Map<String, dynamic>>?> enqueueEdit(
+    SharedPreferences prefs, Map<String, dynamic> item,
+  ) async {
+    if (kIsWeb) WebRecordJournal.requireRecordStartupRecoveryComplete();
+    return _serializeWrite(() async {
+      List<Map<String, dynamic>>? merge(String? raw) {
+        final next = coalesceQueue(_decode(raw)..add(item));
+        if (!next.any((e) => e['operationId'] == item['operationId'])) {
+          return null;
+        }
+        return next;
+      }
+      if (kIsWeb) {
+        WebRecordJournal.requireRecordStartupRecoveryComplete();
+        await _ensureWebMigration(prefs);
+        return WebRecordJournal.transact<List<Map<String, dynamic>>?>(
+          (raw, migrated, put) async {
+            final next = merge(raw);
+            if (next != null) await put(jsonEncode(next), migrated);
+            return next;
+          },
+        );
+      }
+      final next = merge(prefs.getString(_prefsKey));
+      if (next != null) await _persist(prefs, next);
+      return next;
+    });
+  }
 
   /// Atomically stage dependent operations (e.g. stop old child + create new).
   static Future<void> enqueueAll(

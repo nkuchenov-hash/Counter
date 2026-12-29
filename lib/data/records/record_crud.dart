@@ -1,7 +1,7 @@
 part of '../database_service.dart';
 
 extension RecordCrudExtension on DatabaseService {
-  Future<Map<String, dynamic>> _buildRecordPatchUpdates({
+  Map<String, dynamic> _buildRecordPatchUpdates({
     String? title,
     DateTime? startTime,
     DateTime? endTime,
@@ -13,22 +13,28 @@ extension RecordCrudExtension on DatabaseService {
     bool syncSourcePlan = false,
     bool clearSourcePlan = false,
     String? sourcePlanPocketRecordId,
-  }) async {
+    bool clearDeferredCategoryIntent = false,
+  }) {
     var categoryForPatch = categoryId;
     var shouldPatchCategory = categoryId != null;
+    String? deferredPlan;
     if (syncSourcePlan && !clearSourcePlan) {
       final sp0 = DatabaseService.pocketRelationIdOrNull(
         sourcePlanPocketRecordId,
       );
       if (sp0 != null) {
-        final pc = await _resolveCategoryIdFromSourcePlanPbId(sp0);
+        final pc = _tryResolveCategoryIdFromSourcePlanPbIdSync(sp0);
         if (_planLocalCategoryIdIsConcrete(pc)) {
           categoryForPatch = pc;
           shouldPatchCategory = true;
+        } else {
+          deferredPlan = sp0;
         }
       }
     }
-    final updates = <String, dynamic>{};
+    final updates = <String, dynamic>{
+      if (syncSourcePlan || clearDeferredCategoryIntent) _recordEditPlanCategoryIntent: deferredPlan,
+    };
     if (title != null) updates['title'] = title;
     if (endTime != null) {
       updates['end_time'] = endTime.toUtc().toIso8601String();
@@ -81,83 +87,6 @@ extension RecordCrudExtension on DatabaseService {
       }
     }
     return updates;
-  }
-
-  Future<bool> _patchRecordUpdateNetworkPhaseInOrder({
-    required String owner,
-    required String originalInput,
-    required String resolvedPbId,
-    required String businessId,
-    required Map<String, dynamic> updates,
-    Map<String, dynamic>? rollbackRow,
-    Map<String, dynamic>? expectedRow,
-  }) async {
-    DatabaseService._log('PATCH_ID_TRACE: record update pb id=$resolvedPbId');
-    final patchCode = await _patchRecordsRowWith404Recovery(
-      expectedOwnerId: owner,
-      originalQueryId: originalInput,
-      restId: resolvedPbId,
-      fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
-    );
-    if (_userIdForWhere != owner) {
-      if (patchCode < 200 || patchCode >= 300) {
-        await _enqueueRecordUpdateMutation(
-          owner: owner,
-          originalInput: originalInput, businessId: businessId,
-          pocketBaseId: resolvedPbId,
-        patchFields: updates,
-          error: patchCode,
-        );
-      }
-      return true;
-    }
-    if (patchCode == 404) {
-      _purgeGhostRecordById(resolvedPbId);
-      await _fetchRecordsIntoCache(forceNetwork: true);
-      if (_userIdForWhere != owner) return false;
-      _notifyTimelineAfterRecordCacheMutation();
-      AppSnack.failed();
-      return false;
-    }
-    if (patchCode >= 200 && patchCode < 300) {
-      _notifyTimelineAfterRecordCacheMutation();
-      unawaited(offlineSync.refreshPendingCount());
-      return true;
-    }
-    if (patchCode == 401 || patchCode == 403) {
-      await _enqueueRecordUpdateMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        patchFields: updates,
-        pocketBaseId: resolvedPbId,
-        error: patchCode,
-        syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-      );
-      if (_userIdForWhere != owner) return true;
-      offlineSync.setAuthPaused(true, message: 'HTTP $patchCode');
-      final loc = currentLocale.value;
-      final msg = patchCode == 401
-          ? t(loc, 'error_record_create_unauthorized')
-          : t(loc, 'error_record_create_forbidden');
-      _brainSnackError(msg);
-      return true;
-    }
-    if (_recordMutationRetriableHttpCode(patchCode)) {
-      await _enqueueRecordUpdateMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        patchFields: updates,
-        pocketBaseId: resolvedPbId,
-        error: patchCode,
-      );
-      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-      return true;
-    }
-    _restoreRecordIfUnchanged(rollbackRow, expectedRow);
-    AppSnack.failed();
-    return false;
   }
 
   Future<String?> writeRecord(
@@ -467,10 +396,12 @@ extension RecordCrudExtension on DatabaseService {
     var updatedPending = false;
     var categoryApplied = false;
     String? dayKey;
+    Map<String, dynamic>? beforeRow, expectedRow, beforePending, expectedPending;
 
     final idx = _indexOfCachedRecordRow(resolved, originalInput);
     if (idx >= 0) {
       final row = _cachedFlatRecords[idx];
+      beforeRow = Map<String, dynamic>.from(row);
       if (title != null) row['title'] = title;
       final storedStart = CategoryServiceExtension._parseDateTimeUtc(
         row['start_time'] ?? row['startTime'],
@@ -501,6 +432,7 @@ extension RecordCrudExtension on DatabaseService {
         if (endTime != null) {
           row['end_time'] = endTime.toUtc().toIso8601String();
           row['status'] = 'stopped';
+          row['_localRecordExplicitEnd'] = true;
         }
       }
       var resolvedCategoryId = categoryId;
@@ -539,6 +471,8 @@ extension RecordCrudExtension on DatabaseService {
           if (sp != null) row['source_plan_id'] = sp;
         }
       }
+      row['_localRecordEditRevision'] = ++_recordEditProjectionRevision;
+      expectedRow = Map<String, dynamic>.from(row);
       updatedFlat = true;
       dayKey ??= _recordEditCalendarDayKeyFromRow(row);
     }
@@ -546,6 +480,7 @@ extension RecordCrudExtension on DatabaseService {
     final pend = _optimisticPendingStartRecordMap;
     if (pend != null &&
         _pendingStartRecordMatchesKey(pend, originalInput, resolved)) {
+      beforePending = Map<String, dynamic>.from(pend);
       if (title != null) pend['title'] = title;
       if (startTime != null) {
         pend['startTime'] = startTime.toUtc();
@@ -553,6 +488,7 @@ extension RecordCrudExtension on DatabaseService {
       if (endTime != null) {
         pend['endTime'] = endTime.toUtc();
         pend['status'] = 'stopped';
+        pend['_localRecordExplicitEnd'] = true;
       }
       var resolvedCategoryId = categoryId;
       var shouldWriteCategory = categoryId != null;
@@ -576,6 +512,8 @@ extension RecordCrudExtension on DatabaseService {
       if (note != null) pend['note'] = note;
       if (notesDeltaJson != null) pend['notes_delta'] = notesDeltaJson;
       if (checklist != null) pend['checklist'] = checklist;
+      pend['_localRecordEditRevision'] = ++_recordEditProjectionRevision;
+      expectedPending = Map<String, dynamic>.from(pend);
       updatedPending = true;
       dayKey ??= (pend['calendarDayStr'] ?? '').toString().trim();
       _optimisticPendingStartRecordMap = pend;
@@ -592,6 +530,8 @@ extension RecordCrudExtension on DatabaseService {
       updatedFlatCache: updatedFlat,
       updatedPendingMap: updatedPending,
       categoryApplied: categoryApplied,
+      beforeRow: beforeRow, expectedRow: expectedRow,
+      beforePending: beforePending, expectedPending: expectedPending,
     );
   }
 
@@ -738,90 +678,20 @@ extension RecordCrudExtension on DatabaseService {
     required int newCategoryId,
   }) async {
     final owner = _pidForPbFilter;
-    final updates = <String, dynamic>{
-      'category_id': _recordCategoryBusinessPkForApi(newCategoryId),
-    };
-    try {
-      var rid = pocketBaseId?.trim();
-      if (rid == null ||
-          rid.isEmpty ||
-          !DatabaseService._isLikelyPocketBaseRowId(rid)) {
-        rid = await _resolveRecordPbIdForOutboxReplay(
-          businessId: businessId,
-          pocketBaseId: pocketBaseId,
-        );
-      }
-      if (_userIdForWhere != owner || rid == null ||
-          rid.isEmpty ||
-          !DatabaseService._isLikelyPocketBaseRowId(rid)) {
-        await _enqueueRecordUpdateMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          patchFields: updates,
-          error: 'unresolved_pb_id',
-        );
-        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-        return;
-      }
-      final code = await _patchRecordsRowWith404Recovery(
-        expectedOwnerId: owner,
-        originalQueryId: originalInput,
-        restId: rid,
-        fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
-      );
-      if (_userIdForWhere != owner) {
-        if (code < 200 || code >= 300) {
-          await _enqueueRecordUpdateMutation(
-            owner: owner,
-            originalInput: originalInput, businessId: businessId,
-            patchFields: updates, pocketBaseId: rid, error: code,
-          );
-        }
-        return;
-      }
-      if (code >= 200 && code < 300) {
-        unawaited(offlineSync.refreshPendingCount());
-        return;
-      }
-      if (code == 401 || code == 403) {
-        await _enqueueRecordUpdateMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          patchFields: updates,
-          pocketBaseId: rid,
-          error: code,
-          syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-        );
-        if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
-        return;
-      }
-      if (_recordMutationRetriableHttpCode(code)) {
-        await _enqueueRecordUpdateMutation(
-          owner: owner,
-          originalInput: originalInput,
-          businessId: businessId,
-          patchFields: updates,
-          pocketBaseId: rid,
-          error: code,
-        );
-        if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-        return;
-      }
+    final pair = _recordCategoryDualityForLocalId(newCategoryId);
+    if (pair == null) {
       _restoreRecordIfUnchanged(rollbackRow, expectedRow);
-    } catch (e, st) {
-      DatabaseService._log('AUTO_RECAT_RECORD_LINKED: $e');
-      DatabaseService._log(st.toString());
-      await _enqueueRecordUpdateMutation(
-        owner: owner,
-        originalInput: originalInput,
-        businessId: businessId,
-        patchFields: updates,
-        pocketBaseId: pocketBaseId,
-        error: e,
-      );
-      if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
+      return;
+    }
+    final ok = await _stageRecordEdit(
+      owner: owner, originalInput: originalInput, businessId: businessId,
+      pocketBaseId: pocketBaseId,
+      fields: {'category_id': pair.relationId, 'category_link': pair.relationId,
+        _recordEditPlanCategoryIntent: null},
+    );
+    if (!ok && _userIdForWhere == owner) {
+      _restoreRecordIfUnchanged(rollbackRow, expectedRow);
+      AppSnack.failed();
     }
   }
 
@@ -841,30 +711,35 @@ extension RecordCrudExtension on DatabaseService {
     String? sourcePlanPocketRecordId,
     bool bypassConflictCheck = false,
     bool alreadyAppliedOptimistically = false,
+    RecordOptimisticApplyResult? optimisticApply,
   }) async {
     if (!_isInitialized || !_hasAuthenticatedUserId) return null;
     final owner = _pidForPbFilter;
     final originalInput = recordId.trim();
-    if (originalInput.isEmpty) return null;
+    if (originalInput.isEmpty || !_isCurrentRecordCreateOwner(owner)) return null;
     final businessId = _outboxBusinessIdForRecord(originalInput);
+    var applied = optimisticApply;
     try {
       final cacheRid =
           _tryResolveRecordIdFromCacheOnly(originalInput) ?? originalInput;
       final existingIndex = _indexOfCachedRecordRow(cacheRid, originalInput);
-      final existingRow = existingIndex >= 0
-          ? _cachedFlatRecords[existingIndex]
-          : null;
+      final pending = _optimisticPendingStartRecordMap;
+      final liveRow = existingIndex >= 0 ? _cachedFlatRecords[existingIndex] :
+          (pending != null && _pendingStartRecordMatchesKey(pending, originalInput, cacheRid)
+              ? pending : null);
+      if (liveRow == null || liveRow['user_id']?.toString() != owner) {
+        _rollbackRecordEdit(applied);
+        AppSnack.failed();
+        return null;
+      }
+      final existingRow = optimisticApply?.beforeRow ?? optimisticApply?.beforePending ?? liveRow;
       if (startTime != null || endTime != null) {
-        final storedStart = existingRow == null
-            ? null
-            : CategoryServiceExtension._parseDateTimeUtc(
-                existingRow['start_time'] ?? existingRow['startTime'],
-              );
-        final storedEnd = existingRow == null
-            ? null
-            : CategoryServiceExtension._parseDateTimeUtc(
-                existingRow['end_time'] ?? existingRow['endTime'],
-              );
+        final storedStart = CategoryServiceExtension._parseDateTimeUtc(
+          existingRow['start_time'] ?? existingRow['startTime'],
+        );
+        final storedEnd = CategoryServiceExtension._parseDateTimeUtc(
+          existingRow['end_time'] ?? existingRow['endTime'],
+        );
         final effectiveStart = startTime?.toUtc() ?? storedStart;
         final effectiveEnd = endTime?.toUtc() ?? storedEnd;
         if (effectiveStart != null &&
@@ -873,11 +748,10 @@ extension RecordCrudExtension on DatabaseService {
           DatabaseService._log(
             'updateRecord: rejected invalid interval end<=start record=$originalInput',
           );
-          return _timelineRecordFromCacheInput(originalInput);
+          _rollbackRecordEdit(applied);
+          return null;
         }
-        final conflict = existingRow == null
-            ? null
-            : _findRecordIntervalExpansionConflict(
+        final conflict = _findRecordIntervalExpansionConflict(
                 row: existingRow,
                 id: originalInput,
                 oldStart: storedStart,
@@ -887,24 +761,24 @@ extension RecordCrudExtension on DatabaseService {
               );
         if (conflict != null) {
           _reportRecordTimeConflict(conflict);
+          _rollbackRecordEdit(applied);
           return null;
         }
       }
-      final oldCategoryId = existingRow != null
-          ? categoryIdFromRecordRow(existingRow)
-          : null;
+      final oldCategoryId = categoryIdFromRecordRow(existingRow);
       final autoCategoryId = _resolveCategoryIdForEditedTitle(
         newTitle: title,
-        oldTitle: existingRow?['title']?.toString(),
+        oldTitle: existingRow['title']?.toString(),
         currentCategoryId: oldCategoryId,
         manualCategoryChanged: categoryId != null || syncSourcePlan,
       );
       final effectiveCategoryId = categoryId ?? autoCategoryId;
-      final updates = await _buildRecordPatchUpdates(
+      final updates = _buildRecordPatchUpdates(
         title: title,
         startTime: startTime,
         endTime: endTime,
         categoryId: effectiveCategoryId,
+        clearDeferredCategoryIntent: effectiveCategoryId != null && effectiveCategoryId != oldCategoryId,
         note: note,
         notesDeltaJson: notesDeltaJson,
         tags: tags,
@@ -914,17 +788,17 @@ extension RecordCrudExtension on DatabaseService {
         sourcePlanPocketRecordId: sourcePlanPocketRecordId,
       );
       if (_userIdForWhere != owner) return null;
+      if (effectiveCategoryId != null && !updates.containsKey('category_id') &&
+          updates[_recordEditPlanCategoryIntent] is! String) {
+        _rollbackRecordEdit(applied);
+        AppSnack.failed();
+        return null;
+      }
       if (updates.isEmpty) {
         return _timelineRecordFromCacheInput(originalInput);
       }
-      Map<String, dynamic>? rollbackRow;
-      final rollbackIndex = existingIndex;
-      if (rollbackIndex >= 0) {
-        rollbackRow = Map<String, dynamic>.from(
-          _cachedFlatRecords[rollbackIndex],
-        );
-      }
-      if (!alreadyAppliedOptimistically) applyOptimisticRecordRowEdit(
+      if (!alreadyAppliedOptimistically) {
+        applied = applyOptimisticRecordRowEdit(
         recordId: originalInput,
         title: title,
         startTime: startTime,
@@ -937,11 +811,24 @@ extension RecordCrudExtension on DatabaseService {
         syncSourcePlan: syncSourcePlan,
         clearSourcePlan: clearSourcePlan,
         sourcePlanPocketRecordId: sourcePlanPocketRecordId,
+        );
+      }
+      final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
+      final accepted = await _stageRecordEdit(
+        owner: owner, originalInput: originalInput, businessId: businessId,
+        pocketBaseId: shadowRid, fields: updates,
+        optimisticRevision: applied?.expectedRow?['_localRecordEditRevision'] ??
+            applied?.expectedPending?['_localRecordEditRevision'],
       );
+      if (_userIdForWhere != owner) return null;
+      if (!accepted) {
+        _rollbackRecordEdit(applied);
+        AppSnack.failed();
+        return null;
+      }
       if (autoCategoryId != null &&
           oldCategoryId != null &&
-          oldCategoryId != autoCategoryId &&
-          existingRow != null) {
+          oldCategoryId != autoCategoryId) {
         final sourcePlanId = _cachedRecordSourcePlanId(existingRow);
         if (sourcePlanId != null) {
           unawaited(
@@ -953,199 +840,23 @@ extension RecordCrudExtension on DatabaseService {
           );
         }
       }
-      final expectedIndex = _indexOfCachedRecordRow(cacheRid, originalInput);
-      final expectedRow = expectedIndex < 0 ? null :
-          Map<String, dynamic>.from(_cachedFlatRecords[expectedIndex]);
-      final optimistic = _timelineRecordFromCacheInput(originalInput);
-      final shadowRid = _tryResolveRecordIdFromCacheOnly(originalInput);
-      if (shadowRid != null &&
-          DatabaseService._isLikelyPocketBaseRowId(shadowRid)) {
-        final rb = rollbackRow;
-        unawaited(
-          _patchRecordUpdateNetworkPhase(
-            owner: owner,
-            originalInput: originalInput,
-            resolvedPbId: shadowRid,
-            businessId: businessId,
-            updates: updates,
-            rollbackRow: rb,
-            expectedRow: expectedRow,
-          ).catchError((Object e, StackTrace st) async {
-            DatabaseService._log('updateRecord shadow async: $e');
-            DatabaseService._log(st.toString());
-            if (e is ClientException) {
-              final code = e.statusCode;
-              if (code == 401 || code == 403) {
-                await _enqueueRecordUpdateMutation(
-                  owner: owner,
-                  originalInput: originalInput,
-                  businessId: businessId,
-                  patchFields: updates,
-                  pocketBaseId: shadowRid,
-                  error: code,
-                  syncStatus: RecordMutationOutbox.syncStatusPausedAuth,
-                );
-                if (_userIdForWhere == owner) offlineSync.setAuthPaused(true, message: 'HTTP $code');
-                return true;
-              }
-              if (_recordMutationRetriableHttpCode(code)) {
-                await _enqueueRecordUpdateMutation(
-                  owner: owner,
-                  originalInput: originalInput,
-                  businessId: businessId,
-                  patchFields: updates,
-                  pocketBaseId: shadowRid,
-                  error: code,
-                );
-                if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-                return true;
-              }
-            } else if (_recordMutationRetriableHttpCode(0)) {
-              await _enqueueRecordUpdateMutation(
-                owner: owner,
-                originalInput: originalInput,
-                businessId: businessId,
-                patchFields: updates,
-                pocketBaseId: shadowRid,
-                error: e,
-              );
-              if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-              return true;
-            }
-            if (_userIdForWhere != owner) return false;
-            _restoreRecordIfUnchanged(rb, expectedRow);
-            AppSnack.failed();
-            return false;
-          }),
-        );
-        return optimistic;
-      }
-      unawaited(() async {
-        try {
-          final rid = await _resolveRecordIdForRestUrl(originalInput);
-          if (_userIdForWhere != owner || !DatabaseService._isLikelyPocketBaseRowId(rid)) {
-            await _enqueueRecordUpdateMutation(
-              owner: owner,
-              originalInput: originalInput,
-              businessId: businessId,
-              patchFields: updates,
-              error: 'unresolved_pb_id',
-            );
-            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-            return;
-          }
-          await _patchRecordUpdateNetworkPhase(
-            owner: owner,
-            originalInput: originalInput,
-            resolvedPbId: rid,
-            businessId: businessId,
-            updates: updates,
-            rollbackRow: rollbackRow,
-            expectedRow: expectedRow,
-          );
-        } catch (e, st) {
-          DatabaseService._log('updateRecord resolve async: $e');
-          DatabaseService._log(st.toString());
-          if (_recordMutationRetriableHttpCode(0)) {
-            await _enqueueRecordUpdateMutation(
-              owner: owner,
-              originalInput: originalInput,
-              businessId: businessId,
-              patchFields: updates,
-              error: e,
-            );
-            if (_userIdForWhere == owner) offlineSync.setConnectivityOffline(true);
-          }
-        }
-      }());
-      return optimistic;
+      return _timelineRecordFromCacheInput(originalInput);
     } catch (_) {
       if (_userIdForWhere != owner) return null;
+      _rollbackRecordEdit(applied);
       AppSnack.failed();
-      return _timelineRecordFromCacheInput(originalInput);
+      return null;
     }
   }
 
-  /// Links `source_plan_id` after the Start tap (plan suggestion moved off the critical path).
-  /// Does not run a full records refresh on success — local cache + one PATCH only.
+  /// Link accepts the local journal before the remote identity/category lookup.
   Future<bool> patchRecordSourcePlanLink({
     required String recordId,
     required String sourcePlanPocketRecordId,
   }) async {
-    if (!_isInitialized || !_hasAuthenticatedUserId) return false;
-    final owner = _pidForPbFilter;
-    final originalInput = recordId.trim();
-    if (originalInput.isEmpty) return false;
-    final sp = DatabaseService.pocketRelationIdOrNull(sourcePlanPocketRecordId);
-    if (sp == null || sp.isEmpty) return false;
-    Map<String, dynamic>? rollbackRow;
-    Map<String, dynamic>? expectedRow;
-    try {
-      var rid = _tryResolveRecordIdFromCacheOnly(originalInput);
-      if (rid == null ||
-          rid.isEmpty ||
-          !DatabaseService._isLikelyPocketBaseRowId(rid)) {
-        final resolved = await _resolveRecordIdForRestUrl(originalInput);
-        rid = DatabaseService._isLikelyPocketBaseRowId(resolved)
-            ? resolved
-            : null;
-      }
-      if (_userIdForWhere != owner) return false;
-      if (rid == null || rid.isEmpty) {
-        DatabaseService._log(
-          'patchRecordSourcePlanLink: no PocketBase id yet for recordId=$originalInput',
-        );
-        return false;
-      }
-      DatabaseService._log(
-        'PATCH_ID_TRACE: patchRecordSourcePlanLink pb id=$rid',
-      );
-      final pc = await _resolveCategoryIdFromSourcePlanPbId(sp);
-      if (_userIdForWhere != owner) return false;
-      final shouldPatchCategory = _planLocalCategoryIdIsConcrete(pc);
-      final updates = <String, dynamic>{'source_plan_id': sp};
-      if (shouldPatchCategory && pc != null) {
-        updates['category_id'] = _recordCategoryBusinessPkForApi(pc);
-      }
-      final rollbackIndex = _indexOfCachedRecordRow(rid, originalInput);
-      if (rollbackIndex >= 0) {
-        rollbackRow = Map<String, dynamic>.from(
-          _cachedFlatRecords[rollbackIndex],
-        );
-        final row = _cachedFlatRecords[rollbackIndex];
-        row['source_plan_id'] = sp;
-        if (shouldPatchCategory && pc != null) {
-          row['category_id'] = updates['category_id'];
-        }
-        expectedRow = Map<String, dynamic>.from(row);
-        _notifyTimelineAfterRecordCacheMutation();
-      }
-      final patchCode = await _patchRecordsRowWith404Recovery(
-        expectedOwnerId: owner,
-        originalQueryId: originalInput,
-        restId: rid,
-        fields: _nocoFieldsForPatch(Map<String, dynamic>.from(updates)),
-      );
-      if (_userIdForWhere != owner) return false;
-      if (patchCode == 404) {
-        _purgeGhostRecordById(rid);
-        return false;
-      }
-      if (patchCode < 200 || patchCode >= 300) {
-        _restoreRecordIfUnchanged(rollbackRow, expectedRow);
-        AppSnack.failed();
-        return false;
-      }
-      _notifyTimelineAfterRecordCacheMutation();
-      return true;
-    } catch (e, st) {
-      DatabaseService._log('patchRecordSourcePlanLink failed: $e');
-      DatabaseService._log(st.toString());
-      if (_userIdForWhere != owner) return false;
-      _restoreRecordIfUnchanged(rollbackRow, expectedRow);
-      AppSnack.failed();
-      return false;
-    }
+    if (DatabaseService.pocketRelationIdOrNull(sourcePlanPocketRecordId) == null) return false;
+    return await updateRecord(recordId: recordId, syncSourcePlan: true,
+        sourcePlanPocketRecordId: sourcePlanPocketRecordId) != null;
   }
 
   /// Alias for [updateRecord] (PocketBase row PATCH by record id).
