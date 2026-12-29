@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:counter/core/category_color_palette.dart';
@@ -61,6 +62,17 @@ void main() {
     })))}.unused';
     String? rejectId = 'testcategory001';
     final sent = <String>[];
+    Completer<void>? heldPatch;
+    Completer<void>? patchStarted;
+    final fixtures = [
+      for (var i = 1; i <= 4; i++) {
+        'id': 'testcategory00$i', 'category_id': 'fixture-category-$i',
+        'name': 'Category $i', 'user_id': owner,
+        'order': i <= 2 ? i - 1 : i - 3,
+        'is_archived': false,
+        if (i > 2) 'parent_id': 'testcategory001',
+      },
+    ];
     final db = DatabaseService.instance;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() async {
@@ -91,6 +103,54 @@ void main() {
       await db.flushPendingCategoryMutations();
       expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
       expect(db.offlineSync.isFullySynced, isTrue);
+
+      // A real Brain reorder must paint before awaiting local or network work.
+      await db.refreshCategoryRulesFromServer();
+      final parent = db.getCategoryRuleByBackendRowId('testcategory001')!;
+      final roots = db.getChildrenOf(null);
+      final children = db.getChildrenOf(parent.id);
+      expect(roots, hasLength(2));
+      expect(children, hasLength(2));
+      heldPatch = Completer<void>();
+      patchStarted = Completer<void>();
+      try {
+        final reversed = roots.reversed.toList();
+        final capture = db.persistCategorySiblingOrder(null, reversed,
+            baselineBeforeReorder: roots);
+        expect(db.getChildrenOf(null).map((r) => r.id),
+            reversed.map((r) => r.id));
+        await capture;
+        await patchStarted!.future.timeout(const Duration(seconds: 5));
+        expect(await CategoryMutationOutbox.load(prefs, owner), hasLength(2));
+
+        await db.persistCategorySiblingOrder(parent.id, children.reversed.toList(),
+            baselineBeforeReorder: children);
+        await db.persistCategorySiblingOrder(null, roots,
+            baselineBeforeReorder: reversed);
+        await db.flushCategoryOrderSyncNow();
+        final pending = await CategoryMutationOutbox.load(prefs, owner);
+        expect(pending, hasLength(4));
+        final orders = {for (final row in pending)
+          row['categoryId']: row['fields']['order']};
+        expect(orders[roots.first.id], 0);
+        expect(orders[roots.last.id], 1);
+        expect(orders[children.first.id], 1);
+        expect(orders[children.last.id], 0);
+        // A stale catalog GET while the first PATCH is held must not undo the
+        // pending sibling orders.
+        await db.refreshCategoryRulesFromServer();
+        expect(db.getChildrenOf(parent.id).map((r) => r.id),
+            children.reversed.map((r) => r.id));
+      } finally {
+        heldPatch!.complete();
+      }
+      // The first acknowledgement cannot erase the reversal. A requested
+      // drain pass sends newer revisions without waiting for a reconnect.
+      for (var i = 0; i < 100 && db.isSyncFlushInFlight; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
+      expect(db.getChildrenOf(null).map((r) => r.id), roots.map((r) => r.id));
     }, () => MockClient((request) async {
       http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
       final path = request.url.path;
@@ -102,9 +162,17 @@ void main() {
         final id = path.split('/').last;
         sent.add(id);
         if (id == rejectId) return http.Response('{}', 400);
+        if (heldPatch != null && !patchStarted!.isCompleted) {
+          patchStarted!.complete();
+          await heldPatch!.future;
+        }
         return ok({'id': id, ...jsonDecode(request.body) as Map});
       }
       if (path == '/api/realtime') return http.Response('{}', 404);
+      if (path.endsWith('/categories/records') && request.method == 'GET') {
+        return ok({'items': fixtures, 'page': 1, 'perPage': 100,
+          'totalItems': fixtures.length, 'totalPages': 1});
+      }
       if (path.startsWith('/api/collections/')) {
         return ok({'items': [], 'page': 1, 'perPage': 100, 'totalItems': 0, 'totalPages': 0});
       }
@@ -210,6 +278,44 @@ void main() {
     expect(fields['name'], 'Price Reporter');
     expect(fields['color_value'], kNordicWork[400]!.toARGB32());
     expect((pending.last['fields'] as Map)['icon_code_point'], 42);
+  });
+
+  test('one reorder batch retains other groups and newer undo revisions', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const owner = 'account-a';
+    ({int categoryId, String pocketBaseId, Map<String, dynamic> fields})
+        order(int id, int value) =>
+          (categoryId: id, pocketBaseId: 'row-$id',
+           fields: {'order': value});
+    await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 1,
+        pocketBaseId: 'row-1', fields: {'name': 'Edited'});
+    await CategoryMutationOutbox.enqueueBatch(prefs, owner,
+        [order(1, 1), order(2, 0)]);
+    final first = await CategoryMutationOutbox.load(prefs, owner);
+    expect(first, hasLength(2));
+    expect(first.first['fields'], {'name': 'Edited', 'order': 1});
+    final oldRevision = first.first['revision'] as int;
+    await CategoryMutationOutbox.enqueueBatch(prefs, owner,
+        [order(3, 1), order(4, 0)]);
+    await CategoryMutationOutbox.enqueueBatch(prefs, owner,
+        [order(1, 0), order(2, 1)]);
+    expect(await CategoryMutationOutbox.acknowledge(prefs, owner,
+        categoryId: 1, revision: oldRevision), isFalse);
+    final queued = await CategoryMutationOutbox.load(prefs, owner);
+    expect(queued.map((row) => row['categoryId']), [1, 2, 3, 4]);
+    expect(queued.map((row) => row['fields']['order']), [0, 1, 1, 0]);
+    expect(queued.first['fields']['name'], 'Edited');
+    expect(await CategoryMutationOutbox.load(prefs, 'account-b'), isEmpty);
+
+    const key = 'category_mutation_outbox_v1_account-a';
+    final raw = prefs.getString(key);
+    await expectLater(CategoryMutationOutbox.enqueueBatch(prefs, owner,
+        [order(1, 1), order(1, 2)]), throwsStateError);
+    expect(prefs.getString(key), raw);
+    await prefs.setString(key, '{damaged');
+    await expectLater(CategoryMutationOutbox.enqueueBatch(prefs, owner,
+        [order(1, 1), order(2, 0)]), throwsFormatException);
+    expect(prefs.getString(key), '{damaged');
   });
 
   test('neutral grey family is achromatic at every selectable intensity', () {

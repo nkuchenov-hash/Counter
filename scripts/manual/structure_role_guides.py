@@ -143,9 +143,9 @@ PLAN_PART: dict[str, tuple[str, str, str]] = {
 
 CATEGORY_PART: dict[str, tuple[str, str, str]] = {
     "category_order_helpers": (
-        "Owns category sibling optimistic reorder, baseline tracking, and debounced PocketBase order sync.",
-        "Category drag-reorder must update the tree instantly and PATCH only changed indices after a 2s debounce.",
-        "`applyLocalCategorySiblingOrder`; `persistCategorySiblingOrder`; `flushCategoryOrderSyncNow`; baseline bulk PATCH.",
+        "Owns category sibling optimistic reorder, atomic local journal capture, and background order sync.",
+        "Category drag-reorder updates the tree instantly and journals the complete sibling order before remote PATCH.",
+        "`applyLocalCategorySiblingOrder`; `persistCategorySiblingOrder`; `flushCategoryOrderSyncNow`; atomic local batch.",
     ),
 }
 

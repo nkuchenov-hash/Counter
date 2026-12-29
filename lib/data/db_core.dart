@@ -377,9 +377,10 @@ extension DbCoreExtension on DatabaseService {
       _stopRecordInFlightKeys.clear();
       _writeRecordMutationInFlight = false;
       _planOrderLocalStages.clear();
-      _cancelCategoryOrderDebounceTimer();
-      _pendingCategoryOrderSyncList = null;
-      _categoryReorderBaselineByLocalId = null;
+      _categoryOrderLocalStages.clear();
+      _categoryMutationFlushRequested = false;
+      _optimisticCategoryEdits.clear();
+      _optimisticCategoryOwner = null;
       _profilePbRecordId = null;
     } catch (_) {}
     unawaited(() async {

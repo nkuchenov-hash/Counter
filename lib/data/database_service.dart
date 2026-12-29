@@ -469,6 +469,7 @@ class DatabaseService {
   final Map<int, Map<String, dynamic>> _optimisticCategoryEdits = {};
   String? _optimisticCategoryOwner;
   bool _categoryMutationFlushInFlight = false;
+  bool _categoryMutationFlushRequested = false;
 
 
   /// All `category_id` / `normalized_id` (lowercase) for this user from PocketBase, **including archived** — reserved for new POSTs.
@@ -630,12 +631,8 @@ class DatabaseService {
         _categoryController.stream.listen(c.add, onError: c.addError);
       });
 
-  /// Categories reorder: debounced bulk PATCH of [order] only (@DATA_MAP `categories`, `user_id`).
-  static const Duration _categoryOrderDebounce = Duration(seconds: 2);
-  Timer? _categoryOrderDebounceTimer;
-  List<CategoryRule>? _pendingCategoryOrderSyncList;
-  /// Local category id → list index before the first drag of the current reorder session.
-  Map<int, int>? _categoryReorderBaselineByLocalId;
+  /// Local sibling-order stages, chained per parent; never await a remote PATCH.
+  final Map<int?, Future<Map<int, int>>> _categoryOrderLocalStages = {};
 
   /// Last successful flat fetch from Noco (same shape as [getRecords]). Timeline filters in-memory only.
   List<Map<String, dynamic>> _cachedFlatRecords = [];

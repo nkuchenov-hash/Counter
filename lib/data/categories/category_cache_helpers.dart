@@ -112,14 +112,15 @@ extension CategoryCacheExtension on DatabaseService {
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
+        await flushCategoryOrderSyncNow();
         final pending = await CategoryMutationOutbox.load(prefs, owner);
         if (!sameOwner()) return;
         for (final row in pending) {
           final id = (row['categoryId'] as num).toInt();
           final delta = Map<String, dynamic>.from(row['fields'] as Map);
           _optimisticCategoryEdits[id] = {
-            ...?_optimisticCategoryEdits[id],
             ...delta,
+            ...?_optimisticCategoryEdits[id],
           };
         }
       } catch (e) {
@@ -128,10 +129,15 @@ extension CategoryCacheExtension on DatabaseService {
       }
     }
     if (!sameOwner()) return;
+    var orderChanged = false;
     for (final e in _optimisticCategoryEdits.entries) {
       final category = getCategoryRuleById(e.key);
-      if (category != null) _applyOptimisticCategoryFields(category, e.value);
+      if (category != null) {
+        orderChanged |= e.value['order'] is int;
+        _applyOptimisticCategoryFields(category, e.value);
+      }
     }
+    if (orderChanged) _sortCategoryBranch(_rules);
   }
 
   Set<String> _categoryCacheOwnerAliases() {
