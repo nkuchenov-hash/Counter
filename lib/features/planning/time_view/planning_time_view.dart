@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:counter/shared/diagnostics/performance/rebuild_metrics.dart';
 import 'package:counter/shared/diagnostics/performance/runtime_flags.dart';
 import 'package:counter/core/widgets/plan_time_task_card.dart';
+import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/data/plan_time_sequential_cascade.dart';
@@ -739,14 +740,35 @@ extension PlanningTimeViewPlanningTimeView on PlanningTimeViewCoordinator {
       debugPrint('[TIME_VIEW_BRAIN_PATCH_STARTED]');
     }
     final beforeByKey = {for (final t in scheduledBefore) host.planKey(t): t};
-    for (final task in resolved) {
-      final key = host.planKey(task);
-      final before = beforeByKey[key];
-      if (before == null) continue;
-      if (before.startTime == task.startTime &&
-          before.endDateTime == task.endDateTime) {
-        continue;
-      }
+    final changed = resolved.where((task) {
+      final before = beforeByKey[host.planKey(task)];
+      return before != null &&
+          (before.startTime != task.startTime || before.endDateTime != task.endDateTime);
+    }).toList();
+    if (changed.isEmpty) return;
+    final db = DatabaseService.instance;
+    if (changed.every((task) => !task.planRowIdForBackend.startsWith('virt-'))) {
+      final owner = db.currentProfileId;
+      final staging = changed.map(host.pendingTimelineCreate).whereType<Future<bool>>().toList();
+      unawaited(() async {
+        for (final pending in staging) {
+          if (!await pending) {
+            if (host.mounted && db.currentProfileId == owner) AppSnack.failed();
+            return;
+          }
+        }
+        if (db.currentProfileId != owner) return;
+        // The Brain applies one coherent projection, stages every row, and
+        // rolls it back on journal failure. Do not preapply individual cards.
+        final accepted = db.persistMaterializedTimeViewCascade(changed);
+        if (host.mounted) host.notifySetState(() {});
+        if (!await accepted && host.mounted && db.currentProfileId == owner) AppSnack.failed();
+      }());
+      return;
+    }
+    // Virtual recurring instances still use their existing materialization
+    // path; scalar batches must not reinterpret a template as an occurrence.
+    for (final task in changed) {
       if (kDebugMode) {
         debugPrint(
           '[TIME_VIEW_OPTIMISTIC_APPLIED] id=${task.planRowIdForBackend}',

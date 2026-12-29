@@ -12,6 +12,21 @@ const String _kBacklogOptimisticDayKey = '__backlog__';
 final Set<String> _optimisticDeletedPlanKeys = <String>{};
 
 extension PlanOptimisticOverlayExtension on DatabaseService {
+  /// Non-virtual Time View moves are one locally durable scalar batch.
+  Future<bool> persistMaterializedTimeViewCascade(List<PlanningTask> tasks) {
+    final patches = <PlanningBulkPatch>[];
+    for (final t in tasks) {
+      final current = _findCachedPlanningTaskForEdit(t.planRowIdForBackend, planBusinessId: t.planRowId);
+      if (current == null || t.planRowIdForBackend.startsWith('virt-') ||
+          !canMutateLocallyCreatedPlan(current)) return Future.value(false);
+      patches.add(PlanningBulkPatch(
+        planRowId: current.planRowIdForBackend, planBusinessId: current.planRowId,
+        startTimeDisplay: t.startTime, endDateTimeDisplay: t.endDateTime, clearEnd: t.endDateTime == null,
+      ));
+    }
+    return bulkUpdatePlans(patches, suppressAppSnack: true);
+  }
+
   bool _isOptimisticPlanDeleted(PlanningTask task) =>
       _optimisticDeletedPlanKeys.contains(task.planRowIdForBackend.trim()) ||
       _optimisticDeletedPlanKeys.contains((task.planRowId ?? '').trim()) ||

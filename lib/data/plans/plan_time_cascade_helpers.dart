@@ -343,7 +343,6 @@ extension PlanTimeCascadeExtension on DatabaseService {
       cascaded,
     );
     if (patches.isEmpty) return false;
-    var applied = 0;
     final appliedPatches = <plan_time_seq.PlanTimeSequentialCascadePatch>[];
     for (final p in patches) {
       final overlay =
@@ -354,11 +353,15 @@ extension PlanTimeCascadeExtension on DatabaseService {
       );
       final baseline = overlay ?? cached ?? p.task;
       if (_wallScheduleMatches(baseline, p.task)) continue;
-      applyOptimisticPlanningTask(p.task);
+      if (baseline.startTime != p.beforeStart || baseline.endDateTime != p.beforeEnd) return false;
       appliedPatches.add(p);
-      applied++;
     }
-    if (applied == 0) return false;
+    if (appliedPatches.isEmpty) return false;
+    if (appliedPatches.every((p) => !_isJitVirtualPlanningTask(p.task))) {
+      unawaited(persistMaterializedTimeViewCascade(appliedPatches.map((p) => p.task).toList()));
+      return true;
+    }
+    for (final p in appliedPatches) { applyOptimisticPlanningTask(p.task); }
     notifyPlanningRefresh(scheduleNetworkRefresh: false);
     for (final p in appliedPatches) {
       if (!_isJitVirtualPlanningTask(p.task)) {
