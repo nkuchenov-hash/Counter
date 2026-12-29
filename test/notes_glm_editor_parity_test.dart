@@ -1,13 +1,53 @@
 import 'dart:io';
 
+import 'package:counter/core/shell_layout_state.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/features/lists/lists_view.dart';
+import 'package:counter/features/notes/widgets/notes_library_body.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notes/fixtures/notes_glm_library_parity_fixture.dart';
 import 'notes/fixtures/notes_glm_parity_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('hidden Notes ignores plan refresh and catches up on return', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final db = DatabaseService.instance;
+    db.clearLocalStateOnSignOut();
+    final shell = ShellLayoutController()..applyShellFrame(3);
+    final active = ValueNotifier<int>(3);
+    addTearDown(shell.dispose);
+    addTearDown(active.dispose);
+    PlanningTask note(String id) => PlanningTask(id: 0, title: id, categoryId: 1,
+      dateKey: '', planRowId: id);
+    db.applyOptimisticPlanningTask(note('First note'));
+    await tester.pumpWidget(MaterialApp(home: ShellLayoutScope(controller: shell,
+      child: ListsPage(activeTab: active))));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(NotesLibraryBody), findsOneWidget);
+    active.value = 1;
+    await tester.pump();
+    final before = tester.widget<NotesLibraryBody>(find.byType(NotesLibraryBody));
+    db.applyOptimisticPlanningTask(note('Second note'));
+    db.notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+    await tester.pump();
+    expect(tester.widget<NotesLibraryBody>(find.byType(NotesLibraryBody)), same(before));
+    active.value = 3;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<NotesLibraryBody>(find.byType(NotesLibraryBody))
+        .tasks.map((task) => task.title), contains('Second note'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    db.clearLocalStateOnSignOut();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   test('Notes sort never decodes documents inside its comparator', () {
     final source = File('lib/features/lists/lists_view.dart').readAsStringSync();

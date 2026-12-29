@@ -137,14 +137,9 @@ class CalendarSelectedDayTaskPanel extends StatelessWidget {
                     surface: PlanCardSurface.calendar,
                     timeLabel: timeLabel(),
                     displayIsDone: task.isDone,
-                    toggleDoneEnabled: !task.planRowIdForBackend.startsWith(
-                      'optimistic-',
-                    ),
+                    toggleDoneEnabled: DatabaseService.instance.canMutateLocallyCreatedPlan(task),
                     onToggleDone: () {
                       final next = !task.isDone;
-                      DatabaseService.instance.applyOptimisticPlanningTask(
-                        task.copyWith(isDone: next),
-                      );
                       unawaited(
                         DatabaseService.instance.updatePlanningTask(
                           task.planRowIdForBackend,

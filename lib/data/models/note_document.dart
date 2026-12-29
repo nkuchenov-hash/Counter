@@ -401,17 +401,19 @@ const Object _sentinel = Object();
 
 @immutable
 class NoteDocumentMeta {
-  const NoteDocumentMeta({this.pinned = false});
+  const NoteDocumentMeta({this.pinned = false, this.shared = false});
 
   final bool pinned;
+  final bool shared;
 
   NoteDocumentMeta copyWith({bool? pinned}) =>
-      NoteDocumentMeta(pinned: pinned ?? this.pinned);
+      NoteDocumentMeta(pinned: pinned ?? this.pinned, shared: shared);
 
-  Map<String, dynamic> toJson() => {'pinned': pinned};
+  Map<String, dynamic> toJson() => {'pinned': pinned, if (shared) 'shared': true};
 
   factory NoteDocumentMeta.fromJson(Map<String, dynamic> json) =>
-      NoteDocumentMeta(pinned: _jsonBool(json['pinned'], false));
+      NoteDocumentMeta(pinned: _jsonBool(json['pinned'], false),
+        shared: _jsonBool(json['shared'], false));
 }
 
 @immutable

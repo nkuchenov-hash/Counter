@@ -298,3 +298,27 @@ Collections: `people`, `people_circles`, `people_source_contacts`, `people_integ
 ## Viktor Russian providers + two-card swap proposals (candidate, 2026-10-20)
 
 `pb_hooks/viktor.propose.pb.js` recognizes BYOK providers `gigachat` and `yandex`, in addition to existing providers. Sber authorization keys are exchanged at a fixed OAuth endpoint with an allowlisted account scope; Yandex uses fixed AI Studio OpenAI-compatible endpoint and a user folder ID in `OpenAI-Project`. No provider-defined network URL, database write, or credential persistence. The proposal allowlist adds `swap_plan_positions {first_plan_id,second_plan_id,wall_day}`. All execution remains in the signed-in Flutter Brain; the model never edits PocketBase. See `docs/VIKTOR_RUSSIAN_AI_AND_SWAPS.md`.
+
+### Shared notes
+
+Migration `1798100000_shared_notes.js` adds the private SQLite capability
+registry `lifeos_shared_notes` (not an API collection). Authenticated owner-only
+`GET/POST /api/lifeos/notes/share/{id}` manage access to a single existing
+text/checklist note. Public `GET /api/lifeos/shared-note/{key}` supplies an
+escaped Open Graph preview and redirects to the canonical Web editor. The `/data` endpoint reads the
+same note; write operations additionally require a separately generated
+edit capability. The original owner-scoped plans collection stays private.
+
+The capability-scoped GET/POST `/document` endpoint exposes only note title and shareable block data, omits owner metadata and validates the edit capability in the request body. Access validation and atomic title/document save preserve raw unchanged block fields, other guest and owner edits, and private metadata; stale conflicts return 409. No new collection or broad authentication.
+
+The shared-note `POST /data` capability also accepts structural operations `insert`, `move`, and `group`. They compare the full ordered ID snapshot inside the write transaction, preserve original block objects, enforce unique IDs and the existing 300-block/size limits, and add only allowed standard text block types (with heading level 1–3). Grouping creates standard level-2 headings. Exact retries are no-ops; stale order returns 409. No new collection or permission is introduced.
+
+On Android, a health probe or bulk catalog read with no HTTP response opens
+only the read cooldown. The durable Records, Plans/Notes and known-category
+write paths honor confirmed server/network cooldown and authorization but
+must not wait for unrelated read cooldowns. Foreground plan/category writes
+start independently while record handoff keeps its existing ordering. An acknowledged plan create does not wait
+for passive tag hydration. Full plans expansion retries are restricted to
+explicit validation errors, never transport failures or throttling.
+
+A no-response optional health probe paces only the next health probe, not authenticated reads or writes on Android or Web. Actual bulk read failures pace reads and schedule an owner-scoped retry after an active snapshot finishes. Confirmed HTTP statuses retain network cooldown. Foreground authorization has a bounded 12-second deadline, does not authorize stale/foreign sessions, and a no-response refresh does not block already authorized outgoing writes. A later Web journal read failure re-enters existing read-only recovery, displaying verified server rows without discarding durable mutations.

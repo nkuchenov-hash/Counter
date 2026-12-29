@@ -121,19 +121,22 @@ class _CalendarTaskGroupSheetState extends State<CalendarTaskGroupSheet> {
                   surface: PlanCardSurface.calendar,
                   timeLabel: label,
                   displayIsDone: done,
-                  toggleDoneEnabled: !task.planRowIdForBackend.startsWith('optimistic-'),
+                  toggleDoneEnabled: DatabaseService.instance.canMutateLocallyCreatedPlan(task),
                   onTap: () => widget.onEditTask(task),
                   onOpenMenu: (_) => widget.onEditTask(task),
                   onToggleDone: () {
                     final next = !done;
                     setState(() => _optimisticDone[task.planRowIdForBackend] = next);
-                    DatabaseService.instance.applyOptimisticPlanningTask(task.copyWith(isDone: next));
                     unawaited(DatabaseService.instance.updatePlanningTask(
                       task.planRowIdForBackend,
                       planBusinessId: task.planRowId,
                       isDone: next,
                       suppressAppSnack: true,
-                    ));
+                    ).then((ok) {
+                      if (!ok && mounted && _optimisticDone[task.planRowIdForBackend] == next) {
+                        setState(() => _optimisticDone.remove(task.planRowIdForBackend));
+                      }
+                    }));
                   },
                   onPlay: done ? null : () {
                     unawaited(widget.onStartRecordFromTask(

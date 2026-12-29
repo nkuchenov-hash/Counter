@@ -18,9 +18,6 @@ final StreamController<List<PlanningTask>> _tasksController =
 List<PlanningTask> _allPlansUserCache = [];
 DateTime? _allPlansUserCacheFetchedAt;
 const Duration _allPlansUserCacheFreshTtl = Duration(seconds: 30);
-Future<void>? _plansRealtimeSubscribeFuture;
-Future<void> Function()? _plansRealtimeUnsubscribe;
-
 List<PlanningTask> _tasksCache = [];
 
 Timer? _planAlarmRescheduleDebounceTimer;
@@ -399,7 +396,7 @@ extension PlanServiceExtension on DatabaseService {
   Future<List<Map<String, dynamic>>> fetchPlans() async {
     if (!(currentProfileId?.isNotEmpty ?? false)) return [];
     try {
-      await ensurePocketBaseReady();
+      await ensurePocketBaseReady(verifyReachability: false);
       if (_pbHttpBackoffActive) {
         return [];
       }
@@ -407,7 +404,7 @@ extension PlanServiceExtension on DatabaseService {
       if (ownerFilter == null || ownerFilter.isEmpty) return [];
       final list = await _pb
           .collection(PbCollections.plans)
-          .getFullList(filter: ownerFilter, expand: kPbPlanTagsExpand);
+          .getFullList(filter: ownerFilter, expand: kPbPlanTagsExpand).timeout(const Duration(seconds: 25));
       final out = list.map((r) {
         final m = Map<String, dynamic>.from(r.data);
         m['id'] = r.id;
@@ -571,12 +568,6 @@ extension PlanServiceExtension on DatabaseService {
     if (instKey.length >= 10) {
       body['recurrence_instance_date_key'] = instKey.substring(0, 10);
     }
-    if (task.tags.isNotEmpty) {
-      final pbIds = await _pbTagRecordIdsFromTags(task.tags);
-      if (pbIds.isNotEmpty) {
-        body['tags_link'] = pbIds;
-      }
-    }
     return body;
   }
 
@@ -587,6 +578,7 @@ extension PlanServiceExtension on DatabaseService {
     required Object categoryFieldForPlan,
     required bool categoryRelationReady,
     required bool preserveExplicitSchedule,
+    required bool returnAfterStaging,
     void Function()? onCreateStaged,
     String? draftOwner,
   }) async {
@@ -626,7 +618,6 @@ extension PlanServiceExtension on DatabaseService {
       }
     }
     final optimisticId = 'optimistic-$clientPlanId';
-    // Keep any drag overlay created while category resolution was pending.
     if (!_planningOptimisticByDateKey.values.any((day) => day.containsKey(optimisticId))) {
       applyOptimisticPlanningTask(createTask.copyWith(
         pocketRecordId: optimisticId, planRowId: clientPlanId, isSynced: false,
@@ -653,7 +644,6 @@ extension PlanServiceExtension on DatabaseService {
     final inFlightKey = (owner!, clientPlanId);
     _directPlanCreatesInFlight.add(inFlightKey);
     try {
-    // Write-ahead: persist the create intent before the asynchronous POST.
     final writeAheadReceipt = await _enqueuePlanCreateMutation(
       body, businessId: clientPlanId, tags: task.tags,
       draftOwner: draftOwner,
@@ -661,20 +651,21 @@ extension PlanServiceExtension on DatabaseService {
     if (!sameOwner()) return writeAheadReceipt != null;
     if (writeAheadReceipt == null) return _rejectUnstagedPlanCreate(optimisticId);
     onCreateStaged?.call();
-    if (draftOwner != null) return true;
+    if (draftOwner != null || returnAfterStaging) {
+      notifyPlanningRefresh(scheduleNetworkRefresh: false, immediateLocal: true);
+      return true;
+    }
     await offlineSync.refreshPendingCount();
     if (!sameOwner() || !(_pocketBase?.authStore.isValid ?? false)) return true;
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
+      if (task.tags.isNotEmpty) body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(task.tags);
+      if (!sameOwner()) return true;
       final record = await _pb
           .collection(PbCollections.plans)
           .create(body: body);
       if (!sameOwner()) return true;
-      if (task.tags.isNotEmpty) {
-        await _syncPlanTagsPocket(record.id, task.tags, canContinue: sameOwner);
-      }
-      if (!sameOwner()) return true;
-      final tagCatalog = await _fetchPlanAndListTagCatalog();
+      final tagCatalog = cachedUserTagsCatalog;
       if (!sameOwner()) return true;
       final merged = task.tags.isNotEmpty
           ? await _pb
@@ -734,6 +725,7 @@ extension PlanServiceExtension on DatabaseService {
     String? clientPlanId,
     bool allowDeferredCategoryRelation = false,
     bool preserveExplicitSchedule = false,
+    bool returnAfterStaging = false,
     void Function()? onCreateStaged,
     String? draftOwner,
   }) async {
@@ -760,11 +752,11 @@ extension PlanServiceExtension on DatabaseService {
         AppSnack.failed();
         return false;
       }
-      // Agent writes stage a business key; replay resolves the PB relation.
-      final categoryRelation = allowDeferredCategoryRelation
+      final deferRelation = allowDeferredCategoryRelation || returnAfterStaging;
+      final categoryRelation = deferRelation
           ? categoryRelationIdForPlanCreate(catRule.id)
           : await resolvePlanCategoryRelationForCreate(catRule);
-      if (!sameOwner() || (categoryRelation == null && !allowDeferredCategoryRelation)) return false;
+      if (!sameOwner() || (categoryRelation == null && !deferRelation)) return false;
       final businessKey = _categoryStringPkForApi(catRule)?.trim();
       final categoryFieldForPlan = categoryRelation ??
           ((businessKey?.isNotEmpty ?? false) ? businessKey! : catRule.id.toString());
@@ -789,6 +781,7 @@ extension PlanServiceExtension on DatabaseService {
         categoryFieldForPlan: categoryFieldForPlan,
         categoryRelationReady: categoryRelation != null,
         preserveExplicitSchedule: preserveExplicitSchedule,
+        returnAfterStaging: returnAfterStaging,
         onCreateStaged: onCreateStaged,
         draftOwner: draftOwner,
       );
@@ -1427,134 +1420,4 @@ extension PlanServiceExtension on DatabaseService {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Plans realtime (web + mobile multi-device sync)
-  // ---------------------------------------------------------------------------
-
-  String? _pocketBaseOwnerFilterClauseForPlans() {
-    return _pocketBaseOwnerFilterClauseForRecords();
-  }
-
-  Future<void> _cancelPlansRealtimeSubscription() async {
-    final unsub = _plansRealtimeUnsubscribe;
-    _plansRealtimeUnsubscribe = null;
-    if (unsub != null) {
-      try {
-        await unsub();
-      } catch (_) {}
-    }
-    try {
-      await _pb.collection(PbCollections.plans).unsubscribe();
-    } catch (_) {}
-  }
-
-  Future<void> _startPlansRealtimeSubscriptionBody() async {
-    await _cancelPlansRealtimeSubscription();
-    if (!_hasAuthenticatedUserId) return;
-    if (isPbRealtimeUnavailable) {
-      _logPlansRealtimeSubscribeQuiet('realtime_endpoint_unavailable');
-      return;
-    }
-    planStreamLifecycleLog('realtimeSubscribe status=start collection=plans');
-    try {
-      await ensurePocketBaseReady();
-      if (_pbHttpBackoffActive) return;
-      final filter = _pocketBaseOwnerFilterClauseForPlans();
-      if (filter == null || filter.isEmpty) return;
-      Future<void> Function()? unsub;
-      try {
-        unsub = await _pb
-            .collection(PbCollections.plans)
-            .subscribe(
-              '*',
-              _onPbPlansSubscriptionEvent,
-              filter: filter,
-              expand: kPbPlanTagsExpand,
-            );
-      } catch (_) {
-        unsub = await _pb
-            .collection(PbCollections.plans)
-            .subscribe('*', _onPbPlansSubscriptionEvent, filter: filter);
-      }
-      _plansRealtimeUnsubscribe = unsub;
-      _plansRealtimeFailureStreak = 0;
-      _plansRealtimeReconnectTimer?.cancel();
-      _plansRealtimeReconnectTimer = null;
-      planStreamLifecycleLog(
-        'realtimeSubscribe status=success collection=plans',
-      );
-    } catch (e) {
-      _logPlansRealtimeSubscribeQuiet(e);
-      _handleRealtimeSubscribeFailure(e, source: 'plans');
-      _schedulePlansRealtimeReconnectAfterFailure();
-    }
-  }
-
-  void _logPlansRealtimeSubscribeQuiet(Object e) {
-    final now = DateTime.now();
-    if (_lastPlansRealtimeSubscribeErrorLogAt != null &&
-        now.difference(_lastPlansRealtimeSubscribeErrorLogAt!) <
-            const Duration(seconds: 5)) {
-      return;
-    }
-    _lastPlansRealtimeSubscribeErrorLogAt = now;
-    if (kDebugMode) {
-      debugPrint(
-        'plans realtime subscribe failed (next backoff '
-        '${_plansRealtimeDelayForCurrentFailureStreak().inSeconds}s): $e',
-      );
-    }
-  }
-
-  Duration _plansRealtimeDelayForCurrentFailureStreak() {
-    final idx = _plansRealtimeFailureStreak.clamp(
-      0,
-      DatabaseService._kRealtimeBackoffSeconds.length - 1,
-    );
-    return Duration(seconds: DatabaseService._kRealtimeBackoffSeconds[idx]);
-  }
-
-  void _schedulePlansRealtimeReconnectAfterFailure() {
-    if (!_hasAuthenticatedUserId) return;
-    if (isPbRealtimeUnavailable) return;
-    _plansRealtimeReconnectTimer?.cancel();
-    final delay = _plansRealtimeDelayForCurrentFailureStreak();
-    if (_plansRealtimeFailureStreak <
-        DatabaseService._kRealtimeBackoffSeconds.length) {
-      _plansRealtimeFailureStreak++;
-    }
-    _plansRealtimeReconnectTimer = Timer(delay, () {
-      _plansRealtimeReconnectTimer = null;
-      unawaited(
-        _startPlansRealtimeSubscription().catchError((Object e, StackTrace _) {
-          _handleRealtimeSubscribeFailure(e, source: 'plans-reconnect');
-        }),
-      );
-    });
-  }
-
-  Future<void> _startPlansRealtimeSubscription() async {
-    final existing = _plansRealtimeSubscribeFuture;
-    if (existing != null) return existing;
-    final f = _startPlansRealtimeSubscriptionBody();
-    _plansRealtimeSubscribeFuture = f;
-    try {
-      await f;
-    } finally {
-      _plansRealtimeSubscribeFuture = null;
-    }
-  }
-
-  /// Re-subscribe to `plans` realtime after auth when init ran without a session.
-  Future<void> ensurePlansRealtimeBridge() async {
-    if (isPbRealtimeUnavailable) return;
-    _plansRealtimeReconnectTimer?.cancel();
-    _plansRealtimeReconnectTimer = null;
-    _plansRealtimeFailureStreak = 0;
-    unawaited(
-      _startPlansRealtimeSubscription().catchError((Object e, StackTrace _) {
-        _handleRealtimeSubscribeFailure(e, source: 'plans-bridge');
-      }),
-    );
-  }
 }

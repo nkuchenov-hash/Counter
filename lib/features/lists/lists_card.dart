@@ -263,7 +263,7 @@ class BacklogPlanCard extends StatelessWidget {
                         // Subtle circular done toggle for non-optimistic notes.
                         // Compact, never the dominant visual.
                         if (!selectionMode &&
-                            !task.planRowIdForBackend.startsWith('optimistic-'))
+                            DatabaseService.instance.canMutateLocallyCreatedPlan(task))
                           Padding(
                             padding:
                                 const EdgeInsetsDirectional.only(end: 8),

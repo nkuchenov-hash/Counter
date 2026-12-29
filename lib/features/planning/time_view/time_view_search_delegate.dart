@@ -1,6 +1,7 @@
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
-import 'package:counter/core/picker_entry_modes.dart';
+
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/features/planning/settings/default_plan_timezone_search.dart';
@@ -76,11 +77,9 @@ extension PlanningTimeViewTimeViewSearchDelegate on PlanningTimeViewCoordinator 
                       onTap: saveInFlight
                           ? null
                           : () async {
-                              final picked = await showTimePicker(
+                              final picked = await showAppTimeOnlyPicker(
                                 context: host.context,
                                 initialTime: pickedTime,
-                                initialEntryMode:
-                                    appTimePickerEntryModeFromContext(host.context),
                               );
                               if (picked == null || !context.mounted) return;
                               setSheetState(() => pickedTime = picked);

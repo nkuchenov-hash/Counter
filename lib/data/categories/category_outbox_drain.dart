@@ -43,7 +43,7 @@ extension CategoryOutboxDrainExtension on DatabaseService {
       for (final entry in pending) {
         if (offlineSync.isOffline ||
             offlineSync.authPaused ||
-            _pbHttpBackoffActive ||
+            _recordOutboxBackoffActive ||
             !sameSession())
           break;
         final categoryId = (entry['categoryId'] as num).toInt();
@@ -76,7 +76,7 @@ extension CategoryOutboxDrainExtension on DatabaseService {
         final biz = category == null ? null : _categoryStringPkForApi(category);
         try {
           await ensurePocketBaseReady(verifyReachability: false);
-          if (!sameSession() || offlineSync.authPaused || _pbHttpBackoffActive)
+          if (!sameSession() || offlineSync.authPaused || _recordOutboxBackoffActive)
             break;
           final fields = _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
             'user_id': _pidForPbFilter,

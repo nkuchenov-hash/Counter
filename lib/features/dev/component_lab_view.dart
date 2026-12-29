@@ -25,7 +25,7 @@ class ComponentLabPage extends StatelessWidget {
   static const routeName = '/internal/component-lab';
   @override
   Widget build(BuildContext context) {
-    final isAdmin = DatabaseService.instance.settings.isAdmin;
+    final isAdmin = DatabaseService.instance.canViewVerifiedProfileAdmin;
     if (!isAdmin) {
       return const Scaffold(
         body: AppErrorState(

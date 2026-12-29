@@ -341,7 +341,7 @@ class _ProfilePageState extends State<ProfilePage> {
         onPressed: widget.onOpenViktor,
       ),
       ProfileSettingsDestination.about => Text(
-        '${t(locale, 'profile_build_label')} ${AppBuildInfo.gitCommit} · ${AppBuildInfo.builtAt}',
+        '${t(locale, 'profile_build_label')} ${AppBuildInfo.displayLabel}',
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),

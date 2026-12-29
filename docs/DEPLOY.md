@@ -148,6 +148,8 @@ The Android workflow runs its full Flutter test/analyze suite in five parallel v
 
 Routine Android source-only pushes restore Gradle caches without saving a new cache after every build. Android toolchain/dependency/workflow changes and manually dispatched main builds refresh the cache. If a previous revision cannot be fetched, the workflow refreshes the cache conservatively. Flutter retains its normal release plugin registration and dependency resolution. Manual cache refresh may take longer; all release verification and signing gates remain unchanged.
 
+Every Android release compiles the checked-out Git SHA, UTC build time and exact versionCode into About via Dart defines; CI verifies those values are present in the ARM64 Dart AOT image before publication.
+
 The Android release latency budget is 120 seconds from workflow creation (including queue delay) to the actual signed public release timestamp. The publish job reports the measured duration and warns when the budget is exceeded; it never labels a late release as on-budget. Hosted runners are ephemeral and cannot currently guarantee this target. A dedicated, isolated, persistent release builder with a preinstalled toolchain and retained incremental build state is needed to validate the warm-build target. Do not run untrusted public PR code on a privileged persistent release builder.
 
 - **Only official APK publisher:** `.github/workflows/android-apk-build.yml` on `main`. It restores the permanent v2 Android signing identity from the private, encrypted `life-os-android-signing-identity-v2` backup, verifies `com.example.counter` and compares the actual APK certificate fingerprint with the original v2 keystore certificate before artifact/release upload.
@@ -281,3 +283,5 @@ review routing, not a substitute for configured branch protection.
 ### Generated structure map and PR checks
 
 The `.github/workflows/viktor-structure-regen.yml` workflow is read-only. It regenerates the detailed map in its isolated checkout, uploads the generated document and patch when substantive changes exist, and checks the committed tracked-file manifest. It never writes a bot commit to the PR branch. Authors must run `python scripts/manual/generate_app_structure_detailed.py` and include `docs/APP_STRUCTURE_DETAILED.md` in the same source commit when the tracked-file inventory changes; if regeneration is only available in CI, apply its artifact in a normal author commit. This avoids GitHub's additional approval requirement for workflow-authored PR updates. Documentation parity and PocketBase-before-Web release ordering remain mandatory.
+
+Shared note links open the release-generated `shared-editor.html` entry (same Flutter bundle, no OAuth scripts). Both HTML entrypoints use the identical revisioned bootstrap; the guest-ready marker is published with the Web build.

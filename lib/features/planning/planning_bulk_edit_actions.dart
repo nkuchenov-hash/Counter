@@ -12,9 +12,7 @@ extension PlanningBulkEditActions on _PlanningPageState {
     final selected = tasks
         .where((t) => _selectedPlanKeys.contains(_planKey(t)))
         .where((t) {
-          final pbId = t.pocketRecordId?.trim() ?? '';
-          return pbId.isNotEmpty &&
-              !t.planRowIdForBackend.startsWith('optimistic-') &&
+          return DatabaseService.instance.canMutateLocallyCreatedPlan(t) &&
               !t.planRowIdForBackend.startsWith('virt-');
         })
         .toList(growable: false);
@@ -62,12 +60,11 @@ extension PlanningBulkEditActions on _PlanningPageState {
         durationMinutesForTask: (task) =>
             db.resolvePlanDurationMinutesFromTags(task.tags),
       );
-      // A recurring virtual instance or still-unsaved optimistic plan cannot
-      // be reliably PATCHed. Abort before changing *any* plans.
+      // Unstaged creates and virtual rows cannot participate in this batch.
+      // A durably queued create does not need its PocketBase ID yet.
       if (shifts.any((shift) =>
           shift.task.planRowIdForBackend.startsWith('virt-') ||
-          shift.task.planRowIdForBackend.startsWith('optimistic-') ||
-          (shift.task.pocketRecordId?.trim().isEmpty ?? true))) {
+          !db.canMutateLocallyCreatedPlan(shift.task))) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t(loc, 'plan_save_failed'))),
         );

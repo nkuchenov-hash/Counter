@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 // Bulk edit: absolute target date + optional same start time for all selected plans. UI only; Brain calls from planning_view.
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/data/models.dart';
@@ -259,7 +260,7 @@ class _BulkPlanningEditSheetBodyState extends State<_BulkPlanningEditSheetBody> 
   /// Date-only mode is explicit. A date-only picker is allowed by the
   /// Omni-Picker contract; per-task clock positions remain unchanged.
   Future<void> _pickDateOnly() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDateOnlyPicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2020),

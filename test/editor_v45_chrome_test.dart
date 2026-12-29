@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:counter/core/theme.dart';
@@ -84,6 +85,51 @@ void main() {
     final text = tester.getRect(find.text('Meeting'));
     final pencil = tester.getRect(find.byIcon(Icons.edit_outlined));
     expect(pencil.left - text.right, lessThan(24));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('record link picker accepts cached choices before refresh', (tester) async {
+    var held = Completer<List<MapEntry<String, String>>>();
+    var requested = false;
+    String? picked;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
+      builder: (context) => TextButton(
+        onPressed: () async {
+          picked = await showRecordPlanLinkPicker(
+            context, cached: const [MapEntry('', 'No link'), MapEntry('cached', 'Cached plan')],
+            selectedKey: '', isCurrent: () => true,
+            refreshOptions: () { requested = true; return held.future; },
+          );
+        },
+        child: const Text('Open picker'),
+      ),
+    ))));
+    await tester.tap(find.text('Open picker'));
+    expect(requested, isFalse);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(requested, isTrue);
+    expect(held.isCompleted, isFalse);
+    expect(find.text('Cached plan'), findsOneWidget);
+    expect(find.text('No link'), findsOneWidget);
+    await tester.tap(find.text('Cached plan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(picked, 'cached');
+    held.complete(const [MapEntry('new', 'Fresh plan')]);
+    await tester.pump();
+    held = Completer<List<MapEntry<String, String>>>();
+    await tester.tap(find.text('Open picker'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Cached plan'), findsOneWidget);
+    held.complete(const [MapEntry('new', 'Fresh plan')]);
+    await tester.pump();
+    expect(find.text('Fresh plan'), findsOneWidget);
+    await tester.tap(find.text('Fresh plan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(picked, 'new');
     expect(tester.takeException(), isNull);
   });
 

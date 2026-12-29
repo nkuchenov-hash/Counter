@@ -552,7 +552,7 @@ void main() {
       expect(settings, contains('ProfileNameEditor('));
       expect(profile, contains('ProfileNameEditor('));
       expect(profile, contains('alignWithSettingsBody: true'));
-      expect(routes, contains('if (!DatabaseService.instance.settings.isAdmin) return;'));
+      expect(routes, contains('if (!DatabaseService.instance.canViewVerifiedProfileAdmin) return;'));
       expect(security, contains('AuthBridge.changePassword('));
       expect(security, contains('AuthBridge.requestPasswordReset('));
     });

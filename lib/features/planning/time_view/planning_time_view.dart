@@ -583,7 +583,7 @@ extension PlanningTimeViewPlanningTimeView on PlanningTimeViewCoordinator {
 
   bool planIsTimelineScheduledDraggable(PlanningTask task) {
     if (task.startTime == null) return false;
-    if (task.planRowIdForBackend.startsWith('optimistic-') &&
+    if (!DatabaseService.instance.canMutateLocallyCreatedPlan(task) &&
         host.pendingTimelineCreate(task) == null) return false;
     final rrule = task.rrule?.trim() ?? '';
     if (rrule.isNotEmpty) return false;

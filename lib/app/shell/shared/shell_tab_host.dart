@@ -96,6 +96,7 @@ mixin ShellTabHost on ShellTaskActions, ShellEditHosts {
   Widget buildListsTab() {
     return ListsPage(
       selectedDate: selectedDate,
+      activeTab: shellPageIndexListenable,
       onDateChanged: (d) {
         final day = shellDateOnly(d);
         setState(() => selectedDate = day);

@@ -15,6 +15,36 @@ void main() {
 
   setUpAll(tz_data.initializeTimeZones);
 
+  test('untimed quick-add respects today in the profile clock and category anchors', () {
+    db.debugActivateRecordBrainTestHarness(userId: 'clock-test-owner', categories: [
+      CategoryRule(id: 1, name: 'Life', defaultPlanTime: '07:00'),
+      CategoryRule(id: 2, name: 'Later', defaultPlanTime: '14:00'),
+    ]);
+    addTearDown(db.debugResetRecordBrainTestHarness);
+    final day = DateTime(2026, 12, 24);
+    final now = DateTime(2026, 12, 24, 12, 3, 21);
+    final earlier = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 1, tags: const [], existingDayPlans: const [],
+      currentWall: now, timelineDayStartHour: 7,
+    )!;
+    final later = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 2, tags: const [], existingDayPlans: const [],
+      currentWall: now, timelineDayStartHour: 7,
+    )!;
+    expect(earlier.startWall, DateTime(2026, 12, 24, 12, 5));
+    expect(earlier.endWall, DateTime(2026, 12, 24, 12, 35));
+    expect(earlier.startUtcInstant, db.displayTimeToUtc(earlier.startWall).toUtc());
+    expect(earlier.endUtcInstant!.difference(earlier.startUtcInstant!),
+        const Duration(minutes: 30));
+    expect(later.startWall, DateTime(2026, 12, 24, 14));
+    final explicit = db.resolveAutoPlanScheduleWithRollover(
+      wallDay: day, categoryId: 1, tags: const [], existingDayPlans: const [],
+      currentWall: now, explicitStartWall: DateTime(2026, 12, 24, 9, 2),
+      exactExplicitInput: true,
+    )!;
+    expect(explicit.startWall, DateTime(2026, 12, 24, 9, 2));
+  });
+
   test('fixed source clock inherits from category independently of default hour', () {
     expect(db.textPlanInputTimezoneForPath([child, parent]), 'America/New_York');
     expect(db.textPlanInputTimezoneForPath([

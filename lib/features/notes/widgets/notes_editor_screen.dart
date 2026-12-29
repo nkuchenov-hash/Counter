@@ -3,6 +3,9 @@ import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:counter/l10n/dictionary.dart';
+
+part 'notes_editor_navigation_header.dart';
 
 class NotesEditorMetadataTag {
   const NotesEditorMetadataTag({required this.label, this.color});
@@ -107,6 +110,7 @@ class NotesEditorScreen extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     this.bulkSelectionMode = false,
     this.onExitBulkSelection,
     required this.content,
@@ -118,6 +122,8 @@ class NotesEditorScreen extends StatelessWidget {
     this.timestampLabel,
     this.bodyOnly = false,
     this.showInlineToolbar = true,
+    this.guestStatus,
+    this.readOnly = false,
   });
 
   final TextEditingController titleController;
@@ -126,7 +132,7 @@ class NotesEditorScreen extends StatelessWidget {
   final bool pinned;
   final VoidCallback onTogglePinned;
   final VoidCallback onDelete;
-  final VoidCallback? onUndo;
+  final VoidCallback? onUndo, onShare;
   final bool bulkSelectionMode;
   final VoidCallback? onExitBulkSelection;
   final Widget content;
@@ -137,6 +143,8 @@ class NotesEditorScreen extends StatelessWidget {
   final String? titleHint, timestampLabel;
   final bool bodyOnly;
   final bool showInlineToolbar;
+  final String? guestStatus;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +169,8 @@ class NotesEditorScreen extends StatelessWidget {
         final desktop = embedded || constraints.maxWidth >= 768;
         final frameWidth = embedded
             ? constraints.maxWidth
+                  .clamp(0.0, NotesFigmaTokens.editorSurfaceMaxWidth)
+                  .toDouble()
             : (constraints.maxWidth -
                       (desktop
                           ? NotesFigmaTokens.editorDesktopOuterInset * 2
@@ -184,11 +194,13 @@ class NotesEditorScreen extends StatelessWidget {
             embedded: embedded,
             child: _NotesEditorRail(
               embedded: embedded,
+              guestStatus: guestStatus,
+              readOnly: readOnly,
               onDone: embeddedScope?.onClose ?? onDone,
               pinned: pinned,
               onTogglePinned: onTogglePinned,
               onDelete: onDelete,
-              onUndo: onUndo,
+              onUndo: onUndo, onShare: onShare,
               bulkSelectionMode: bulkSelectionMode,
               onExitBulkSelection: onExitBulkSelection,
               titleController: titleController,
@@ -204,7 +216,9 @@ class NotesEditorScreen extends StatelessWidget {
           ),
         );
 
-        if (embedded) return frame;
+        if (embedded) {
+          return Align(alignment: Alignment.topCenter, child: frame);
+        }
         return ColoredBox(
           color: NotesFigmaTokens.canvas(context),
           child: Center(child: frame),
@@ -227,11 +241,14 @@ class NotesEditorScreen extends StatelessWidget {
 class _NotesEditorRail extends StatelessWidget {
   const _NotesEditorRail({
     required this.embedded,
+    this.guestStatus,
+    this.readOnly = false,
     required this.onDone,
     required this.pinned,
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     required this.bulkSelectionMode,
     required this.onExitBulkSelection,
     required this.titleController,
@@ -246,11 +263,13 @@ class _NotesEditorRail extends StatelessWidget {
   });
 
   final bool embedded;
+  final String? guestStatus;
+  final bool readOnly;
   final VoidCallback onDone;
   final bool pinned;
   final VoidCallback onTogglePinned;
   final VoidCallback? onDelete;
-  final VoidCallback? onUndo;
+  final VoidCallback? onUndo, onShare;
   final bool bulkSelectionMode;
   final VoidCallback? onExitBulkSelection;
   final TextEditingController titleController;
@@ -290,11 +309,13 @@ class _NotesEditorRail extends StatelessWidget {
               children: [
                 _NotesNavigationHeader(
                   embedded: embedded,
+                  guestStatus: guestStatus,
+                  readOnly: readOnly,
                   onDone: onDone,
                   pinned: pinned,
                   onTogglePinned: onTogglePinned,
                   onDelete: onDelete,
-                  onUndo: onUndo,
+                  onUndo: onUndo, onShare: onShare,
                   bulkSelectionMode: bulkSelectionMode,
                   onExitBulkSelection: onExitBulkSelection,
                   titleController: titleController,
@@ -302,6 +323,7 @@ class _NotesEditorRail extends StatelessWidget {
                 ),
                 _NotesTitleBlock(
                   controller: titleController,
+                  readOnly: readOnly,
                   onChanged: onTitleChanged,
                   categoryLabel: categoryLabel,
                   categoryColor: categoryColor,
@@ -314,6 +336,7 @@ class _NotesEditorRail extends StatelessWidget {
                   child: NotesEditorBody(
                     content: content,
                     toolbar: toolbar,
+                    showToolbar: !readOnly,
                     embedded: embedded,
                   ),
                 ),
@@ -376,146 +399,6 @@ class _NotesEditorSurface extends StatelessWidget {
           color: NotesFigmaTokens.surfaceCard(context),
           child: child,
         ),
-      ),
-    );
-  }
-}
-
-class _NotesNavigationHeader extends StatelessWidget {
-  const _NotesNavigationHeader({
-    required this.embedded,
-    required this.onDone,
-    required this.pinned,
-    required this.onTogglePinned,
-    required this.onDelete,
-    this.onUndo,
-    required this.bulkSelectionMode,
-    required this.onExitBulkSelection,
-    required this.titleController,
-    required this.showCompactTitle,
-  });
-
-  final bool embedded;
-  final VoidCallback onDone;
-  final bool pinned;
-  final VoidCallback onTogglePinned;
-  final VoidCallback? onDelete;
-  final VoidCallback? onUndo;
-  final bool bulkSelectionMode;
-  final VoidCallback? onExitBulkSelection;
-  final TextEditingController titleController;
-  final bool showCompactTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final native = NotesFigmaTokens.nativeNotesLayout(context);
-    final scheme = Theme.of(context).colorScheme;
-    if (!embedded && !showCompactTitle && !bulkSelectionMode) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: SizedBox(height: 46, child: Row(children: [
-          Row(key: const ValueKey('notes-header-action-capsule'), mainAxisSize: MainAxisSize.min, children: [
-            _NotesHeaderAction(icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-              tooltip: pinned ? 'Unpin' : 'Pin', onPressed: onTogglePinned, compact: true),
-            _NotesHeaderMoreMenu(pinned: pinned, onTogglePinned: onTogglePinned,
-              onDelete: onDelete, onUndo: onUndo, compact: true),
-          ]),
-          const Spacer(),
-          AppIconButton(icon: Icons.close_rounded, tooltip: 'Done', onPressed: onDone,
-            size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled),
-        ])),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        native ? 18 : 8,
-        embedded ? 22 : native ? 16 : 12,
-        native ? 18 : 16,
-        native ? 14 : 10,
-      ),
-      child: Row(
-        children: [
-          _NotesBackHeaderAction(onPressed: onDone),
-          if (showCompactTitle && !bulkSelectionMode) ...[
-            const SizedBox(width: 4),
-            Expanded(
-              child: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: titleController,
-                builder: (context, value, child) {
-                  final title = value.text.trim();
-                  if (title.isEmpty) return const SizedBox.shrink();
-                  return Text(
-                    title,
-                    key: const ValueKey('notes-editor-compact-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
-                      color: NotesFigmaTokens.textSecondary(context),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-          ] else
-            const Spacer(),
-          if (bulkSelectionMode && onExitBulkSelection != null)
-            _NotesBulkDoneAction(onPressed: onExitBulkSelection!)
-          else
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  key: const ValueKey('notes-header-action-capsule'),
-                  decoration: BoxDecoration(
-                    color: native
-                        ? scheme.surfaceContainerHigh.withValues(alpha: 0.96)
-                        : scheme.surface.withValues(alpha: 0),
-                    borderRadius: BorderRadius.circular(999),
-                    border: native
-                        ? Border.all(color: scheme.outlineVariant)
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (onUndo != null) ...[
-                        _NotesHeaderAction(
-                          icon: Icons.undo_rounded,
-                          tooltip: 'Undo',
-                          onPressed: onUndo!,
-                        ),
-                        if (!native) const SizedBox(width: 8),
-                      ],
-                      _NotesHeaderMoreMenu(
-                        pinned: pinned,
-                        onTogglePinned: onTogglePinned,
-                        onDelete: onDelete,
-                      ),
-                    ],
-                  ),
-                ),
-                if (native) ...[
-                  const SizedBox(width: 10),
-                  Material(
-                    color: scheme.surfaceContainerHigh,
-                    shape: CircleBorder(
-                      side: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    child: _NotesHeaderAction(
-                      icon: Icons.check_rounded,
-                      tooltip: 'Done',
-                      onPressed: onDone,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-        ],
       ),
     );
   }
@@ -594,7 +477,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
   }
 }
 
-enum _NotesHeaderMenuAction { pin, delete, undo }
+enum _NotesHeaderMenuAction { pin, delete, undo, share }
 
 class _NotesHeaderMoreMenu extends StatelessWidget {
   const _NotesHeaderMoreMenu({
@@ -602,12 +485,13 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
     required this.onTogglePinned,
     required this.onDelete,
     this.onUndo,
+    this.onShare,
     this.compact = false,
   });
 
   final bool pinned;
   final VoidCallback onTogglePinned;
-  final VoidCallback? onDelete, onUndo;
+  final VoidCallback? onDelete, onUndo, onShare;
   final bool compact;
 
   @override
@@ -621,11 +505,18 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
             onTogglePinned();
           case _NotesHeaderMenuAction.delete:
             onDelete?.call();
+          case _NotesHeaderMenuAction.share:
+            onShare?.call();
           case _NotesHeaderMenuAction.undo:
             onUndo?.call();
         }
       },
       itemBuilder: (context) => [
+        if (onShare != null) PopupMenuItem<_NotesHeaderMenuAction>(
+          value: _NotesHeaderMenuAction.share,
+          child: Row(children: [const Icon(Icons.share_outlined), const SizedBox(width: 10),
+            Text(t(currentLocale.value, 'notes_share_title'))]),
+        ),
         if (onUndo != null) const PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.undo,
           child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text('Undo')]),
@@ -761,6 +652,7 @@ class _NotesHeaderAction extends StatelessWidget {
 class _NotesTitleBlock extends StatefulWidget {
   const _NotesTitleBlock({
     required this.controller,
+    this.readOnly = false,
     required this.onChanged,
     required this.categoryLabel,
     required this.categoryColor,
@@ -771,6 +663,7 @@ class _NotesTitleBlock extends StatefulWidget {
   });
 
   final TextEditingController controller;
+  final bool readOnly;
   final ValueChanged<String> onChanged;
   final String? categoryLabel;
   final Color? categoryColor;
@@ -827,6 +720,7 @@ class _NotesTitleBlockState extends State<_NotesTitleBlock> {
           TextField(
             key: const ValueKey('notes-editor-title'),
             controller: widget.controller,
+            readOnly: widget.readOnly,
             focusNode: _titleFocusNode,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,

@@ -39,7 +39,7 @@ extension PlanningTimeViewTimeViewHourGrid on PlanningTimeViewCoordinator {
     PlanningTask task,
     int targetHour,
   ) async {
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return;
+    if (!DatabaseService.instance.canMutateLocallyCreatedPlan(task)) return;
     final h = targetHour.clamp(0, 23);
     final currentHour = wallClockHourFromTask(task);
     if (currentHour != null && currentHour == h) return;

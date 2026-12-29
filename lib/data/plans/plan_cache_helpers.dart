@@ -291,6 +291,11 @@ extension PlanCacheProjectionExtension on DatabaseService {
     final report = _captureSyncFailure();
     final fetchProfileId = currentProfileId;
     final ownerId = _userIdForWhere;
+    final sessionGeneration = _recordsSessionGeneration;
+    bool stillCurrent() => currentProfileId == fetchProfileId &&
+        _userIdForWhere == ownerId &&
+        _recordsSessionGeneration == sessionGeneration &&
+        _pb.authStore.isValid;
     if (_plansVerifiedOwnerId != ownerId) {
       _plansVerifiedAwaitingList.clear();
       _plansVerifiedOwnerId = ownerId;
@@ -312,14 +317,17 @@ extension PlanCacheProjectionExtension on DatabaseService {
           expand: kPbPlanTagsExpand,
           filter: ownerFilter,
           batch: 200,
-        );
+        ).timeout(const Duration(seconds: 25));
       } on ClientException catch (e) {
+        // Only a rejected expansion warrants an immediate alternative.
+        // A transport failure or rate limit must not duplicate a full read.
+        if (e.statusCode != 400 && e.statusCode != 422) rethrow;
+        if (!stillCurrent()) return _allPlansUserCache;
         DatabaseService._log('PLANS_FULL_EXPAND_RETRY: $e');
-        // A broken tags expansion must not make all dated plans disappear.
         list = await _pb.collection(PbCollections.plans).getFullList(
           filter: ownerFilter,
           batch: 200,
-        );
+        ).timeout(const Duration(seconds: 25));
       }
       sw.stop();
       RebuildMetrics.instance.pbDuringSwipe(
@@ -332,7 +340,7 @@ extension PlanCacheProjectionExtension on DatabaseService {
         for (final r in list)
           _planningTaskFromPocketRecord(r, pocketTagCatalog: tagCatalog),
       ];
-      if (currentProfileId != fetchProfileId ||
+      if (!stillCurrent() ||
           requestSequence < _plansLastAppliedFetchSequence) {
         return _allPlansUserCache;
       }
@@ -366,7 +374,9 @@ extension PlanCacheProjectionExtension on DatabaseService {
       _plansLastCompleteCatalogOwnerId = fetchProfileId;
       return _allPlansUserCache;
     } catch (e) {
+      if (!stillCurrent()) return _allPlansUserCache;
       report(SyncDiagnosticOperation.plansRead, e is ClientException ? e.statusCode : null);
+      _maybeOpenPbCircuitFromListFailure(e, 'fetchPlans');
       DatabaseService._log('PLANS_FULL_LIST_FETCH: $e');
       offlineSync.setLastError('Не удалось обновить список планов с сервера.');
       return _allPlansUserCache;

@@ -30,6 +30,7 @@ class _TagDefaultDurationSettingsViewState
     extends State<TagDefaultDurationSettingsView> {
   List<Tag> _tags = const [];
   bool _loading = true;
+  StreamSubscription<void>? _catalogSubscription;
 
   static const List<int> _presets = [10, 15, 30, 45, 60];
 
@@ -37,9 +38,15 @@ class _TagDefaultDurationSettingsViewState
   void initState() {
     super.initState();
     _load();
-    DatabaseService.instance.tagsCatalogUpdated.listen((_) {
+    _catalogSubscription = DatabaseService.instance.tagsCatalogUpdated.listen((_) {
       if (mounted) _syncFromCache();
     });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_catalogSubscription?.cancel());
+    super.dispose();
   }
 
   Future<void> _load() async {

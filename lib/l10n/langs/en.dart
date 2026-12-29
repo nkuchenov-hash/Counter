@@ -1,5 +1,7 @@
 // App strings (EN).
 
+import 'package:counter/l10n/langs/notes_sharing.dart';
+
 const Map<String, String> kEnL10n = {
   'app_title': 'Life OS',
   'save': 'Save',
@@ -1052,18 +1054,6 @@ const Map<String, String> kEnL10n = {
   'notes_tools_special_blocks': 'Special blocks',
   'notes_tools_code_block': 'Code block',
   'notes_tools_collapsible': 'Collapsible section',
-  'notes_tools_data_links': 'Data and links',
-  'notes_tools_table': 'Table',
-  'notes_tools_link_card': 'Link card',
-  'notes_tools_more_hint':
-      'Block actions and Life OS references will appear here contextually.',
-  'notes_tools_table_size': 'Table size',
-  'notes_tools_add_row': 'Add row',
-  'notes_tools_add_column': 'Add column',
-  'notes_tools_header_row': 'Header row',
-  'notes_tools_remove_row': 'Remove row',
-  'notes_tools_remove_column': 'Remove column',
-  'notes_tools_create_plan': 'Create plan from selection',
-  'notes_tools_plan_created': 'Plan added to Lists',
+  ...kEnNotesSharing,
   'plan_schedule_adjusted': 'Overlapped another task — moved to %s',
 };

@@ -16,13 +16,13 @@ class CalendarDragPayload {
   bool get canMove => tasks.isNotEmpty && tasks.every(calendarPlanCanMove);
 }
 
-/// Match Time View's safeguards: do not mutate unsaved or recurring instances.
+/// Match Time View: only durable pending or materialized non-recurring plans.
 bool calendarPlanCanMove(PlanningTask task) {
   final id = task.planRowIdForBackend.trim();
   return task.startTime != null &&
       id.isNotEmpty &&
       !id.startsWith('virt-') &&
-      !id.startsWith('optimistic-') &&
+      DatabaseService.instance.canMutateLocallyCreatedPlan(task) &&
       isPlanTimelineVerticallyDraggable(task);
 }
 

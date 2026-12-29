@@ -15,7 +15,7 @@ import 'package:counter/core/tag_contrast.dart';
 import 'package:counter/features/profile/tag_manager_page.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/l10n/dictionary.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,11 +39,13 @@ class ListsPage extends StatefulWidget {
   const ListsPage({
     super.key,
     this.selectedDate,
+    this.activeTab,
     this.onDateChanged,
     this.onEditTask,
   });
   /// Wall day for the unified global header (Lists content stays backlog / undated).
   final DateTime? selectedDate;
+  final ValueListenable<int>? activeTab;
   final ValueChanged<DateTime>? onDateChanged;
   /// Opens the shared planning task editor ([ActivityDetailSheet]).
   final ValueChanged<PlanningTask>? onEditTask;
@@ -70,6 +72,7 @@ class _ListsPageState extends State<ListsPage>
   List<int> _pinnedChipIds = [];
   StreamSubscription<void>? _planRefreshSub;
   StreamSubscription<void>? _tagsCatalogSub;
+  int _visibilityGeneration = 0;
   final ScrollController _chipBarScrollController = ScrollController();
   final ScrollController _tagFilterScrollController = ScrollController();
   static const double _kShellBulkBarReservePx = 56;
@@ -285,26 +288,27 @@ class _ListsPageState extends State<ListsPage>
       _onCategoryBarRequested,
     );
     final db = DatabaseService.instance;
+    widget.activeTab?.addListener(_onListsTabActivityChanged);
     _planRefreshSub = db.planningRefreshNotifications.listen((_) {
-      if (!mounted) return;
+      if (!mounted || !_isListsActive) return;
       _applyBacklogFromBrainSnapshot();
       unawaited(_reloadFromNetwork());
     });
     _tagsCatalogSub = db.tagsCatalogUpdated.listen((_) {
-      if (!mounted) return;
+      if (!mounted || !_isListsActive) return;
       unawaited(_loadListTagsForFilter());
     });
     unawaited(_bootstrap());
   }
 
   Future<void> _loadListTagsForFilter() async {
+    final generation = _visibilityGeneration;
     final tags = await DatabaseService.instance.fetchTagsForCurrentUser(
       scope: TagCatalogScope.list,
     );
-    if (!mounted) return;
+    if (!mounted || !_isListsActive || generation != _visibilityGeneration) return;
     setState(() => _listTagsForFilter = tags);
   }
-
   void _applyBacklogFromBrainSnapshot() {
     final db = DatabaseService.instance;
     setState(() {
@@ -315,7 +319,10 @@ class _ListsPageState extends State<ListsPage>
       _loading = false;
     });
   }
-
+  void _applyFetchedBacklog(List<PlanningTask> tasks) => setState(() {
+    _allBacklogForFrequency = tasks;
+    _loading = false;
+  });
   Future<void> _bootstrap() async {
     await _loadPersistedFilter();
     await _loadChipModeAndPinnedIds();
@@ -617,7 +624,17 @@ class _ListsPageState extends State<ListsPage>
   }
 
   @override
+  void didUpdateWidget(covariant ListsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeTab != widget.activeTab) {
+      oldWidget.activeTab?.removeListener(_onListsTabActivityChanged);
+      widget.activeTab?.addListener(_onListsTabActivityChanged);
+      _onListsTabActivityChanged();
+    }
+  }
+  @override
   void dispose() {
+    widget.activeTab?.removeListener(_onListsTabActivityChanged);
     _planRefreshSub?.cancel();
     _tagsCatalogSub?.cancel();
     NotesLibraryPreferences.mode.removeListener(_onSharedNotesViewChanged);
@@ -637,23 +654,6 @@ class _ListsPageState extends State<ListsPage>
   Future<void> _reload() async {
     _applyBacklogFromBrainSnapshot();
     await _reloadFromNetwork();
-  }
-
-  Future<void> _reloadFromNetwork() async {
-    final db = DatabaseService.instance;
-    final results = await Future.wait<List<PlanningTask>>([
-      db.fetchBacklogPlans(
-        categoryId: _filterCategoryId,
-        includeCompleted: true,
-      ),
-      db.fetchBacklogPlans(categoryId: null),
-    ]);
-    final allBacklog = results[1];
-    if (!mounted) return;
-    setState(() {
-      _allBacklogForFrequency = allBacklog;
-      _loading = false;
-    });
   }
 
   int _sortTasks(PlanningTask a, PlanningTask b) {
@@ -713,7 +713,7 @@ class _ListsPageState extends State<ListsPage>
     if (ni > oldIndex) ni--;
     if (ni < 0 || ni >= snap.length) return;
     final row = snap[oldIndex].task;
-    if (row.planRowIdForBackend.startsWith('optimistic-')) return;
+    if (!DatabaseService.instance.canMutateLocallyCreatedPlan(row)) return;
     final orderedBefore = [for (final r in snap) r.task];
     final next = List<PlanningTask>.from(orderedBefore);
     next.removeAt(oldIndex);
@@ -722,11 +722,6 @@ class _ListsPageState extends State<ListsPage>
       for (var i = 0; i < next.length; i++) next[i].copyWith(order: i),
     ];
     final db = DatabaseService.instance;
-    for (final t in withOrders) {
-      db.applyOptimisticPlanningTask(t);
-    }
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
     unawaited(
       db.persistPlanningTaskOrder(
         withOrders,
@@ -774,13 +769,8 @@ class _ListsPageState extends State<ListsPage>
   }
 
   void _onListToggleDone(PlanningTask task, bool toDone) {
-    if (task.planRowIdForBackend.startsWith('optimistic-')) return;
-    if (task.isDone == toDone) return;
-    final updated = task.copyWith(isDone: toDone);
     final db = DatabaseService.instance;
-    db.applyOptimisticPlanningTask(updated);
-    db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-    setState(() {});
+    if (!db.canMutateLocallyCreatedPlan(task) || task.isDone == toDone) return;
     unawaited(
       db
           .updatePlanningTask(
@@ -791,9 +781,6 @@ class _ListsPageState extends State<ListsPage>
           )
           .then((ok) {
             if (!ok && mounted) {
-              db.applyOptimisticPlanningTask(task);
-              db.notifyPlanningRefresh(scheduleNetworkRefresh: false);
-              setState(() {});
               AppSnack.failed();
             }
           }),

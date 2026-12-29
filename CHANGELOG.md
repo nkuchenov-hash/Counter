@@ -1,3 +1,55 @@
+## [2026-12-27] — Single-layer category icon rendering
+
+- Remove the synthetic stroked text overlay that caused double outlines. Render the original Fluent category glyph once in all screens; preserve selected icon keys, fill preferences, tint, sizes and layout.
+
+## [2026-12-27] — Record title time, adaptive date/time pickers and record category rows
+
+- New completed Record drafts recognize exact time phrases like Plans on the selected profile-wall day. Use one canonical adaptive date/time route with manual controls synchronized to the calendar and wheel, including date-only and time-only. Keep Record action buttons in a non-overlapping footer when the title keyboard is open. Show the saved category glyph and color beside a record breadcrumb with no pill. Preserve existing record timeline/overlap rules and Notes scroll ownership.
+
+## [2026-12-25] — Canonical shared note editor and link preview
+
+- Shared note links open the existing Flutter Notes editor in isolated guest mode instead of a parallel HTML editor. Preserve H1–H3, inline formatting and checklist interactions, distinguish view-only and edit capabilities, merge scoped document edits with the original note, and keep private category/tag/profile and pin state hidden. Improve crawler preview with structured headings, list summary, check progress and public LIFE OS icon. Private Notes layout unchanged; existing links remain valid.
+
+## [2026-12-24] — Move both dates when rescheduling a plan
+
+- Changing an existing plan endpoint’s calendar date moves its other endpoint by the same number of profile-wall calendar days. Clock values and overnight span are retained; the edited endpoint’s explicit clock change remains independent. Save the actual end date and invalidate stale UTC projections whenever the interval changes. No layout or record changes.
+
+## [2026-12-24] — Recover sync after local restore and network route changes
+
+- Count the native owner’s durable record, plan and category queues immediately after local restoration, before server auth/reads. An actual online route transition re-arms owner-scoped incoming catch-up even with no queued writes; suppress duplicated route events and stale initial connectivity samples. Retry an old route’s transport-only read failure without bypassing a confirmed HTTP throttle; late auth-refresh errors cannot act on a different session. No UI, admin access, overlap or schema changes.
+
+## [2026-12-24] — Recover stale records and optional health checks
+
+- An optional health timeout no longer gates authenticated reads or writes. Foreground auth verification has a bounded 12s deadline on both platforms. Failed bulk reads arm an owner-scoped retry after active work finishes; record expansion retries only explicit validation errors. Repair only missing realtime bridges so unrelated catalog reconnects do not tear down the records subscription or schedule duplicate full pulls. A later Web journal failure re-enters existing read-only recovery while preserving pending data. No-response outgoing retries cap at 15s, while confirmed semantic/auth failures retain their previous limits. Foreground resumes pending work without bypassing server throttles or authorization.
+
+## [2026-12-24] — Restore Android admin diagnostics and build identity
+
+- About reacts to the authenticated owner’s freshly verified admin role. A bounded profile retry is independent of bulk reads and optional health probes; late profile responses cannot cross account transitions. No new controls or layout changes. Android release APK embeds and verifies its actual source SHA, UTC build timestamp and versionCode.
+
+## [2026-12-24] — Shared note structure operations
+
+- Add atomic, capability-scoped insert/move/group operations for standard text blocks. Group checklist items under ordinary H2 headings without rewriting existing blocks. Compare exact ordered IDs; unchanged retries are no-ops, conflicts fail closed. No UI or access expansion.
+
+## [2026-12-24] — Isolate Android outgoing sync from read-only cooldown
+
+- Slow health or bulk catalog reads without HTTP responses no longer pause durable plan/list or category writes. Confirmed HTTP throttling and authorization guards remain. Foreground plan/category sends start independently without changing record handoff ordering; plan create acknowledgements do not wait for passive tag reads. Full-plan reads have a bounded timeout and avoid duplicate transport retries.
+
+## [2026-12-24] — Centered desktop Notes canvas
+
+- Center the embedded Notes paper in the available detail pane, capped at its canonical 960 logical px surface width; preserve the document rail, toolbar, scroll and mobile layout.
+
+## [2026-12-24] — Shared text and checklist notes
+
+- Share from the existing Notes more menu: separate view/edit links, reversible access, scoped browser editing and Telegram-readable preview. Guest item mutations preserve the original note; owner merges retain unrelated guest edits. No changes to private note layout.
+
+## [2026-12-24] — Independent incoming Plans synchronization
+
+- Android foreground reads Plans alongside Records, not after full history. A missed or late Plans realtime registration retries after HTTP cooldown and catches up independently with a verified server snapshot. Session guards prevent late work from crossing accounts; queued Web mutations are preserved. No visual or scheduling changes.
+
+## [2026-12-24] — Today's automatic plan placement
+
+- Untimed new plans for today start in the first eligible free slot at or after the current profile clock, rounded forward, never in an elapsed gap. Preserve placement preference, manual times, other days, existing plans and workday rollover.
+
 ## [2026-12-23] — Web capture journal and incoming record recovery [verification pending]
 
 - Open the existing JDB v2 IndexedDB journal directly by indexed key, preserving old rows, metadata, optimistic queue CAS and old Sembast tab revision notifications; no journal reset or cross-account migration. The separate display DB also uses indexed reads.

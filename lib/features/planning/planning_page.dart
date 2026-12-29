@@ -154,7 +154,7 @@ class _PlanningPageState extends State<PlanningPage>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   bool _planCanReorderTask(PlanningTask task) {
     final id = task.planRowIdForBackend;
-    return !id.startsWith('optimistic-') && !id.startsWith('virt-');
+    return !id.startsWith('virt-') && DatabaseService.instance.canMutateLocallyCreatedPlan(task);
   }
   void _commitPlanningReorder({
     required String mode,
@@ -774,8 +774,7 @@ class _PlanningPageState extends State<PlanningPage>
       timelineScheduleConflict: timelineScheduleConflict,
       timelineTimeLabel: timelineTimeLabel,
       timelineBlockHeightPx: timelineBlockHeightPx,
-      toggleDoneEnabled: !task.planRowIdForBackend.startsWith('optimistic-') ||
-          pendingTimelineCreate(task) != null,
+      toggleDoneEnabled: DatabaseService.instance.canMutateLocallyCreatedPlan(task) || pendingTimelineCreate(task) != null,
       onToggleDone: () => _toggleDone(task, displayDone),
       onBodyTap: () {
         if (_planSelectMode) {
@@ -865,7 +864,7 @@ class _PlanningPageState extends State<PlanningPage>
     final allowLongPressDrag =
         enableLongPressDrag &&
         !_planSelectMode &&
-        !task.planRowIdForBackend.startsWith('optimistic-');
+        DatabaseService.instance.canMutateLocallyCreatedPlan(task);
     if (!allowLongPressDrag) {
       return _wrapPlanCardForDisplay(
         key,

@@ -18,11 +18,10 @@ String _planKey(PlanningTask t) {
 extension PlanningQuickAddScheduling on _PlanningPageState {
   Future<void> _toggleDoneLocalFirst(PlanningTask task, bool currentDone) async {
     final pendingCreate = pendingTimelineCreate(task);
-    final optimistic = task.planRowIdForBackend.startsWith('optimistic-');
-    if (optimistic && pendingCreate == null) return;
+    final db = DatabaseService.instance;
+    if (!db.canMutateLocallyCreatedPlan(task) && pendingCreate == null) return;
     final key = _planKey(task);
     final next = !(_planDoneOverride[key] ?? currentDone);
-    final db = DatabaseService.instance;
     final owner = db.currentProfileId;
     final previous = _planDoneSaves[key];
     notifySetState(() {
@@ -38,7 +37,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
         if (previous != null) await previous;
         if (pendingCreate != null && !await pendingCreate) return false;
         if (owner == null || db.currentProfileId != owner) return false;
-        final row = optimistic ? (task.planRowId ?? '').trim() : task.planRowIdForBackend;
+        final row = task.planRowIdForBackend;
         if (row.isEmpty) return false;
         return await db.updatePlanningTask(row, planBusinessId: task.planRowId,
           isDone: next, recurrenceInstanceDateKey: task.recurrenceInstanceDateKey);
@@ -51,11 +50,12 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
     final ok = await operation;
     if (!identical(_planDoneSaves[key], operation)) return;
     _planDoneSaves.remove(key);
-    if (ok || !mounted || db.currentProfileId != owner) return;
+    if (!mounted || db.currentProfileId != owner) return;
     notifySetState(() {
       _planDoneOverride.remove(key);
-      _cancelPlanCompletionHold(key);
+      if (!ok) _cancelPlanCompletionHold(key);
     });
+    if (ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t(currentLocale.value, 'plan_save_failed'))),
     );
@@ -232,6 +232,7 @@ extension PlanningQuickAddScheduling on _PlanningPageState {
             localPlan,
             clientPlanId: clientPlanId,
             preserveExplicitSchedule: explicitStartWall != null,
+            returnAfterStaging: true,
             onCreateStaged: () => staged.complete(true),
           );
           if (!ok) {
