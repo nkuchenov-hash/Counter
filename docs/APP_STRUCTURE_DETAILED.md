@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `40492fb2` on 2026-12-27.**
+**Generated from input HEAD `8b008bfa` on 2026-12-29.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -17923,28 +17923,28 @@ RU:
 
 EN:
 
-- **Human purpose:** Owns Planning optimistic reorder, first-drag baseline tracking, and debounced diff-only PocketBase order sync. Plan drag-reorder must update UI instantly, PATCH only changed `order` values after a 2s debounce, and roll back on total failure.
-- **What this is:** Owns Planning optimistic reorder, first-drag baseline tracking, and debounced diff-only PocketBase order sync.
-- **Why needed:** Plan drag-reorder must update UI instantly, PATCH only changed `order` values after a 2s debounce, and roll back on total failure.
-- **Contents:** `persistPlanningTaskOrder`; `flushPlanningOrderSyncNow`; `_planReorderBaselineByPlanId`; rollback on all-patch failure.
-- **Key code names:** `PlanOrderSyncExtension`, `PlanOrderSyncTestBridge`
+- **Human purpose:** Owns Planning optimistic reorder and atomic local write-ahead order staging. Plan drag-reorder must update UI instantly and stage changed `order` values in one transaction; the remote worker owns replay and local failure rolls back only unchanged optimistic rows.
+- **What this is:** Owns Planning optimistic reorder and atomic local write-ahead order staging.
+- **Why needed:** Plan drag-reorder must update UI instantly and stage changed `order` values in one transaction; the remote worker owns replay and local failure rolls back only unchanged optimistic rows.
+- **Contents:** `persistPlanningTaskOrder`; `flushPlanningOrderSyncNow`; `_planOrderLocalStages`; atomic local journal staging.
+- **Key code names:** `PlanOrderSyncExtension`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Plans
-- **Responsibilities:** Planning optimistic reorder, first-drag baseline tracking, debounced diff-only PocketBase order synchronization, rollback, and lifecycle flush
+- **Responsibilities:** Planning optimistic reorder, atomic write-ahead order staging, rollback, and lifecycle flush
 - **When to open:** Plan/list save, Time View layout, recurrence, tags on plans, offline queue.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Planning optimistic reorder, first-drag baseline tracking, debounced diff-only PocketBase order synchronization, rollbac
+- **Connected to:** UI calls via `DatabaseService.instance`; Plans tab, Lists tab, Time View; APP_STRUCTURE role: Planning optimistic reorder, atomic write-ahead order staging, rollback, and lifecycle flush
 
 RU:
 
 - **Зачем файл человеку:** Сфокусированный модуль данных для plans and lists — файл `plan_order_helpers`. Держит plans and lists согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для plans and lists — файл `plan_order_helpers`.
 - **Зачем:** Держит plans and lists согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`PlanOrderSyncExtension`, `PlanOrderSyncTestBridge`).
+- **Содержимое:** Dart-код (`PlanOrderSyncExtension`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
 - **Статус необходимости:** PROVEN_REQUIRED
