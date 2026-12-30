@@ -3,7 +3,12 @@
 
 from __future__ import annotations
 
+import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +18,119 @@ SLEEP_HOOK = ROOT / "pb_hooks" / "sleep_sync.pb.js"
 XIAOMI_RUNTIME = ROOT / "pb_hooks" / "xiaomi_sleep_runtime.js"
 XIAOMI_BRIDGE = ROOT / "pb_hooks" / "xiaomi_sleep_bridge.py"
 SLEEP_DOC = ROOT / "docs" / "SERVER_SLEEP_SYNC_DEPLOY.md"
+
+
+def verify_independent_preview_deploy(web: str) -> None:
+    """Exercise the pinned action's rsync filters and non-force push/rebase.
+
+    Everything is a disposable local repository. No credentials or network.
+    GitHub-hosted Linux CI must have rsync; local portability is retained.
+    """
+    rsync = shutil.which("rsync")
+    if rsync is None:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            raise AssertionError("GitHub-hosted deployment regression requires rsync")
+        print("deployment_contract: local rsync scenario skipped (rsync unavailable)")
+        return
+    # The pinned action converts every clean-exclude line to an rsync protect
+    # filter, so use the actual workflow patterns rather than duplicating them.
+    exclude = re.search(r"(?m)^          clean-exclude: \|\n((?: {12}/[^\n]+\n)+)", web)
+    assert exclude is not None, "no clean-exclude filters"
+    patterns = exclude.group(1).split()
+
+    def git(cwd: Path, *args: str, check: bool = True):
+        return subprocess.run(
+            ["git", "-C", str(cwd), *args], check=check,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+    def write(root: Path, name: str, content: str) -> None:
+        p = root / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+
+    def configure(root: Path) -> None:
+        git(root, "config", "user.name", "Deployment contract fixture")
+        git(root, "config", "user.email", "fixture@invalid.example")
+        git(root, "config", "commit.gpgsign", "false")
+
+    with tempfile.TemporaryDirectory(prefix="lifeos-pages-contract-") as temp:
+        root = Path(temp)
+        remote, deployed, preview, build = (root / n for n in ("remote", "deploy", "preview", "build"))
+        for path in (remote, deployed, build):
+            path.mkdir()
+        git(remote, "init", "--bare", "--initial-branch=gh-pages")
+        git(deployed, "init", "--initial-branch=gh-pages")
+        configure(deployed)
+        git(deployed, "remote", "add", "origin", str(remote))
+        unchanged = "design-ideas/statistics-mvp-v4/index.html"
+        edited = "design-ideas/other/nested/index.html"
+        deleted = "design-ideas/remove-me/index.html"
+        created = "design-ideas/new/nested/index.html"
+        for name, value in ((unchanged, "exact V4"), (edited, "old edit"),
+                            (deleted, "intentionally removed"), ("index.html", "old production"),
+                            ("obsolete.js", "stale app asset"), ("mouser/index.html", "other project"),
+                            ("mouser-mvp/index.html", "other MVP"), ("igropoisk/index.html", "game"),
+                            (".github/workflows/deploy.yml", "canonical workflow"),
+                            ("CNAME", "existing domain"), (".nojekyll", "existing flag")):
+            write(deployed, name, value)
+        git(deployed, "add", ".")
+        git(deployed, "commit", "-m", "Existing published tree")
+        git(deployed, "push", "origin", "gh-pages")
+        git(root, "clone", str(remote), str(preview))
+        configure(preview)
+
+        # A contaminated production input must never include preview files.
+        write(build, edited, "stale snapshot")
+        write(build, "design-ideas/accidental/index.html", "not a production asset")
+        shutil.rmtree(build / "design-ideas")  # production's explicit removal
+        write(build, "index.html", "new production")
+        write(build, "lifeos-build.txt", "validated revision")
+        write(build, "igropoisk/index.html", "game")  # existing separate preservation step
+        write(build, ".github/workflows/deploy.yml", "must not be copied by rsync")
+        command = [rsync, "-q", "-av", "--checksum", "--progress", "--delete"]
+        for pattern in patterns:
+            command.extend(("--filter", f"P {pattern}"))
+        for pattern in ("CNAME", ".nojekyll", ".ssh", ".git", ".github"):
+            command.extend(("--exclude", pattern))
+        subprocess.run([*command, f"{build}/.", str(deployed)], check=True)
+        assert (deployed / unchanged).read_text() == "exact V4"
+        assert (deployed / edited).read_text() == "old edit"
+        assert (deployed / deleted).is_file()
+        assert not (deployed / "design-ideas/accidental").exists()
+        assert not (deployed / "obsolete.js").exists(), "production cleanup must still work"
+        for path, content in (("mouser/index.html", "other project"), ("mouser-mvp/index.html", "other MVP"),
+                              ("igropoisk/index.html", "game"), (".github/workflows/deploy.yml", "canonical workflow"),
+                              ("CNAME", "existing domain"), (".nojekyll", "existing flag")):
+            assert (deployed / path).read_text() == content, path
+        git(deployed, "add", "-A")
+        git(deployed, "commit", "-m", "Production deployment")
+        changed = git(deployed, "diff", "--name-only", "HEAD^", "HEAD").stdout.splitlines()
+        assert set(changed) == {"index.html", "lifeos-build.txt", "obsolete.js"}, changed
+
+        # Independently publish additions, edits and deletions AFTER production
+        # prepared its commit. The pinned action's non-force retry must rebase
+        # only production changes, preserving all independent writes exactly.
+        write(preview, edited, "new independent edit")
+        write(preview, created, "new independent preview")
+        (preview / deleted).unlink()
+        git(preview, "add", "-A")
+        git(preview, "commit", "-m", "Concurrent independent preview publication")
+        git(preview, "push", "origin", "gh-pages")
+        assert git(deployed, "push", "origin", "HEAD:gh-pages", check=False).returncode != 0
+        git(deployed, "fetch", "origin", "gh-pages")
+        git(deployed, "rebase", "FETCH_HEAD")
+        git(deployed, "push", "origin", "HEAD:gh-pages")
+        git(preview, "pull", "--ff-only", "origin", "gh-pages")
+        assert (preview / unchanged).read_text() == "exact V4"
+        assert (preview / edited).read_text() == "new independent edit"
+        assert (preview / created).read_text() == "new independent preview"
+        assert not (preview / deleted).exists(), "an intentional deletion was resurrected"
+        assert not (preview / "design-ideas/accidental").exists()
+        assert (preview / "index.html").read_text() == "new production"
+        assert (preview / "lifeos-build.txt").read_text() == "validated revision"
+        assert not (preview / "obsolete.js").exists()
+    print("deployment_contract: preview rsync and concurrent non-force push/rebase regression OK")
 
 
 def main() -> int:
@@ -74,8 +192,30 @@ def main() -> int:
 
     if "cp .github/workflows/pocketbase-health-watch.yml build/web/.github/workflows/pocketbase-health-watch.yml" not in web:
         violations.append("HEALTH_MONITOR_DEFAULT_BRANCH_COPY_MISSING")
-    if "Sync scheduled PocketBase monitor to default branch" not in web or 'git -C "$tmpdir" push origin HEAD:gh-pages' not in web:
-        violations.append("HEALTH_MONITOR_DEFAULT_BRANCH_SYNC_MISSING")
+    for token in (
+        "Sync canonical Web workflow and PocketBase monitor to default branch",
+        'cp .github/workflows/deploy.yml "$tmpdir/.github/workflows/deploy.yml"',
+        'cp .github/workflows/pocketbase-health-watch.yml "$tmpdir/.github/workflows/pocketbase-health-watch.yml"',
+        'git -C "$tmpdir" add .github/workflows/deploy.yml .github/workflows/pocketbase-health-watch.yml',
+        'git -C "$tmpdir" push origin HEAD:gh-pages',
+        'git -C "$tmpdir" rebase FETCH_HEAD',
+    ):
+        if token not in web:
+            violations.append(f"DEFAULT_BRANCH_WORKFLOW_SYNC_MISSING {token}")
+
+    # Independently published design previews are not production build assets.
+    # The protected subtree must never be copied from stale branch snapshots,
+    # shipped by production, cleaned, or lost in a forced branch update.
+    for token in (
+        "rm -rf build/web/design-ideas",
+        "JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445",
+        "force: false",
+        "/design-ideas/***",
+    ):
+        if token not in web:
+            violations.append(f"INDEPENDENT_DESIGN_PREVIEW_PROTECTION_MISSING {token}")
+    if "cp -R /tmp/counter-gh-pages/design-ideas" in web or "force: true" in web or "push --force" in web:
+        violations.append("INDEPENDENT_DESIGN_PREVIEW_DESTRUCTIVE_DEPLOY_FORBIDDEN")
 
     for token in (
         "schedule:",
@@ -230,6 +370,12 @@ def main() -> int:
     ):
         if token not in sleep_doc:
             violations.append(f"SLEEP_SYNC_DOC_CONTRACT_MISSING {token}")
+
+    if not violations:
+        try:
+            verify_independent_preview_deploy(web)
+        except (AssertionError, OSError, subprocess.CalledProcessError) as exc:
+            violations.append(f"INDEPENDENT_DESIGN_PREVIEW_BEHAVIOR_FAIL {exc}")
 
     if violations:
         print("deployment_contract: FAIL", file=sys.stderr)
