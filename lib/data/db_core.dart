@@ -296,6 +296,7 @@ extension DbCoreExtension on DatabaseService {
   void clearLocalStateOnSignOut() {
     _resetRecordEditProjection();
     _recordsSessionGeneration++;
+    SyncManager.instance.resetSession();
     _categoryCatalogReadFlight = null;
     _webStartupRecoveryTimer?.cancel();
     _webStartupRecoveryTimer = null;
@@ -394,6 +395,7 @@ extension DbCoreExtension on DatabaseService {
       _optimisticCategoryOwner = null;
       _profilePbRecordId = null;
     } catch (_) {}
+    offlineSync.resetSession();
     unawaited(() async {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();

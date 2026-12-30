@@ -16,6 +16,8 @@ class OfflineSyncController extends ChangeNotifier {
   int recordsOutboxCount = 0;
   int plansOutboxCount = 0;
   bool _planJournalUnavailable = false;
+  String? _countedPlanOwner;
+  String? _countedPlanLegacyOwner;
   bool _unownedPlansRetained = false;
   bool _recordJournalUnavailable = false;
   bool _unownedRecordCapturesRetained = false;
@@ -29,11 +31,13 @@ class OfflineSyncController extends ChangeNotifier {
       _planJournalUnavailable || _unownedPlansRetained;
 
   void markPlanJournalUnavailable() {
+    _countRefreshGeneration++;
     if (_planJournalUnavailable) return;
     _planJournalUnavailable = true;
     notifyListeners();
   }
   void markRecordJournalUnavailable() {
+    _countRefreshGeneration++;
     if (_recordJournalUnavailable) return;
     _recordJournalUnavailable = true;
     notifyListeners();
@@ -44,6 +48,26 @@ class OfflineSyncController extends ChangeNotifier {
   String? Function()? planOwnerResolver;
   String? Function()? recordOwnerResolver;
   String? Function()? planLegacyDraftOwnerResolver;
+  int Function()? sessionGenerationResolver;
+  int _countRefreshGeneration = 0;
+
+  /// Clear only volatile account diagnostics. Never remove journal contents.
+  void resetSession() {
+    _countRefreshGeneration++;
+    pendingCount = recordsOutboxCount = plansOutboxCount = categoriesOutboxCount = 0;
+    _countedRecordOwner = _countedCategoryOwner = _countedPlanOwner = _countedPlanLegacyOwner = null;
+    _planJournalUnavailable = _recordJournalUnavailable = _categoryJournalUnavailable = false;
+    _unownedPlansRetained = _unownedRecordCapturesRetained = false;
+    isSyncing = authPaused = isOffline = false;
+    lastError = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _countRefreshGeneration++;
+    super.dispose();
+  }
   bool isSyncing = false;
   bool authPaused = false;
   String? lastError;
@@ -168,7 +192,10 @@ class OfflineSyncController extends ChangeNotifier {
 
   /// Boot / foreground: load prefs counts, reconcile empty queues, notify UI.
   Future<void> bootstrapFromOutboxes({bool pbBackoffActive = false}) async {
+    final session = sessionGenerationResolver?.call();
+    final owner = recordOwnerResolver?.call();
     await refreshPendingCount(reconcile: true);
+    if (session != sessionGenerationResolver?.call() || owner != recordOwnerResolver?.call()) return;
     suppressStaleErrorIfEmptyOutbox();
     _syncDiagPrint(
       'SYNC_BOOTSTRAP pending=$pendingCount records=$recordsOutboxCount '
@@ -229,90 +256,94 @@ class OfflineSyncController extends ChangeNotifier {
   }
 
   Future<void> refreshPendingCount({bool reconcile = false}) async {
+    // Capture one identity before the first await. A slow journal read from a
+    // previous account or superseded refresh must never publish its counts.
+    final revision = ++_countRefreshGeneration;
+    final session = sessionGenerationResolver?.call();
+    final categoryOwner = (categoryOwnerResolver?.call() ?? '').trim();
+    final planOwner = planOwnerResolver?.call();
+    final legacyOwner = planLegacyDraftOwnerResolver?.call();
+    final recordOwner = recordOwnerResolver?.call();
+    bool current() => revision == _countRefreshGeneration &&
+        session == sessionGenerationResolver?.call() &&
+        categoryOwner == (categoryOwnerResolver?.call() ?? '').trim() &&
+        planOwner == planOwnerResolver?.call() && legacyOwner == planLegacyDraftOwnerResolver?.call() &&
+        recordOwner == recordOwnerResolver?.call();
+    final hadJournalIssue = journalNeedsAttention;
+    var planCount = _countedPlanOwner == planOwner && _countedPlanLegacyOwner == legacyOwner ? plansOutboxCount : 0;
+    var recordCount = _countedRecordOwner == recordOwner ? recordsOutboxCount : 0;
+    var categoryCount = _countedCategoryOwner == categoryOwner ? categoriesOutboxCount : 0;
+    var planUnavailable = _planJournalUnavailable;
+    var recordUnavailable = _recordJournalUnavailable;
+    var categoryUnavailable = _categoryJournalUnavailable;
+    var unownedPlans = _unownedPlansRetained;
+    var unownedRecords = _unownedRecordCapturesRetained;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final hadJournalIssue = journalNeedsAttention;
-      final owner = (categoryOwnerResolver?.call() ?? '').trim();
-      try {
-        // An unrecovered lane's count is unknown. Don't wait on its
-        // possibly stalled lock and delay the healthy independent lane.
-        if (kIsWeb && WebRecordJournal.planStartupRecoveryPending) {
-          throw StateError('Plan journal recovery pending');
-        }
-        final plansAll = await PlanMutationOutbox.load(prefs);
-        plansOutboxCount = plansAll.where(
-          (item) => PlanMutationOutbox.visibleToOwner(item, planOwnerResolver?.call(),
-              legacyDraftOwner: planLegacyDraftOwnerResolver?.call()),
-        ).length;
-        _unownedPlansRetained = plansAll.any(
-          (item) => PlanMutationOutbox.ownerOf(item) == null,
-        );
-        _planJournalUnavailable = false;
-      } catch (_) {
-        // The journal is still present, but its count cannot be trusted.
-        // Leave the last known count intact and show the existing error UI.
-        _planJournalUnavailable = true;
-      }
-      final recordOwner = recordOwnerResolver?.call();
-      if (_countedRecordOwner != recordOwner) {
-        recordsOutboxCount = 0;
-        _countedRecordOwner = recordOwner;
-      }
-      try {
-        if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) {
-          throw StateError('Record journal recovery pending');
-        }
-        final records = await RecordMutationOutbox.load(prefs);
-        final currentRecordOwner = recordOwnerResolver?.call();
-        _countedRecordOwner = currentRecordOwner;
-        // A known foreign operation stays durable but belongs to another
-        // account. Unknown legacy operations remain visible for recovery.
-        var visible = 0;
-        var unownedCaptures = false;
-        for (final item in records) {
-          final create = item['kind'] == RecordMutationOutbox.kindRecordCreate ||
-              item['kind'] == RecordMutationOutbox.kindHighlanderStart;
-          final owner = RecordMutationOutbox.ownerOf(item);
-          if (create && owner == null) unownedCaptures = true;
-          if (owner == null || recordOwnerResolver == null ||
-              owner == currentRecordOwner) visible++;
-        }
-        recordsOutboxCount = visible;
-        _unownedRecordCapturesRetained = unownedCaptures;
-        _recordJournalUnavailable = false;
-      } catch (_) {
-        _recordJournalUnavailable = true;
-      }
-      // Do not attribute a previously counted category journal to a new owner.
-      if (_countedCategoryOwner != owner) {
-        categoriesOutboxCount = 0;
-        _countedCategoryOwner = owner;
-      }
-      try {
-        final categories = owner.isEmpty
-            ? <Map<String, dynamic>>[]
-            : await CategoryMutationOutbox.load(prefs, owner);
-        categoriesOutboxCount = categories.length;
-        _categoryJournalUnavailable = false;
-      } catch (_) {
-        _categoryJournalUnavailable = true;
-      }
-      final next = recordsOutboxCount + plansOutboxCount + categoriesOutboxCount;
-      final countChanged = pendingCount != next || hadJournalIssue != journalNeedsAttention;
-      pendingCount = next;
-      if (pendingCount == 0) {
-        final suppressed = suppressStaleErrorIfEmptyOutbox();
-        if (!suppressed && countChanged) notifyListeners();
-      } else {
-        notifyListeners();
-      }
+      if (!current()) return;
+      // Independent reads do not serialize three journals behind one another.
+      // Publish a consistent owner-scoped snapshot only after each lane has
+      // either a valid count or its retained, explicitly uncertain count.
+      await Future.wait<void>([
+        () async {
+          try {
+            if (kIsWeb && WebRecordJournal.planStartupRecoveryPending) throw StateError('Plan journal recovery pending');
+            final all = await PlanMutationOutbox.load(prefs);
+            planCount = all.where((item) => PlanMutationOutbox.visibleToOwner(item, planOwner,
+                legacyDraftOwner: legacyOwner)).length;
+            unownedPlans = all.any((item) => PlanMutationOutbox.ownerOf(item) == null);
+            planUnavailable = false;
+          } catch (_) { planUnavailable = true; }
+        }(),
+        () async {
+          try {
+            if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) throw StateError('Record journal recovery pending');
+            final all = await RecordMutationOutbox.load(prefs);
+            recordCount = 0;
+            unownedRecords = false;
+            for (final item in all) {
+              final create = item['kind'] == RecordMutationOutbox.kindRecordCreate ||
+                  item['kind'] == RecordMutationOutbox.kindHighlanderStart;
+              final owner = RecordMutationOutbox.ownerOf(item);
+              if (create && owner == null) unownedRecords = true;
+              if (owner == null || recordOwnerResolver == null || owner == recordOwner) recordCount++;
+            }
+            recordUnavailable = false;
+          } catch (_) { recordUnavailable = true; }
+        }(),
+        () async {
+          try {
+            final all = categoryOwner.isEmpty ? <Map<String, dynamic>>[] :
+                await CategoryMutationOutbox.load(prefs, categoryOwner);
+            categoryCount = all.length;
+            categoryUnavailable = false;
+          } catch (_) { categoryUnavailable = true; }
+        }(),
+      ]);
     } catch (_) {
-      // A preferences failure is not proof that all queues are empty.
-      final alreadyUnavailable = journalNeedsAttention;
-      _planJournalUnavailable = true;
-      _recordJournalUnavailable = true;
-      _categoryJournalUnavailable = true;
-      if (!alreadyUnavailable) notifyListeners();
+      planUnavailable = recordUnavailable = categoryUnavailable = true;
+    }
+    if (!current()) return;
+    _countedPlanOwner = planOwner;
+    _countedPlanLegacyOwner = legacyOwner;
+    _countedRecordOwner = recordOwner;
+    _countedCategoryOwner = categoryOwner;
+    plansOutboxCount = planCount;
+    recordsOutboxCount = recordCount;
+    categoriesOutboxCount = categoryCount;
+    _planJournalUnavailable = planUnavailable;
+    _recordJournalUnavailable = recordUnavailable;
+    _categoryJournalUnavailable = categoryUnavailable;
+    _unownedPlansRetained = unownedPlans;
+    _unownedRecordCapturesRetained = unownedRecords;
+    final next = recordCount + planCount + categoryCount;
+    final changed = pendingCount != next || hadJournalIssue != journalNeedsAttention;
+    pendingCount = next;
+    if (pendingCount == 0) {
+      final suppressed = suppressStaleErrorIfEmptyOutbox();
+      if (!suppressed && changed) notifyListeners();
+    } else {
+      notifyListeners();
     }
   }
 

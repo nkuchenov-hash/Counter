@@ -49,49 +49,79 @@ class SyncManager {
   bool _attached = false;
   String? _lastNetworkRoute;
   int _networkEventRevision = 0;
+  int _subscriptionGeneration = 0;
   bool _drainInFlight = false;
   int _stalledDrainAttempts = 0;
+  int _sessionEpoch = 0;
+  int? _initialProbeEpoch;
+  bool _isCurrent(int epoch) => _attached && epoch == _sessionEpoch;
+
+  /// Invalidates pending timers and continuations without discarding journals
+  /// or replacing the device-wide connectivity subscription on every login.
+  void resetSession() {
+    _sessionEpoch++;
+    _networkEventRevision++;
+    _lastNetworkRoute = null;
+    _pendingDrainTimer?.cancel();
+    _pendingDrainTimer = null;
+    _offlineRecoveryTimer?.cancel();
+    _offlineRecoveryTimer = null;
+    _offlineRecoveryAttempts = 0;
+    _stalledDrainAttempts = 0;
+    _drainInFlight = false;
+  }
 
   void attachIfNeeded() {
     if (_attached) return;
     _attached = true;
+    _sessionEpoch++;
     final db = DatabaseService.instance;
     db.offlineSync.addListener(_onSyncStateChanged);
-    _sub = Connectivity().onConnectivityChanged.listen(_onConnectivity);
+    final subscription = ++_subscriptionGeneration;
+    _sub = Connectivity().onConnectivityChanged.listen((results) {
+      if (subscription == _subscriptionGeneration) _onConnectivity(results);
+    });
     unawaited(_probeInitialConnectivity());
   }
 
   Future<void> _probeInitialConnectivity() async {
+    final epoch = _sessionEpoch;
+    if (!_isCurrent(epoch) || _initialProbeEpoch == epoch) return;
+    _initialProbeEpoch = epoch;
     final revision = _networkEventRevision;
     try {
-      final results = await Connectivity().checkConnectivity();
-      // A late initial sample cannot undo a newer streamed route event.
-      if (_attached && revision == _networkEventRevision) _applyConnectivity(results);
-    } catch (_) {}
-    if (!_attached) return;
-    final db = DatabaseService.instance;
-    // The Web shell schedules its own owner-scoped journal recovery.
-    if (kIsWeb && (!db.isInitialized || WebRecordJournal.startupRecoveryPending)) return;
-    await db.offlineSync.refreshPendingCount();
-    _onSyncStateChanged();
+      try {
+        final results = await Connectivity().checkConnectivity();
+        if (_isCurrent(epoch) && revision == _networkEventRevision) _applyConnectivity(results);
+      } catch (_) {}
+      if (!_isCurrent(epoch)) return;
+      final db = DatabaseService.instance;
+      if (kIsWeb && (!db.isInitialized || WebRecordJournal.startupRecoveryPending)) return;
+      await db.offlineSync.refreshPendingCount();
+      if (_isCurrent(epoch)) _onSyncStateChanged();
+    } finally {
+      if (_initialProbeEpoch == epoch) _initialProbeEpoch = null;
+    }
   }
 
   /// Native boot has restored the authenticated owner's durable local state.
   /// Count pending mutations now, even when auth refresh/snapshot has no HTTP
   /// response. Never make journal visibility depend on a server round-trip.
   Future<void> localSessionReady() async {
+    final epoch = _sessionEpoch;
     final db = DatabaseService.instance;
     final owner = db.currentProfileId;
     if (!_attached || !db.isInitialized || owner == null || owner.isEmpty) return;
     final authOwner = db.pocketBase.authStore.record?.id;
     if (authOwner == null || authOwner.isEmpty) return;
+    if (_lastNetworkRoute == null && _initialProbeEpoch != epoch) unawaited(_probeInitialConnectivity());
     // The initial sample may have observed an empty pre-login queue and
     // suppressed a stale offline flag. Restore the actual known offline route.
     if (_lastNetworkRoute == ConnectivityResult.none.name) {
       db.offlineSync.setConnectivityOffline(true);
     }
     await db.offlineSync.bootstrapFromOutboxes(pbBackoffActive: db.pbHttpBackoffActive);
-    if (_attached && db.isInitialized && db.currentProfileId == owner &&
+    if (_isCurrent(epoch) && db.isInitialized && db.currentProfileId == owner &&
         db.pocketBase.authStore.record?.id == authOwner) {
       _onSyncStateChanged();
     }
@@ -124,6 +154,7 @@ class SyncManager {
   }
 
   void _onSyncStateChanged() {
+    if (!_attached) return;
     final sync = DatabaseService.instance.offlineSync;
     if (sync.pendingCount <= 0) {
       _pendingDrainTimer?.cancel();
@@ -163,21 +194,26 @@ class SyncManager {
       return;
     }
     final step = _offlineRecoveryAttempts > 3 ? 3 : _offlineRecoveryAttempts;
+    final epoch = _sessionEpoch;
     _offlineRecoveryTimer = Timer(Duration(seconds: 2 * (1 << step)), () {
+      if (!_isCurrent(epoch)) return;
       _offlineRecoveryTimer = null;
       unawaited(_probeOfflineRecovery());
     });
   }
 
   Future<void> _probeOfflineRecovery() async {
+    final epoch = _sessionEpoch;
     final sync = DatabaseService.instance.offlineSync;
     if (!_attached || sync.pendingCount <= 0 || !sync.isOffline ||
         sync.authPaused) {
       return;
     }
     if (_offlineRecoveryAttempts < 3) _offlineRecoveryAttempts++;
+    final revision = _networkEventRevision;
     try {
       final results = await Connectivity().checkConnectivity();
+      if (!_isCurrent(epoch) || revision != _networkEventRevision) return;
       final hasNetwork = results.isNotEmpty &&
           !(results.length == 1 && results.first == ConnectivityResult.none);
       if (hasNetwork) {
@@ -188,7 +224,7 @@ class SyncManager {
         return;
       }
     } catch (_) {}
-    _scheduleOfflineRecovery();
+    if (_isCurrent(epoch)) _scheduleOfflineRecovery();
   }
 
   /// A genuine foreground event gives durable work a fresh attempt. Never
@@ -207,15 +243,18 @@ class SyncManager {
   }
 
   void _schedulePendingDrain({Duration delay = Duration.zero}) {
-    if (_drainInFlight || (_pendingDrainTimer?.isActive ?? false)) return;
+    if (!_attached || _drainInFlight || (_pendingDrainTimer?.isActive ?? false)) return;
+    final epoch = _sessionEpoch;
     _pendingDrainTimer = Timer(delay, () {
+      if (!_isCurrent(epoch)) return;
       _pendingDrainTimer = null;
       unawaited(_drainPendingMutations());
     });
   }
 
   Future<void> _drainPendingMutations() async {
-    if (_drainInFlight || (kIsWeb &&
+    final epoch = _sessionEpoch;
+    if (!_attached || _drainInFlight || (kIsWeb &&
         WebRecordJournal.recordStartupRecoveryPending &&
         WebRecordJournal.planStartupRecoveryPending)) return;
     final db = DatabaseService.instance;
@@ -237,9 +276,10 @@ class SyncManager {
     } catch (_) {
       // The durable outboxes keep failed mutations for the next automatic try.
     } finally {
-      _drainInFlight = false;
+      if (_isCurrent(epoch)) _drainInFlight = false;
     }
 
+    if (!_isCurrent(epoch)) return;
     if (sync.pendingCount <= 0) {
       _stalledDrainAttempts = 0;
       _offlineRecoveryAttempts = 0;
@@ -265,16 +305,14 @@ class SyncManager {
   }
 
   Future<void> dispose() async {
-    _pendingDrainTimer?.cancel();
-    _pendingDrainTimer = null;
-    _offlineRecoveryTimer?.cancel();
-    _offlineRecoveryTimer = null;
-    _offlineRecoveryAttempts = 0;
-    DatabaseService.instance.offlineSync.removeListener(_onSyncStateChanged);
-    await _sub?.cancel();
-    _sub = null;
     _attached = false;
+    _subscriptionGeneration++;
+    resetSession();
+    DatabaseService.instance.offlineSync.removeListener(_onSyncStateChanged);
+    final oldSub = _sub;
+    _sub = null;
     _lastNetworkRoute = null;
     _networkEventRevision++;
+    await oldSub?.cancel();
   }
 }
