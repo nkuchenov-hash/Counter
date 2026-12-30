@@ -1,0 +1,47 @@
+name: Validate timezone and morning prompt preferences
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'test/profile_timezone_catalog_test.dart'
+      - 'test/timezone_quick_preferences_test.dart'
+      - 'lib/data/profile/profile_cache_helpers.dart'
+      - 'lib/data/local_sync/web_record_journal.dart'
+      - 'lib/features/profile/profile_view.dart'
+      - 'lib/shared/time/**'
+      - '.github/workflows/timezone-preference-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'test/profile_timezone_catalog_test.dart'
+      - 'test/timezone_quick_preferences_test.dart'
+      - 'lib/data/profile/profile_cache_helpers.dart'
+      - 'lib/data/local_sync/web_record_journal.dart'
+      - 'lib/features/profile/profile_view.dart'
+      - 'lib/shared/time/**'
+      - '.github/workflows/timezone-preference-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  timezone-preference-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: stable
+          cache: true
+      - name: Create env.dart
+        run: |
+          mkdir -p lib/core/env
+          printf '%s\n' 'abstract final class Env {' "  static const String placeholder = '';" '}' > lib/core/env/env.dart
+      - run: flutter pub get
+      - name: Verify native preference and picker behavior
+        run: flutter test test/timezone_quick_preferences_test.dart test/profile_timezone_catalog_test.dart
+      - name: Verify the same behavior and IndexedDB persistence in Chrome
+        run: flutter test --platform chrome test/timezone_quick_preferences_test.dart test/profile_timezone_catalog_test.dart
