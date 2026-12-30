@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_control_target.dart';
 import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
 import 'package:counter/features/profile/menu/life_os_menu_page.dart';
 import 'package:counter/data/database_service.dart';
@@ -63,6 +64,14 @@ void main() {
        final lines=find.byType(ChoiceChip).evaluate().map((e)=>(e.renderObject as RenderBox).localToGlobal(Offset.zero).dy.round()).toSet();expect(lines.length,lessThanOrEqualTo(2),reason:'Two rows of intact tab labels/icons without tiny text');
       }
       await fixture.capture(t,'settings-${e.key}');
+      if(e.key=='notes'){
+       final control=find.descendant(of:find.byType(AppSettingsSelectorRow),matching:find.byType(AppControlTarget)).first;
+       await t.ensureVisible(control);await t.pumpAndSettle();await t.tap(control);await t.pumpAndSettle();
+       for(final label in ['Оставлять','Перемещать вниз','Скрывать','В архив'])expect(find.text(label),findsWidgets);
+       await fixture.capture(t,'notes-completion-options');
+       t.state<NavigatorState>(find.byType(Navigator).first).pop();await t.pumpAndSettle();
+      }
+
       expect(t.takeException(),isNull,reason:'Settings tab ${e.key} renders without an exception');
       if(width<900&&find.byType(AppSettingsBackHeader).evaluate().isNotEmpty){
         final header=t.widget<AppSettingsBackHeader>(find.byType(AppSettingsBackHeader).first);
