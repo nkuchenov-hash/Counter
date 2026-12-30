@@ -1,0 +1,1331 @@
+diff --git a/docs/APP_STRUCTURE.md b/docs/APP_STRUCTURE.md
+index 5c445e1..f1dde00 100644
+--- a/docs/APP_STRUCTURE.md
++++ b/docs/APP_STRUCTURE.md
+@@ -326,7 +326,8 @@ Desktop window/tray infrastructure only. Voice/STT production modules live under
+ | `app_button.dart` | `AppButton` |
+ | `app_text_field.dart` | Canonical app text-field input component |
+ | `app_settings_layout.dart` | `AppSettingsPageBody`, `AppSettingsSectionCard`, settings row helpers |
+-| `app_settings_breadcrumb_bar.dart` | `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes |
++| `app_header.dart` | One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence |
++| `app_settings_breadcrumb_bar.dart` | `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope |
+ | `app_icon_button.dart` | `AppIconButton` |
+ | `app_timezone_icon.dart` | Canonical solid timezone icon family |
+ | `app_loading.dart` | `AppLoading` |
+diff --git a/docs/APP_STRUCTURE_DETAILED.md b/docs/APP_STRUCTURE_DETAILED.md
+index ec1b324..8b617cb 100644
+--- a/docs/APP_STRUCTURE_DETAILED.md
++++ b/docs/APP_STRUCTURE_DETAILED.md
+@@ -2,11 +2,11 @@
+ 
+ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
+ 
+-**Generated from input HEAD `e208373` on 2026-12-30.**
++**Generated from input HEAD `1ca001b` on 2026-12-30.**
+ 
+ The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
+ 
+-**Tracked files:** 1105 — each appears **exactly once** below.
++**Tracked files:** 1107 — each appears **exactly once** below.
+ 
+ Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
+ Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
+@@ -27,10 +27,10 @@ python scripts/manual/generate_app_structure_detailed.py
+ | Role | Count |
+ | :--- | ---: |
+ | `production UI` | 216 |
+-| `test` | 164 |
++| `test` | 165 |
+ | `Brain/data` | 135 |
+ | `platform build` | 86 |
+-| `shared foundation` | 77 |
++| `shared foundation` | 78 |
+ | `developer tool` | 70 |
+ | `governing documentation` | 45 |
+ | `platform resource` | 44 |
+@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
+ 
+ | Necessity | Count |
+ | :--- | ---: |
+-| `PROVEN_REQUIRED` | 607 |
+-| `REQUIRED_FOR_TEST_OR_TOOLING` | 304 |
++| `PROVEN_REQUIRED` | 608 |
++| `REQUIRED_FOR_TEST_OR_TOOLING` | 305 |
+ | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
+ | `GOVERNING_DOCUMENTATION` | 45 |
+ | `HISTORICAL_RECORD` | 18 |
+@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
+ 
+ | Confidence | Count |
+ | :--- | ---: |
+-| `HIGH` | 1014 |
++| `HIGH` | 1016 |
+ | `MEDIUM` | 91 |
+ 
+ ---
+@@ -12442,7 +12442,7 @@ EN:
+ - **Contents:** Primary symbols: `AppControlTokens`.
+ - **Key code names:** `AppControlTokens`
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`, `lib/core/widgets/compact_nav_controls.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -12459,7 +12459,7 @@ RU:
+ - **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
+ - **Содержимое:** Dart-модуль `app_control_tokens.dart` — классы и helpers в исходнике.
+ - **Роль в репозитории:** shared foundation
+-- **Доказательства использования:** Импортируется production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`, `lib/core/widgets/compact_nav_controls.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -13566,7 +13566,7 @@ EN:
+ - **Contents:** Canonical Flutter widget (`AppButtonVariant`, `AppButtonSize`, `AppButton`, `AppFormDialogField`).
+ - **Key code names:** `AppButtonVariant`, `AppButtonSize`, `AppButton`, `AppFormDialogField`
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`, `lib/features/calendar/calendar_view.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -13583,7 +13583,7 @@ RU:
+ - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+ - **Содержимое:** Канонический Flutter-виджет (logic in `app_button`).
+ - **Роль в репозитории:** shared foundation
+-- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`, `lib/features/calendar/calendar_view.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -13632,6 +13632,44 @@ RU:
+ - **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
+ 
+ 
++### `lib/core/widgets/app_header.dart`
++
++EN:
++
++- **Human purpose:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
++- **What this is:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants.
++- **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
++- **Contents:** Canonical Flutter widget (`AppHeader`, `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`).
++- **Key code names:** `AppHeader`, `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`
++- **Repository role:** shared foundation
++- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
++- **Necessity status:** PROVEN_REQUIRED
++- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
++- **Confidence:** HIGH
++- **Owner / layer:** shared design system
++- **Responsibilities:** One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence
++- **When to open:** When behavior tied to `app_header.dart` breaks or you need to change its documented role.
++- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
++- **Connected to:** APP_STRUCTURE role: One semantic header role: page, desktop section, ordinary sheet and editor variants
++
++RU:
++
++- **Зачем файл человеку:** Общий виджет design system — One semantic header role: page, desktop section, ordinary sheet and editor variants. Один стиль кнопок и карточек на Plans, Timeline и Lists.
++- **Что это:** Общий виджет design system — One semantic header role: page, desktop section, ordinary sheet and editor variants.
++- **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
++- **Содержимое:** Канонический Flutter-виджет (logic in `app_header`).
++- **Роль в репозитории:** shared foundation
++- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
++- **Статус необходимости:** PROVEN_REQUIRED
++- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
++- **Уверенность:** HIGH
++- **Владелец / слой:** общий design system
++- **Обязанности:** Реализует в UI: One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence.
++- **Когда открывать:** Когда ломается поведение, связанное с `app_header.dart`.
++- **Можно удалить?** Нет — нужен для работы приложения.
++- **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
++
++
+ ### `lib/core/widgets/app_icon_button.dart`
+ 
+ EN:
+@@ -13642,7 +13680,7 @@ EN:
+ - **Contents:** Canonical Flutter widget (`AppIconButtonVariant`, `AppIconButtonShape`, `AppIconButtonSize`, `AppIconButton`).
+ - **Key code names:** `AppIconButtonVariant`, `AppIconButtonShape`, `AppIconButtonSize`, `AppIconButton`
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_header.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -13659,7 +13697,7 @@ RU:
+ - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+ - **Содержимое:** Канонический Flutter-виджет (logic in `app_icon_button`).
+ - **Роль в репозитории:** shared foundation
+-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_header.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -13750,8 +13788,8 @@ RU:
+ 
+ EN:
+ 
+-- **Human purpose:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
+-- **What this is:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
++- **Human purpose:** Shared design-system widget — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
++- **What this is:** Shared design-system widget — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
+ - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
+ - **Contents:** Canonical Flutter widget (`AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`).
+ - **Key code names:** `AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`
+@@ -13761,15 +13799,15 @@ EN:
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+ - **Owner / layer:** shared design system
+-- **Responsibilities:** `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes
++- **Responsibilities:** `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope
+ - **When to open:** When behavior tied to `app_settings_breadcrumb_bar.dart` breaks or you need to change its documented role.
+ - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+-- **Connected to:** APP_STRUCTURE role: `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome
++- **Connected to:** APP_STRUCTURE role: `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope
+ 
+ RU:
+ 
+-- **Зачем файл человеку:** Общий виджет design system — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes. Один стиль кнопок и карточек на Plans, Timeline и Lists.
+-- **Что это:** Общий виджет design system — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
++- **Зачем файл человеку:** Общий виджет design system — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope. Один стиль кнопок и карточек на Plans, Timeline и Lists.
++- **Что это:** Общий виджет design system — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
+ - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+ - **Содержимое:** Канонический Flutter-виджет (logic in `app_settings_breadcrumb_bar`).
+ - **Роль в репозитории:** shared foundation
+@@ -13778,7 +13816,7 @@ RU:
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+ - **Владелец / слой:** общий design system
+-- **Обязанности:** Реализует в UI: `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
++- **Обязанности:** Реализует в UI: `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
+ - **Когда открывать:** Когда ломается поведение, связанное с `app_settings_breadcrumb_bar.dart`.
+ - **Можно удалить?** Нет — нужен для работы приложения.
+ - **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
+@@ -13870,7 +13908,7 @@ EN:
+ - **Contents:** Canonical Flutter widget (`AppTextFieldVariant`, `AppTextFieldSurface`, `AppTextField`).
+ - **Key code names:** `AppTextFieldVariant`, `AppTextFieldSurface`, `AppTextField`
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`, `lib/core/widgets/timezone_quick_picker.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -13887,7 +13925,7 @@ RU:
+ - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+ - **Содержимое:** Канонический Flutter-виджет (logic in `app_text_field`).
+ - **Роль в репозитории:** shared foundation
+-- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`, `lib/core/widgets/timezone_quick_picker.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -13984,7 +14022,7 @@ EN:
+ - **Contents:** Canonical Flutter widget (`AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`).
+ - **Key code names:** `AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/paths/paths_page.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/settings/categories/category_list_view.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -14001,7 +14039,7 @@ RU:
+ - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+ - **Содержимое:** Канонический Flutter-виджет (logic in `compact_nav_controls`).
+ - **Роль в репозитории:** shared foundation
+-- **Доказательства использования:** Импортируется production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/paths/paths_page.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/settings/categories/category_list_view.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -26109,8 +26147,8 @@ EN:
+ - **Human purpose:** `editor_v45_chrome.dart` on edit sheets and voice UI on every tab — editor v45 chrome. Users see `editor_v45_chrome.dart` when using edit sheets and voice UI on every tab.
+ - **What this is:** `editor_v45_chrome.dart` on edit sheets and voice UI on every tab — editor v45 chrome.
+ - **Why needed:** Users see `editor_v45_chrome.dart` when using edit sheets and voice UI on every tab.
+-- **Contents:** Primary symbols: `EditorV45Title`, `_EditorV45TitleState`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`.
+-- **Key code names:** `EditorV45Title`, `_EditorV45TitleState`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`, `EditorV45Actions`
++- **Contents:** Primary symbols: `EditorV45Title`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`.
++- **Key code names:** `EditorV45Title`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`, `EditorV45Actions`, `EditorV45Collapsible`, `EditorV45ActionOverlay`, `EditorV45TagS`
+ - **Repository role:** production UI
+ - **Evidence of use:** Imported/exported by production Dart: `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+@@ -37390,6 +37428,44 @@ RU:
+ - **Связано с:** Production files под `lib/` с похожим именем.
+ 
+ 
++### `test/app_header_contract_test.dart`
++
++EN:
++
++- **Human purpose:** Automated test `app_header_contract_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
++- **What this is:** Automated test `app_header_contract_test` — verifies behavior without manual tapping.
++- **Why needed:** Prevents regressions when related production code changes.
++- **Contents:** Test cases (symbols: main).
++- **Key code names:** `main`
++- **Repository role:** test
++- **Evidence of use:** Flutter test file; exercised via `flutter test test/app_header_contract_test.dart` / CI when enabled.
++- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
++- **Deletion consequence:** Lost automated coverage for its contract.
++- **Confidence:** HIGH
++- **Owner / layer:** tests
++- **Responsibilities:** Assert expected behavior for `app_header_contract_test` scenario.
++- **When to open:** CI failure or changing code near `app_header_contract`.
++- **Can it be deleted?** Lost automated coverage for its contract.
++- **Connected to:** `test/` suite; production subject near `app_header_contract`.
++
++RU:
++
++- **Зачем файл человеку:** Автотест `app_header_contract` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
++- **Что это:** Автотест `app_header_contract` — проверяет поведение без ручного UI.
++- **Зачем:** Ловит регрессии при изменении связанного production-кода.
++- **Содержимое:** Test cases для сценария `app_header_contract`.
++- **Роль в репозитории:** test
++- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/app_header_contract_test.dart`.
++- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
++- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
++- **Уверенность:** HIGH
++- **Владелец / слой:** тесты
++- **Обязанности:** Assert ожидаемого поведения `app_header_contract`.
++- **Когда открывать:** Падение CI или правка кода рядом с `app_header_contract`.
++- **Можно удалить?** Нет — нужен для тестов.
++- **Связано с:** Production files под `lib/` с похожим именем.
++
++
+ ### `test/app_hotkey_keycaps_test.dart`
+ 
+ EN:
+diff --git a/docs/DESIGN_SYSTEM.md b/docs/DESIGN_SYSTEM.md
+index e576d3b..ced7c3f 100644
+--- a/docs/DESIGN_SYSTEM.md
++++ b/docs/DESIGN_SYSTEM.md
+@@ -1,10 +1,17 @@
++## Header role — consolidated candidate (2026-12-30; review only)
++
++- One heading role owned by `lib/core/widgets/app_header.dart`: `AppHeader.page` (back + title + actions), `AppHeader.section` (desktop section title + controls), `AppHeader.sheet` (ordinary sheet title), `AppHeader.editor` (editable title, close/done, context while writing). Named constructors expose only role-appropriate properties.
++- Existing approved geometry, styles, actions, focus and host shell stay unchanged in the consolidation candidate. `AppSettingsBreadcrumbBar` remains the AppBar adapter and owns the approved glass; editors retain host persistence. No pending glass or content-spacer decisions are included.
++- Historical names `AppSettingsBackHeader`, `AppDesktopSectionControlRow`, `EditorV45Title` remain aliases for compatibility only; no separate implementations. Do not call them in production code. New equivalent consumers compose the named variant from the common role.
++- Variants are implementation contexts, not distinct design-system families. Unification does not authorize a new type scale, spacing system, or changes to other visually/behaviorally different headers. Each further visual change must first be reviewed in its actual scenarios.
++
+ ## Dark Settings chrome and layered palette (2026-11-19)
+ 
+ - The dark theme is one achromatic graphite system owned by `AppColors.darkColorScheme()`: canvas `#101010`, low `#181818`, container `#212121`, raised card `#282828`, prominent input `#373737`. Primary text/actions use `#F2F2F2`, secondary text `#BDBDBD`, outlines `#5A5A5A`/`#444444`. Light-theme tones are unchanged.
+ - Dark Settings category icons preserve their existing saved hue families but use a 18% shade-500 tint blended over the raised card, with readable shade-200 pictograms. Do not change persistent category/tag swatches; dark text/icon rendering is presentation-only.
+ - The mobile Settings Back action is `AppIconButton(size: l, shape: circular, variant: frosted)`: **48dp**, white/high-contrast glyph, 1dp circular rim, 12px backdrop blur fully clipped within the circle. No shadow, top glint, external gradient, or oversized blur region. The canonical `AppGlassEdgeFade` behind the fixed header remains unchanged.
+ - Appearance/theme previews derive from the actual light/dark `ColorScheme`; screenshots and the theme picker must show the same palette.
+-- The one ordinary secondary page title primitive is `AppSettingsBackHeader` (inline pinned row or the `AppSettingsBreadcrumbBar` AppBar adapter). Optional inline actions retain their original callbacks; the title ellipsizes before pushing actions out of bounds. Never recreate the arrow/title row or show the parent name as a visible breadcrumb. The canonical navigation guard checks raw AppBars and ad hoc back arrows, with scoped exceptions for modal Close/Cancel editors, Notes editing controls, search delegates, the component lab sample and day paging.
++- The ordinary secondary page title variant is `AppHeader.page` (inline pinned row or the `AppSettingsBreadcrumbBar` AppBar adapter). Optional inline actions retain their original callbacks; the title ellipsizes before pushing actions out of bounds. Never recreate the arrow/title row or show the parent name as a visible breadcrumb. The canonical navigation guard checks raw AppBars and ad hoc back arrows, with scoped exceptions for modal Close/Cancel editors, Notes editing controls, search delegates, the component lab sample and day paging.
+ 
+ ## Approved seamless glass feather — canonical design-system component (2026-11-18)
+ 
+@@ -389,7 +396,7 @@ For ordered Path stages/items, show `more_horiz` as the visible Options affordan
+ 
+ ## Desktop shell chrome
+ 
+-On wide desktop layouts, the shell owns the global LIFE OS header and the side-navigation boundary, but it must not inject a duplicate section title above a feature that already owns its heading. `AppDesktopSectionControlRow` is the canonical one-line desktop section row: Timeline pairs its title with List / Stats, Planning pairs its title with its sort selector, Calendar pairs its title with period navigation and Month / Week / Day, Paths pairs its title with Path actions, and Categories pairs its title with category actions. Lists / Notes keep their existing internal title and receive no extra shell title. Profile may retain a shell-owned section heading until its own feature chrome is migrated. Planning and Timeline use the same `AppQuickEntryRow` for their desktop entry line. Its field is the canonical Notes library input promoted to core (`AppLibraryInput`), and the Add/Start primary action is locked to the same 48px height and 14px corner radius. Planning places that entry line directly below the title/mode row and its tags below the entry line. This contract changes desktop chrome only; feature cards, rows, editors, phone chrome, and tablet chrome are not redesigned by it. The obsolete Categories edit-mode toggle and its edit-mode-only drag/reparent chrome are removed rather than preserved as a second UI state.
++On wide desktop layouts, the shell owns the global LIFE OS header and the side-navigation boundary, but it must not inject a duplicate section title above a feature that already owns its heading. `AppHeader.section` is the canonical one-line desktop section row: Timeline pairs its title with List / Stats, Planning pairs its title with its sort selector, Calendar pairs its title with period navigation and Month / Week / Day, Paths pairs its title with Path actions, and Categories pairs its title with category actions. Lists / Notes keep their existing internal title and receive no extra shell title. Profile may retain a shell-owned section heading until its own feature chrome is migrated. Planning and Timeline use the same `AppQuickEntryRow` for their desktop entry line. Its field is the canonical Notes library input promoted to core (`AppLibraryInput`), and the Add/Start primary action is locked to the same 48px height and 14px corner radius. Planning places that entry line directly below the title/mode row and its tags below the entry line. This contract changes desktop chrome only; feature cards, rows, editors, phone chrome, and tablet chrome are not redesigned by it. The obsolete Categories edit-mode toggle and its edit-mode-only drag/reparent chrome are removed rather than preserved as a second UI state.
+ 
+ 
+ ### Desktop primary-section gutters
+diff --git a/docs/UX_CONTRACT.md b/docs/UX_CONTRACT.md
+index ff4f8d5..40ac696 100644
+--- a/docs/UX_CONTRACT.md
++++ b/docs/UX_CONTRACT.md
+@@ -845,7 +845,7 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
+ ## Settings organization and account changes
+ 
+ - Keep existing desktop tabs and mobile settings presentation. About is outside Account; integrations have one normal-user destination. Detailed PocketBase queue diagnostics are admin-only; normal users receive actionable offline/auth/error state through existing status bars. The existing About developer section reacts to server-verified role hydration for the signed-in owner. Opening About retries verification independently from optional health/history, with no new controls or role loaded from local preferences; owner changes and stale replies cannot confer access.
+-- Nested settings use AppSettingsBackHeader through AppSettingsBreadcrumbBar or the existing pinned mobile header, with header/content alignment. Never introduce a parallel small text Back control.
++- Nested settings use AppHeader.page through AppSettingsBreadcrumbBar or the existing pinned mobile header, with header/content alignment. Never introduce a parallel small text Back control.
+ - Display-name changes use one explicit-save editor; failed server writes restore the confirmed name while preserving the editable draft. Password change verifies the old password via PocketBase, and recovery uses a separate neutral email request. App lock is capability-gated; sign-out with pending data must not silently discard queued changes.
+ 
+ - Nested default-plan-time settings render one route-owned back/title row, without duplicating the root tabs or title inside the editor. The rules list uses the canonical compact navigation row, a single add-rule action, and a bounded readable width. Successful saves return to the list; cancellation discards only the draft.
+diff --git a/lib/core/widgets/app_header.dart b/lib/core/widgets/app_header.dart
+new file mode 100644
+index 0000000..403fc11
+--- /dev/null
++++ b/lib/core/widgets/app_header.dart
+@@ -0,0 +1,334 @@
++import 'package:counter/core/app_control_tokens.dart';
++import 'package:counter/core/shell_adaptive.dart';
++import 'package:counter/core/widgets/app_button.dart';
++import 'package:counter/core/widgets/app_icon_button.dart';
++import 'package:counter/core/widgets/app_text_field.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++
++/// One heading role. Named constructors expose only the properties that apply
++/// to the chosen context. Each variant keeps its existing visual/interaction
++/// contract; hosts continue to own their shell, scrolling and persistence.
++sealed class AppHeader extends Widget {
++  const factory AppHeader.page({
++    Key? key,
++    required String parentLabel,
++    required String title,
++    required VoidCallback onBack,
++    List<Widget> actions,
++  }) = AppHeaderPage;
++
++  const factory AppHeader.section({
++    Key? key,
++    required String title,
++    required Widget controls,
++  }) = AppHeaderSection;
++
++  const factory AppHeader.sheet({Key? key, required String title}) =
++      AppHeaderSheet;
++
++  const factory AppHeader.editor({
++    Key? key,
++    required TextEditingController controller,
++    required ValueChanged<String> onChanged,
++    required VoidCallback onClose,
++    required bool creating,
++    required bool writing,
++    String? contextLabel,
++    String? contextTime,
++    ValueChanged<String>? onSubmitted,
++  }) = AppHeaderEditor;
++}
++
++TextStyle? _titleLarge(BuildContext context) => Theme.of(
++  context,
++).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700);
++
++/// A static section title for ordinary bottom sheets.
++class AppHeaderSheet extends StatelessWidget implements AppHeader {
++  const AppHeaderSheet({super.key, required this.title});
++
++  final String title;
++
++  @override
++  Widget build(BuildContext context) => Padding(
++    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
++    child: Text(title, style: _titleLarge(context)),
++  );
++}
++
++/// Shared back-and-title row for pinned headers and app bars.
++class AppHeaderPage extends StatelessWidget implements AppHeader {
++  const AppHeaderPage({
++    super.key,
++    required this.parentLabel,
++    required this.title,
++    required this.onBack,
++    this.actions = const <Widget>[],
++  });
++
++  final String parentLabel;
++  final String title;
++  final VoidCallback onBack;
++  final List<Widget> actions;
++
++  @override
++  Widget build(BuildContext context) => Row(
++    children: [
++      AppIconButton(
++        icon: Icons.arrow_back_rounded,
++        tooltip: parentLabel,
++        onPressed: onBack,
++        variant: AppIconButtonVariant.frosted,
++        shape: AppIconButtonShape.circular,
++        size: AppIconButtonSize.l,
++      ),
++      const SizedBox(width: 12),
++      Expanded(
++        child: Text(
++          title,
++          maxLines: 1,
++          overflow: TextOverflow.ellipsis,
++          style: _titleLarge(context),
++        ),
++      ),
++      for (final action in actions) ...[const SizedBox(width: 4), action],
++    ],
++  );
++}
++
++/// Canonical one-line heading row for desktop primary sections.
++///
++/// Feature-owned controls live on the same line as the section name; the shell
++/// must not add a second copy of the title above this row. Keep this chrome to
++/// one visual line; section-specific content starts below it.
++class AppHeaderSection extends StatelessWidget implements AppHeader {
++  const AppHeaderSection({
++    super.key,
++    required this.title,
++    required this.controls,
++  });
++
++  final String title;
++  final Widget controls;
++
++  @override
++  Widget build(BuildContext context) {
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(
++        kShellDesktopContentHorizontalPadding,
++        kShellDesktopContentTopPadding,
++        kShellDesktopContentHorizontalPadding,
++        6,
++      ),
++      child: SizedBox(
++        height: AppControlTokens.height,
++        child: Row(
++          children: [
++            Flexible(
++              child: Text(
++                title,
++                maxLines: 1,
++                overflow: TextOverflow.ellipsis,
++                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
++                  fontWeight: FontWeight.w800,
++                  height: 1.0,
++                ),
++              ),
++            ),
++            const SizedBox(width: 20),
++            const Spacer(),
++            controls,
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++/// Shared native editor chrome derived from the approved B1 prototype.
++/// Domain mutations and persistence remain in the host edit sheets.
++class AppHeaderEditor extends StatefulWidget implements AppHeader {
++  const AppHeaderEditor({
++    super.key,
++    required this.controller,
++    required this.onChanged,
++    required this.onClose,
++    required this.creating,
++    required this.writing,
++    this.contextLabel,
++    this.contextTime,
++    this.onSubmitted,
++  });
++  final TextEditingController controller;
++  final ValueChanged<String> onChanged;
++  final ValueChanged<String>? onSubmitted;
++  final VoidCallback onClose;
++  final bool creating, writing;
++  final String? contextLabel, contextTime;
++  @override
++  State<AppHeaderEditor> createState() => _AppHeaderEditorState();
++}
++
++class _AppHeaderEditorState extends State<AppHeaderEditor> {
++  final FocusNode _focus = FocusNode();
++  bool _editing = false;
++  @override
++  void dispose() {
++    _focus.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++    final editing = widget.creating || _editing;
++    final titleStyle = TextStyle(
++      fontSize: widget.writing ? 22 : 28,
++      height: 1.22,
++      fontWeight: FontWeight.w700,
++      letterSpacing: -.65,
++      color: scheme.onSurface,
++    );
++    // The title and pencil are one group, not two opposite-edge actions.
++    return Padding(
++      padding: EdgeInsets.fromLTRB(
++        24,
++        widget.writing ? 8 : 10,
++        24,
++        widget.writing ? 4 : 12,
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          ConstrainedBox(
++            constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40),
++            child: Row(
++              children: [
++                Expanded(
++                  child: Row(
++                    children: [
++                      Flexible(
++                        fit: FlexFit.loose,
++                        child: editing || widget.writing
++                            ? AppTextField(
++                                surface: AppTextFieldSurface.inlineTitle,
++                                hintText: t(currentLocale.value, 'title_label'),
++                                textInputAction: TextInputAction.done,
++                                controller: widget.controller,
++                                focusNode: _focus,
++                                readOnly: !editing || widget.writing,
++                                minLines: 1,
++                                maxLines: 2,
++                                textCapitalization:
++                                    TextCapitalization.sentences,
++                                inlineTitleStyle: titleStyle,
++                                onChanged: widget.onChanged,
++                                onSubmitted: (raw) {
++                                  widget.onSubmitted?.call(raw);
++                                  if (!widget.creating)
++                                    setState(() => _editing = false);
++                                  _focus.unfocus();
++                                },
++                                onTap: () {
++                                  if (!widget.creating &&
++                                      !widget.writing &&
++                                      !_editing) {
++                                    setState(() => _editing = true);
++                                    _focus.requestFocus();
++                                  }
++                                },
++                              )
++                            : GestureDetector(
++                                behavior: HitTestBehavior.opaque,
++                                onTap: () {
++                                  setState(() => _editing = true);
++                                  WidgetsBinding.instance.addPostFrameCallback((
++                                    _,
++                                  ) {
++                                    if (mounted) _focus.requestFocus();
++                                  });
++                                },
++                                child: ValueListenableBuilder<TextEditingValue>(
++                                  valueListenable: widget.controller,
++                                  builder: (context, value, _) => Text(
++                                    value.text.isEmpty
++                                        ? t(currentLocale.value, 'title_label')
++                                        : value.text,
++                                    style: titleStyle,
++                                    maxLines: 2,
++                                    overflow: TextOverflow.ellipsis,
++                                  ),
++                                ),
++                              ),
++                      ),
++                      if (!widget.creating && !widget.writing)
++                        AppIconButton(
++                          tooltip: _editing
++                              ? t(currentLocale.value, 'save')
++                              : t(currentLocale.value, 'title_label'),
++                          size: AppIconButtonSize.s,
++                          onPressed: () {
++                            setState(() => _editing = !_editing);
++                            if (_editing) {
++                              WidgetsBinding.instance.addPostFrameCallback((_) {
++                                if (mounted) _focus.requestFocus();
++                              });
++                            } else {
++                              _focus.unfocus();
++                            }
++                          },
++                          icon: _editing
++                              ? Icons.check_rounded
++                              : Icons.edit_outlined,
++                        ),
++                    ],
++                  ),
++                ),
++                if (widget.writing)
++                  AppButton.ghost(
++                    onPressed: () =>
++                        FocusManager.instance.primaryFocus?.unfocus(),
++                    label: currentLocale.value == 'ru' ? 'Готово' : 'Done',
++                  )
++                else
++                  AppIconButton(
++                    size: AppIconButtonSize.s,
++                    shape: AppIconButtonShape.circular,
++                    variant: AppIconButtonVariant.filled,
++                    onPressed: widget.onClose,
++                    tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close',
++                    icon: Icons.close_rounded,
++                  ),
++              ],
++            ),
++          ),
++          if (widget.writing)
++            Padding(
++              padding: const EdgeInsets.only(top: 5, bottom: 4),
++              child: Row(
++                children: [
++                  Expanded(
++                    child: Text(
++                      widget.contextLabel ?? '',
++                      style: TextStyle(
++                        fontSize: 14,
++                        color: scheme.onSurfaceVariant,
++                      ),
++                    ),
++                  ),
++                  Text(
++                    widget.contextTime ?? '',
++                    style: TextStyle(
++                      fontSize: 14,
++                      color: scheme.onSurfaceVariant,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/core/widgets/app_settings_breadcrumb_bar.dart b/lib/core/widgets/app_settings_breadcrumb_bar.dart
+index 4759f0a..63f1bb8 100644
+--- a/lib/core/widgets/app_settings_breadcrumb_bar.dart
++++ b/lib/core/widgets/app_settings_breadcrumb_bar.dart
+@@ -1,5 +1,5 @@
+ import 'package:counter/core/widgets/app_glass_edge_fade.dart';
+-import 'package:counter/core/widgets/app_icon_button.dart';
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:flutter/foundation.dart' show ValueListenable;
+@@ -34,7 +34,7 @@ class AppSettingsBreadcrumbBar extends StatelessWidget
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+-    final header = AppSettingsBackHeader(
++    final header = AppHeader.page(
+       parentLabel: parentLabel,
+       title: title,
+       onBack: onBack,
+@@ -81,50 +81,8 @@ class AppSettingsBreadcrumbBar extends StatelessWidget
+ }
+ 
+ 
+-/// Shared back-and-title row for pinned headers and app bars.
+-class AppSettingsBackHeader extends StatelessWidget {
+-  const AppSettingsBackHeader({
+-    super.key,
+-    required this.parentLabel,
+-    required this.title,
+-    required this.onBack,
+-    this.actions = const <Widget>[],
+-  });
+-
+-  final String parentLabel;
+-  final String title;
+-  final VoidCallback onBack;
+-  final List<Widget> actions;
+-
+-  @override
+-  Widget build(BuildContext context) => Row(
+-    children: [
+-      AppIconButton(
+-        icon: Icons.arrow_back_rounded,
+-        tooltip: parentLabel,
+-        onPressed: onBack,
+-        variant: AppIconButtonVariant.frosted,
+-        shape: AppIconButtonShape.circular,
+-        size: AppIconButtonSize.l,
+-      ),
+-      const SizedBox(width: 12),
+-      Expanded(
+-        child: Text(
+-          title,
+-          maxLines: 1,
+-          overflow: TextOverflow.ellipsis,
+-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+-            fontWeight: FontWeight.w700,
+-          ),
+-        ),
+-      ),
+-      for (final action in actions) ...[
+-        const SizedBox(width: 4),
+-        action,
+-      ],
+-    ],
+-  );
+-}
++/// Compatibility name only; the implementation belongs to AppHeader.page.
++typedef AppSettingsBackHeader = AppHeaderPage;
+ 
+ /// The phone shell keeps destinations mounted. System Back belongs only to
+ /// the currently visible secondary destination; desktop sidebar roots and
+diff --git a/lib/core/widgets/compact_nav_controls.dart b/lib/core/widgets/compact_nav_controls.dart
+index 678ee96..04e8942 100644
+--- a/lib/core/widgets/compact_nav_controls.dart
++++ b/lib/core/widgets/compact_nav_controls.dart
+@@ -1,5 +1,5 @@
+ import 'package:counter/core/app_control_tokens.dart';
+-import 'package:counter/core/shell_adaptive.dart';
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/widgets/app_button.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:flutter/material.dart';
+@@ -177,54 +177,8 @@ class _AppTextModeTabState extends State<AppTextModeTab> {
+   }
+ }
+ 
+-/// Canonical one-line heading row for desktop primary sections.
+-///
+-/// Feature-owned controls live on the same line as the section name; the shell
+-/// must not add a second copy of the title above this row. Keep this chrome to
+-/// one visual line; section-specific content starts below it.
+-class AppDesktopSectionControlRow extends StatelessWidget {
+-  const AppDesktopSectionControlRow({
+-    super.key,
+-    required this.title,
+-    required this.controls,
+-  });
+-
+-  final String title;
+-  final Widget controls;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Padding(
+-      padding: const EdgeInsets.fromLTRB(
+-        kShellDesktopContentHorizontalPadding,
+-        kShellDesktopContentTopPadding,
+-        kShellDesktopContentHorizontalPadding,
+-        6,
+-      ),
+-      child: SizedBox(
+-        height: kAppCompactControlHeight,
+-        child: Row(
+-          children: [
+-            Flexible(
+-              child: Text(
+-                title,
+-                maxLines: 1,
+-                overflow: TextOverflow.ellipsis,
+-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+-                  fontWeight: FontWeight.w800,
+-                  height: 1.0,
+-                ),
+-              ),
+-            ),
+-            const SizedBox(width: 20),
+-            const Spacer(),
+-            controls,
+-          ],
+-        ),
+-      ),
+-    );
+-  }
+-}
++/// Compatibility name only; the implementation belongs to AppHeader.section.
++typedef AppDesktopSectionControlRow = AppHeaderSection;
+ 
+ /// Canonical quick-entry line shared by desktop Planning and Timeline.
+ /// The field is the same component as Notes; field and action share height and radius.
+diff --git a/lib/features/paths/paths_page.dart b/lib/features/paths/paths_page.dart
+index f7ef593..76f5dad 100644
+--- a/lib/features/paths/paths_page.dart
++++ b/lib/features/paths/paths_page.dart
+@@ -1,9 +1,9 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'dart:async';
+ 
+ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_button.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+-import 'package:counter/core/widgets/compact_nav_controls.dart';
+ import 'package:counter/core/widgets/app_icon_button.dart';
+ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/core/widgets/app_loading.dart';
+@@ -623,7 +623,7 @@ class _PathsPageState extends State<PathsPage> {
+       ),
+     ];
+     if (desktopShell) {
+-      return AppDesktopSectionControlRow(
++      return AppHeader.section(
+         title: _ru ? 'Пути' : 'Paths',
+         controls: Row(mainAxisSize: MainAxisSize.min, children: actions),
+       );
+@@ -633,7 +633,7 @@ class _PathsPageState extends State<PathsPage> {
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+-          AppSettingsBackHeader(
++          AppHeader.page(
+             parentLabel: _ru ? 'Настройки' : 'Settings',
+             title: _ru ? 'Пути' : 'Paths',
+             onBack: widget.onBackToMenu ??
+diff --git a/lib/features/profile/menu/life_os_menu_page.dart b/lib/features/profile/menu/life_os_menu_page.dart
+index a2eb4c1..ac1eb2b 100644
+--- a/lib/features/profile/menu/life_os_menu_page.dart
++++ b/lib/features/profile/menu/life_os_menu_page.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/app_colors.dart';
+ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+@@ -526,7 +527,7 @@ class _LifeOsMenuPageState extends State<LifeOsMenuPage> {
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+-        AppSettingsBackHeader(
++        AppHeader.page(
+           parentLabel: _ru ? 'Настройки' : 'Settings',
+           title: section.title(_ru),
+           onBack: _back,
+diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+index cbe8f52..2127927 100644
+--- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
++++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'dart:async';
+ 
+ import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
+@@ -734,7 +735,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+         padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
+         child: Row(children: [
+           if (_mobileDetailOpen)
+-            Expanded(child: AppSettingsBackHeader(
++            Expanded(child: AppHeader.page(
+               parentLabel: _planningDefaultTimesOpen
+                 ? tr('Назад к планированию', 'Back to Planning')
+                 : tr('Назад к настройкам', 'Back to settings'),
+@@ -821,7 +822,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+       child: Builder(builder: (context) => desktop
+           ? AppSettingsPageBody(children: [
+               if (_planningDefaultTimesOpen)
+-                AppSettingsBackHeader(
++                AppHeader.page(
+                   parentLabel: tr('Назад к планированию', 'Back to Planning'),
+                   title: t(currentLocale.value, 'plan_default_times_title'),
+                   onBack: () => setState(() => _planningDefaultTimesOpen = false),
+diff --git a/lib/features/settings/categories/category_list_view.dart b/lib/features/settings/categories/category_list_view.dart
+index 4f938bb..3fde12a 100644
+--- a/lib/features/settings/categories/category_list_view.dart
++++ b/lib/features/settings/categories/category_list_view.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'dart:async';
+ 
+ import 'package:counter/core/category_color_palette.dart';
+@@ -9,7 +10,6 @@ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/core/widgets/app_glass_edge_fade.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+-import 'package:counter/core/widgets/compact_nav_controls.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+ import 'package:counter/features/settings/categories/category_editor_sheet.dart';
+@@ -890,7 +890,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
+         ),
+         Padding(
+           padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
+-          child: AppSettingsBackHeader(
++          child: AppHeader.page(
+             parentLabel: ru ? 'Организация' : 'Organization',
+             title: t(loc, 'categories_title'),
+             onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
+@@ -928,7 +928,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
+           ? SafeArea(
+               bottom: true,
+               child: Column(children: [
+-                AppDesktopSectionControlRow(
++                AppHeader.section(
+                   title: t(loc, 'categories_title'),
+                   controls: AppIconButton(
+                     tooltip: t(loc, 'add_category'),
+diff --git a/lib/features/shared/edit_sheet/editor_v45_chrome.dart b/lib/features/shared/edit_sheet/editor_v45_chrome.dart
+index 397c310..55cc332 100644
+--- a/lib/features/shared/edit_sheet/editor_v45_chrome.dart
++++ b/lib/features/shared/edit_sheet/editor_v45_chrome.dart
+@@ -3,7 +3,7 @@ import 'package:counter/data/models.dart';
+ import 'dart:ui' as ui;
+ import 'package:counter/core/app_colors.dart';
+ import 'package:flutter/material.dart';
+-import 'package:counter/core/widgets/app_text_field.dart';
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/widgets/app_button.dart';
+ import 'package:counter/core/widgets/app_icon_button.dart';
+ import 'package:counter/features/notes/notes_glm_surface.dart';
+@@ -11,82 +11,8 @@ import 'package:intl/intl.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+ 
+-/// Shared native editor chrome derived from the approved B1 prototype.
+-/// Domain mutations and persistence remain in the host edit sheets.
+-class EditorV45Title extends StatefulWidget {
+-  const EditorV45Title({super.key, required this.controller, required this.onChanged,
+-    required this.onClose, required this.creating, required this.writing,
+-    this.contextLabel, this.contextTime, this.onSubmitted});
+-  final TextEditingController controller;
+-  final ValueChanged<String> onChanged;
+-  final ValueChanged<String>? onSubmitted;
+-  final VoidCallback onClose;
+-  final bool creating, writing;
+-  final String? contextLabel, contextTime;
+-  @override
+-  State<EditorV45Title> createState() => _EditorV45TitleState();
+-}
+-class _EditorV45TitleState extends State<EditorV45Title> {
+-  final FocusNode _focus = FocusNode();
+-  bool _editing = false;
+-  @override
+-  void dispose() { _focus.dispose(); super.dispose(); }
+-  @override
+-  Widget build(BuildContext context) {
+-    final scheme = Theme.of(context).colorScheme;
+-    final editing = widget.creating || _editing;
+-    final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28, height: 1.22,
+-      fontWeight: FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
+-    // The title and pencil are one group, not two opposite-edge actions.
+-    return Padding(
+-      padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),
+-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-        ConstrainedBox(constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40), child: Row(children: [
+-          Expanded(child: Row(children: [
+-          Flexible(fit: FlexFit.loose, child: editing || widget.writing
+-            ? AppTextField(
+-            surface: AppTextFieldSurface.inlineTitle,
+-            hintText: t(currentLocale.value, 'title_label'),
+-            textInputAction: TextInputAction.done,
+-            controller: widget.controller, focusNode: _focus,
+-            readOnly: !editing || widget.writing,
+-            minLines: 1, maxLines: 2,
+-            textCapitalization: TextCapitalization.sentences,
+-            inlineTitleStyle: titleStyle,
+-            onChanged: widget.onChanged,
+-            onSubmitted: (raw) { widget.onSubmitted?.call(raw); if (!widget.creating) setState(() => _editing = false); _focus.unfocus(); },
+-            onTap: () { if (!widget.creating && !widget.writing && !_editing) {
+-              setState(() => _editing = true); _focus.requestFocus();
+-            }},
+-          ) : GestureDetector(
+-            behavior: HitTestBehavior.opaque,
+-            onTap: () { setState(() => _editing = true); WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); },
+-            child: ValueListenableBuilder<TextEditingValue>(valueListenable: widget.controller,
+-              builder: (context, value, _) => Text(value.text.isEmpty ? t(currentLocale.value, 'title_label') : value.text,
+-                style: titleStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
+-          )),
+-          if (!widget.creating && !widget.writing)
+-            AppIconButton(tooltip: _editing ? t(currentLocale.value, 'save') : t(currentLocale.value, 'title_label'),
+-              size: AppIconButtonSize.s, onPressed: () { setState(() => _editing = !_editing);
+-                if (_editing) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); } else { _focus.unfocus(); }
+-              }, icon: _editing ? Icons.check_rounded : Icons.edit_outlined),
+-          ])),
+-          if (widget.writing)
+-            AppButton.ghost(onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
+-              label: currentLocale.value == 'ru' ? 'Готово' : 'Done')
+-          else AppIconButton(size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
+-        ])),
+-        if (widget.writing) Padding(
+-          padding: const EdgeInsets.only(top: 5, bottom: 4),
+-          child: Row(children: [
+-            Expanded(child: Text(widget.contextLabel ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant))),
+-            Text(widget.contextTime ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+-          ]),
+-        ),
+-      ]),
+-    );
+-  }
+-}
++/// Compatibility name only; the implementation belongs to AppHeader.editor.
++typedef EditorV45Title = AppHeaderEditor;
+ 
+ /// Use the current app locale when available; the widget remains safe before
+ /// the international date-symbol tables have finished initializing.
+diff --git a/lib/features/shared/planning_task_edit_sheet.dart b/lib/features/shared/planning_task_edit_sheet.dart
+index 0b9253d..eaeb4c7 100644
+--- a/lib/features/shared/planning_task_edit_sheet.dart
++++ b/lib/features/shared/planning_task_edit_sheet.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'dart:async';
+ import 'dart:convert';
+ import 'package:counter/core/app_snackbar.dart';
+@@ -622,7 +623,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
+       child: Column(
+         children: [
+           if (!_startedAsUndatedBacklog)
+-            EditorV45Title(
++            AppHeader.editor(
+               controller: _titleController,
+               onChanged: _onTitleChanged,
+               onClose: () => Navigator.of(context).pop<PlanningTask?>(null),
+diff --git a/lib/features/shared/timeline_record_edit_sheet.dart b/lib/features/shared/timeline_record_edit_sheet.dart
+index 6939ead..c8e00f4 100644
+--- a/lib/features/shared/timeline_record_edit_sheet.dart
++++ b/lib/features/shared/timeline_record_edit_sheet.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'dart:async';
+ import 'dart:math' as math;
+ import 'package:counter/core/app_snackbar.dart';
+@@ -786,7 +787,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
+                     );
+     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+       mainAxisSize: MainAxisSize.min, children: [
+-        EditorV45Title(
++        AppHeader.editor(
+             controller: _titleController,
+             onChanged: (raw) {
+               if (!_isPersistedRecord && widget.record.endTime != null) {
+diff --git a/lib/features/timeline/timeline_header_controls.dart b/lib/features/timeline/timeline_header_controls.dart
+index ae32542..7149ac2 100644
+--- a/lib/features/timeline/timeline_header_controls.dart
++++ b/lib/features/timeline/timeline_header_controls.dart
+@@ -1,3 +1,4 @@
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/compact_nav_controls.dart';
+ import 'package:counter/features/timeline/timeline_helpers.dart';
+@@ -86,7 +87,7 @@ class TimelineHeaderControls extends StatelessWidget {
+       mainAxisSize: MainAxisSize.min,
+       children: [
+         if (desktopShell)
+-          AppDesktopSectionControlRow(
++          AppHeader.section(
+             title: t(loc, 'tab_timeline'),
+             controls: selector,
+           )
+diff --git a/lib/shared/categories/picker/category_tree_picker.dart b/lib/shared/categories/picker/category_tree_picker.dart
+index 7d86114..c9d2b4c 100644
+--- a/lib/shared/categories/picker/category_tree_picker.dart
++++ b/lib/shared/categories/picker/category_tree_picker.dart
+@@ -1,5 +1,6 @@
+ import 'dart:async';
+ 
++import 'package:counter/core/widgets/app_header.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:counter/data/models.dart';
+@@ -162,15 +163,7 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+-          Padding(
+-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+-            child: Text(
+-              t(loc, 'category_label'),
+-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+-                fontWeight: FontWeight.w700,
+-              ),
+-            ),
+-          ),
++          AppHeader.sheet(title: t(loc, 'category_label')),
+           Padding(
+             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+             child: AppTextField(
+@@ -362,15 +355,7 @@ class _CategoryTreeMultiPickerSheetState
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+-          Padding(
+-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+-            child: Text(
+-              t(loc, 'category_label'),
+-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+-                fontWeight: FontWeight.w700,
+-              ),
+-            ),
+-          ),
++          AppHeader.sheet(title: t(loc, 'category_label')),
+           Padding(
+             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+             child: AppTextField(
+diff --git a/scripts/audit/canonical_navigation_law.py b/scripts/audit/canonical_navigation_law.py
+index 63da9a4..ff65bfc 100644
+--- a/scripts/audit/canonical_navigation_law.py
++++ b/scripts/audit/canonical_navigation_law.py
+@@ -81,10 +81,10 @@ for file in (root / "lib/app/shell").rglob("*.dart"):
+ # Fullscreen task editors with explicit Cancel/Close, SearchDelegate query
+ # navigation, the Notes editing toolbar and day pagination are not page titles.
+ secondary_headers = {
+-    "settings/categories/category_list_view.dart": "AppSettingsBackHeader(",
+-    "paths/paths_page.dart": "AppSettingsBackHeader(",
+-    "profile/menu/life_os_menu_page.dart": "AppSettingsBackHeader(",
+-    "profile/menu/life_os_settings_tabs_page.dart": "AppSettingsBackHeader(",
++    "settings/categories/category_list_view.dart": "AppHeader.page(",
++    "paths/paths_page.dart": "AppHeader.page(",
++    "profile/menu/life_os_menu_page.dart": "AppHeader.page(",
++    "profile/menu/life_os_settings_tabs_page.dart": "AppHeader.page(",
+     "settings/people/people_settings_page_impl.dart": "AppSettingsBreadcrumbBar(",
+     "profile/profile_view.dart": "AppSettingsBreadcrumbBar(",
+     "profile/tag_settings_hub.dart": "AppSettingsBreadcrumbBar(",
+@@ -103,14 +103,37 @@ for relative, primitive in secondary_headers.items():
+             "SECONDARY_HEADER_MUST_DELEGATE: " + relative)
+ 
+ header = read("lib/core/widgets/app_settings_breadcrumb_bar.dart")
+-require(header.count("class AppSettingsBackHeader ") == 1 and
+-        "final header = AppSettingsBackHeader(" in header and
+-        header.count("icon: Icons.arrow_back_rounded,") == 1 and
+-        "variant: AppIconButtonVariant.frosted" in header and
+-        "shape: AppIconButtonShape.circular" in header and
+-        "size: AppIconButtonSize.l" in header and
+-        "overflow: TextOverflow.ellipsis" in header,
++header_role = read("lib/core/widgets/app_header.dart")
++require("final header = AppHeader.page(" in header and
++        "typedef AppSettingsBackHeader = AppHeaderPage;" in header and
++        header_role.count("class AppHeaderPage ") == 1 and
++        header_role.count("icon: Icons.arrow_back_rounded,") == 1 and
++        "variant: AppIconButtonVariant.frosted" in header_role and
++        "shape: AppIconButtonShape.circular" in header_role and
++        "size: AppIconButtonSize.l" in header_role and
++        "overflow: TextOverflow.ellipsis" in header_role,
+         "ONE_CANONICAL_BACK_TITLE_PRIMITIVE")
++require(all(("factory AppHeader." + name + "(") in header_role
++            for name in ("page", "section", "sheet", "editor")),
++        "HEADER_ROLE_VARIANTS")
++header_consumers = {
++    "features/paths/paths_page.dart": "AppHeader.section(",
++    "features/timeline/timeline_header_controls.dart": "AppHeader.section(",
++    "features/settings/categories/category_list_view.dart": "AppHeader.section(",
++    "features/shared/planning_task_edit_sheet.dart": "AppHeader.editor(",
++    "features/shared/timeline_record_edit_sheet.dart": "AppHeader.editor(",
++    "shared/categories/picker/category_tree_picker.dart": "AppHeader.sheet(",
++}
++for relative, primitive in header_consumers.items():
++    require(primitive in read("lib/" + relative),
++            "HEADER_VARIANT_MUST_DELEGATE: " + relative)
++for file in (root / "lib").rglob("*.dart"):
++    content = file.read_text(encoding="utf-8")
++    require(not re.search(r"\b(?:AppSettingsBackHeader|AppDesktopSectionControlRow|EditorV45Title)\s*\(", content),
++            "LEGACY_HEADER_CONSTRUCTOR: " + str(file.relative_to(root)))
++    if file.relative_to(root).as_posix() != "lib/core/widgets/app_header.dart":
++        require(not re.search(r"\bAppHeader(?:Page|Section|Sheet|Editor)\s*\(", content),
++                "HEADER_MUST_USE_NAMED_VARIANT: " + str(file.relative_to(root)))
+ # Only two feature AppBars have modal-editor Close/Cancel semantics. Match
+ # their owning editor classes as well as the exact count, so a new raw
+ # secondary AppBar in the same file cannot inherit a blanket exemption.
+diff --git a/test/app_header_contract_test.dart b/test/app_header_contract_test.dart
+new file mode 100644
+index 0000000..58589e2
+--- /dev/null
++++ b/test/app_header_contract_test.dart
+@@ -0,0 +1,129 @@
++import 'package:counter/core/theme.dart';
++import 'package:counter/core/widgets/app_header.dart';
++import 'package:counter/core/widgets/app_icon_button.dart';
++import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
++import 'package:counter/core/widgets/compact_nav_controls.dart';
++import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  test('historical names are aliases, not separate components', () {
++    expect(AppSettingsBackHeader, AppHeaderPage);
++    expect(AppDesktopSectionControlRow, AppHeaderSection);
++    expect(EditorV45Title, AppHeaderEditor);
++  });
++
++  for (final width in [390.0, 1440.0]) {
++    testWidgets('one heading role preserves variant interaction at $width', (
++      tester,
++    ) async {
++      tester.view.physicalSize = Size(width, 844);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetDevicePixelRatio);
++      addTearDown(tester.view.resetPhysicalSize);
++      final previous = currentLocale.value;
++      currentLocale.value = 'en';
++      addTearDown(() => currentLocale.value = previous);
++      final controller = TextEditingController(text: 'Meeting');
++      addTearDown(controller.dispose);
++
++      Future<void> show(AppHeader header) async {
++        await tester.pumpWidget(
++          MaterialApp(
++            theme: appLightTheme,
++            home: Scaffold(body: Column(children: [header])),
++          ),
++        );
++        await tester.pump();
++        expect(find.byWidgetPredicate((w) => w is AppHeader), findsOneWidget);
++        expect(tester.takeException(), isNull);
++      }
++
++      int backs = 0, actions = 0, closes = 0;
++      String? changed, submitted;
++      await show(
++        AppHeader.page(
++          parentLabel: 'Settings',
++          title: 'Categories',
++          onBack: () => backs++,
++          actions: [
++            AppIconButton(
++              icon: Icons.settings_outlined,
++              tooltip: 'Configure',
++              onPressed: () => actions++,
++            ),
++          ],
++        ),
++      );
++      expect(find.text('Settings'), findsNothing);
++      expect(find.text('Categories'), findsOneWidget);
++      await tester.tap(find.byTooltip('Settings'));
++      await tester.tap(find.byTooltip('Configure'));
++      expect(backs, 1);
++      expect(actions, 1);
++
++      await show(
++        AppHeader.section(
++          title: 'Categories',
++          controls: TextButton(
++            onPressed: () => actions++,
++            child: const Text('Configure'),
++          ),
++        ),
++      );
++      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
++      await tester.tap(find.text('Configure'));
++      expect(actions, 2);
++
++      await show(const AppHeader.sheet(title: 'Choose category'));
++      expect(find.text('Choose category'), findsOneWidget);
++      expect(find.byType(AppIconButton), findsNothing);
++
++      await show(
++        AppHeader.editor(
++          controller: controller,
++          onChanged: (v) => changed = v,
++          onSubmitted: (v) => submitted = v,
++          onClose: () => closes++,
++          creating: false,
++          writing: false,
++        ),
++      );
++      await tester.tap(find.byIcon(Icons.edit_outlined));
++      await tester.pump();
++      await tester.pump();
++      final field = find.byType(EditableText);
++      expect(field, findsOneWidget);
++      await tester.enterText(field, 'Edited meeting');
++      expect(changed, 'Edited meeting');
++      await tester.testTextInput.receiveAction(TextInputAction.done);
++      await tester.pump();
++      expect(submitted, 'Edited meeting');
++      expect(find.text('Edited meeting'), findsOneWidget);
++      await tester.tap(find.byTooltip('Close'));
++      expect(closes, 1);
++      expect(tester.takeException(), isNull);
++
++      await show(
++        AppHeader.editor(
++          controller: controller,
++          onChanged: (_) {},
++          onClose: () => closes++,
++          creating: false,
++          writing: true,
++          contextLabel: 'Record note',
++          contextTime: '09:00 — 10:00',
++        ),
++      );
++      expect(find.text('Record note'), findsOneWidget);
++      expect(find.text('09:00 — 10:00'), findsOneWidget);
++      await tester.tap(find.text('Done'));
++      expect(closes, 1);
++      expect(tester.takeException(), isNull);
++
++      await tester.pumpWidget(const SizedBox.shrink());
++    });
++  }
++}
