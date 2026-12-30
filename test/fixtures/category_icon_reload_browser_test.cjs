@@ -54,13 +54,11 @@ const assert = require('node:assert/strict');
       const choose=page.getByRole('button',{name:/Choose icon/});
       await choose.click();
       const search=page.getByRole('textbox').last();
-      await search.fill('toilet');
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      // Flutter's canvas grid presents its real first result visually; its
-      // virtual tile role/name is not reliable in every Chrome build. The
-      // ranked search contract separately proves toilet is the exact first
-      // result. Tap the first tile relative to the rendered search box,
-      // not a private app API or a hard-coded screen coordinate.
+      // Tap Person, the first visible item in the default full catalog.
+      // Russian/English search is covered by the separate Chrome widget
+      // suite; do not make persistence depend on a browser automation
+      // text-input focus reset. Flutter canvas virtual grid tiles do not
+      // have reliable aria-role names, so use visible control geometry.
       const bounds=await search.boundingBox();
       assert.ok(bounds,'Search box must be laid out');
       const modalWidth=Math.min(710,viewport.width);
@@ -91,21 +89,32 @@ const assert = require('node:assert/strict');
         }),raw);
       }
       await clickStar(false);
-      await page.waitForFunction(()=>window.__lifeosIconFixture.favorites.includes('fluent__toilet'));
-      await waitFavorites('["fluent__toilet","dog"]');
+      await page.waitForFunction(()=>window.__lifeosIconFixture.favorites.includes('person'));
+      await waitFavorites('["person","dog"]');
       const fill=page.getByLabel('Fill',{exact:true});
       if(await fill.count()) await fill.first().click();
       else await page.mouse.click(modalRight-54,bounds.y-70);
-      await page.getByRole('button',{name:'Apply',exact:true}).click();
-      await page.getByRole('button',{name:'Save',exact:true}).click();
-      await page.waitForFunction(()=>window.__lifeosIconFixture.saved===1 && window.__lifeosIconFixture.key==='fluent__toilet' && window.__lifeosIconFixture.filled===true);
+      async function applyPicker() {
+        const button=page.getByRole('button',{name:'Apply',exact:true});
+        if(await button.count()) await button.first().click();
+        else {
+          const bottom=viewport.width<700?viewport.height:
+              (viewport.height+Math.min(690,viewport.height-70))/2;
+          await page.mouse.click(modalRight-64,bottom-33);
+        }
+      }
+      await applyPicker();
+      const save=page.getByRole('button',{name:'Save',exact:true});
+      if(await save.count()) await save.first().click();
+      else await page.mouse.click(viewport.width-60,viewport.height-33);
+      await page.waitForFunction(()=>window.__lifeosIconFixture.saved===1 && window.__lifeosIconFixture.key==='person' && window.__lifeosIconFixture.filled===true);
       // Actual browser navigation, not a reconstruction inside the test isolate.
       await page.reload();
       await page.waitForFunction(()=>window.__lifeosIconFixture?.ready===true,{},{timeout:90000});
       const after=await page.evaluate(()=>window.__lifeosIconFixture);
-      assert.equal(after.key,'fluent__toilet');
+      assert.equal(after.key,'person');
       assert.equal(after.filled,true);
-      assert.deepEqual(after.favorites,['fluent__toilet','dog']);
+      assert.deepEqual(after.favorites,['person','dog']);
       assert.equal(after.saved,0);
       if(process.env.LIFEOS_ICON_SCREENSHOTS) await page.screenshot({
         path:resolve(process.env.LIFEOS_ICON_SCREENSHOTS,'after-reload-'+viewport.width+'.png')
@@ -114,16 +123,17 @@ const assert = require('node:assert/strict');
       await page.getByRole('button',{name:/Choose icon/}).click();
       await clickStar(true);
       await page.waitForFunction(()=>window.__lifeosIconFixture.favorites.length===1);
-      await page.getByRole('button',{name:'Apply',exact:true}).click();
+      await applyPicker();
       // Verify the exact committed IndexedDB favorite record before reload.
       await waitFavorites('["dog"]');
       await page.reload();
       await page.waitForFunction(()=>window.__lifeosIconFixture?.ready===true,{},{timeout:90000});
       assert.deepEqual(await page.evaluate(()=>window.__lifeosIconFixture.favorites),['dog']);
-      assert.equal(await page.evaluate(()=>window.__lifeosIconFixture.key),'fluent__toilet');
+      assert.equal(await page.evaluate(()=>window.__lifeosIconFixture.key),'person');
       assert.deepEqual(errors,[]);
       console.log('Actual Chrome editor save, star add/remove and full page reload with localStorage quota: PASS '+viewport.width);
       } catch(error) {
+        console.error('Fixture state:',await page.evaluate(()=>window.__lifeosIconFixture));
         console.error('Rendered accessible controls:',await page.locator('[aria-label]').evaluateAll(nodes=>nodes.map(n=>({label:n.getAttribute('aria-label'),role:n.getAttribute('role')})).slice(0,100)));
         if(process.env.LIFEOS_ICON_SCREENSHOTS) await page.screenshot({
           path:resolve(process.env.LIFEOS_ICON_SCREENSHOTS,'failure-'+viewport.width+'.png')
