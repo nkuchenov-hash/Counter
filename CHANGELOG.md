@@ -1,3 +1,7 @@
+## [2026-12-30] — Bilingual category icon chooser
+
+- Show the chosen category glyph, saved fill and tint directly in the existing editor button. Search the entire icon catalog offline from both the icon chooser and My icons settings in Russian and English, including cases, whole-word aliases, ё/е and multiword concepts; exact everyday subjects take priority. Add 22 verified missing everyday SVG concepts (21 real outline/filled pairs and one honest outline-only sink), preserve all previous font artwork and stable keys, and remove technical counts/build text from the picker. No database or synchronization change.
+
 ## [2026-12-30] — One secondary page header
 
 - Reuse the canonical glass Back arrow and single title across ordinary nested screens; preserve their original right-hand actions. Remove duplicate tag management and Notes settings titles. Categories and Paths retain their desktop root layouts; on phone, system Back returns to the Settings parent only while the corresponding destination is active. Search, date navigation, and explicit editor Close/Cancel behavior remain unchanged.

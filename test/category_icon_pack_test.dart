@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/core/life_color_compat.dart' show kCategoryYellowGlyphTones;
 import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/core/category_icon_svg_catalog.dart';
 import 'package:counter/core/category_icon_catalog_generated.g.dart';
 import 'package:counter/core/fluent_full_catalog_generated.g.dart';
 import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
@@ -18,8 +19,12 @@ void main() {
     final keys = kMatchedCategoryIcons.keys.toSet();
     expect(keys.length, greaterThan(200));
     final selectable = keys.where(isSelectableCategoryIconKey).toSet();
-    expect(CategoryIconStore.catalogFor().map((e) => e.key).toSet(),
-        selectable);
+    final everyday = CategoryIconStore.catalogFor().map((e) => e.key).toSet();
+    expect(everyday.intersection(keys), selectable);
+    expect(everyday, containsAll(kCategorySupplementalIcons.keys));
+    expect(everyday, containsAll([
+      'fluent__showerhead', 'fluent__broom', 'fluent__sleep',
+    ]));
     final expectedSubjects = [
       'person', 'dog', 'cat', 'tree', 'bicycle', 'car', 'taxi', 'bed',
       'couch', 'washer', 'dishwasher', 'tv', 'dumbbell', 'soccer',
@@ -55,10 +60,10 @@ void main() {
   test('complete pinned Fluent library is available only on request', () {
     expect(kFullFluentCategoryIcons.length, greaterThan(2000));
     expect(CategoryIconStore.fullFluentCount,
-        lessThanOrEqualTo(kFullFluentCategoryIcons.length));
+        lessThanOrEqualTo(kFullFluentCategoryIcons.length + kCategorySupplementalIcons.length));
     final everyday = CategoryIconStore.catalogFor();
     final entire = CategoryIconStore.catalogFor(includeFullFluent: true);
-    expect(entire.length, lessThanOrEqualTo(kFullFluentCategoryIcons.length));
+    expect(entire.length, lessThanOrEqualTo(kFullFluentCategoryIcons.length + kCategorySupplementalIcons.length));
     expect(entire.length, greaterThan(2000));
 
     // No duplicate image in either gallery, even when aliases differ.
@@ -71,7 +76,17 @@ void main() {
       expect(keys.toSet().length, keys.length,
           reason: 'Each semantic ID appears exactly once');
       final artworks = <(IconData, IconData)>[];
+      final supplementalArtworks = <String>{};
       for (final item in choices) {
+        final supplemental = kCategorySupplementalIcons[item.key];
+        if (supplemental != null) {
+          expect(supplementalArtworks.add(supplemental.outlineSvg), isTrue);
+          if (supplemental.supportsFill) {
+            expect(supplemental.filledSvg, isNot(supplemental.outlineSvg));
+            expect(supplementalArtworks.add(supplemental.filledSvg!), isTrue);
+          }
+          continue;
+        }
         final icon = kMatchedCategoryIcons[item.key] ??
             kFullFluentCategoryIcons[item.key]!;
         final pair = (icon.fluentOutline, icon.fluentFilled);
@@ -90,8 +105,10 @@ void main() {
     }
     expect(categoryPickerRepresentative('fluent__animal_dog'), 'dog');
     expect(categoryPickerRepresentative('fridge'), isNull);
-    expect(CategoryIconStore.catalogFor().any(
-        (entry) => entry.key.startsWith('fluent__')), isFalse);
+    expect(everyday.where((entry) => entry.key.startsWith('fluent__'))
+        .map((entry) => entry.key), containsAll([
+          'fluent__toilet', 'fluent__showerhead', 'fluent__sleep',
+        ]));
     expect(CategoryIconStore.isValidKey('fluent__animal_dog'), isTrue);
     expect(CategoryIconStore.isValidKey('fluent__vehicle_car'), isTrue);
   });
@@ -132,7 +149,7 @@ void main() {
       'lib/features/settings/categories/category_icon_picker.dart',
     ).readAsStringSync();
     expect(picker, contains('store.quickCatalog'));
-    expect(picker, contains("final catalog = query.isNotEmpty ? all : switch (_view)"));
+    expect(picker, contains('CategoryIconStore.search(query)'));
     expect(picker, contains('category-icon-all-fluent'));
     expect(picker, contains('category-icon-my-icons'));
     expect(picker, contains('category-icon-favorite-toggle'));
@@ -229,7 +246,7 @@ void main() {
     final fluentGrid = tester.widget<GridView>(grid);
     expect((fluentGrid.childrenDelegate as SliverChildBuilderDelegate).childCount,
         CategoryIconStore.catalogFor(includeFullFluent: true).length);
-    expect(find.textContaining('shown'), findsOneWidget);
+    expect(find.textContaining('shown'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('clear-icon-collection')));
     await tester.pump();
     expect(find.textContaining('0 selected'), findsOneWidget);
@@ -288,7 +305,7 @@ void main() {
         reason: 'Search must be global even when My icons is active.');
   });
 
-  test('published picker exposes actual build and selected icon count', () {
+  test('picker has no build/count debug footer; deployment keeps cache guard', () {
     final picker = File(
       'lib/features/settings/categories/category_icon_picker.dart',
     ).readAsStringSync();
@@ -297,8 +314,8 @@ void main() {
     ).readAsStringSync();
     final html = File('web/index.html').readAsStringSync();
     final deploy = File('.github/workflows/deploy.yml').readAsStringSync();
-    expect(picker, contains('icon-picker-build-and-count'));
-    expect(picker, contains('AppBuildInfo.gitCommit'));
+    expect(picker, isNot(contains('icon-picker-build-and-count')));
+    expect(picker, isNot(contains('AppBuildInfo.gitCommit')));
     expect(collection, contains('showCategoryIconCollectionEditor'));
     expect(html, contains('lifeos-legacy-sw-upgraded'));
     expect(deploy, contains('Retire obsolete Flutter cache-first service worker'));

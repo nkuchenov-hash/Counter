@@ -363,7 +363,10 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
         AppButton.outlined(
           key: const ValueKey('category-full-icon-picker'),
           onPressed: () => unawaited(_showIconGallery()),
-          icon: Icons.category_outlined,
+          leading: CategorySvgIcon(
+            key: const ValueKey('category-selected-icon-preview'),
+            selection: _choice, color: _currentAccent, size: 18,
+          ),
           label: currentLocale.value == 'ru'
               ? (desktop ? 'Выбрать иконку · Контур / Заливка' : 'Выбрать иконку')
               : (desktop ? 'Choose icon · Outline / Filled' : 'Choose icon'),

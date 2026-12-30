@@ -20,6 +20,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -31,6 +32,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -42,6 +44,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -53,6 +56,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -64,6 +68,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -75,6 +80,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -86,6 +92,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.size = AppButtonSize.m,
     this.icon,
+    this.leading,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -96,6 +103,8 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
   final IconData? icon;
+  /// Optional composed glyph; keeps the same canonical button metrics.
+  final Widget? leading;
   final bool loading;
   final bool expand;
   final bool? fullWidth;
@@ -141,6 +150,7 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(icon == null || leading == null, 'Use either icon or leading');
     final scheme = Theme.of(context).colorScheme;
     final disabled = loading || onPressed == null;
     final stretch = fullWidth ?? expand;
@@ -160,12 +170,15 @@ class AppButton extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation<Color>(spinnerColor),
             ),
           )
-        : icon == null
+        : icon == null && leading == null
             ? Text(label)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: _iconSize),
+                  if (leading != null)
+                    SizedBox(width: _iconSize, height: _iconSize, child: leading)
+                  else
+                    Icon(icon, size: _iconSize),
                   const SizedBox(width: 8),
                   Text(label),
                 ],
