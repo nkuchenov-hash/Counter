@@ -4,6 +4,7 @@ import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
 import 'package:counter/features/profile/menu/life_os_menu_page.dart';
 import 'package:counter/data/database_service.dart';
@@ -50,7 +51,16 @@ void main() {
       if(width<900){
         final key=e.key=='profile'?find.text('Мой профиль'):find.text(e.value);
         expect(key,findsWidgets,reason:'Real entry exists: ${e.key}');
-        await t.ensureVisible(key.first);await t.pumpAndSettle();for(var tries=0;tries<8&&t.getCenter(key.first).dy>=800;tries++){await t.drag(find.byType(Scrollable).first,const Offset(0,-220));await t.pumpAndSettle();}expect(t.getCenter(key.first).dy,lessThan(844));await t.tapAt(t.getCenter(key.first));await t.pumpAndSettle();expect(find.byType(AppSettingsBackHeader),findsOneWidget,reason:'Opened actual leaf: ${e.key}');
+        for(var tries=0;tries<8&&t.getCenter(key.first).dy>=800;tries++){await t.drag(find.byType(Scrollable).first,const Offset(0,-220));await t.pumpAndSettle();}for(var tries=0;tries<8&&t.getCenter(key.first).dy<124;tries++){await t.drag(find.byType(Scrollable).first,const Offset(0,200));await t.pumpAndSettle();}expect(t.getCenter(key.first).dy,greaterThan(100));expect(t.getCenter(key.first).dy,lessThan(844));await t.tapAt(t.getCenter(key.first));await t.pumpAndSettle();expect(find.byType(AppSettingsBackHeader),findsOneWidget,reason:'Opened actual leaf: ${e.key}');
+      }
+      if(width>=900&&e.key=='planning'){
+       final tabs=find.ancestor(of:find.text('Планирование'),matching:find.byType(Wrap)).first;
+       final rect=t.getRect(tabs),card=t.getRect(find.byType(AppSettingsNavigationGroup).first),heading=t.getRect(find.text('Настройки'));
+       expect(rect.left,closeTo(card.left,.1));expect(rect.right,closeTo(card.right,.1));
+       expect(heading.left,closeTo(card.left,.1));expect(heading.right,closeTo(card.right,.1));
+       expect(card.width,closeTo(720,.1));
+       print('PREFERENCES CONTOUR title/tab/card: ${card.left}–${card.right}');
+       final lines=find.byType(ChoiceChip).evaluate().map((e)=>(e.renderObject as RenderBox).localToGlobal(Offset.zero).dy.round()).toSet();expect(lines.length,lessThanOrEqualTo(2),reason:'Two rows of intact tab labels/icons without tiny text');
       }
       await fixture.capture(t,'settings-${e.key}');
       expect(t.takeException(),isNull,reason:'Settings tab ${e.key} renders without an exception');
