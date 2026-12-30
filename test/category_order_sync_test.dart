@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:counter/core/theme.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
@@ -10,6 +12,9 @@ import 'package:counter/features/settings/categories/category_row_widget.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -107,57 +112,127 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      final parent = CategoryRule(id: 110, name: 'Fixed target');
-      final moving = CategoryRule(id: 120, name: 'Moving category');
-      db.debugActivateRecordBrainTestHarness(
-        userId: 'categorydrag03',
-        categories: [parent, moving],
-      );
-      await tester.pumpWidget(MaterialApp(
-        home: CategoriesPage(
-          rules: [parent, moving],
-          onChanged: () async {},
-        ),
-      ));
+      const owner = 'testowner000001';
+      const parentRow = '000000000000110';
+      const movingRow = '000000000000120';
+      final parent = CategoryRule(id: 110, name: 'Fixed target',
+        backendRowId: parentRow, normalizedId: 'fixed-target');
+      final moving = CategoryRule(id: 120, name: 'Moving category',
+        backendRowId: movingRow, normalizedId: 'moving-category', order: 1);
+      final rows = <String, Map<String, dynamic>>{
+        parentRow: {'id': parentRow, 'category_id': 'fixed-target',
+          'name': parent.name, 'user_id': owner, 'order': 0,
+          'parent_id': '', 'is_archived': false},
+        movingRow: {'id': movingRow, 'category_id': 'moving-category',
+          'name': moving.name, 'user_id': owner, 'order': 1,
+          'parent_id': '', 'is_archived': false},
+      };
+      final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+        'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+      })))}.unused';
+      final requests = <String>[];
+      final unexpected = <String>[];
+      var categoryReads = 0;
+      final previousLocale = currentLocale.value;
+      try {
+        // This is a geometry test, but dropping a row also invokes actual
+        // Brain persistence. Supply valid owner-scoped PocketBase responses
+        // instead of Flutter's synthetic HTTP 400 and its unrelated retries.
+        await http.runWithClient(() async {
+          await db.ensurePocketBaseReady(verifyReachability: false);
+          db.pocketBase.authStore.save(token, RecordModel.fromJson(
+              {'id': owner, 'user_id': owner}));
+          db.debugActivateRecordBrainTestHarness(
+            userId: owner, categories: [parent, moving]);
+          await tester.pumpWidget(MaterialApp(
+            home: CategoriesPage(
+              rules: [parent, moving],
+              onChanged: () async {},
+            ),
+          ));
 
-      const targetKey = ValueKey('category-drag-source-110');
-      const sourceKey = ValueKey('category-drag-source-120');
-      final target = find.byKey(targetKey);
-      final source = find.byKey(sourceKey);
-      final initialTarget = tester.getTopLeft(target);
-      final initialSource = tester.getTopLeft(source);
-      final gesture = await tester.startGesture(tester.getCenter(source));
-      await tester.pump(const Duration(milliseconds: 350));
-      // Ensure Flutter actually recognized the long press before we move.
-      expect(
-        find.descendant(
-          of: source,
-          matching: find.byWidgetPredicate(
-            (w) => w is Opacity && w.opacity < 0.5,
-          ),
-        ),
-        findsOneWidget,
-      );
-      await gesture.moveTo(tester.getCenter(target));
-      await tester.pump(const Duration(milliseconds: 30));
-      expect(find.byIcon(Icons.subdirectory_arrow_right_rounded),
-          findsOneWidget);
-      // Hover previews must not move either real row. Only the dragged
-      // floating feedback moves.
-      expect(tester.getTopLeft(target), initialTarget);
-      expect(tester.getTopLeft(source), initialSource);
-      expect(find.byKey(const ValueKey('category-stationary-tree')),
-          findsOneWidget);
-      await gesture.up();
-      await tester.pump();
-      expect(db.getParentId(120), 110);
-      // This widget test intentionally uses the optimistic local category tree.
-      // Flutter's synthetic HTTP 400 can schedule a production sync retry;
-      // dispose its isolated session before the test's timer invariant runs.
-      await tester.pumpWidget(const SizedBox.shrink());
-      db.clearLocalStateOnSignOut();
-      await SyncManager.instance.dispose();
-      await tester.pump();
+          const targetKey = ValueKey('category-drag-source-110');
+          const sourceKey = ValueKey('category-drag-source-120');
+          final target = find.byKey(targetKey);
+          final source = find.byKey(sourceKey);
+          final initialTarget = tester.getTopLeft(target);
+          final initialSource = tester.getTopLeft(source);
+          final gesture = await tester.startGesture(tester.getCenter(source));
+          await tester.pump(const Duration(milliseconds: 350));
+          // Ensure Flutter actually recognized the long press before we move.
+          expect(
+            find.descendant(
+              of: source,
+              matching: find.byWidgetPredicate(
+                (w) => w is Opacity && w.opacity < 0.5,
+              ),
+            ),
+            findsOneWidget,
+          );
+          await gesture.moveTo(tester.getCenter(target));
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(find.byIcon(Icons.subdirectory_arrow_right_rounded),
+              findsOneWidget);
+          // Hover previews must not move either real row. Only the dragged
+          // floating feedback moves.
+          expect(tester.getTopLeft(target), initialTarget);
+          expect(tester.getTopLeft(source), initialSource);
+          expect(find.byKey(const ValueKey('category-stationary-tree')),
+              findsOneWidget);
+          await gesture.up();
+          await tester.pump();
+          expect(db.getParentId(120), 110);
+          // A complete refresh should confirm the same hierarchy. Wait for
+          // the mock response and the widget's asynchronous commit, not for
+          // the production retry circuit or a real clock.
+          for (var i = 0; i < 30 && categoryReads == 0; i++) {
+            await tester.pump(const Duration(milliseconds: 30));
+          }
+          await tester.pumpAndSettle();
+          expect(categoryReads, greaterThan(0));
+          expect(requests, contains('PATCH $movingRow'));
+          expect(requests, contains('PATCH $parentRow'));
+          expect(rows[movingRow]!['parent_id'], parentRow);
+          expect(db.getParentId(120), 110);
+          expect(unexpected, isEmpty);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }, () => MockClient((request) async {
+          http.Response ok(Object data) => http.Response(jsonEncode(data), 200);
+          final path = request.url.path;
+          if (path == '/api/health') {
+            return ok({'code': 200, 'message': 'ok'});
+          }
+          if (request.method == 'PATCH' &&
+              path.startsWith('/api/collections/categories/records/')) {
+            final row = path.split('/').last;
+            if (rows.containsKey(row) && request.headers['authorization'] == token) {
+              requests.add('PATCH $row');
+              rows[row]!.addAll(Map<String, dynamic>.from(
+                  jsonDecode(request.body) as Map));
+              return ok(rows[row]!);
+            }
+          }
+          if (request.method == 'GET' &&
+              path == '/api/collections/categories/records' &&
+              (request.url.queryParameters['filter'] ?? '').contains(owner)) {
+            categoryReads++;
+            return ok({'items': rows.values.toList(), 'page': 1, 'perPage': 100,
+              'totalItems': rows.length, 'totalPages': 1});
+          }
+          unexpected.add('${request.method} $path');
+          return http.Response('{}', 400);
+        }));
+      } finally {
+        // Dispose the plugin-backed subscription in the real async zone,
+        // after the fake-clock widget work and HTTP fixture have finished.
+        await tester.runAsync(() async {
+          await SyncManager.instance.dispose();
+          db.clearLocalStateOnSignOut();
+          db.debugResetRecordBrainTestHarness();
+        });
+        currentLocale.value = previousLocale;
+      }
     });
   });
 
