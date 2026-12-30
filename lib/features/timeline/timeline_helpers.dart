@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -51,7 +52,7 @@ List<Widget> timelineRowMetaIconsFromVm(
   final out = <Widget>[];
   void add(IconData icon) {
     if (out.isNotEmpty) out.add(const SizedBox(width: 4));
-    out.add(Icon(icon, size: 15, color: color));
+    out.add(Icon(icon, size: AppIconSizes.minimum, color: color));
   }
 
   if (vm.showNotesIcon) add(Icons.sticky_note_2_outlined);

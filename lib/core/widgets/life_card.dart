@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -443,7 +444,7 @@ class AppTaskCard extends StatelessWidget {
             child: Icon(
               _isCompleted ? Icons.check_rounded : icon,
               color: accent,
-              size: density == LifeCardDensity.compact ? 17 : 20,
+              size: AppIconSizes.minimum,
             ),
           ),
           const SizedBox(width: 12),
@@ -539,7 +540,7 @@ class _TaskMetaPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: c),
+          Icon(icon, size: AppIconSizes.minimum, color: c),
           const SizedBox(width: 4),
           Text(
             label,

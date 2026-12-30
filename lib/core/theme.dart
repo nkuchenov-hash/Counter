@@ -2,6 +2,7 @@
 // CORE — Global themes (light / dark). No UI logic. Use Theme.of(context).
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,8 @@ const double kAuthFormMaxWidth = 420;
 // --- Planning task edit sheet (Strike 23: mobile / keyboard) ---
 /// [QuillSimpleToolbarConfig.toolbarSize] when [multiRowsDisplay] is false (single horizontal strip).
 const double kPlanningEditQuillToolbarRowSize = 13;
-/// Passed to [QuillToolbarBaseButtonOptions.iconSize] for denser toolbar buttons.
+/// Quill multiplies this base by iconButtonFactor=1.42 in its actual Icon.
+/// Resulting glyph box: 24.14dp; this parameter is not a glyph box.
 const double kPlanningEditQuillToolbarIconSize = 17;
 /// Vertical padding above the Save/Cancel row when the keyboard is hidden.
 const double kPlanningEditActionBarPadV = 8;
@@ -49,6 +51,7 @@ ThemeData _buildAppTheme(ColorScheme scheme) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        iconSize: AppIconSizes.minimum,
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         minimumSize: const Size(0, AppControlTokens.height),
@@ -59,6 +62,20 @@ ThemeData _buildAppTheme(ColorScheme scheme) {
           borderRadius: BorderRadius.circular(AppControlTokens.radius),
         ),
       ),
+    ),
+    // M3's text/outlined/elevated/filled action defaults and raw chip
+    // avatar/delete defaults are 18dp; override the icon-size property only.
+    textButtonTheme: const TextButtonThemeData(
+      style: ButtonStyle(iconSize: WidgetStatePropertyAll(AppIconSizes.minimum)),
+    ),
+    outlinedButtonTheme: const OutlinedButtonThemeData(
+      style: ButtonStyle(iconSize: WidgetStatePropertyAll(AppIconSizes.minimum)),
+    ),
+    elevatedButtonTheme: const ElevatedButtonThemeData(
+      style: ButtonStyle(iconSize: WidgetStatePropertyAll(AppIconSizes.minimum)),
+    ),
+    chipTheme: const ChipThemeData(
+      iconTheme: IconThemeData(size: AppIconSizes.minimum),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: fabBg,

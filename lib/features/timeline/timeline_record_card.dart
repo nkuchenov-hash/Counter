@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/life_color_compat.dart' show canonicalLifeColorValue;
 import 'package:counter/core/widgets/chip_component.dart';
@@ -181,9 +182,9 @@ class TimelineRecordCardState extends State<TimelineRecordCard> {
                   accentColor: categoryAccent,
                   showPlate: false,
                   leadingIcon: (foreground) => rule.id != CategoryRule.uncategorizedSyntheticId
-                      ? CategoryGlyph(category: rule, size: 17, color: foreground)
+                      ? CategoryGlyph(category: rule, size: AppIconSizes.minimum, color: foreground)
                       : Icon(db.categoryDisplayIconForRecordData(widget.vm.rawData),
-                          size: 17, color: foreground),
+                          size: AppIconSizes.minimum, color: foreground),
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),

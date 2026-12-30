@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/features/timeline/timeline_header_controls.dart';
@@ -430,7 +431,7 @@ class _TimelineDateHeaderDelegate extends SliverPersistentHeaderDelegate {
         ),
         child: Row(
           children: [
-            Icon(Icons.calendar_today_rounded, size: 16, color: scheme.primary),
+            Icon(Icons.calendar_today_rounded, size: AppIconSizes.minimum, color: scheme.primary),
             const SizedBox(width: 9),
             Expanded(
               child: Text(

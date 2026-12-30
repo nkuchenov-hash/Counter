@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_progress.dart';
@@ -470,7 +471,7 @@ class _TimeViewShortStackLayout extends StatelessWidget {
                         const SizedBox(width: 10),
                         Icon(
                           Icons.access_time_rounded,
-                          size: 13,
+                          size: AppIconSizes.minimum,
                           color: PlanCardTokens.timeFor(context),
                         ),
                         const SizedBox(width: 6),
@@ -525,6 +526,22 @@ class _TimeViewFooterStackLayout extends StatelessWidget {
             hasTrackedProgress: metrics.planTrackedSeconds > 0 || metrics.isRunning,
           )
         : PlanCardGeom.progressBarHeight;
+
+    // A fixed 14dp footer cannot paint a 20dp glyph. Expand only if
+    // the real duration block has spare room for the original rows. Otherwise
+    // retain the same warning in the existing 20dp title metadata rail.
+    final hasConflictIcon = common.scheduleConflict &&
+        common.timeLabel.isNotEmpty && showFooter;
+    final contentEnd = contentTop + PlanCardGeom.titleLineHeight +
+        (common.visibleTags.isNotEmpty
+            ? titleToTags + PlanCardGeom.tagRowHeight
+            : 0);
+    final footerCanFitIcon = heightPx - footerBottom - AppIconSizes.minimum -
+        (showProgress ? progressToFooter + progressHeight : 0) >= contentEnd;
+    final warningInTitle = hasConflictIcon && !footerCanFitIcon;
+    final footerHeight = hasConflictIcon && footerCanFitIcon
+        ? AppIconSizes.minimum
+        : PlanCardGeom.footerTextHeight;
 
     Widget? progress;
     if (showProgress && metrics != null) {
@@ -581,7 +598,14 @@ class _TimeViewFooterStackLayout extends StatelessWidget {
                         displayIsDone: common.displayIsDone,
                         hasRepeat: common.hasRepeat,
                         maxLines: 1,
-                        metaIcons: common.metaIcons,
+                        metaIcons: [
+                          ...common.metaIcons,
+                          if (warningInTitle) ...[
+                            if (common.metaIcons.isNotEmpty)
+                              const SizedBox(width: 4),
+                            const PlanCardScheduleConflictIcon(),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -602,7 +626,7 @@ class _TimeViewFooterStackLayout extends StatelessWidget {
                       right: 0,
                       bottom:
                           footerBottom +
-                          PlanCardGeom.footerTextHeight +
+                          footerHeight +
                           progressToFooter,
                       height: progressHeight,
                       child: progress,
@@ -612,11 +636,11 @@ class _TimeViewFooterStackLayout extends StatelessWidget {
                       left: 0,
                       right: 0,
                       bottom: footerBottom,
-                      height: PlanCardGeom.footerTextHeight,
+                      height: footerHeight,
                       child: PlanCardFooterRow(
                         categoryTrail: common.categoryTrail,
                         timeLabel: common.timeLabel,
-                        scheduleConflict: common.scheduleConflict,
+                        scheduleConflict: common.scheduleConflict && !warningInTitle,
                         categoryColor: common.categoryColor,
                       ),
                     ),

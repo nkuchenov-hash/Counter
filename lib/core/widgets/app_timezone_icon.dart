@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_icons.dart';
 import 'package:flutter/material.dart';
 
@@ -23,7 +24,7 @@ class AppTimezoneIcon extends StatelessWidget {
         Theme.of(context).colorScheme.onSurface;
 
     return SizedBox.square(
-      dimension: size,
+      dimension: AppIconSizes.atLeastMinimum(size),
       child: CustomPaint(
         painter: _AppTimezoneIconPainter(
           timezoneKey: timezoneKey,

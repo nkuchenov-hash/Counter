@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'dart:io';
 
 import 'package:counter/core/category_color_palette.dart';
@@ -221,6 +222,15 @@ void main() {
     final selectedGridFirst = tester.widget<GridView>(grid);
     expect((selectedGridFirst.childrenDelegate as SliverChildBuilderDelegate)
         .childCount, 3);
+    final selectedKey = CategoryIconStore.instance.quickKeys.first;
+    final home = find.byKey(ValueKey('custom-icon-$selectedKey'));
+    expect(home, findsOneWidget);
+    expect(find.descendant(of: home, matching: find.byIcon(Icons.check_circle)),
+        findsNothing, reason: 'Selection tint without overlapping glyph');
+    final selectionSemantics = find.ancestor(of: home, matching: find.byType(Semantics));
+    expect(tester.widgetList<Semantics>(selectionSemantics)
+        .any((element) => element.properties.selected == true), isTrue);
+
     await tester.tap(find.byKey(const ValueKey('everyday-icon-catalog')));
     await tester.pumpAndSettle();
     final everydayGrid = tester.widget<GridView>(grid);
@@ -386,10 +396,11 @@ void main() {
       expect(glyph, findsOneWidget);
       final icon = tester.widget<Icon>(glyph);
       expect(icon.icon, filled ? artwork.fluentFilled : artwork.fluentOutline);
-      expect(icon.size, size);
+      final expectedSize = AppIconSizes.atLeastMinimum(size);
+      expect(icon.size, expectedSize);
       expect(icon.color, categoryIconGlyphColor(color));
       expect(icon.semanticLabel, key);
-      expect(tester.getSize(component), Size.square(size));
+      expect(tester.getSize(component), Size.square(expectedSize));
       expect(find.descendant(of: component, matching: find.byType(Stack)),
           findsNothing, reason: 'No overlaid glyph layer');
       expect(find.descendant(of: component, matching: find.byType(Text)),

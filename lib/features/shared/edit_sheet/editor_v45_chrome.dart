@@ -1,6 +1,7 @@
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/data/models.dart';
 import 'dart:ui' as ui;
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -168,7 +169,7 @@ class _EditorTimePoint extends StatelessWidget {
     final timeKey = GlobalKey();
     final time = Text(running ? t(currentLocale.value, 'running_label') : editorV45Time(value), key: timeKey,
       maxLines: 1, style: TextStyle(fontSize: running ? 16 : compact ? 29 : 32, height: 1.13, fontWeight: FontWeight.w700, color: s.onSurface));
-    final chevron = Icon(Icons.expand_more_rounded, size: 17, color: s.onSurfaceVariant);
+    final chevron = Icon(Icons.expand_more_rounded, size: AppIconSizes.minimum, color: s.onSurfaceVariant);
     return InkWell(onTap: onTap == null ? null : () {
         final render = timeKey.currentContext?.findRenderObject();
         final rect = render is RenderBox && render.hasSize ? render.localToGlobal(Offset.zero) & render.size : null;
@@ -204,7 +205,7 @@ class EditorV45MetadataRow extends StatelessWidget {
           Text(label, style: TextStyle(fontSize: 16, color: s.onSurfaceVariant)),
           const SizedBox(width: 8),
           Expanded(child: Text(value, textAlign: TextAlign.end, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: s.onSurface))),
-          const SizedBox(width: 4), Icon(Icons.expand_more_rounded, size: 16, color: s.onSurfaceVariant),
+          const SizedBox(width: 4), Icon(Icons.expand_more_rounded, size: AppIconSizes.minimum, color: s.onSurfaceVariant),
         ])),
     );
   }
@@ -242,7 +243,7 @@ class EditorV45Actions extends StatelessWidget {
           if (onStop != null) AppIconButton(onPressed: onStop, tooltip: t(loc, 'stop'), icon: Icons.stop_rounded),
           if (onDelete != null) Expanded(flex: 100, child: TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: s.error, minimumSize: const Size(0, 44)),
-            onPressed: onDelete, icon: const Icon(Icons.delete_outline, size: 18), label: Text(t(loc, 'delete'))))
+            onPressed: onDelete, icon: const Icon(Icons.delete_outline, size: AppIconSizes.minimum), label: Text(t(loc, 'delete'))))
           else if (onCancel != null) Expanded(flex: 100, child: AppButton.ghost(onPressed: onCancel, label: t(loc, 'cancel'))),
           if (onDelete != null || onCancel != null) const SizedBox(width: 8),
           Expanded(flex: 155, child: AppButton.primary(onPressed: onPrimary, label: primaryLabel)),

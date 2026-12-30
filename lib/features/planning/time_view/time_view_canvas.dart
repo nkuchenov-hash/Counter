@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/shared/diagnostics/performance/shell_flags.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -239,7 +240,7 @@ extension PlanningTimeViewTimeViewCanvas on PlanningTimeViewCoordinator {
                                             tapTargetSize:
                                                 MaterialTapTargetSize.shrinkWrap,
                                           ),
-                                          iconSize: 18,
+                                          iconSize: AppIconSizes.minimum,
                                           icon: const Icon(Icons.add_rounded),
                                           onPressed: () => host
                                               .openQuickAddForHour(

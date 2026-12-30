@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/core/category_icon_catalog_generated.g.dart';
 import 'package:counter/core/category_icon_labels.dart';
@@ -744,7 +745,8 @@ class CategorySvgIcon extends StatelessWidget {
     final supplement = kCategorySupplementalIcons[canonical];
     if (supplement != null) {
       return SvgPicture.string(supplement.svgFor(selection.filled),
-          width: size, height: size, fit: BoxFit.contain,
+          width: AppIconSizes.atLeastMinimum(size),
+          height: AppIconSizes.atLeastMinimum(size), fit: BoxFit.contain,
           colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
           semanticsLabel: semanticLabel,
           excludeFromSemantics: semanticLabel == null);
@@ -757,7 +759,7 @@ class CategorySvgIcon extends StatelessWidget {
         : artwork.fluentOutline;
     // Paint the original Fluent glyph exactly once. Overlaying a stroked
     // Text on Icon uses different font metrics and causes a double contour.
-    return Icon(glyph, size: size, color: tint,
+    return Icon(glyph, size: AppIconSizes.atLeastMinimum(size), color: tint,
         semanticLabel: semanticLabel);
   }
 }
@@ -781,7 +783,7 @@ class CategoryGlyph extends StatelessWidget {
         final choice = store.selectionFor(category);
         return CategorySvgIcon(
           selection: choice,
-          size: size, color: color, semanticLabel: category.name,
+          size: AppIconSizes.atLeastMinimum(size), color: color, semanticLabel: category.name,
         );
       },
     );

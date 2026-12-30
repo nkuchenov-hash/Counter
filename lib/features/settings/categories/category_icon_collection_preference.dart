@@ -303,21 +303,11 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
                         ? cs.primaryContainer.withValues(alpha: .35)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
-                    border: picked
-                        ? Border.all(color: cs.primary, width: 1.5)
-                        : null,
                   ),
-                  child: Stack(children: [
-                    Center(child: CategorySvgIcon(
-                      selection: CategoryIconSelection(item.key),
-                      size: 26,
-                    )),
-                    if (picked) Positioned(
-                      right: 0, bottom: 0,
-                      child: Icon(Icons.check_circle, color: cs.primary,
-                          size: 13),
-                    ),
-                  ]),
+                  child: Center(child: CategorySvgIcon(
+                    selection: CategoryIconSelection(item.key),
+                    size: 26,
+                  )),
                 )),
               ),
             ),

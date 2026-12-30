@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_metrics.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/life_color_compat.dart';
@@ -21,7 +22,7 @@ abstract final class PlanCardGeom {
   static const double playIconWidth = 24;
   static const double playIconHeight = 26;
   static const double playIconCornerRadius = 8.0;
-  static const double recurringIconSize = 15;
+  static const double recurringIconSize = AppIconSizes.minimum;
   static const double titleToRecurringGap = 5;
   static const double playAfterCheckboxGap = 4;
   static const double menuSize = controlSize;

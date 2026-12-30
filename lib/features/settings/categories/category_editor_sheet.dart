@@ -1,5 +1,6 @@
 import 'package:counter/core/life_color_compat.dart';
 import 'dart:async';
+import 'package:counter/core/app_icon_sizes.dart';
 
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/core/category_icon_system.dart';
@@ -365,7 +366,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
           onPressed: () => unawaited(_showIconGallery()),
           leading: CategorySvgIcon(
             key: const ValueKey('category-selected-icon-preview'),
-            selection: _choice, color: _currentAccent, size: 18,
+            selection: _choice, color: _currentAccent, size: AppIconSizes.minimum,
           ),
           label: currentLocale.value == 'ru'
               ? (desktop ? 'Выбрать иконку · Контур / Заливка' : 'Выбрать иконку')
@@ -662,7 +663,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   onPressed: _saving ? null : () => unawaited(_confirmDelete()),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  icon: const Icon(Icons.delete_outline_rounded, size: AppIconSizes.minimum),
                   label: Text(t(locale, 'delete')),
                 ),
                 const Spacer(),

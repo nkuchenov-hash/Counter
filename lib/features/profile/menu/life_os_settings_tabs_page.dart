@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
 
 import 'package:counter/core/app_colors.dart';
@@ -794,7 +795,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
         for (final tab in _tabs)
           ChoiceChip(
             label: Text(_ru ? tab.ru : tab.en),
-            avatar: Icon(AppMenuIcons.icon(tab.icon), size: 18,
+            avatar: Icon(AppMenuIcons.icon(tab.icon), size: AppIconSizes.minimum,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? tab.family[200] : tab.family[700]),
             selected: _tab == tab.id,

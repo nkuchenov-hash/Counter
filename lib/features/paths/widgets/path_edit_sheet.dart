@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/paths/path_repository.dart';
@@ -70,7 +71,7 @@ class PathOptionsButton extends StatelessWidget {
           value: _PathOptionAction.edit,
           child: Row(
             children: [
-              const Icon(Icons.edit_outlined, size: 19),
+              const Icon(Icons.edit_outlined, size: AppIconSizes.minimum),
               const SizedBox(width: 10),
               Text(ru ? 'Изменить' : 'Edit'),
             ],
@@ -555,7 +556,7 @@ class _PathChecklistEditorRow extends StatelessWidget {
         IconButton(
           tooltip: 'Delete',
           onPressed: onDelete,
-          icon: const Icon(Icons.close_rounded, size: 19),
+          icon: const Icon(Icons.close_rounded, size: AppIconSizes.minimum),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,7 @@ class AppEditSheetTimeButton extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 18),
+                Icon(icon, size: AppIconSizes.minimum),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

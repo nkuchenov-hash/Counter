@@ -3,6 +3,7 @@ import 'package:counter/core/life_color_compat.dart';
 // Presentation only. No Brain / PocketBase imports.
 
 import 'dart:ui' as ui;
+import 'package:counter/core/app_icon_sizes.dart';
 
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
@@ -226,7 +227,7 @@ InputDecoration notesGlmSearchDecoration({
     hintText: hintText,
     hintStyle: TextStyle(fontSize: 13.5, color: meta),
     prefixIcon: showSearchIcon
-        ? Icon(Icons.search_rounded, size: 18, color: meta)
+        ? Icon(Icons.search_rounded, size: AppIconSizes.minimum, color: meta)
         : null,
     prefixIconConstraints: showSearchIcon
         ? const BoxConstraints(minWidth: 40, minHeight: 42)

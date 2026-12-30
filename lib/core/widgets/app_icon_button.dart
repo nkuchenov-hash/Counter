@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -66,9 +67,9 @@ class AppIconButton extends StatelessWidget {
   final bool loading;
 
   double get _iconSize => switch (size) {
-    AppIconButtonSize.s => 18,
-    AppIconButtonSize.m => 20,
-    AppIconButtonSize.l => 24,
+    AppIconButtonSize.s => AppIconSizes.minimum,
+    AppIconButtonSize.m => AppIconSizes.minimum,
+    AppIconButtonSize.l => AppIconSizes.standard,
   };
 
   double get _visualSize => switch (size) {

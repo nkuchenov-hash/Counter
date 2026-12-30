@@ -2,7 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -909,7 +909,7 @@ class _HtmlViewButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Icon(
             icon,
-            size: 18,
+            size: AppIconSizes.minimum,
             color: selected
                 ? scheme.onSurface
                 : scheme.onSurfaceVariant.withValues(alpha: 0.78),
@@ -986,7 +986,7 @@ class _NewNoteButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+              const Icon(Icons.add_rounded, size: AppIconSizes.minimum, color: Colors.white),
               const SizedBox(width: 7),
               Text(
                 _newNoteLabel(locale),

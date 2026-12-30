@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.dart';class EmptyStatePlaceholder extends StatelessWidget {
   const EmptyStatePlaceholder({
     super.key,
@@ -37,7 +38,7 @@ import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.d
           children: [
             Icon(
               icon,
-              size: iconSize,
+              size: AppIconSizes.atLeastMinimum(iconSize),
               color: scheme.onSurface.withValues(alpha: iconOpacity),
             ),
             const SizedBox(height: 20),
@@ -70,7 +71,7 @@ import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.d
                       onPressed: onAction,
                       icon: Icon(
                         Icons.north_rounded,
-                        size: 18,
+                        size: AppIconSizes.minimum,
                         color: scheme.onSurface.withValues(alpha: 0.72),
                       ),
                       label: Text(t(loc, actionLabelL10nKey!)),
