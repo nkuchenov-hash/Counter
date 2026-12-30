@@ -161,6 +161,7 @@ Viktor's model may propose a different application action after a **pre-write** 
 
 ## 6. Categories & planning
 
+- Category catalog snapshots are eligible only when every returned row proves the verified auth/profile owner or its explicit legacy business alias. Scoped and legacy disk files are read with per-row ownership validation; unverified rows are retained on disk, never displayed for another account. Full-catalog refresh alone writes the active+archived boot cache; owner/session changes and older concurrent catalog read generations cannot publish stale results. A transient empty response does not erase the known active-owner catalog.
 - **Record category API law:** POST/PATCH on `records` must send the **15-char** `categories.id` in **both** `category_id` and `category_link`. The Brain may hold business slugs in cache/UI but normalizes before network I/O (`_normalizeRecordCategoryFieldsForPbApi` / `_mapCategoryIdToLinkForPb`). Sending a business slug (e.g. `"life"`) causes PocketBase **400** `validation_missing_rel_records`.
 - **WORD_MATCH_LAW:** Whole-word matching on `title.split` for auto-category (no substring fuzzy).
 - **Planning tasks:** Loaded from PocketBase `plans` collection with expands as implemented in `database_service.dart` (not a separate Dart `Plan` model — use `PlanningTask` / record maps).
