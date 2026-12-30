@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:counter/data/local_sync/category_local_journal.dart';
@@ -189,6 +190,95 @@ void main() {
       expect(icon.outlineSource, contains('MaterialSymbolsRounded'));
       expect(icon.outlineSource, endsWith('FILL=0'));
       expect(icon.filledSource, endsWith('FILL=1'));
+    }
+  });
+
+  test('remaining 10 approved optical variants preserve exact reviewed shapes', () {
+    const expected = <String, (String, String?)>{
+      'phosphor__toilet_paper': ('2d7a1edb61a9150c64b96a0e1bf314a5c2f709d59f3cbd293b2c209a17bd439b', '34f6d3c841c4a954764b34d039602c5518bfd7884efc0277353f5fa1404e60b4'),
+      'phosphor__bathtub': ('2463179d32c8ae227fb4a5aaf35ad51997829941d4e94eb6f71cf593386cf577', 'bb91e8b06f955748e1ab6911b989e3fc300b7c5eb3d8a036c2d32d1e28e56e4b'),
+      'phosphor__hand_soap': ('39518d4a944278dc225f02bd374517325a112b9c3e914f01d3e3865444e4be2f', '4c63142dbfda241ff2296d1011be4adb46a41082996a4134a52c35134f9237f6'),
+      'phosphor__cooking_pot': ('22f8cf7bb85abe7686821553f8c6377229670bac7ab0516f40cd5160be7d0b48', 'e8ac0e44aed745667f8771499f7a6c5420d7faca8ace15d2d48feefccd152262'),
+      'phosphor__towel': ('849efdfe8fb3d884aa0c46ad3168954961ec830e154ddd78d0479339ecacbc75', 'fc9683a8dbf70ad279206d7466cc45cbcff829cbb393cad083889e1e1e4aa2a6'),
+      'phosphor__hair_dryer': ('80d560411c150f2cb3d27c95f8ff68a7fc855ea42fb8590be462f18b84920330', '047adb14824c3fae766bf2048d9b39035bfd4b91cb40296df9ee0cce9104e86c'),
+      'health__dental_hygiene': ('d5159d72506c2c514e96d44d6d5cdeabed868dc68a143f4806da4dfb4f7e63c5', '1bb139c165f80f13e44b4fe4d7d5160ed42247bf4562cb3ebcc6dd7c4c85d70f'),
+      'health__wash_hands': ('dc74fd8deaa96bc227c002e6b6c71b7d8fd6d8ae8b255615a47960268df5874d', '462c4837ade9ab79cbb8ef49107be876e627a5fbb5e33e7b62df3417a702f45e'),
+      'health__exercise_yoga': ('c27607380ae8366de4a2075e8357ccc7da959dccce78a6b573bc111b7228fd25', '4312ee433bcc63c6172c597620f276105e1b9e3f7b43f3bfd74397706850c298'),
+      'hugeicons__sink_01': ('e21871eedc2bdf906a50e32f4dc43091d4421f536123d9970608151fe237f2f6', null),
+    };
+    for (final entry in expected.entries) {
+      final icon = kCategorySupplementalIcons[entry.key]!;
+      expect(sha256.convert(utf8.encode(icon.outlineSvg)).toString(), entry.value.$1);
+      expect(icon.supportsFill, entry.value.$2 != null);
+      expect(RegExp(r'<svg\b').allMatches(icon.outlineSvg).length, 1);
+      if (entry.value.$2 != null) {
+        expect(sha256.convert(utf8.encode(icon.filledSvg!)).toString(), entry.value.$2);
+        expect(RegExp(r'<svg\b').allMatches(icon.filledSvg!).length, 1);
+      } else {
+        expect(icon.filledSvg, isNull);
+      }
+    }
+  });
+
+  // Real Flutter/Skia rendering verifies flattened viewport transforms and
+  // fill inheritance. The separately regenerated Inkscape masks establish
+  // the exact approved optical measurements; minor rasterizer AA variation
+  // is tolerated, not a different art box or painted mass.
+  if (!kIsWeb) test('remaining optical artwork renders the reviewed box and ink area at 20/24/32dp', () async {
+    const expected24 = <String, List<double>>{
+      'phosphor__toilet_paper': [107.82, 179.43],
+      'phosphor__bathtub': [86.2, 176.85],
+      'phosphor__hand_soap': [88.4, 244.21],
+      'phosphor__cooking_pot': [74.33, 193.49],
+      'phosphor__towel': [106.46, 285.79],
+      'phosphor__hair_dryer': [95.01, 184.53],
+      'health__dental_hygiene': [117.67, 214.59],
+      'health__wash_hands': [111.04, 146.44],
+      'health__exercise_yoga': [110.94, 135.11],
+      'hugeicons__sink_01': [82.62],
+    };
+    const supersample = 8;
+    for (final entry in expected24.entries) {
+      final icon = kCategorySupplementalIcons[entry.key]!;
+      for (var v = 0; v < entry.value.length; v++) {
+        final artwork = icon.svgFor(v == 1);
+        final picture = await vg.loadPicture(SvgStringLoader(artwork), null);
+        expect(picture.size.width, 24.0);
+        expect(picture.size.height, 24.0);
+        try {
+          for (final size in [20, 24, 32]) {
+            final px = size * supersample;
+            final recorder = ui.PictureRecorder();
+            final canvas = ui.Canvas(recorder)..scale(px / 24);
+            canvas.drawPicture(picture.picture);
+            final raster = recorder.endRecording();
+            final image = await raster.toImage(px, px);
+            final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+            var alpha = 0;
+            var minX = px, minY = px, maxX = -1, maxY = -1;
+            for (var y = 0; y < px; y++) {
+              for (var x = 0; x < px; x++) {
+                final a = bytes.getUint8((y * px + x) * 4 + 3);
+                alpha += a;
+                if (a < 128) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+            final w = (maxX - minX + 1) / supersample;
+            final h = (maxY - minY + 1) / supersample;
+            final box = w > h ? w : h;
+            final ink = alpha / (255 * supersample * supersample);
+            expect(box, closeTo(size * .85, .4), reason: '${entry.key} fill=$v size=$size');
+            expect(ink, closeTo(entry.value[v] * size * size / (24 * 24), 3.5),
+                reason: '${entry.key} fill=$v size=$size');
+            image.dispose();
+            raster.dispose();
+          }
+        } finally { picture.picture.dispose(); }
+      }
     }
   });
 

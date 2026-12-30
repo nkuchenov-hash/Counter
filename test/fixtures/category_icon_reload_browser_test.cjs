@@ -59,6 +59,7 @@ const assert = require('node:assert/strict');
       // suite; do not make persistence depend on a browser automation
       // text-input focus reset. Flutter canvas virtual grid tiles do not
       // have reliable aria-role names, so use visible control geometry.
+      await stableBox(page.getByRole('checkbox',{name:'Favorites',exact:true}));
       const bounds=await search.boundingBox();
       assert.ok(bounds,'Search box must be laid out');
       const modalWidth=Math.min(710,viewport.width);
@@ -67,15 +68,27 @@ const assert = require('node:assert/strict');
       await page.mouse.click(modalLeft+44,bounds.y+bounds.height+35);
       // Current preview row: star then Outline/Fill. Use native accessible
       // buttons if available, otherwise hit the displayed control geometry.
-      async function clickStar(remove) {
-        const name=remove?/Remove from favorites/:/Add to favorites/;
-        const star=page.getByRole('button',{name});
-        if(await star.count()) await star.first().click();
-        else {
-          const b=await page.getByRole('textbox').last().boundingBox();
-          assert.ok(b);
-          await page.mouse.click(modalRight-187,b.y-70);
+      async function stableBox(locator) {
+        await locator.waitFor({state:'visible'});
+        let prior=null, stable=0;
+        for(let i=0;i<60;i++){
+          const box=await locator.boundingBox();
+          if(box && prior && Math.abs(box.y-prior.y)<0.2 && Math.abs(box.x-prior.x)<0.2)
+            stable++;
+          else stable=0;
+          if(stable>=5)return box;
+          prior=box;
+          await page.waitForTimeout(35);
         }
+        throw Error('Modal did not finish its actual entrance animation');
+      }
+      async function clickStar(remove) {
+        // The Favorites chip is accessible and moves with the modal during
+        // its entrance. Wait until it is genuinely settled before hitting
+        // the adjacent star, including after a hard reload and reopen.
+        const tab=page.getByRole('checkbox',{name:'Favorites',exact:true});
+        const b=await stableBox(tab);
+        await page.mouse.click(modalRight-187,b.y-30);
       }
       async function waitFavorites(raw) {
         await page.waitForFunction(async expected=>new Promise(resolve=>{
@@ -116,6 +129,7 @@ const assert = require('node:assert/strict');
       assert.equal(after.filled,true);
       assert.deepEqual(after.favorites,['person','dog']);
       assert.equal(after.saved,0);
+      console.log('Actual Chrome Save and hard reload under quota PASS '+viewport.width);
       if(process.env.LIFEOS_ICON_SCREENSHOTS) await page.screenshot({
         path:resolve(process.env.LIFEOS_ICON_SCREENSHOTS,'after-reload-'+viewport.width+'.png')
       });

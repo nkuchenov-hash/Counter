@@ -6,7 +6,7 @@ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1102 — each appears **exactly once** below.
+**Tracked files:** 1104 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -31,7 +31,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `Brain/data` | 135 |
 | `platform build` | 86 |
 | `shared foundation` | 77 |
-| `developer tool` | 68 |
+| `developer tool` | 70 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
 | `test fixture` | 38 |
@@ -58,7 +58,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Necessity | Count |
 | :--- | ---: |
 | `PROVEN_REQUIRED` | 606 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 302 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 304 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 1011 |
+| `HIGH` | 1013 |
 | `MEDIUM` | 91 |
 
 ---
@@ -35944,6 +35944,80 @@ RU:
 - **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
 
 
+### `scripts/manual/category_icon_optical_geometry.py`
+
+EN:
+
+- **Human purpose:** Developer script `category_icon_optical_geometry.py` — run manually for maintenance, smoke test, or deploy helper. Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **What this is:** Developer script `category_icon_optical_geometry.py` — run manually for maintenance, smoke test, or deploy helper.
+- **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **Contents:** PowerShell, Python, or Dart commands for `category_icon_optical_geometry.py`.
+- **Repository role:** developer tool
+- **Evidence of use:** Invoked or documented by: `docs/APP_STRUCTURE.md`, `docs/DESIGN_SYSTEM.md`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken audit/deploy/manual maintenance command.
+- **Confidence:** HIGH
+- **Owner / layer:** developer tooling
+- **Responsibilities:** See script header comments for exact behavior.
+- **When to open:** When workflow documented for `category_icon_optical_geometry.py` is needed.
+- **Can it be deleted?** No — part of documented dev workflow unless cleanup report removed it.
+- **Connected to:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+RU:
+
+- **Зачем файл человеку:** Dev/CI скрипт `category_icon_optical_geometry.py` — повторяемая команда из repo docs. Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Что это:** Dev/CI скрипт `category_icon_optical_geometry.py` — повторяемая команда из repo docs.
+- **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Содержимое:** Команды PowerShell/Python/Dart в `category_icon_optical_geometry.py`.
+- **Роль в репозитории:** developer tool
+- **Доказательства использования:** Вызывается или описан в: `docs/APP_STRUCTURE.md`, `docs/DESIGN_SYSTEM.md`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
+- **Уверенность:** HIGH
+- **Владелец / слой:** инструменты разработчика
+- **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
+- **Когда открывать:** Owner или CI запускает `category_icon_optical_geometry.py` по инструкции в repo docs.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+
+### `scripts/manual/category_icon_remaining_optics.json`
+
+EN:
+
+- **Human purpose:** Developer script `category_icon_remaining_optics.json` — run manually for maintenance, smoke test, or deploy helper. Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **What this is:** Developer script `category_icon_remaining_optics.json` — run manually for maintenance, smoke test, or deploy helper.
+- **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **Contents:** PowerShell, Python, or Dart commands for `category_icon_remaining_optics.json`.
+- **Repository role:** developer tool
+- **Evidence of use:** Invoked or documented by: `assets/licenses/category-icons.txt`, `docs/APP_STRUCTURE.md`, `docs/DESIGN_SYSTEM.md`, `scripts/manual/generate_category_icon_supplement.py`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken audit/deploy/manual maintenance command.
+- **Confidence:** HIGH
+- **Owner / layer:** developer tooling
+- **Responsibilities:** See script header comments for exact behavior.
+- **When to open:** When workflow documented for `category_icon_remaining_optics.json` is needed.
+- **Can it be deleted?** No — part of documented dev workflow unless cleanup report removed it.
+- **Connected to:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+RU:
+
+- **Зачем файл человеку:** Dev/CI скрипт `category_icon_remaining_optics.json` — повторяемая команда из repo docs. Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Что это:** Dev/CI скрипт `category_icon_remaining_optics.json` — повторяемая команда из repo docs.
+- **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Содержимое:** Команды PowerShell/Python/Dart в `category_icon_remaining_optics.json`.
+- **Роль в репозитории:** developer tool
+- **Доказательства использования:** Вызывается или описан в: `assets/licenses/category-icons.txt`, `docs/APP_STRUCTURE.md`, `docs/DESIGN_SYSTEM.md`, `scripts/manual/generate_category_icon_supplement.py`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
+- **Уверенность:** HIGH
+- **Владелец / слой:** инструменты разработчика
+- **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
+- **Когда открывать:** Owner или CI запускает `category_icon_remaining_optics.json` по инструкции в repo docs.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+
 ### `scripts/manual/check_no_preparing_ui.ps1`
 
 EN:
@@ -36176,7 +36250,7 @@ EN:
 - **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
 - **Contents:** PowerShell, Python, or Dart commands for `generate_category_icon_supplement.py`.
 - **Repository role:** developer tool
-- **Evidence of use:** Invoked or documented by: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`.
+- **Evidence of use:** Invoked or documented by: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`, `scripts/manual/category_icon_optical_geometry.py`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Deletion consequence:** Broken audit/deploy/manual maintenance command.
 - **Confidence:** HIGH
@@ -36193,7 +36267,7 @@ RU:
 - **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
 - **Содержимое:** Команды PowerShell/Python/Dart в `generate_category_icon_supplement.py`.
 - **Роль в репозитории:** developer tool
-- **Доказательства использования:** Вызывается или описан в: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`.
+- **Доказательства использования:** Вызывается или описан в: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`, `scripts/manual/category_icon_optical_geometry.py`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
 - **Уверенность:** HIGH

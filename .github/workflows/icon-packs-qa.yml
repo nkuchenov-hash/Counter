@@ -15,6 +15,7 @@ on:
       - 'test/fixtures/category_icon_reload_*'
       - 'assets/licenses/category-icons.txt'
       - 'scripts/manual/generate_category_icon_supplement.py'
+      - 'scripts/manual/category_icon_*'
       - '.github/workflows/icon-packs-qa.yml'
   pull_request:
     branches: [main]
@@ -31,6 +32,7 @@ on:
       - 'test/fixtures/category_icon_reload_*'
       - 'assets/licenses/category-icons.txt'
       - 'scripts/manual/generate_category_icon_supplement.py'
+      - 'scripts/manual/category_icon_*'
       - '.github/workflows/icon-packs-qa.yml'
   workflow_dispatch:
 
