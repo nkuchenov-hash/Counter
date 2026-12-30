@@ -30,7 +30,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "reorder",
+    "familyTitle": "Перетаскивание",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppReorderHandle",
@@ -74,7 +78,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "reorder",
+    "familyTitle": "Перетаскивание",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppReorderableList",
@@ -119,7 +127,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppReorderableList",
+    "familyTitle": "Перетаскиваемый список",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "CategoryGlyph",
@@ -178,7 +190,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "ComponentLabPage",
@@ -211,7 +227,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ComponentLabPage",
+    "familyTitle": "Лаборатория компонентов",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "EagerDayContentStrip",
@@ -251,7 +271,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "EagerDayContentStrip",
+    "familyTitle": "Лента дней",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "LazyIndexedStack",
@@ -282,7 +306,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "shell-page",
+    "familyTitle": "Оболочка экрана",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "PlanningTimelineBoundsSheet",
@@ -327,7 +355,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningTimelineBoundsSheet",
+    "familyTitle": "Границы видимого дня",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsMenuIcon",
@@ -404,7 +436,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppTimezoneIcon",
@@ -439,7 +475,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "CategoryBreadcrumb",
@@ -518,7 +558,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "CategoryBreadcrumb",
+    "familyTitle": "Путь категории",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "CategoryChip",
@@ -673,7 +717,11 @@
       "Выбор",
       "Варианты"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "badge",
+    "familyTitle": "Метка / тег",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "CategorySvgIcon",
@@ -745,7 +793,11 @@
       "Варианты",
       "Размеры"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "TagDisplayModeScope",
@@ -777,7 +829,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "TagDisplayModeScope",
+    "familyTitle": "Режим отображения тегов",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "TagQuickPickStrip",
@@ -840,7 +896,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tag-strip",
+    "familyTitle": "Полоса тегов",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppPhysicalDragSurface",
@@ -869,7 +929,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "reorder",
+    "familyTitle": "Перетаскивание",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppPhysicalDragVisual",
@@ -899,7 +963,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "reorder",
+    "familyTitle": "Перетаскивание",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppTaskCard",
@@ -972,7 +1040,11 @@
     "states": [
       "Варианты"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppTaskCard",
+    "familyTitle": "Карточка задачи",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "LifeCard",
@@ -1043,7 +1115,11 @@
     "states": [
       "Варианты"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "neutral-card",
+    "familyTitle": "Нейтральная карточка",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PlanCard",
@@ -1117,7 +1193,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PlanCardBodyTapShell",
@@ -1172,7 +1252,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PlanCardCheckbox",
@@ -1243,7 +1327,11 @@
       "Disabled",
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "checkbox",
+    "familyTitle": "Флажок",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanCardControlRail",
@@ -1305,7 +1393,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-controls",
+    "familyTitle": "Действия внутри карточки плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardFooterRow",
@@ -1376,7 +1468,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-footer",
+    "familyTitle": "Нижняя строка плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardInvariantBody",
@@ -1466,7 +1562,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PlanCardMenuButton",
@@ -1520,7 +1620,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanCardPlayButton",
@@ -1583,7 +1687,11 @@
     "states": [
       "Нажатие"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanCardProgressRow",
@@ -1647,7 +1755,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-progress",
+    "familyTitle": "Прогресс плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardProgressSlot",
@@ -1710,7 +1822,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-progress",
+    "familyTitle": "Прогресс плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardRailShell",
@@ -1760,7 +1876,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PlanCardRecurringGlyph",
@@ -1802,7 +1922,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanCardTagsRow",
@@ -1856,7 +1980,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tag-strip",
+    "familyTitle": "Полоса тегов",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardTimeText",
@@ -1906,7 +2034,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "text-label",
+    "familyTitle": "Текстовая метка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanCardTitleRow",
@@ -1971,7 +2103,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "PlanCardTitleRow",
+    "familyTitle": "Название плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanCardWatermark",
@@ -2032,7 +2168,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon",
+    "familyTitle": "Иконка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanTimeTaskCard",
@@ -2152,7 +2292,11 @@
       "Варианты",
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewCompactLayout",
@@ -2187,7 +2331,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewCompactTagPill",
@@ -2236,7 +2384,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "badge",
+    "familyTitle": "Метка / тег",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "TimeViewDensityBody",
@@ -2278,7 +2430,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewLeftControls",
@@ -2307,7 +2463,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-controls",
+    "familyTitle": "Действия внутри карточки плана",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "TimeViewMediumLayout",
@@ -2342,7 +2502,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewMoreCompactLayout",
@@ -2377,7 +2541,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewResponsiveShell",
@@ -2417,7 +2585,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewSmallLayout",
@@ -2452,7 +2624,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewTagStack",
@@ -2479,7 +2655,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tag-strip",
+    "familyTitle": "Полоса тегов",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "TimeViewTagsRow",
@@ -2532,7 +2712,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tag-strip",
+    "familyTitle": "Полоса тегов",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "TimeViewVerticalShell",
@@ -2573,7 +2757,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimeViewVerySmallLayout",
@@ -2608,7 +2796,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimelinePlanCardLarge",
@@ -2658,7 +2850,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimelinePlanCardMedium",
@@ -2708,7 +2904,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimelinePlanCardSmall",
@@ -2790,7 +2990,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "plan-card",
+    "familyTitle": "Карточка плана",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppButton",
@@ -3028,7 +3232,11 @@
       "Размеры",
       "Иконка справа"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "button",
+    "familyTitle": "Кнопка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppHotkeyKeycaps",
@@ -3079,7 +3287,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppHotkeyKeycaps",
+    "familyTitle": "Клавиши сочетания",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppIconButton",
@@ -3262,7 +3474,11 @@
       "Варианты",
       "Размеры"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppMicLevelBars",
@@ -3304,7 +3520,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppMicLevelBars",
+    "familyTitle": "Индикатор микрофона",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppQuickEntryRow",
@@ -3376,7 +3596,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppQuickEntryRow",
+    "familyTitle": "Быстрый ввод",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsControlRow",
@@ -3450,7 +3674,11 @@
       "Disabled",
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "switch-row",
+    "familyTitle": "Строка переключателя",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsSelectionRow",
@@ -3509,7 +3737,11 @@
       "Disabled",
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "selection-row",
+    "familyTitle": "Строка выбора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsSwitchRow",
@@ -3560,7 +3792,11 @@
       "Disabled",
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "switch-row",
+    "familyTitle": "Строка переключателя",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppTextField",
@@ -3792,7 +4028,11 @@
       "Ошибка",
       "Варианты"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "input",
+    "familyTitle": "Поле ввода",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppBarLiveClock",
@@ -3882,7 +4122,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "text-label",
+    "familyTitle": "Текстовая метка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppCompactSegmentLabel",
@@ -3943,7 +4187,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "text-label",
+    "familyTitle": "Текстовая метка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppCompactTextTab",
@@ -3992,7 +4240,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tab",
+    "familyTitle": "Вкладка",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppDesktopSectionControlRow",
@@ -4040,7 +4292,7 @@
     "scope": "Общий core",
     "live": true,
     "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
-    "title": "Заголовок с действиями",
+    "title": "Страница · название и действия",
     "atomic": "Молекулы",
     "screens": {
       "Записи": {
@@ -4063,7 +4315,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppFrostedNavigationPanel",
@@ -4100,7 +4356,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "glass",
+    "familyTitle": "Стеклянная поверхность",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppGlassEdgeFade",
@@ -4192,7 +4452,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "glass",
+    "familyTitle": "Стеклянная поверхность",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsBackHeader",
@@ -4234,7 +4498,7 @@
     "scope": "Общий core",
     "live": true,
     "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
-    "title": "Заголовок с возвратом",
+    "title": "Страница · возврат",
     "atomic": "Молекулы",
     "screens": {
       "Категории": {
@@ -4275,7 +4539,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsBreadcrumbBar",
@@ -4322,7 +4590,7 @@
     "scope": "Общий core",
     "live": true,
     "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
-    "title": "Навигационный путь настроек",
+    "title": "Страница · панель с возвратом",
     "atomic": "Молекулы",
     "screens": {
       "Профиль": {
@@ -4351,7 +4619,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsShellBackScope",
@@ -4389,7 +4661,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "shell-page",
+    "familyTitle": "Оболочка экрана",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "AppTextModeTab",
@@ -4464,7 +4740,11 @@
       "Выбор",
       "Нажатие"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "tab",
+    "familyTitle": "Вкладка",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "GlobalAppHeader",
@@ -4545,7 +4825,7 @@
     "scope": "Общий core",
     "live": true,
     "reason": "Календарь даты доступен. Часовой пояс отображается синтетически; изменение профиля отключено в standalone.",
-    "title": "Общий заголовок приложения",
+    "title": "Приложение · дата и время",
     "atomic": "Организмы",
     "screens": {
       "Записи": {
@@ -4610,7 +4890,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "HeaderTimezoneQuickSwitcher",
@@ -4708,7 +4992,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "timezone-picker",
+    "familyTitle": "Выбор часового пояса",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PhoneShellBottomNavigation",
@@ -4793,7 +5081,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "shell-mobile-nav",
+    "familyTitle": "Нижняя навигация",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "PhoneShellFrame",
@@ -4885,7 +5177,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "shell-page",
+    "familyTitle": "Оболочка экрана",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "ShellCompactBottomNav",
@@ -4990,7 +5286,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "shell-mobile-nav",
+    "familyTitle": "Нижняя навигация",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "ShellSideNavItem",
@@ -5121,7 +5421,11 @@
       "Выбор",
       "Hover"
     ],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "navigation-item",
+    "familyTitle": "Переход в раздел",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "ShellSideNavigation",
@@ -5251,7 +5555,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ShellSideNavigation",
+    "familyTitle": "Боковая навигация",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "AppControlTarget",
@@ -5273,7 +5581,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "AppControlTarget",
+    "familyTitle": "Общая интерактивная область",
+    "designLevel": "Атомы",
+    "visualReference": false
   },
   {
     "name": "AppIconSelectionTile",
@@ -5295,7 +5607,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "icon-picker",
+    "familyTitle": "Выбор иконки",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppSegmentedTabs",
@@ -5317,7 +5633,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "tab",
+    "familyTitle": "Вкладка",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsSelectorRow",
@@ -5346,7 +5666,11 @@
       }
     },
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "value-row",
+    "familyTitle": "Строка значения",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSheetScaffold",
@@ -5368,7 +5692,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "editor-shell",
+    "familyTitle": "Оболочка редактора",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "AppSettingsThemeModePicker",
@@ -5418,7 +5746,11 @@
     "states": [
       "Выбор"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppSettingsThemeModePicker",
+    "familyTitle": "Выбор цветовой темы",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "CategoryIconCollectionPreference",
@@ -5482,7 +5814,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-picker",
+    "familyTitle": "Выбор иконки",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "CategoryTreeBody",
@@ -5515,7 +5851,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "category-picker",
+    "familyTitle": "Выбор категории",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "CategoryTreeFormField",
@@ -5547,7 +5887,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "category-picker",
+    "familyTitle": "Выбор категории",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimezonePickerField",
@@ -5595,7 +5939,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "timezone-picker",
+    "familyTitle": "Выбор часового пояса",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimezonePickerOptionRow",
@@ -5638,7 +5986,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "selection-row",
+    "familyTitle": "Строка выбора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "showAppDateOnlyPicker",
@@ -5663,7 +6015,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "date-time-picker",
+    "familyTitle": "Выбор даты и времени",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showAppTimeOnlyPicker",
@@ -5689,7 +6045,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "date-time-picker",
+    "familyTitle": "Выбор даты и времени",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showCategoryIconPicker",
@@ -5714,7 +6074,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-picker",
+    "familyTitle": "Выбор иконки",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showCategoryTreeSheet",
@@ -5739,7 +6103,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "category-picker",
+    "familyTitle": "Выбор категории",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showConfirmDialog",
@@ -5763,7 +6131,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "showConfirmDialog",
+    "familyTitle": "Диалог подтверждения",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showOmniDateTimePickerDialog",
@@ -5789,7 +6161,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "date-time-picker",
+    "familyTitle": "Выбор даты и времени",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "showTimezoneQuickPicker",
@@ -5811,7 +6187,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "timezone-picker",
+    "familyTitle": "Выбор часового пояса",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "ActivityDetailSheet",
@@ -5838,7 +6218,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ActivityDetailSheet",
+    "familyTitle": "Карточка подробностей активности",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "AppEditSheetSurface",
@@ -5867,7 +6251,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "editor-shell",
+    "familyTitle": "Оболочка редактора",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "AppEditSheetTimeButton",
@@ -5909,7 +6297,11 @@
     "atomic": "Атомы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "time-field",
+    "familyTitle": "Поле времени",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "BacklogSubItemsPanel",
@@ -5957,7 +6349,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "BacklogSubItemsPanel",
+    "familyTitle": "Панель подзадач",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ChildParallelEditBar",
@@ -5992,7 +6388,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ChildParallelEditBar",
+    "familyTitle": "Панель дочерних записей",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "EditorV45ActionOverlay",
@@ -6022,7 +6422,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "editor-actions",
+    "familyTitle": "Действия редактора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45Actions",
@@ -6080,7 +6484,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "editor-actions",
+    "familyTitle": "Действия редактора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45CategoryRow",
@@ -6105,7 +6513,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "category-picker",
+    "familyTitle": "Выбор категории",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "EditorV45Collapsible",
@@ -6135,7 +6547,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "EditorV45Collapsible",
+    "familyTitle": "Сворачиваемый блок редактора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45MetadataRow",
@@ -6188,7 +6604,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "value-row",
+    "familyTitle": "Строка значения",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45TagStrip",
@@ -6233,7 +6653,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "tag-strip",
+    "familyTitle": "Полоса тегов",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45TimeCard",
@@ -6292,7 +6716,11 @@
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "EditorV45TimeCard",
+    "familyTitle": "Карточка времени редактора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "EditorV45Title",
@@ -6350,11 +6778,15 @@
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
     "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
-    "title": "Заголовок редактора",
+    "title": "Редактор · редактируемое название",
     "atomic": "Молекулы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "ParallelActivitiesTab",
@@ -6415,7 +6847,11 @@
     "atomic": "Организмы",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ParallelActivitiesTab",
+    "familyTitle": "Параллельные активности",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningTaskEditSheet",
@@ -6543,7 +6979,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningTaskEditSheet",
+    "familyTitle": "Редактор плана",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "TimelineRecordSheetContent",
@@ -6610,7 +7050,11 @@
     "atomic": "Шаблоны",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineRecordSheetContent",
+    "familyTitle": "Редактор записи таймлайна",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "AppEmptyState",
@@ -6677,7 +7121,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppEmptyState",
+    "familyTitle": "Пустое состояние",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppErrorState",
@@ -6745,7 +7193,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppErrorState",
+    "familyTitle": "Ошибка",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppLoading",
@@ -6869,7 +7321,11 @@
     "states": [
       "Размеры"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppLoading",
+    "familyTitle": "Загрузка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "AppMenuActionTile",
@@ -6924,7 +7380,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "navigation-item",
+    "familyTitle": "Переход в раздел",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsActionRow",
@@ -6967,7 +7427,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "editor-actions",
+    "familyTitle": "Действия редактора",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsCardGrid",
@@ -7025,7 +7489,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "card-grid",
+    "familyTitle": "Сетка карточек",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsGridCard",
@@ -7111,7 +7579,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "neutral-card",
+    "familyTitle": "Нейтральная карточка",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsInfoRow",
@@ -7156,7 +7628,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "value-row",
+    "familyTitle": "Строка значения",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsNavigationGroup",
@@ -7262,7 +7738,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "section-card",
+    "familyTitle": "Группа настроек",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsNavigationRow",
@@ -7402,7 +7882,11 @@
       "Нажатие",
       "Disabled"
     ],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "navigation-item",
+    "familyTitle": "Переход в раздел",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "AppSettingsPageBody",
@@ -7470,7 +7954,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "shell-page",
+    "familyTitle": "Оболочка экрана",
+    "designLevel": "Шаблоны",
+    "visualReference": true
   },
   {
     "name": "AppSettingsSectionCard",
@@ -7560,7 +8048,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "section-card",
+    "familyTitle": "Группа настроек",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "AppColors",
@@ -7710,7 +8202,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppColors",
+    "familyTitle": "Цветовые токены",
+    "designLevel": "Цвета",
+    "visualReference": false
   },
   {
     "name": "AppControlTokens",
@@ -7803,7 +8299,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppControlTokens",
+    "familyTitle": "Геометрия контролов",
+    "designLevel": "Отступы",
+    "visualReference": false
   },
   {
     "name": "AppMenuIcons",
@@ -7835,7 +8335,11 @@
     "atomic": "Иконки",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "AppMenuIcons",
+    "familyTitle": "Набор значков меню",
+    "designLevel": "Иконки",
+    "visualReference": false
   },
   {
     "name": "CategoryDisplayMode",
@@ -7868,7 +8372,11 @@
     "atomic": "Иконки",
     "screens": {},
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CategoryDisplayMode",
+    "familyTitle": "Режим категории",
+    "designLevel": "Иконки",
+    "visualReference": false
   },
   {
     "name": "CategoryIconStore",
@@ -7896,7 +8404,11 @@
     "atomic": "Иконки",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "CategoryIconStore",
+    "familyTitle": "Хранилище значков категорий",
+    "designLevel": "Иконки",
+    "visualReference": false
   },
   {
     "name": "PlanCardGeom",
@@ -8023,7 +8535,11 @@
     "atomic": "Сетка",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "PlanCardGeom",
+    "familyTitle": "Геометрия карточек планов",
+    "designLevel": "Сетка",
+    "visualReference": false
   },
   {
     "name": "appDarkTheme",
@@ -8053,7 +8569,7 @@
     "live": false,
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Тёмная тема",
-    "atomic": "Шрифты и типографика",
+    "atomic": "Типографика",
     "screens": {
       "Каталог дизайн-системы": {
         "chain": "Standalone каталог → MaterialApp.darkTheme → appDarkTheme",
@@ -8064,7 +8580,11 @@
     },
     "states": [],
     "classStatus": "Общий",
-    "aliases": "шрифты font типографика Onest"
+    "aliases": "font типографика Onest",
+    "designFamily": "appDarkTheme",
+    "familyTitle": "Тёмная тема",
+    "designLevel": "Типографика",
+    "visualReference": false
   },
   {
     "name": "appLightTheme",
@@ -8099,7 +8619,7 @@
     "live": false,
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Светлая тема",
-    "atomic": "Шрифты и типографика",
+    "atomic": "Типографика",
     "screens": {
       "Каталог дизайн-системы": {
         "chain": "Standalone каталог → MaterialApp.theme → appLightTheme",
@@ -8110,7 +8630,11 @@
     },
     "states": [],
     "classStatus": "Общий",
-    "aliases": "шрифты font типографика Onest"
+    "aliases": "font типографика Onest",
+    "designFamily": "appLightTheme",
+    "familyTitle": "Светлая тема",
+    "designLevel": "Типографика",
+    "visualReference": false
   },
   {
     "name": "settingsContentMaxWidth",
@@ -8152,7 +8676,11 @@
     "atomic": "Сетка",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "settingsContentMaxWidth",
+    "familyTitle": "Ширина настроек",
+    "designLevel": "Сетка",
+    "visualReference": false
   },
   {
     "name": "shellReadableContentMaxWidth",
@@ -8181,7 +8709,11 @@
     "atomic": "Сетка",
     "screens": {},
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "shellReadableContentMaxWidth",
+    "familyTitle": "Ширина читаемой области",
+    "designLevel": "Сетка",
+    "visualReference": false
   },
   {
     "name": "TimelineSwipeWrapper",
@@ -8210,11 +8742,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineSwipeWrapper",
+    "familyTitle": "Оболочка экрана записей",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "TimelineHeaderControls",
-    "title": "Заголовок и ввод записей",
+    "title": "Панель быстрого ввода записей",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/timeline/timeline_header_controls.dart",
@@ -8266,7 +8802,11 @@
       "Нажатие",
       "Выбор"
     ],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineHeaderControls",
+    "familyTitle": "Панель быстрого ввода записей",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "TimelineWorkspaceDayArrows",
@@ -8310,7 +8850,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineWorkspaceDayArrows",
+    "familyTitle": "Стрелки смены дня",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "TimelinePage",
@@ -8341,7 +8885,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelinePage",
+    "familyTitle": "Страница записей дня",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "MorningStartGate",
@@ -8373,7 +8921,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "MorningStartGate",
+    "familyTitle": "Условие начала дня",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "TimelineDayCardList",
@@ -8404,7 +8956,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineDayCardList",
+    "familyTitle": "Список записей дня",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "MorningStartSheet",
@@ -8536,7 +9092,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "MorningStartSheet",
+    "familyTitle": "Шторка начала дня",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_MountedDaySlot",
@@ -8567,7 +9127,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_MountedDaySlot",
+    "familyTitle": "Секция выбранного дня",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "StatsView",
@@ -8619,7 +9183,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "StatsView",
+    "familyTitle": "Экран статистики",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "TimelineLazyRecordList",
@@ -8663,7 +9231,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineLazyRecordList",
+    "familyTitle": "Лента карточек записей",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_TimeTile",
@@ -8738,7 +9310,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_TimeTile",
+    "familyTitle": "Метка времени",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "StatsDetailTree",
@@ -8850,7 +9426,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "StatsDetailTree",
+    "familyTitle": "Дерево статистики",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "StatsVisualOverview",
@@ -8929,7 +9509,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "StatsVisualOverview",
+    "familyTitle": "Графики статистики",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "TimelineRecordCard",
@@ -9050,7 +9634,11 @@
       "Варианты",
       "Активная запись"
     ],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelineRecordCard",
+    "familyTitle": "Карточка записи · обычная и активная",
+    "designLevel": "Организмы",
+    "visualReference": true
   },
   {
     "name": "_DistributionCard",
@@ -9131,7 +9719,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_DistributionCard",
+    "familyTitle": "Карточка распределения",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_DayCategoryChart",
@@ -9265,7 +9857,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_DayCategoryChart",
+    "familyTitle": "График категорий за день",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_DistributionLegend",
@@ -9362,7 +9958,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_DistributionLegend",
+    "familyTitle": "Легенда распределения",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_AxisLabel",
@@ -9407,7 +10007,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "text-label",
+    "familyTitle": "Текстовая метка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PlanningSwipeWrapper",
@@ -9436,7 +10040,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningSwipeWrapper",
+    "familyTitle": "Оболочка планов",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "PlanningPage",
@@ -9484,7 +10092,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningPage",
+    "familyTitle": "Страница планов",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "SemicirclePlanningMenuOverlay",
@@ -9590,7 +10202,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "SemicirclePlanningMenuOverlay",
+    "familyTitle": "SemicirclePlanningMenuOverlay",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanCardReorderSettle",
@@ -9621,7 +10237,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanCardReorderSettle",
+    "familyTitle": "PlanCardReorderSettle",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningCategoryGroupedList",
@@ -9665,7 +10285,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningCategoryGroupedList",
+    "familyTitle": "PlanningCategoryGroupedList",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningTagGroupedList",
@@ -9709,7 +10333,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningTagGroupedList",
+    "familyTitle": "PlanningTagGroupedList",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningDayEmptyState",
@@ -9741,11 +10369,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningDayEmptyState",
+    "familyTitle": "PlanningDayEmptyState",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningSelectModeHeader",
-    "title": "PlanningSelectModeHeader",
+    "title": "Планы · режим выбора",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/planning/widgets/planning_select_mode_header.dart",
@@ -9795,7 +10427,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "PlanningBulkBottomBar",
@@ -9841,7 +10477,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningBulkBottomBar",
+    "familyTitle": "PlanningBulkBottomBar",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningQuickAddTagStrip",
@@ -9872,7 +10512,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningQuickAddTagStrip",
+    "familyTitle": "PlanningQuickAddTagStrip",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningSortModeBar",
@@ -9938,7 +10582,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningSortModeBar",
+    "familyTitle": "PlanningSortModeBar",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningQuickAddChrome",
@@ -9986,7 +10634,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningQuickAddChrome",
+    "familyTitle": "PlanningQuickAddChrome",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningDaySwipeRegion",
@@ -10030,7 +10682,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningDaySwipeRegion",
+    "familyTitle": "PlanningDaySwipeRegion",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningFrozenDayList",
@@ -10074,7 +10730,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningFrozenDayList",
+    "familyTitle": "PlanningFrozenDayList",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningCategoryGroupHeader",
@@ -10120,7 +10780,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningCategoryGroupHeader",
+    "familyTitle": "PlanningCategoryGroupHeader",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PlanningGroupedReorderBucket",
@@ -10152,7 +10816,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningGroupedReorderBucket",
+    "familyTitle": "PlanningGroupedReorderBucket",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningFrozenTimeCanvas",
@@ -10264,7 +10932,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningFrozenTimeCanvas",
+    "familyTitle": "PlanningFrozenTimeCanvas",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PlanningFrozenListEmptyState",
@@ -10300,7 +10972,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PlanningFrozenListEmptyState",
+    "familyTitle": "PlanningFrozenListEmptyState",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_TagSelectionRing",
@@ -10358,7 +11034,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_TagSelectionRing",
+    "familyTitle": "TagSelectionRing",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_EditorTagInteraction",
@@ -10418,7 +11098,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_EditorTagInteraction",
+    "familyTitle": "EditorTagInteraction",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_TimeViewShortStackLayout",
@@ -10504,7 +11188,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_TimeViewShortStackLayout",
+    "familyTitle": "TimeViewShortStackLayout",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_TimeViewFooterStackLayout",
@@ -10578,7 +11266,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_TimeViewFooterStackLayout",
+    "familyTitle": "TimeViewFooterStackLayout",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "CalendarView",
@@ -10651,7 +11343,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarView",
+    "familyTitle": "Календарь",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "CalendarWeekCompactStrip",
@@ -10783,7 +11479,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarWeekCompactStrip",
+    "familyTitle": "CalendarWeekCompactStrip",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_CalendarYearGrid",
@@ -10890,7 +11590,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CalendarYearGrid",
+    "familyTitle": "Сетка года",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "CalendarMonthGrid",
@@ -10964,7 +11668,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarMonthGrid",
+    "familyTitle": "CalendarMonthGrid",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "CalendarWeekPlannerGrid",
@@ -11094,7 +11802,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarWeekPlannerGrid",
+    "familyTitle": "CalendarWeekPlannerGrid",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_CalendarEventsList",
@@ -11138,11 +11850,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CalendarEventsList",
+    "familyTitle": "Список событий календаря",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "CalendarChromeHeader",
-    "title": "CalendarChromeHeader",
+    "title": "Календарь · период и действия",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/calendar/calendar_chrome_header.dart",
@@ -11252,7 +11968,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "CalendarSelectedDayTaskPanel",
@@ -11310,7 +12030,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarSelectedDayTaskPanel",
+    "familyTitle": "CalendarSelectedDayTaskPanel",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_AppSettingsRowPosition",
@@ -11371,7 +12095,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_AppSettingsRowPosition",
+    "familyTitle": "Позиция строки настройки",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "CalendarDayEventList",
@@ -11446,7 +12174,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarDayEventList",
+    "familyTitle": "CalendarDayEventList",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "CalendarMonthDayCell",
@@ -11502,7 +12234,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarMonthDayCell",
+    "familyTitle": "CalendarMonthDayCell",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "CalendarWeekTimeViewDrag",
@@ -11552,7 +12288,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarWeekTimeViewDrag",
+    "familyTitle": "CalendarWeekTimeViewDrag",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_CalendarAgendaDay",
@@ -11651,7 +12391,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CalendarAgendaDay",
+    "familyTitle": "Повестка дня",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_CalendarDayQuickAdd",
@@ -11682,7 +12426,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CalendarDayQuickAdd",
+    "familyTitle": "CalendarDayQuickAdd",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "CalendarPlanDraggable",
@@ -11733,7 +12481,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarPlanDraggable",
+    "familyTitle": "CalendarPlanDraggable",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "CalendarEventPill",
@@ -11799,7 +12551,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarEventPill",
+    "familyTitle": "CalendarEventPill",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_CalendarDayNumberBadge",
@@ -11877,7 +12633,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "day-cell",
+    "familyTitle": "Ячейка даты",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "TimelinePlanInteractionBlock",
@@ -11913,7 +12673,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TimelinePlanInteractionBlock",
+    "familyTitle": "TimelinePlanInteractionBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "TimelineResizeEdgeHandle",
@@ -11953,7 +12717,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "resize",
+    "familyTitle": "Ручка изменения размера",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "ListsPage",
@@ -11987,7 +12755,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsPage",
+    "familyTitle": "Библиотека заметок",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "ListsBulkBottomBar",
@@ -12037,7 +12809,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsBulkBottomBar",
+    "familyTitle": "ListsBulkBottomBar",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ListsSemicircleMenuOverlay",
@@ -12143,7 +12919,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsSemicircleMenuOverlay",
+    "familyTitle": "ListsSemicircleMenuOverlay",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "BacklogPlanCard",
@@ -12275,7 +13055,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "BacklogPlanCard",
+    "familyTitle": "BacklogPlanCard",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesLibraryProductionShell",
@@ -12315,11 +13099,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesLibraryProductionShell",
+    "familyTitle": "NotesLibraryProductionShell",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_NotesLibraryHeader",
-    "title": "Заголовок библиотеки заметок",
+    "title": "Библиотека заметок",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/lists/lists_view.dart",
@@ -12383,7 +13171,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "ListsCategoryChipBar",
@@ -12501,7 +13293,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsCategoryChipBar",
+    "familyTitle": "ListsCategoryChipBar",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ListsTagFilterBar",
@@ -12568,7 +13364,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsTagFilterBar",
+    "familyTitle": "ListsTagFilterBar",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesGlmInlineAddRow",
@@ -12599,7 +13399,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesGlmInlineAddRow",
+    "familyTitle": "NotesGlmInlineAddRow",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "ListsLoadingPanel",
@@ -12630,7 +13434,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsLoadingPanel",
+    "familyTitle": "ListsLoadingPanel",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_NotesLibraryEmptyState",
@@ -12689,7 +13497,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesLibraryEmptyState",
+    "familyTitle": "Пустая библиотека заметок",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "ListsFilteredEmptyPanel",
@@ -12725,7 +13537,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsFilteredEmptyPanel",
+    "familyTitle": "ListsFilteredEmptyPanel",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesLibraryBody",
@@ -12793,7 +13609,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesLibraryBody",
+    "familyTitle": "NotesLibraryBody",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_NotesPhysicalFolderTabs",
@@ -12824,7 +13644,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesPhysicalFolderTabs",
+    "familyTitle": "NotesPhysicalFolderTabs",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesGlmLibraryFrame",
@@ -12864,7 +13688,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesGlmLibraryFrame",
+    "familyTitle": "NotesGlmLibraryFrame",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_MobileNotesLibrary",
@@ -12928,11 +13756,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileNotesLibrary",
+    "familyTitle": "MobileNotesLibrary",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_HtmlNotesHeader",
-    "title": "HtmlNotesHeader",
+    "title": "Редактор заметок",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/notes/widgets/notes_library_production_shell.dart",
@@ -13020,7 +13852,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "NotesFolderPane",
@@ -13068,7 +13904,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesFolderPane",
+    "familyTitle": "NotesFolderPane",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesGlmLibraryInput",
@@ -13100,7 +13940,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesGlmLibraryInput",
+    "familyTitle": "NotesGlmLibraryInput",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "ListsQuadraticChip",
@@ -13222,7 +14066,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsQuadraticChip",
+    "familyTitle": "ListsQuadraticChip",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ListsTagFilterChip",
@@ -13336,7 +14184,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ListsTagFilterChip",
+    "familyTitle": "ListsTagFilterChip",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesSectionPaletteScope",
@@ -13368,7 +14220,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesSectionPaletteScope",
+    "familyTitle": "NotesSectionPaletteScope",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesEmbeddedEditorScope",
@@ -13401,7 +14257,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesEmbeddedEditorScope",
+    "familyTitle": "NotesEmbeddedEditorScope",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NoteEditorPage",
@@ -13511,11 +14371,15 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NoteEditorPage",
+    "familyTitle": "NoteEditorPage",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_NotesListHeader",
-    "title": "NotesListHeader",
+    "title": "Список заметок",
     "family": "Компоненты экранов",
     "atomic": "Организмы",
     "file": "lib/features/notes/widgets/notes_library_body.dart",
@@ -13591,7 +14455,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "NoteCard",
@@ -13622,7 +14490,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NoteCard",
+    "familyTitle": "NoteCard",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesFolderTabStrip",
@@ -13698,7 +14570,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesFolderTabStrip",
+    "familyTitle": "NotesFolderTabStrip",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesGlmBackground",
@@ -13740,7 +14616,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesGlmBackground",
+    "familyTitle": "NotesGlmBackground",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_MobileNotesFoldersSheet",
@@ -13848,7 +14728,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileNotesFoldersSheet",
+    "familyTitle": "MobileNotesFoldersSheet",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_MobileNotesModePill",
@@ -13912,7 +14796,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileNotesModePill",
+    "familyTitle": "MobileNotesModePill",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_MobileNotesViewMenu",
@@ -13951,7 +14839,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileNotesViewMenu",
+    "familyTitle": "MobileNotesViewMenu",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_NewNoteButton",
@@ -14027,7 +14919,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "button",
+    "familyTitle": "Кнопка",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "_ViewSwitch",
@@ -14083,7 +14979,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_ViewSwitch",
+    "familyTitle": "ViewSwitch",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_CheckboxModeButton",
@@ -14147,7 +15047,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "NotesBlockCircularMenuOverlay",
@@ -14183,7 +15087,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesBlockCircularMenuOverlay",
+    "familyTitle": "NotesBlockCircularMenuOverlay",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesEditorBlockItem",
@@ -14316,7 +15224,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesEditorBlockItem",
+    "familyTitle": "NotesEditorBlockItem",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_GridCard",
@@ -14420,7 +15332,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_GridCard",
+    "familyTitle": "GridCard",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_ListRow",
@@ -14548,7 +15464,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_ListRow",
+    "familyTitle": "ListRow",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_PhysicalNotesTab",
@@ -14624,7 +15544,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_PhysicalNotesTab",
+    "familyTitle": "PhysicalNotesTab",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_MobileFolderRow",
@@ -14716,7 +15640,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileFolderRow",
+    "familyTitle": "MobileFolderRow",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_MobileCategoryFolderRow",
@@ -14747,7 +15675,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileCategoryFolderRow",
+    "familyTitle": "MobileCategoryFolderRow",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_HtmlViewButton",
@@ -14803,7 +15735,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "_NotesBlockRadialAction",
@@ -14847,7 +15783,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesBlockRadialAction",
+    "familyTitle": "NotesBlockRadialAction",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_NotesBlockHoldDragStartListener",
@@ -14878,7 +15818,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesBlockHoldDragStartListener",
+    "familyTitle": "NotesBlockHoldDragStartListener",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesTextBlock",
@@ -14923,7 +15867,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesTextBlock",
+    "familyTitle": "NotesTextBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesListBlock",
@@ -14980,7 +15928,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesListBlock",
+    "familyTitle": "NotesListBlock",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesChecklistBlock",
@@ -15012,7 +15964,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesChecklistBlock",
+    "familyTitle": "NotesChecklistBlock",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "NotesQuoteBlock",
@@ -15079,7 +16035,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesQuoteBlock",
+    "familyTitle": "NotesQuoteBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesDividerBlock",
@@ -15120,7 +16080,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "divider",
+    "familyTitle": "Разделитель",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "NotesTableBlock",
@@ -15205,7 +16169,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesTableBlock",
+    "familyTitle": "NotesTableBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesMediaBlock",
@@ -15280,7 +16248,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesMediaBlock",
+    "familyTitle": "NotesMediaBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "NotesAudioBlock",
@@ -15345,7 +16317,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "NotesAudioBlock",
+    "familyTitle": "NotesAudioBlock",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_LocalNotesImagePreview",
@@ -15376,7 +16352,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_LocalNotesImagePreview",
+    "familyTitle": "LocalNotesImagePreview",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_DoneCheck",
@@ -15436,7 +16416,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_DoneCheck",
+    "familyTitle": "DoneCheck",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_CategoryBadge",
@@ -15508,7 +16492,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "badge",
+    "familyTitle": "Метка / тег",
+    "designLevel": "Молекулы",
+    "visualReference": true
   },
   {
     "name": "_NoteCardMenuButton",
@@ -15562,7 +16550,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "_LifeSelectableText",
@@ -15593,7 +16585,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_LifeSelectableText",
+    "familyTitle": "LifeSelectableText",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_StatusMeta",
@@ -15645,7 +16641,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_StatusMeta",
+    "familyTitle": "StatusMeta",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_CategoryTile",
@@ -15697,7 +16697,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CategoryTile",
+    "familyTitle": "CategoryTile",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_NotesLeadingTextRow",
@@ -15753,7 +16757,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesLeadingTextRow",
+    "familyTitle": "NotesLeadingTextRow",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_NotesCheckbox",
@@ -15813,7 +16821,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_NotesCheckbox",
+    "familyTitle": "NotesCheckbox",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "CategoriesPage",
@@ -15942,7 +16954,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CategoriesPage",
+    "familyTitle": "Экран категорий",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "CategoryEditorSheet",
@@ -16081,7 +17097,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CategoryEditorSheet",
+    "familyTitle": "CategoryEditorSheet",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "TagInputField",
@@ -16129,7 +17149,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "TagInputField",
+    "familyTitle": "TagInputField",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "ProfilePage",
@@ -16210,7 +17234,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ProfilePage",
+    "familyTitle": "Профиль",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "ProfileNotificationsSection",
@@ -16271,7 +17299,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ProfileNotificationsSection",
+    "familyTitle": "ProfileNotificationsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "MorningStartSettingsSection",
@@ -16320,7 +17352,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "MorningStartSettingsSection",
+    "familyTitle": "Настройки начала дня",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ProfileNameEditor",
@@ -16369,7 +17405,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ProfileNameEditor",
+    "familyTitle": "Редактор имени профиля",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "SecuritySection",
@@ -16453,7 +17493,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "SecuritySection",
+    "familyTitle": "SecuritySection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "AccountSecuritySection",
@@ -16522,7 +17566,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "AccountSecuritySection",
+    "familyTitle": "Безопасность аккаунта",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "CalendarIntegrationsSection",
@@ -16583,7 +17631,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "CalendarIntegrationsSection",
+    "familyTitle": "CalendarIntegrationsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "SleepSyncSettingsSection",
@@ -16699,7 +17751,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "SleepSyncSettingsSection",
+    "familyTitle": "SleepSyncSettingsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "DesktopVoiceSettingsSection",
@@ -16776,7 +17832,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "DesktopVoiceSettingsSection",
+    "familyTitle": "DesktopVoiceSettingsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "ContextAwarenessSettingsSection",
@@ -16911,7 +17971,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "ContextAwarenessSettingsSection",
+    "familyTitle": "ContextAwarenessSettingsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "UnfilledTimeNotificationsSection",
@@ -16967,7 +18031,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "UnfilledTimeNotificationsSection",
+    "familyTitle": "UnfilledTimeNotificationsSection",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PeopleSettingsPage",
@@ -17085,7 +18153,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PeopleSettingsPage",
+    "familyTitle": "Люди и связи",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "_ProviderCard",
@@ -17184,7 +18256,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_ProviderCard",
+    "familyTitle": "ProviderCard",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "HotkeyCaptureDialog",
@@ -17237,7 +18313,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "HotkeyCaptureDialog",
+    "familyTitle": "HotkeyCaptureDialog",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_AppSettingsThemeChoice",
@@ -17369,7 +18449,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_AppSettingsThemeChoice",
+    "familyTitle": "AppSettingsThemeChoice",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_TimezoneOptionText",
@@ -17420,7 +18504,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_TimezoneOptionText",
+    "familyTitle": "TimezoneOptionText",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_InlineError",
@@ -17475,7 +18563,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_InlineError",
+    "familyTitle": "Ошибка в строке",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PeopleSourcesSection",
@@ -17592,7 +18684,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PeopleSourcesSection",
+    "familyTitle": "Источники контактов",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_PersonCard",
@@ -17680,7 +18776,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_PersonCard",
+    "familyTitle": "Карточка человека",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_CalendarSourceTile",
@@ -17716,7 +18816,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_CalendarSourceTile",
+    "familyTitle": "CalendarSourceTile",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "PeopleAvatar",
@@ -17769,7 +18873,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PeopleAvatar",
+    "familyTitle": "Аватар контакта",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_ErrorCard",
@@ -17829,7 +18937,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_ErrorCard",
+    "familyTitle": "Карточка ошибки",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "PathsPage",
@@ -17962,7 +19074,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PathsPage",
+    "familyTitle": "Пути",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "PathOptionsButton",
@@ -18005,7 +19121,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "icon-button",
+    "familyTitle": "Кнопка с иконкой",
+    "designLevel": "Атомы",
+    "visualReference": true
   },
   {
     "name": "PathStageCard",
@@ -18101,7 +19221,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "PathStageCard",
+    "familyTitle": "PathStageCard",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_CategoryTreeNode",
@@ -18199,7 +19323,11 @@
       }
     },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "designFamily": "_CategoryTreeNode",
+    "familyTitle": "CategoryTreeNode",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_StageHeaderMain",
@@ -18299,7 +19427,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_StageHeaderMain",
+    "familyTitle": "StageHeaderMain",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_StageHeaderSide",
@@ -18387,7 +19519,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_StageHeaderSide",
+    "familyTitle": "StageHeaderSide",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_PathActionRow",
@@ -18511,7 +19647,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_PathActionRow",
+    "familyTitle": "PathActionRow",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "LifeOsSettingsTabsPage",
@@ -18650,7 +19790,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "LifeOsSettingsTabsPage",
+    "familyTitle": "Вкладки настроек",
+    "designLevel": "Шаблоны",
+    "visualReference": false
   },
   {
     "name": "DefaultPlanTimesSettingsBlock",
@@ -18728,7 +19872,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "DefaultPlanTimesSettingsBlock",
+    "familyTitle": "Время новых планов",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "LifeOsLocaleTimezoneControls",
@@ -18787,7 +19935,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "LifeOsLocaleTimezoneControls",
+    "familyTitle": "Язык и часовой пояс",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "LifeOsDataExportSection",
@@ -18846,7 +19998,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "LifeOsDataExportSection",
+    "familyTitle": "Экспорт данных",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "_MobileSettingsMotion",
@@ -18884,7 +20040,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_MobileSettingsMotion",
+    "familyTitle": "Анимация настроек",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "_ExportCategoryDialog",
@@ -18928,7 +20088,11 @@
       }
     },
     "states": [],
-    "classStatus": "Локальный"
+    "classStatus": "Локальный",
+    "designFamily": "_ExportCategoryDialog",
+    "familyTitle": "Выбор категорий экспорта",
+    "designLevel": "Организмы",
+    "visualReference": false
   },
   {
     "name": "Единый корневой заголовок",
@@ -18957,7 +20121,11 @@
       }
     },
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "Единый корневой заголовок",
+    "familyTitle": "Корневой заголовок без возврата",
+    "designLevel": "Молекулы",
+    "visualReference": false
   },
   {
     "name": "Единый заголовок группы",
@@ -18986,6 +20154,49 @@
       }
     },
     "states": [],
-    "classStatus": "Нет / дубликат"
+    "classStatus": "Нет / дубликат",
+    "designFamily": "Единый заголовок группы",
+    "familyTitle": "Заголовок группы вне карточки",
+    "designLevel": "Молекулы",
+    "visualReference": false
+  },
+  {
+    "name": "_CategoryTreePickerSheet.title",
+    "title": "Шторка · название",
+    "family": "Локальная роль",
+    "atomic": "Молекулы",
+    "file": "lib/shared/categories/picker/category_tree_picker.dart",
+    "line": 165,
+    "kind": "local-role",
+    "decl": "Padding(EdgeInsets.fromLTRB(16, 4, 16, 4), child: Text(t(loc, category_label), style: titleLarge w700))",
+    "ctor": "",
+    "tokens": [
+      "textTheme.titleLarge"
+    ],
+    "spec": [
+      {
+        "line": 166,
+        "code": "padding: const EdgeInsets.fromLTRB(16, 4, 16, 4)"
+      },
+      {
+        "line": 169,
+        "code": "style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)"
+      }
+    ],
+    "consumers": [
+      "lib/shared/categories/picker/category_tree_picker.dart"
+    ],
+    "lab": [],
+    "status": "Локальный заголовок шторки",
+    "scope": "Feature-local role",
+    "live": false,
+    "reason": "Стенд готовится",
+    "screens": {},
+    "states": [],
+    "classStatus": "Локальный",
+    "designFamily": "header",
+    "familyTitle": "Заголовок",
+    "designLevel": "Молекулы",
+    "visualReference": true
   }
 ]
