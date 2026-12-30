@@ -32,14 +32,6 @@ part 'viktor_duration_review_dialog.dart';
 part 'viktor_duration_conflict_dialog.dart';
 part 'viktor_recovery.dart';
 const double kViktorChatContentMaxWidth = 840;
-class ViktorChatPage extends StatefulWidget {
-  const ViktorChatPage({super.key, required this.wallDay, this.selectedPlanIds = const <String>[], this.backLabel});
-  final DateTime wallDay;
-  final List<String> selectedPlanIds;
-  final String? backLabel;
-  @override
-  State<ViktorChatPage> createState() => _ViktorChatPageState();
-}
 class _ViktorChatPageState extends State<ViktorChatPage>
     with _ViktorDialogueUiState {
   final _scaffoldKey = GlobalKey<ScaffoldState>();

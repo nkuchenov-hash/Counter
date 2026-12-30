@@ -1,5 +1,21 @@
 part of 'viktor_chat_page.dart';
 
+/// Route presentation and its navigation context; the existing State remains
+/// in the chat page and owns the conversation lifecycle.
+class ViktorChatPage extends StatefulWidget {
+  const ViktorChatPage({
+    super.key,
+    required this.wallDay,
+    this.selectedPlanIds = const <String>[],
+    this.backLabel,
+  });
+  final DateTime wallDay;
+  final List<String> selectedPlanIds;
+  final String? backLabel;
+  @override
+  State<ViktorChatPage> createState() => _ViktorChatPageState();
+}
+
 extension _ViktorChatLayout on _ViktorChatPageState {
   Widget _buildViktorLayout(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

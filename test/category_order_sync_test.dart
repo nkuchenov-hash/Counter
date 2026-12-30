@@ -3,6 +3,7 @@ import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/settings/categories/category_list_view.dart';
 import 'package:counter/features/settings/categories/category_row_widget.dart';
@@ -105,6 +106,7 @@ void main() {
     testWidgets('category nesting target stays in place while dragging', (
       tester,
     ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
       final parent = CategoryRule(id: 110, name: 'Fixed target');
       final moving = CategoryRule(id: 120, name: 'Moving category');
       db.debugActivateRecordBrainTestHarness(
@@ -149,6 +151,13 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(db.getParentId(120), 110);
+      // This widget test intentionally uses the optimistic local category tree.
+      // Flutter's synthetic HTTP 400 can schedule a production sync retry;
+      // dispose its isolated session before the test's timer invariant runs.
+      await tester.pumpWidget(const SizedBox.shrink());
+      db.clearLocalStateOnSignOut();
+      await SyncManager.instance.dispose();
+      await tester.pump();
     });
   });
 
