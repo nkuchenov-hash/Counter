@@ -97,8 +97,7 @@ void main() {
           activate(b, bRow);
           reply.complete(http.Response('{}', 500));
           final deadline = DateTime.now().add(const Duration(seconds: 5));
-          while ((await RecordMutationOutbox.load(prefs)).isEmpty &&
-              DateTime.now().isBefore(deadline)) {
+          while (db.isSyncFlushInFlight && DateTime.now().isBefore(deadline)) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
           }
           final pending = (await RecordMutationOutbox.load(prefs)).single;
@@ -168,6 +167,138 @@ void main() {
       );
     },
   );
+
+  test('record edits stage before PATCH, preserve newer revisions and roll back failed local capture', () async {
+    const owner = 'testuserbrain01';
+    const id = 'recpbrow0000001';
+    const biz = '11111111-2222-4333-8444-555555555555';
+    const original = <String, dynamic>{
+      'id': id, 'record_id': biz, 'user_id': owner,
+      'title': 'Original', 'status': 'stopped',
+      'start_time': '2026-12-20T08:00:00Z', 'end_time': '2026-12-20T09:00:00Z',
+    };
+    final db = DatabaseService.instance;
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    final firstStarted = Completer<void>();
+    final secondStarted = Completer<void>();
+    final releaseFirst = Completer<void>();
+    final releaseSecond = Completer<void>();
+    final sent = <Map<String, dynamic>>[];
+    Map<String, dynamic> serverRow = Map.of(original);
+    http.Response ok(Object value) => http.Response(jsonEncode(value), 200);
+    void activate() {
+      db.pocketBase.authStore.save(token, RecordModel.fromJson({'id': owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+      db.debugSeedFlatRecordRowForTest(original);
+    }
+    addTearDown(() async {
+      if (!releaseFirst.isCompleted) releaseFirst.complete();
+      if (!releaseSecond.isCompleted) releaseSecond.complete();
+      await SyncManager.instance.dispose();
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+      debugDefaultTargetPlatformOverride = null;
+    });
+    await http.runWithClient(() async {
+      await db.ensurePocketBaseReady(verifyReachability: false);
+      activate();
+      final first = db.updateRecord(recordId: id, title: 'First', note: 'Keep this');
+      expect(db.debugFlatRecordRowForTestKey(id)!['title'], 'First');
+      expect(await first, isNotNull);
+      await firstStarted.future.timeout(const Duration(seconds: 5));
+      final pendingFirst = (await RecordMutationOutbox.load(prefs)).single;
+      expect(pendingFirst['payload'], containsPair('title', 'First'));
+      expect(await db.updateRecord(recordId: id, title: 'Second'), isNotNull);
+      final pendingSecond = (await RecordMutationOutbox.load(prefs)).single;
+      expect(pendingSecond['operationId'], isNot(pendingFirst['operationId']));
+      expect(pendingSecond['payload'], containsPair('note', 'Keep this'));
+      // Refresh before the first acknowledgement must reproject the newest edit.
+      await db.fetchRecords(forceNetwork: true);
+      expect(db.debugFlatRecordRowForTestKey(id)!['title'], 'Second');
+      releaseFirst.complete();
+      await secondStarted.future.timeout(const Duration(seconds: 5));
+      expect(db.debugFlatRecordRowForTestKey(id)!['title'], 'Second');
+      expect((await RecordMutationOutbox.load(prefs)).single['operationId'],
+          pendingSecond['operationId']);
+      releaseSecond.complete();
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (db.isSyncFlushInFlight && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await RecordMutationOutbox.load(prefs), isEmpty);
+      expect(sent.map((patch) => patch['title']), ['First', 'Second']);
+      expect(serverRow['note'], 'Keep this');
+      const key = 'record_mutation_outbox_v1';
+      await prefs.setString(key, '{damaged');
+      expect(await db.updateRecord(recordId: id, title: 'Rejected locally'), isNull);
+      expect(db.debugFlatRecordRowForTestKey(id)!['title'], 'Second');
+      expect(prefs.getString(key), '{damaged');
+      expect(sent, hasLength(2));
+    }, () => MockClient((req) async {
+      if (req.url.path == '/api/health') return ok({'code': 200, 'message': 'ok'});
+      if (req.method == 'PATCH' && req.url.path.endsWith('/records/$id')) {
+        final patch = jsonDecode(req.body) as Map<String, dynamic>;
+        sent.add(patch);
+        if (sent.length == 1) {
+          firstStarted.complete();
+          await releaseFirst.future;
+        } else if (sent.length == 2) {
+          secondStarted.complete();
+          await releaseSecond.future;
+        } else {
+          fail('Unexpected third PATCH');
+        }
+        serverRow = {...serverRow, ...patch};
+        return ok(serverRow);
+      }
+      if (req.url.path.endsWith('/records/records')) {
+        return ok({'items': [serverRow], 'totalItems': 1, 'totalPages': 1,
+          'page': 1, 'perPage': 100});
+      }
+      if (req.url.path == '/api/realtime') return http.Response('{}', 404);
+      fail('Unexpected fixture request: ${req.method} ${req.url.path}');
+    }));
+  });
+
+  test('cold boot projects durable manual end and note after an earlier pending stop', () async {
+    const owner = 'testuserbrain01';
+    const id = 'recpbrow0000001';
+    const biz = '11111111-2222-4333-8444-555555555555';
+    final start = DateTime.utc(2026, 12, 20, 8);
+    final stop = DateTime.utc(2026, 12, 20, 9);
+    final manual = DateTime.utc(2026, 12, 20, 9, 15);
+    final db = DatabaseService.instance;
+    final row = {'id': id, 'record_id': biz, 'user_id': owner,
+      'title': 'Existing', 'status': 'running', 'start_time': start.toIso8601String()};
+    SharedPreferences.setMockInitialValues({
+      'cache_records_flat_v1_$owner': jsonEncode([row]),
+    });
+    final prefs = await SharedPreferences.getInstance();
+    db.debugResetRecordBrainTestHarness();
+    db.debugActivateRecordBrainTestHarness(userId: owner, categories: []);
+    addTearDown(() { db.clearOptimisticTimelineUi(); db.debugResetRecordBrainTestHarness(); });
+    await RecordMutationOutbox.enqueue(prefs, RecordMutationOutbox.newStopPatchItem(
+        owner: owner, businessId: biz, pocketBaseId: id, originalQueryId: id,
+        endTimeIso: stop.toIso8601String()));
+    final edit = RecordMutationOutbox.newRecordUpdateItem(owner: owner,
+        businessId: biz, pocketBaseId: id, originalQueryId: id,
+        patchFields: {'end_time': manual.toIso8601String(), 'status': 'stopped', 'note': 'Restored draft'});
+    expect(await RecordMutationOutbox.enqueueEdit(prefs, edit), hasLength(2));
+    await db.bootstrapTimelineRecordsCacheFromPrefsAtBoot(criticalOnly: true);
+    final day = start.toLocal();
+    final visible = db.peekTimelineRecordsForDate(day).single;
+    expect(visible['endTime'], manual);
+    expect(visible['note'], 'Restored draft');
+    final oldSignature = db.debugTimelineRecordsStreamSignatureForDay(day);
+    db.applyOptimisticRecordRowEdit(recordId: id, note: 'New note');
+    expect(db.debugTimelineRecordsStreamSignatureForDay(day), isNot(oldSignature));
+    expect(await RecordMutationOutbox.load(prefs), hasLength(2));
+  });
 
   test(
     'corrupt plan journal is retained and other queue counts stay visible',

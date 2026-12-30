@@ -5,18 +5,41 @@ extension RecordCacheProjectionExtension on DatabaseService {
   /// a deleted row, overwrite another account, or discard a newer edit.
   void _restoreRecordIfUnchanged(
     Map<String, dynamic>? before,
-    Map<String, dynamic>? expected,
-  ) {
+    Map<String, dynamic>? expected, {
+    bool allowMatchingLocalRevision = false,
+  }) {
     if (before == null || expected == null) return;
     final owner = before['user_id']?.toString();
     final id = _pbSystemIdFromCachedRecordRow(before);
-    if (owner == null || owner != _userIdForWhere || id == null) return;
+    final business = (before['record_id'] ?? '').toString();
+    if (owner == null || owner != _userIdForWhere || (id == null && business.isEmpty)) return;
     final index = _cachedFlatRecords.indexWhere(
-      (row) => _pbSystemIdFromCachedRecordRow(row) == id &&
-          row['user_id']?.toString() == owner,
+      (row) => (id != null ? _pbSystemIdFromCachedRecordRow(row) == id :
+          row['record_id']?.toString() == business) && row['user_id']?.toString() == owner,
     );
-    if (index < 0 || !mapEquals(_cachedFlatRecords[index], expected)) return;
-    _cachedFlatRecords[index] = before;
+    if (index < 0) return;
+    final current = _cachedFlatRecords[index];
+    if (mapEquals(current, expected)) {
+      _cachedFlatRecords[index] = before;
+    } else if (allowMatchingLocalRevision &&
+        expected['_localRecordEditRevision'] != null &&
+        current['_localRecordEditRevision'] == expected['_localRecordEditRevision']) {
+      // A concurrent GET may have replaced unrelated server fields while
+      // retaining this tentative edit. Undo only the edited fields, not that
+      // newer record snapshot. Never undo a different local revision.
+      final restored = Map<String, dynamic>.from(current);
+      for (final key in {...before.keys, ...expected.keys}) {
+        if (before[key] == expected[key] && before.containsKey(key) == expected.containsKey(key)) continue;
+        if (before.containsKey(key)) {
+          restored[key] = before[key];
+        } else {
+          restored.remove(key);
+        }
+      }
+      _cachedFlatRecords[index] = restored;
+    } else {
+      return;
+    }
     _notifyTimelineAfterRecordCacheMutation();
   }
 
@@ -86,6 +109,10 @@ extension RecordCacheProjectionExtension on DatabaseService {
       // include it so subscribers cannot suppress those realtime updates.
       b.write('|');
       b.write((r['updated'] ?? '').toString());
+      // Local edits have a row revision before the server updates its timestamp.
+      // Do not encode note/checklist documents on every timeline tick.
+      b.write('|');
+      b.write((r['_localRecordEditRevision'] ?? '').toString());
       b.write('|');
       final st = r['startTime'] as DateTime?;
       final en = r['endTime'] as DateTime?;
@@ -264,6 +291,7 @@ extension RecordCacheProjectionExtension on DatabaseService {
 extension RecordBrainTestBridge on DatabaseService {
   @visibleForTesting
   void debugResetRecordBrainTestHarness() {
+    _resetRecordEditProjection();
     DatabaseService.debugAuthUserIdForTests = null;
     _cachedFlatRecords = [];
     _optimisticPendingStartRecordMap = null;

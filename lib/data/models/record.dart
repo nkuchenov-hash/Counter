@@ -605,11 +605,13 @@ class RecordOptimisticApplyResult {
     required this.updatedFlatCache,
     required this.updatedPendingMap,
     required this.categoryApplied,
+    this.beforeRow, this.expectedRow, this.beforePending, this.expectedPending,
   });
 
   final bool updatedFlatCache;
   final bool updatedPendingMap;
   final bool categoryApplied;
+  final Map<String, dynamic>? beforeRow, expectedRow, beforePending, expectedPending;
 
   bool get success => updatedFlatCache || updatedPendingMap;
 }

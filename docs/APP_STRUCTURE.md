@@ -165,9 +165,9 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `db_connectivity.dart` | Optional health telemetry, independent read and confirmed HTTP cooldown, owner-scoped retry sequencing *(part)* |
 | `web_startup_recovery.dart` | web startup recovery *(part)* |
 | `record_service.dart` | Records coordinator: cache, fetch, upsert, start/stop entry, streams *(part)* |
-| `records/record_crud.dart` | Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord` *(part)* |
+| `records/record_crud.dart` | Record CRUD, optimistic local edit capture, `writeRecord` / `updateRecord` *(part)* |
 | `records/record_stop.dart` | Existing `stopRecord` entry point and stop persistence behavior *(part)* |
-| `records/record_pending_projection.dart` | Merge durable pending creates and handoffs into timeline rows *(part)* |
+| `records/record_pending_projection.dart` | Durable scalar edit capture and exact revision overlays; merge pending creates, handoffs, stops, edits into timeline rows *(part)* |
 | `records/record_optimistic.dart` | Optimistic stop overlay, sacred handoff, pending-start map *(part)* |
 | `records/record_realtime.dart` | PocketBase records realtime subscribe/unsubscribe *(part)* |
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |

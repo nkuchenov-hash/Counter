@@ -112,7 +112,7 @@ extension RecordServiceExtension on DatabaseService {
     }
     for (final key in [
       'title', 'record_id', 'type', 'parent_id', 'tags', 'category_id',
-      'note', 'notes',
+      'note', 'notes', 'source_plan_id',
     ]) {
       if (ns(before[key]) != ns(after[key])) return false;
     }
@@ -160,6 +160,7 @@ extension RecordServiceExtension on DatabaseService {
     bool suppressTimelineNotify = false,
     bool logSuccessLine = true,
     bool rememberDuringFetch = true,
+    String? skipRecordEditOperationId,
   }) {
     try {
       final owner = DatabaseService._pbRecordRowUserIdString(r);
@@ -229,6 +230,7 @@ extension RecordServiceExtension on DatabaseService {
             m['status'] = 'stopped';
             m['_localHandoffSuccessor'] = successor;
           }
+          _overlayPendingRecordEditsOnRow(m, next, skipOperationId: skipRecordEditOperationId);
           final silent =
               rbiz.isNotEmpty &&
               biz.isNotEmpty &&
@@ -243,6 +245,7 @@ extension RecordServiceExtension on DatabaseService {
         }
       }
       if (rememberDuringFetch) _rememberConfirmedRecordChange(pk, r);
+      _overlayPendingRecordEditsOnRow(m, next, skipOperationId: skipRecordEditOperationId);
       next.add(m);
       _cachedFlatRecords = next;
       if (!suppressTimelineNotify) {
@@ -373,6 +376,8 @@ extension RecordServiceExtension on DatabaseService {
         return List<Map<String, dynamic>>.from(_cachedFlatRecords);
       }
       final outboxPrefs = _prefs ?? await SharedPreferences.getInstance();
+      final readEditRevision = _recordEditProjectionRevision;
+      final tentativeDuringRead = _recordTentativeEdits.isNotEmpty;
       if (!await _applyJournalOverlayForRecordRead(kept, outboxPrefs,
           () => currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
               _isCurrentRecordCreateOwner(fetchOwner) &&
@@ -414,12 +419,17 @@ extension RecordServiceExtension on DatabaseService {
       final cacheKey = _scopedDataCacheKey(
         DatabaseService._cacheRecordsFlatKey,
       );
-      final keptJson = await compute(
-          _encodeRecordsFlatForPrefs, _cachedFlatRecords);
-      if (currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
-          _isCurrentRecordCreateOwner(fetchOwner) &&
-          requestSequence == _recordsLastAppliedFetchSequence) {
-        unawaited(_persistRecordsBootCache(cacheKey, keptJson));
+      // Do not turn a tentative, not-yet-durable edit into a boot snapshot.
+      // The next stable fetch persists confirmed rows and durable projections.
+      if (!tentativeDuringRead && readEditRevision == _recordEditProjectionRevision) {
+        final keptJson = await compute(
+            _encodeRecordsFlatForPrefs, _cachedFlatRecords);
+        if (currentProfileId == pid && sessionGeneration == _recordsSessionGeneration &&
+            _isCurrentRecordCreateOwner(fetchOwner) &&
+            requestSequence == _recordsLastAppliedFetchSequence &&
+            readEditRevision == _recordEditProjectionRevision) {
+          unawaited(_persistRecordsBootCache(cacheKey, keptJson));
+        }
       }
       return _cachedFlatRecords;
     } catch (e) {
@@ -640,6 +650,9 @@ extension RecordServiceExtension on DatabaseService {
       // encoded JSON strings. Do not flatten the rich document to plain text.
       'notes_delta': row['notes_delta'],
       if (row['updated'] != null) 'updated': row['updated'],
+      if (row['_localRecordEditRevision'] != null)
+        '_localRecordEditRevision': row['_localRecordEditRevision'],
+      if (row['_localRecordExplicitEnd'] == true) '_localRecordExplicitEnd': true,
       'checklist': _parseRecordChecklistField(row['checklist']),
       if (row['_expanded_category'] != null)
         '_expanded_category': row['_expanded_category'],

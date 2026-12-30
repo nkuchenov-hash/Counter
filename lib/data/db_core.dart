@@ -294,6 +294,7 @@ extension DbCoreExtension on DatabaseService {
   // ---------------------------------------------------------------------------
 
   void clearLocalStateOnSignOut() {
+    _resetRecordEditProjection();
     _recordsSessionGeneration++;
     _webStartupRecoveryTimer?.cancel();
     _webStartupRecoveryTimer = null;

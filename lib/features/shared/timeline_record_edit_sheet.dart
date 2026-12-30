@@ -172,7 +172,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       sourcePlanPocketRecordId: planPatch.id,
     );
   }
-  Future<void> _syncRecordToNetwork({
+  Future<bool> _syncRecordToNetwork({
+    required RecordOptimisticApplyResult applied,
     required String title,
     required String noteText,
     required List<Map<String, dynamic>> checklistPayload,
@@ -182,8 +183,8 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     int? categoryId,
     String? notesDeltaSnapshot,
   }) async {
-    if (!_isPersistedRecord) return;
-    await DatabaseService.instance.updateRecord(
+    if (!_isPersistedRecord) return false;
+    final saved = await DatabaseService.instance.updateRecord(
       recordId: _recordUpdateKey,
       title: title,
       startTime: startUtc,
@@ -197,8 +198,15 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       clearSourcePlan: planPatch.clear,
       sourcePlanPocketRecordId: planPatch.id,
       bypassConflictCheck: true,
-      alreadyAppliedOptimistically: true,
+      alreadyAppliedOptimistically: true, optimisticApply: applied,
     );
+    if (saved == null && mounted) _recordAutosaveGate.markDirty();
+    final stopped = _stoppedTime;
+    if (saved != null && stopped != null && startUtc != null && endUtc != null &&
+        stopped.startUtc == startUtc && stopped.endUtc == endUtc) {
+      stopped.markLocallyApplied();
+    }
+    return saved != null;
   }
   // Commit the latest Notes draft locally before background sync.
   void _commitRecordAutosave() {
@@ -228,7 +236,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     if (!_acknowledgeStoppedTimePatch(this, applied, timePatch)) return;
     unawaited(
       _syncRecordToNetwork(
-        title: title,
+        applied: applied, title: title,
         noteText: noteText,
         notesDeltaSnapshot: notesDeltaSnapshot,
         checklistPayload: checklistPayload,
@@ -321,6 +329,10 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _closeRecordEditor() async {
+    if (_isPersistedRecord) {
+      await _save();
+      return;
+    }
     await _photosReady;
     try {
       await _photoJournal?.pending;
@@ -516,7 +528,19 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     }
   }
 
+  bool _recordExplicitSaveInProgress = false;
+
   Future<void> _save() async {
+    if (_recordExplicitSaveInProgress) return;
+    _recordExplicitSaveInProgress = true;
+    try {
+      await _performRecordSave();
+    } finally {
+      _recordExplicitSaveInProgress = false;
+    }
+  }
+
+  Future<void> _performRecordSave() async {
     _applyRecordTitleSchedule(this, _titleController.text, normalize: true);
     await _photosReady;
     try { await _photoJournal?.pending; } catch (_) {
@@ -657,19 +681,12 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
         startUtc: draft.startUtc,
         endUtc: null,
       ).copyWith(status: 'running', categoryId: draft.categoryId);
-      _recordAutosaveGate.flush(() {
-        unawaited(
-          _syncRecordToNetwork(
-            title: draft.title,
-            noteText: noteText,
-            checklistPayload: checklistPayload,
-            planPatch: planPatch,
-            startUtc: draft.startUtc,
-            endUtc: null,
-            categoryId: draft.categoryId,
-          ),
-        );
-      }, force: true);
+      _recordAutosaveGate.markClean();
+      if (!await _syncRecordToNetwork(
+        applied: applyResult, title: draft.title, noteText: noteText,
+        checklistPayload: checklistPayload, planPatch: planPatch,
+        startUtc: draft.startUtc, endUtc: null, categoryId: draft.categoryId,
+      ) || !mounted) return;
       AppSnack.changesSaved();
       widget.onSaved(optimistic);
       return;
@@ -729,19 +746,12 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       startUtc: _stoppedTime?.startUtc ?? startUtc,
       endUtc: _stoppedTime?.endUtc ?? endUtc,
     ).copyWith(categoryId: saveCategoryId);
-    _recordAutosaveGate.flush(() {
-      unawaited(
-        _syncRecordToNetwork(
-          title: title,
-          noteText: noteText,
-          checklistPayload: checklistPayload,
-          planPatch: planPatch,
-          startUtc: startUtc,
-          endUtc: endUtc,
-          categoryId: saveCategoryId,
-        ),
-      );
-    }, force: true);
+    _recordAutosaveGate.markClean();
+    if (!await _syncRecordToNetwork(
+      applied: applyStopped, title: title, noteText: noteText,
+      checklistPayload: checklistPayload, planPatch: planPatch,
+      startUtc: startUtc, endUtc: endUtc, categoryId: saveCategoryId,
+    ) || !mounted) return;
     AppSnack.changesSaved();
     widget.onSaved(optimisticStopped);
   }
