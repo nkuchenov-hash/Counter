@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/tag_contrast.dart';
@@ -27,6 +28,8 @@ class TagManagerPage extends StatefulWidget {
     super.key,
     this.embeddedInHub = false,
     this.pocketTagDomain = 'plan',
+    this.standaloneTitle,
+    this.backLabel,
   });
 
   /// When true, no [AppBar] — shown as a tab in the unified tag settings screen.
@@ -34,6 +37,8 @@ class TagManagerPage extends StatefulWidget {
 
   /// PocketBase `tags.domain` for list vs plan ecosystem (`plan` | `list`).
   final String pocketTagDomain;
+  final String? standaloneTitle;
+  final String? backLabel;
 
   @override
   State<TagManagerPage> createState() => _TagManagerPageState();
@@ -336,8 +341,10 @@ class _TagManagerPageState extends State<TagManagerPage> {
       backgroundColor: scheme.surfaceContainerLowest,
       appBar: widget.embeddedInHub
           ? null
-          : AppBar(
-              title: Text(t(loc, 'tag_manager_title')),
+          : AppSettingsBreadcrumbBar(
+              parentLabel: widget.backLabel ?? t(loc, 'settings'),
+              title: widget.standaloneTitle ?? t(loc, 'tag_manager_title'),
+              onBack: () => Navigator.of(context).maybePop(),
             ),
       floatingActionButton: widget.embeddedInHub
           ? null

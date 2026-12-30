@@ -20,6 +20,7 @@
 - All secondary Settings headers reuse the approved `AppIconButton` with `AppIconButtonVariant.frosted`, circular 48 dp bounds, and a true Back arrow. Its blur/glass treatment stays clipped to the circle; do not replace it with a bare chevron, a text-labelled rectangle, or a new custom glass implementation.
 - Put **one glass back arrow and the section title in a single horizontal row** with vertically aligned centers. No second breadcrumb line or visible parent label. The actual source page is retained only as the tooltip/accessibility label and Back pops to that page.
 - The icon's left edge follows the shared Settings content grid. Keep the title readable in the same row and preserve existing tab navigation below the header when present.
+- Ordinary nested pages reuse this same row, including mobile Categories/Paths, standalone tag management, Viktor, image viewing and the admin design lab. One route has one visible title; never wrap a full tag page in a second titled Scaffold or repeat the Notes settings title inside its body. Existing trailing actions remain available. On compact shell destinations, system Back returns to the Settings parent only while that destination is active; desktop/sidebar roots and the five main tabs do not acquire a Back arrow. Search delegates, day navigation, and editors with explicit Done/Close/Cancel keep their distinct semantics.
 
 ## Planning day-length control and desktop editors (2026-11-23)
 

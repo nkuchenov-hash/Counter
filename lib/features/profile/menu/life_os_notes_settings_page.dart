@@ -167,11 +167,6 @@ class _LifeOsNotesSettingsPageState extends State<LifeOsNotesSettingsPage> {
                 constraints: const BoxConstraints(maxWidth: 780),
                 child: AppSettingsPageBody(children: [
                   Text(
-                    ru ? 'Заметки и списки' : 'Notes & lists',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w800, fontSize: 31)),
-                  const SizedBox(height: 7),
-                  Text(
                     ru
                       ? 'Отображение заметок, списков, тегов и категорий.'
                       : 'Display options for notes, lists, tags and categories.',

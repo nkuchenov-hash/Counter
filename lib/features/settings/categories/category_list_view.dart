@@ -5,6 +5,7 @@ import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/tag_contrast.dart' show tagSolidAccentOnSurface;
 import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_glass_edge_fade.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -17,6 +18,7 @@ import 'package:counter/features/settings/categories/create_category_dialog.dart
 import 'package:counter/features/shared/shared_widgets.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,11 +56,13 @@ class CategoriesPage extends StatefulWidget {
     required this.rules,
     required this.onChanged,
     this.onBack,
+    this.activeTab,
   });
 
   final List<CategoryRule> rules;
   final Future<void> Function() onChanged;
   final VoidCallback? onBack;
+  final ValueListenable<int>? activeTab;
 
   @override
   State<CategoriesPage> createState() => _CategoriesPageState();
@@ -850,7 +854,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   key: const ValueKey('category-stationary-tree'),
                   padding: EdgeInsets.fromLTRB(
                     12,
-                    wide ? 4 : MediaQuery.viewPaddingOf(context).top + 132,
+                    wide ? 4 : MediaQuery.viewPaddingOf(context).top + 108,
                     12,
                     wide ? 24 : 190 + MediaQuery.viewPaddingOf(context).bottom,
                   ),
@@ -886,7 +890,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final expanded = _expanded.isNotEmpty || _search.text.isNotEmpty;
     return SizedBox(
-      height: topInset + 124,
+      height: topInset + 72,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned(
           top: 0, left: 0, right: 0,
@@ -898,46 +902,24 @@ class _CategoriesPageState extends State<CategoriesPage> {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(16, topInset + 4, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextButton.icon(
-                onPressed: widget.onBack ??
-                    () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.chevron_left_rounded, size: 23),
-                label: Text(ru ? 'Категории и теги' : 'Categories & tags'),
-                style: TextButton.styleFrom(
-                  foregroundColor: scheme.onSurfaceVariant,
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  minimumSize: const Size(0, 36),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                ),
+          padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
+          child: AppSettingsBackHeader(
+            parentLabel: ru ? 'Организация' : 'Organization',
+            title: t(loc, 'categories_title'),
+            onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
+            actions: [
+              AppIconButton(
+                tooltip: t(loc, expanded
+                    ? 'category_collapse_all' : 'category_expand_all'),
+                icon: expanded
+                    ? Icons.unfold_less_rounded : Icons.unfold_more_rounded,
+                onPressed: _toggleAllCategories,
               ),
-              const SizedBox(height: 4),
-              Row(children: [
-                Expanded(child: Text(
-                  t(loc, 'categories_title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                )),
-                AppIconButton(
-                  tooltip: t(loc, expanded
-                      ? 'category_collapse_all' : 'category_expand_all'),
-                  icon: expanded
-                      ? Icons.unfold_less_rounded : Icons.unfold_more_rounded,
-                  onPressed: _toggleAllCategories,
-                ),
-                const SizedBox(width: 4),
-                AppIconButton(
-                  tooltip: ru ? 'Настройки категорий' : 'Category settings',
-                  icon: Icons.settings_outlined,
-                  onPressed: _openCategoryViewSettings,
-                ),
-              ]),
+              AppIconButton(
+                tooltip: ru ? 'Настройки категорий' : 'Category settings',
+                icon: Icons.settings_outlined,
+                onPressed: _openCategoryViewSettings,
+              ),
             ],
           ),
         ),
@@ -953,7 +935,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         ? null
         : DatabaseService.instance.getCategoryRuleById(_selectedId!);
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: Colors.transparent,
       body: wide
           ? SafeArea(
@@ -1010,6 +992,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 ),
               ),
             ]),
+    );
+    return AppSettingsShellBackScope(
+      activeTab: widget.activeTab,
+      tabIndex: 4,
+      onBack: widget.onBack,
+      child: page,
     );
   }
 }

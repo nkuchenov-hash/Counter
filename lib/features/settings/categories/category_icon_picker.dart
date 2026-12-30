@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
-import 'package:counter/core/app_build_info.dart';
 import 'package:flutter/material.dart';
 
 Future<CategoryIconSelection?> showCategoryIconPicker(
@@ -69,7 +68,8 @@ class _IconPickerState extends State<_IconPicker> {
   Future<void> _toggleFavorite() async {
     if (_changingFavorites) return;
     final store = CategoryIconStore.instance;
-    final key = _selection.key;
+    final key = categoryPickerRepresentative(_selection.key);
+    if (key == null) return;
     final next = store.quickKeys.toList();
     if (next.contains(key)) {
       next.remove(key);
@@ -102,29 +102,20 @@ class _IconPickerState extends State<_IconPicker> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final query = _search.text.trim().toLowerCase();
-        final curated = CategoryIconStore.catalogFor();
-        final all = CategoryIconStore.catalogFor(includeFullFluent: true);
-        // Searching is global, even if My icons contains only a few favorites.
-        // Everyday matches are first; the full Fluent catalog follows.
-        final catalog = query.isNotEmpty ? all : switch (_view) {
+        final query = _search.text.trim();
+        final searching = query.isNotEmpty;
+        final catalog = searching ? CategoryIconStore.search(query) : switch (_view) {
           'favorites' => store.quickCatalog,
-          'full' => all,
-          _ => curated,
+          'full' => CategoryIconStore.catalogFor(includeFullFluent: true),
+          _ => CategoryIconStore.catalogFor(),
         };
-        final byKey = {for (final entry in all) entry.key: entry};
-        final current = byKey[_selection.key] ??
-            CategoryIconChoice(_selection.key,
-                _selection.key.replaceAll('_', ' '),
-                _selection.key.replaceAll('_', ' '), 'Прочее', '');
-        final icons = catalog.where((item) {
-          if (query.isEmpty && _view == 'everyday' &&
-              _group != 'Все' && item.group != _group) return false;
-          return query.isEmpty ||
-              (item.key + ' ' + item.ru + ' ' + item.en + ' ' + item.synonyms)
-                  .toLowerCase().contains(query);
-        }).toList();
-        final favorite = store.quickKeys.contains(_selection.key);
+        final current = CategoryIconStore.choiceFor(_selection.key);
+        final icons = !searching && _view == 'everyday' && _group != 'Все'
+            ? catalog.where((item) => item.group == _group).toList()
+            : catalog;
+        final favoriteKey = categoryPickerRepresentative(_selection.key);
+        final favorite = store.quickKeys.contains(favoriteKey);
+        final supportsFill = CategoryIconStore.supportsFill(_selection.key);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,7 +145,8 @@ class _IconPickerState extends State<_IconPicker> {
                   tooltip: ru
                       ? (favorite ? 'Убрать из моих иконок' : 'Добавить в мои иконки')
                       : (favorite ? 'Remove from My icons' : 'Add to My icons'),
-                  onPressed: _changingFavorites ? null : _toggleFavorite,
+                  onPressed: _changingFavorites || favoriteKey == null
+                      ? null : _toggleFavorite,
                   icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_border,
                       color: favorite ? cs.primary : cs.onSurfaceVariant),
                 ),
@@ -165,11 +157,11 @@ class _IconPickerState extends State<_IconPicker> {
                   segments: [
                     ButtonSegment(value: false,
                         label: Text(ru ? 'Контур' : 'Outline')),
-                    ButtonSegment(value: true,
+                    ButtonSegment(value: true, enabled: supportsFill,
                         label: Text(ru ? 'Заливка' : 'Fill')),
                   ],
-                  selected: {_selection.filled},
-                  onSelectionChanged: (value) => setState(() {
+                  selected: {_selection.filled && supportsFill},
+                  onSelectionChanged: !supportsFill ? null : (value) => setState(() {
                     _selection = CategoryIconSelection(_selection.key,
                         filled: value.first);
                   }),
@@ -188,18 +180,14 @@ class _IconPickerState extends State<_IconPicker> {
                 ),
                 ChoiceChip(
                   key: const ValueKey('category-icon-my-icons'),
-                  label: Text(ru
-                      ? 'Мои (${store.quickKeys.length})'
-                      : 'My icons (${store.quickKeys.length})'),
+                  label: Text(ru ? 'Мои' : 'My icons'),
                   showCheckmark: false,
                   selected: _view == 'favorites',
                   onSelected: (_) => setState(() => _view = 'favorites'),
                 ),
                 ChoiceChip(
                   key: const ValueKey('category-icon-all-fluent'),
-                  label: Text(ru
-                      ? 'Вся Fluent (${CategoryIconStore.fullFluentCount})'
-                      : 'All Fluent (${CategoryIconStore.fullFluentCount})'),
+                  label: Text(ru ? 'Все' : 'All'),
                   showCheckmark: false,
                   selected: _view == 'full',
                   onSelected: (_) => setState(() => _view = 'full'),
@@ -219,7 +207,7 @@ class _IconPickerState extends State<_IconPicker> {
                 ),
               ),
             ),
-            if (_view == 'everyday')
+            if (!searching && _view == 'everyday')
               SizedBox(height: 50, child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(18, 7, 18, 2),
@@ -248,7 +236,8 @@ class _IconPickerState extends State<_IconPicker> {
                   itemCount: icons.length,
                   itemBuilder: (_, i) {
                     final item = icons[i];
-                    final active = item.key == _selection.key;
+                    final active = item.key == _selection.key ||
+                        item.key == favoriteKey;
                     final label = ru ? item.ru : item.en;
                     return Tooltip(
                       message: label,
@@ -258,7 +247,8 @@ class _IconPickerState extends State<_IconPicker> {
                           key: ValueKey('category-icon-' + item.key),
                           onTap: () => setState(() {
                             _selection = CategoryIconSelection(item.key,
-                                filled: _selection.filled);
+                                filled: _selection.filled &&
+                                    CategoryIconStore.supportsFill(item.key));
                           }),
                           borderRadius: BorderRadius.circular(10),
                           child: Center(child: AnimatedContainer(
@@ -288,12 +278,7 @@ class _IconPickerState extends State<_IconPicker> {
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
               child: SafeArea(top: false, child: Row(children: [
-                Expanded(child: Text(
-                  '${icons.length} / ${catalog.length} · ${AppBuildInfo.gitCommit}',
-                  key: const ValueKey('icon-picker-build-and-count'),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                )),
+                const Spacer(),
                 TextButton(onPressed: () => Navigator.pop(context),
                     child: Text(ru ? 'Отмена' : 'Cancel')),
                 const SizedBox(width: 8),

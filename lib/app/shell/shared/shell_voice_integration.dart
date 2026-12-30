@@ -65,6 +65,23 @@ mixin ShellVoiceIntegration on ShellVoiceRouting {
     }
   }
 
+  String viktorOriginLabel() {
+    final loc = currentLocale.value;
+    final ru = loc.startsWith('ru');
+    return switch (shellPageIndex) {
+      0 => t(loc, 'tab_timeline'),
+      1 => t(loc, 'tab_planning'),
+      2 => t(loc, 'calendar'),
+      3 => t(loc, 'tab_lists'),
+      4 => t(loc, 'categories_title'),
+      5 => ru ? 'Профиль' : 'Profile',
+      6 => ru ? 'Пути' : 'Paths',
+      7 => t(loc, 'settings'),
+      8 => ru ? 'Люди' : 'People',
+      _ => ru ? 'Назад' : 'Back',
+    };
+  }
+
   bool _viktorDesktopOpening = false;
 
   Future<void> _showViktorFromDesktop() async {
@@ -75,7 +92,10 @@ mixin ShellVoiceIntegration on ShellVoiceRouting {
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => ViktorChatPage(wallDay: shellDateOnly(selectedDate)),
+          builder: (_) => ViktorChatPage(
+            wallDay: shellDateOnly(selectedDate),
+            backLabel: viktorOriginLabel(),
+          ),
         ),
       );
     } finally {

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/data/database_service.dart';
@@ -173,10 +174,10 @@ class _NotesImageViewerState extends State<_NotesImageViewer> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Theme.of(context).colorScheme.surface,
-    appBar: AppBar(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
-      title: Text(t(currentLocale.value, 'notes_v3_image_badge')),
+    appBar: AppSettingsBreadcrumbBar(
+      parentLabel: currentLocale.value.startsWith('ru') ? 'Заметка' : 'Note',
+      title: t(currentLocale.value, 'notes_v3_image_badge'),
+      onBack: () => Navigator.of(context).maybePop(),
       actions: [
         IconButton(
           tooltip: t(currentLocale.value, 'notes_image_saved'),

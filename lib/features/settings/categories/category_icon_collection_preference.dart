@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
-import 'package:counter/core/app_build_info.dart';
 import 'package:flutter/material.dart';
 
 /// Preferred category subjects. All selectable icons are available in the
@@ -43,7 +42,8 @@ class CategoryIconCollectionPreference extends StatelessWidget {
           Wrap(spacing: 10, runSpacing: 9, children: [
             for (final key in store.quickKeys.take(16))
               Tooltip(
-                message: key.replaceAll('_', ' '),
+                message: isRussian ? CategoryIconStore.choiceFor(key).ru
+                    : CategoryIconStore.choiceFor(key).en,
                 child: SizedBox(
                   width: 30, height: 30,
                   child: Center(child: CategorySvgIcon(
@@ -171,30 +171,18 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
   Widget build(BuildContext context) {
     final store = CategoryIconStore.instance;
     final cs = Theme.of(context).colorScheme;
-    final query = _search.text.trim().toLowerCase();
-    final approved =
-        CategoryIconStore.catalogFor(includeFullFluent: _showFullFluent);
-    final labels = <String, CategoryIconChoice>{
-      for (final item in CategoryIconStore.catalogFor(includeFullFluent: true))
-        item.key: item,
-    };
-    final entries = _selectedOnly
-        ? <CategoryIconChoice>[
-            for (final key in _picked)
-              if (labels.containsKey(key))
-                labels[key]!
-              else
-                CategoryIconChoice(key, key.replaceAll('_', ' '),
-                    key.replaceAll('_', ' '), 'Прочее', ''),
-          ]
-        : approved;
-    final visible = entries.where((item) {
-      if (!_selectedOnly && !_showFullFluent &&
-          _group != 'Все' && _group != item.group) return false;
-      return query.isEmpty ||
-          [item.key, item.en, item.ru, item.synonyms]
-              .join(' ').toLowerCase().contains(query);
-    }).toList();
+    final query = _search.text.trim();
+    final searching = query.isNotEmpty;
+    final entries = searching
+        ? CategoryIconStore.search(query)
+        : _selectedOnly
+            ? <CategoryIconChoice>[
+                for (final key in _picked) CategoryIconStore.choiceFor(key),
+              ]
+            : CategoryIconStore.catalogFor(includeFullFluent: _showFullFluent);
+    final visible = !searching && !_selectedOnly && !_showFullFluent && _group != 'Все'
+        ? entries.where((item) => _group == item.group).toList()
+        : entries;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
@@ -230,9 +218,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
           ),
           ChoiceChip(
             key: const ValueKey('selected-icon-catalog'),
-            label: Text(widget.isRussian
-                ? 'Мои (${_picked.length})'
-                : 'Selected (${_picked.length})'),
+            label: Text(widget.isRussian ? 'Мои' : 'My icons'),
             selected: _selectedOnly,
             onSelected: (_) => setState(() {
               _selectedOnly = !_selectedOnly;
@@ -241,9 +227,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
           ),
           ChoiceChip(
             key: const ValueKey('toggle-icon-catalog'),
-            label: Text(widget.isRussian
-                ? 'Вся Fluent (${CategoryIconStore.fullFluentCount})'
-                : 'All Fluent (${CategoryIconStore.fullFluentCount})'),
+            label: Text(widget.isRussian ? 'Все' : 'All'),
             selected: _showFullFluent && !_selectedOnly,
             onSelected: (_) => setState(() {
               _showFullFluent = true;
@@ -267,7 +251,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
           ),
         ),
       ),
-      if (!_showFullFluent && !_selectedOnly)
+      if (!searching && !_showFullFluent && !_selectedOnly)
         SizedBox(height: 50, child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(18, 7, 18, 2),
@@ -282,13 +266,6 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
                 () => _group = kCategorySubjectGroups[i]),
           ),
         )),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
-        child: Text(widget.isRussian
-            ? 'Показано ${visible.length} · выбранные отмечены галочкой'
-            : '${visible.length} shown · checkmark means selected',
-            style: Theme.of(context).textTheme.bodySmall),
-      ),
       Expanded(child: visible.isEmpty
           ? Center(child: Text(widget.isRussian
               ? 'Нет иконок по этому запросу'

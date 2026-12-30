@@ -10,6 +10,8 @@ import 'package:counter/core/widgets/plan_card.dart';
 import 'package:counter/core/widgets/plan_time_task_card.dart';
 import 'package:counter/features/notes/widgets/notes_canonical_components.dart';
 import 'package:counter/core/widgets/global_app_header.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/widgets/chip_component.dart';
@@ -35,7 +37,11 @@ class ComponentLabPage extends StatelessWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Dev / Design Lab')),
+      appBar: AppSettingsBreadcrumbBar(
+        parentLabel: t(currentLocale.value, 'settings'),
+        title: 'Dev / Design Lab',
+        onBack: () => Navigator.of(context).maybePop(),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: const [

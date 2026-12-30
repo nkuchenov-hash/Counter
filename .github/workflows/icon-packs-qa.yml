@@ -9,6 +9,9 @@ on:
       - 'lib/features/profile/profile_view.dart'
       - 'pubspec.yaml'
       - 'test/category_icon_pack_test.dart'
+      - 'test/category_icon_search_widget_test.dart'
+      - 'assets/licenses/category-icons.txt'
+      - 'scripts/manual/generate_category_icon_supplement.py'
       - '.github/workflows/icon-packs-qa.yml'
   pull_request:
     branches: [main]
@@ -19,6 +22,9 @@ on:
       - 'lib/shared/categories/tree/category_tree_body.dart'
       - 'pubspec.yaml'
       - 'test/category_icon_pack_test.dart'
+      - 'test/category_icon_search_widget_test.dart'
+      - 'assets/licenses/category-icons.txt'
+      - 'scripts/manual/generate_category_icon_supplement.py'
       - '.github/workflows/icon-packs-qa.yml'
   workflow_dispatch:
 
@@ -39,7 +45,9 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get
       - name: Verify human category library and Outline/Fill icons
-        run: flutter test --no-pub test/category_icon_pack_test.dart
+        run: flutter test --no-pub test/category_icon_pack_test.dart test/category_icon_search_widget_test.dart
+      - name: Verify the same offline icon picker on Chrome
+        run: flutter test --platform chrome --no-pub test/category_icon_search_widget_test.dart
       - name: Check changed Flutter code for analyzer errors
         shell: bash
         run: |
@@ -47,6 +55,11 @@ jobs:
           paths=(
             lib/core/category_icon_catalog_generated.g.dart
             lib/core/category_icon_system.dart
+            lib/core/category_icon_labels.dart
+            lib/core/category_icon_ru_vocabulary.dart
+            lib/core/category_icon_search.dart
+            lib/core/category_icon_svg_catalog.dart
+            lib/core/widgets/app_button.dart
             lib/features/settings/categories/category_icon_collection_preference.dart
             lib/features/settings/categories/category_icon_picker.dart
             lib/features/settings/categories/category_appearance_sheet.dart
@@ -68,3 +81,5 @@ jobs:
           done
       - name: Check Flutter web compilation
         run: flutter build web --release --base-href=/Counter/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+      - name: Verify the compiled Web bundle contains exact icon license notices
+        run: cmp assets/licenses/category-icons.txt build/web/assets/assets/licenses/category-icons.txt

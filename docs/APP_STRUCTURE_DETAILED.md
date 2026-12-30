@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `733025aa` on 2026-12-29.**
+**Generated from input HEAD `87f7219` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1086 — each appears **exactly once** below.
+**Tracked files:** 1093 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,11 +27,11 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 216 |
-| `test` | 160 |
+| `test` | 161 |
 | `Brain/data` | 133 |
 | `platform build` | 86 |
-| `shared foundation` | 73 |
-| `developer tool` | 66 |
+| `shared foundation` | 77 |
+| `developer tool` | 68 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
 | `Desktop Voice runtime` | 36 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 598 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 294 |
+| `PROVEN_REQUIRED` | 602 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 297 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,8 +68,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 996 |
-| `MEDIUM` | 90 |
+| `HIGH` | 1002 |
+| `MEDIUM` | 91 |
 
 ---
 
@@ -6647,7 +6647,7 @@ EN:
 - **Why needed:** Tracked because `assets/fonts` needs `Onest-Variable.ttf` for build, CI, or maintenance.
 - **Contents:** Open `Onest-Variable.ttf` when working on `assets/fonts` (see folder section above).
 - **Repository role:** asset
-- **Evidence of use:** Referenced by: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/editor_v45_chrome_test.dart`.
+- **Evidence of use:** Referenced by: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/category_icon_search_widget_test.dart`, `test/editor_v45_chrome_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Deletion consequence:** May break tooling or configuration; verify before delete.
 - **Confidence:** MEDIUM
@@ -6664,7 +6664,7 @@ RU:
 - **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `assets/fonts` для `Onest-Variable.ttf`.
 - **Содержимое:** Данные или код `Onest-Variable.ttf`, необходимые его подтверждённой роли и указанным ниже связям.
 - **Роль в репозитории:** asset
-- **Доказательства использования:** Упоминается в: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/editor_v45_chrome_test.dart`.
+- **Доказательства использования:** Упоминается в: `.github/workflows/editor-native-validation.yml`, `pubspec.yaml`, `test/app_control_consistency_test.dart`, `test/category_icon_search_widget_test.dart`, `test/editor_v45_chrome_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Что будет, если удалить:** Может сломать tooling; проверять перед удалением.
 - **Уверенность:** MEDIUM
@@ -6708,6 +6708,43 @@ RU:
 - **Владелец / слой:** корень репозитория
 - **Обязанности:** Реализует назначение `FLUENT_HEROICONS_LICENSES.txt` для области `assets/licenses`.
 - **Когда открывать:** When результат сборки or maintenance cites `FLUENT_HEROICONS_LICENSES.txt`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `assets/licenses/`, `docs/APP_STRUCTURE.md`.
+
+
+### `assets/licenses/category-icons.txt`
+
+EN:
+
+- **Human purpose:** txt file `category-icons.txt` in `assets/licenses` — repo tooling or config. Tracked because `assets/licenses` needs `category-icons.txt` for build, CI, or maintenance.
+- **What this is:** txt file `category-icons.txt` in `assets/licenses` — repo tooling or config.
+- **Why needed:** Tracked because `assets/licenses` needs `category-icons.txt` for build, CI, or maintenance.
+- **Contents:** Open `category-icons.txt` when working on `assets/licenses` (see folder section above).
+- **Repository role:** developer tool
+- **Evidence of use:** Referenced by: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`, `pubspec.yaml`, `scripts/manual/generate_category_icon_supplement.py`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** May break tooling or configuration; verify before delete.
+- **Confidence:** MEDIUM
+- **Owner / layer:** repository root
+- **Responsibilities:** Supports `assets/licenses` workflow for `category-icons.txt`.
+- **When to open:** When build output or maintenance cites `category-icons.txt`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `assets/licenses/`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** `category-icons.txt` — отслеживаемый ресурс области `assets/licenses` с отдельной ролью. Поддерживает процесс, сборку, данные или runtime-задачу области `assets/licenses` для `category-icons.txt`.
+- **Что это:** `category-icons.txt` — отслеживаемый ресурс области `assets/licenses` с отдельной ролью.
+- **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `assets/licenses` для `category-icons.txt`.
+- **Содержимое:** Данные или код `category-icons.txt`, необходимые его подтверждённой роли и указанным ниже связям.
+- **Роль в репозитории:** developer tool
+- **Доказательства использования:** Упоминается в: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`, `pubspec.yaml`, `scripts/manual/generate_category_icon_supplement.py`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Может сломать tooling; проверять перед удалением.
+- **Уверенность:** MEDIUM
+- **Владелец / слой:** корень репозитория
+- **Обязанности:** Реализует назначение `category-icons.txt` для области `assets/licenses`.
+- **Когда открывать:** When результат сборки or maintenance cites `category-icons.txt`.
 - **Можно удалить?** Нет — конфигурация/инструмент репозитория.
 - **Связано с:** `assets/licenses/`, `docs/APP_STRUCTURE.md`.
 
@@ -12292,7 +12329,7 @@ EN:
 - **Contents:** `AppBuildInfo` — `gitCommit`, `builtAt`, `bootLogLine()`, perf test markers.
 - **Key code names:** `AppBuildInfo`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/profile_view.dart`, `lib/features/settings/categories/category_icon_collection_preference.dart`, `lib/features/settings/categories/category_icon_picker.dart`, `lib/main.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/profile_view.dart`, `lib/main.dart`, `lib/shared/voice/platforms/desktop/desktop_voice_installed_identity.dart`, `lib/shared/voice/platforms/desktop/desktop_voice_last_attempt_store.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -12309,7 +12346,7 @@ RU:
 - **Зачем:** Маркеры logcat/console (`APP_BUILD`, P0N/P0O) показывают, какой APK на устройстве.
 - **Содержимое:** `AppBuildInfo` — `gitCommit`, `builtAt`, `bootLogLine()`, perf-маркеры.
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/profile_view.dart`, `lib/features/settings/categories/category_icon_collection_preference.dart`, `lib/features/settings/categories/category_icon_picker.dart`, `lib/main.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/profile_view.dart`, `lib/main.dart`, `lib/shared/voice/platforms/desktop/desktop_voice_installed_identity.dart`, `lib/shared/voice/platforms/desktop/desktop_voice_last_attempt_store.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -12547,12 +12584,162 @@ RU:
 - **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
 
 
+### `lib/core/category_icon_labels.dart`
+
+EN:
+
+- **Human purpose:** Foundation module `category_icon_labels.dart` (core) — Reviewed compound Russian labels and localized token aliases for the pinned Fluent library. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **What this is:** Foundation module `category_icon_labels.dart` (core) — Reviewed compound Russian labels and localized token aliases for the pinned Fluent library.
+- **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **Contents:** Dart module `category_icon_labels.dart` — open file for classes and helpers.
+- **Repository role:** shared foundation
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/category_icon_system.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** shared foundation
+- **Responsibilities:** Reviewed compound Russian labels and localized token aliases for the pinned Fluent library
+- **When to open:** When behavior tied to `category_icon_labels.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: Reviewed compound Russian labels and localized token aliases for the pinned Fluent library
+
+RU:
+
+- **Зачем файл человеку:** Foundation-модуль `category_icon_labels.dart` (core) — Reviewed compound Russian labels and localized token aliases for the pinned Fluent library. Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Что это:** Foundation-модуль `category_icon_labels.dart` (core) — Reviewed compound Russian labels and localized token aliases for the pinned Fluent library.
+- **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Содержимое:** Dart-модуль `category_icon_labels.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** shared foundation
+- **Доказательства использования:** Импортируется production Dart: `lib/core/category_icon_system.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общая foundation
+- **Обязанности:** Foundation-логика: Reviewed compound Russian labels and localized token aliases for the pinned Fluent library.
+- **Когда открывать:** Когда ломается поведение, связанное с `category_icon_labels.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/core/category_icon_ru_vocabulary.dart`
+
+EN:
+
+- **Human purpose:** Foundation module `category_icon_ru_vocabulary.dart` (core) — Offline Russian vocabulary for every distinct pinned Fluent compound token. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **What this is:** Foundation module `category_icon_ru_vocabulary.dart` (core) — Offline Russian vocabulary for every distinct pinned Fluent compound token.
+- **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **Contents:** Dart module `category_icon_ru_vocabulary.dart` — open file for classes and helpers.
+- **Repository role:** shared foundation
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/category_icon_labels.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** shared foundation
+- **Responsibilities:** Offline Russian vocabulary for every distinct pinned Fluent compound token
+- **When to open:** When behavior tied to `category_icon_ru_vocabulary.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: Offline Russian vocabulary for every distinct pinned Fluent compound token
+
+RU:
+
+- **Зачем файл человеку:** Foundation-модуль `category_icon_ru_vocabulary.dart` (core) — Offline Russian vocabulary for every distinct pinned Fluent compound token. Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Что это:** Foundation-модуль `category_icon_ru_vocabulary.dart` (core) — Offline Russian vocabulary for every distinct pinned Fluent compound token.
+- **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Содержимое:** Dart-модуль `category_icon_ru_vocabulary.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** shared foundation
+- **Доказательства использования:** Импортируется production Dart: `lib/core/category_icon_labels.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общая foundation
+- **Обязанности:** Foundation-логика: Offline Russian vocabulary for every distinct pinned Fluent compound token.
+- **Когда открывать:** Когда ломается поведение, связанное с `category_icon_ru_vocabulary.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/core/category_icon_search.dart`
+
+EN:
+
+- **Human purpose:** Foundation module `category_icon_search.dart` (core) — Shared ranked bilingual word/phrase/stem index for both icon galleries. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **What this is:** Foundation module `category_icon_search.dart` (core) — Shared ranked bilingual word/phrase/stem index for both icon galleries.
+- **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **Contents:** Primary symbols: `CategoryIconSearchDocument`, `_IndexedIcon`, `CategoryIconSearchIndex`.
+- **Key code names:** `CategoryIconSearchDocument`, `_IndexedIcon`, `CategoryIconSearchIndex`
+- **Repository role:** shared foundation
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/category_icon_system.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** shared foundation
+- **Responsibilities:** Shared ranked bilingual word/phrase/stem index for both icon galleries
+- **When to open:** When behavior tied to `category_icon_search.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: Shared ranked bilingual word/phrase/stem index for both icon galleries
+
+RU:
+
+- **Зачем файл человеку:** Foundation-модуль `category_icon_search.dart` (core) — Shared ranked bilingual word/phrase/stem index for both icon galleries. Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Что это:** Foundation-модуль `category_icon_search.dart` (core) — Shared ranked bilingual word/phrase/stem index for both icon galleries.
+- **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Содержимое:** Dart-модуль `category_icon_search.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** shared foundation
+- **Доказательства использования:** Импортируется production Dart: `lib/core/category_icon_system.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общая foundation
+- **Обязанности:** Foundation-логика: Shared ranked bilingual word/phrase/stem index for both icon galleries.
+- **Когда открывать:** Когда ломается поведение, связанное с `category_icon_search.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
+
+
+### `lib/core/category_icon_svg_catalog.dart`
+
+EN:
+
+- **Human purpose:** Foundation module `category_icon_svg_catalog.dart` (core) — Generated, pinned genuine regular/filled SVG supplements. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **What this is:** Foundation module `category_icon_svg_catalog.dart` (core) — Generated, pinned genuine regular/filled SVG supplements.
+- **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **Contents:** Primary symbols: `CategorySupplementalIcon`.
+- **Key code names:** `CategorySupplementalIcon`
+- **Repository role:** shared foundation
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/category_icon_system.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** shared foundation
+- **Responsibilities:** Generated, pinned genuine regular/filled SVG supplements
+- **When to open:** When behavior tied to `category_icon_svg_catalog.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: Generated, pinned genuine regular/filled SVG supplements
+
+RU:
+
+- **Зачем файл человеку:** Foundation-модуль `category_icon_svg_catalog.dart` (core) — Generated, pinned genuine regular/filled SVG supplements. Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Что это:** Foundation-модуль `category_icon_svg_catalog.dart` (core) — Generated, pinned genuine regular/filled SVG supplements.
+- **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Содержимое:** Dart-модуль `category_icon_svg_catalog.dart` — классы и helpers в исходнике.
+- **Роль в репозитории:** shared foundation
+- **Доказательства использования:** Импортируется production Dart: `lib/core/category_icon_system.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общая foundation
+- **Обязанности:** Foundation-логика: Generated, pinned genuine regular/filled SVG supplements.
+- **Когда открывать:** Когда ломается поведение, связанное с `category_icon_svg_catalog.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
+
+
 ### `lib/core/category_icon_system.dart`
 
 EN:
 
-- **Human purpose:** Foundation module `category_icon_system.dart` (core) — Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
-- **What this is:** Foundation module `category_icon_system.dart` (core) — Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices.
+- **Human purpose:** Foundation module `category_icon_system.dart` (core) — Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog. Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
+- **What this is:** Foundation module `category_icon_system.dart` (core) — Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog.
 - **Why needed:** Shared non-screen code: theme, time, voice, diagnostics — not tied to one tab.
 - **Contents:** Primary symbols: `CategoryIconChoice`, `_CategoryGlyphPair`.
 - **Key code names:** `CategoryIconChoice`, `_CategoryGlyphPair`
@@ -12562,15 +12749,15 @@ EN:
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** shared foundation
-- **Responsibilities:** Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices
+- **Responsibilities:** Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog
 - **When to open:** When behavior tied to `category_icon_system.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** APP_STRUCTURE role: Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon
+- **Connected to:** APP_STRUCTURE role: Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog
 
 RU:
 
-- **Зачем файл человеку:** Foundation-модуль `category_icon_system.dart` (core) — Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices. Общий код вне одного экрана: тема, время, voice, diagnostics.
-- **Что это:** Foundation-модуль `category_icon_system.dart` (core) — Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices.
+- **Зачем файл человеку:** Foundation-модуль `category_icon_system.dart` (core) — Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog. Общий код вне одного экрана: тема, время, voice, diagnostics.
+- **Что это:** Foundation-модуль `category_icon_system.dart` (core) — Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog.
 - **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
 - **Содержимое:** Dart-модуль `category_icon_system.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** shared foundation
@@ -12579,7 +12766,7 @@ RU:
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
 - **Владелец / слой:** общая foundation
-- **Обязанности:** Foundation-логика: Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices.
+- **Обязанности:** Foundation-логика: Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog.
 - **Когда открывать:** Когда ломается поведение, связанное с `category_icon_system.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/core/`, `docs/APP_STRUCTURE.md`
@@ -13529,10 +13716,10 @@ EN:
 - **Human purpose:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
 - **What this is:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
 - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
-- **Contents:** Canonical Flutter widget (`AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`).
-- **Key code names:** `AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`
+- **Contents:** Canonical Flutter widget (`AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`).
+- **Key code names:** `AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -13549,7 +13736,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `app_settings_breadcrumb_bar`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -20770,8 +20957,8 @@ EN:
 - **Human purpose:** `component_lab_view.dart` on admin-only Component Lab (More → Dev) — Admin-only Component Lab including canonical Notes block/media/tool states. Users see `component_lab_view.dart` when using admin-only Component Lab (More → Dev).
 - **What this is:** `component_lab_view.dart` on admin-only Component Lab (More → Dev) — Admin-only Component Lab including canonical Notes block/media/tool states.
 - **Why needed:** Users see `component_lab_view.dart` when using admin-only Component Lab (More → Dev).
-- **Contents:** Primary symbols: `ComponentLabPage`, `_LabSection`, `_ButtonsDemo`, `_IconButtonsDemo`.
-- **Key code names:** `ComponentLabPage`, `_LabSection`, `_ButtonsDemo`, `_IconButtonsDemo`
+- **Contents:** Primary symbols: `ComponentLabPage`, `_LabSection`, `_ButtonsDemo`, `_IconBu`.
+- **Key code names:** `ComponentLabPage`, `_LabSection`, `_ButtonsDemo`, `_IconBu`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -26977,8 +27164,8 @@ EN:
 - **Human purpose:** `viktor_chat_layout.dart` on viktor area — Full-screen AI chat with expandable text and mic composer. Users see `viktor_chat_layout.dart` when using viktor area.
 - **What this is:** `viktor_chat_layout.dart` on viktor area — Full-screen AI chat with expandable text and mic composer.
 - **Why needed:** Users see `viktor_chat_layout.dart` when using viktor area.
-- **Contents:** Primary symbols: `_ViktorChatLayout`.
-- **Key code names:** `_ViktorChatLayout`
+- **Contents:** Primary symbols: `ViktorChatPage`, `_ViktorChatLayout`.
+- **Key code names:** `ViktorChatPage`, `_ViktorChatLayout`
 - **Repository role:** production UI
 - **Evidence of use:** Included by `lib/features/viktor/viktor_chat_page.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
@@ -27015,8 +27202,8 @@ EN:
 - **Human purpose:** `viktor_chat_page.dart` on viktor area — Full-screen AI chat with expandable text and mic composer. Users see `viktor_chat_page.dart` when using viktor area.
 - **What this is:** `viktor_chat_page.dart` on viktor area — Full-screen AI chat with expandable text and mic composer.
 - **Why needed:** Users see `viktor_chat_page.dart` when using viktor area.
-- **Contents:** Primary symbols: `ViktorChatPage`, `_ViktorChatPageState`.
-- **Key code names:** `ViktorChatPage`, `_ViktorChatPageState`
+- **Contents:** Primary symbols: `_ViktorChatPageState`.
+- **Key code names:** `_ViktorChatPageState`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -35830,6 +36017,43 @@ RU:
 - **Связано с:** `docs/APP_STRUCTURE.md`, `structure_guide_data.py`.
 
 
+### `scripts/manual/generate_category_icon_supplement.py`
+
+EN:
+
+- **Human purpose:** Developer script `generate_category_icon_supplement.py` — run manually for maintenance, smoke test, or deploy helper. Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **What this is:** Developer script `generate_category_icon_supplement.py` — run manually for maintenance, smoke test, or deploy helper.
+- **Why needed:** Automates a repeatable task documented in repo notes or `DEPLOY.md`.
+- **Contents:** PowerShell, Python, or Dart commands for `generate_category_icon_supplement.py`.
+- **Repository role:** developer tool
+- **Evidence of use:** Invoked or documented by: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken audit/deploy/manual maintenance command.
+- **Confidence:** HIGH
+- **Owner / layer:** developer tooling
+- **Responsibilities:** See script header comments for exact behavior.
+- **When to open:** When workflow documented for `generate_category_icon_supplement.py` is needed.
+- **Can it be deleted?** No — part of documented dev workflow unless cleanup report removed it.
+- **Connected to:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+RU:
+
+- **Зачем файл человеку:** Dev/CI скрипт `generate_category_icon_supplement.py` — повторяемая команда из repo docs. Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Что это:** Dev/CI скрипт `generate_category_icon_supplement.py` — повторяемая команда из repo docs.
+- **Зачем:** Автоматизирует deploy, audit или maintenance без ad-hoc notes.
+- **Содержимое:** Команды PowerShell/Python/Dart в `generate_category_icon_supplement.py`.
+- **Роль в репозитории:** developer tool
+- **Доказательства использования:** Вызывается или описан в: `.github/workflows/icon-packs-qa.yml`, `docs/APP_STRUCTURE.md`, `lib/core/category_icon_svg_catalog.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается audit/deploy или ручная команда сопровождения.
+- **Уверенность:** HIGH
+- **Владелец / слой:** инструменты разработчика
+- **Обязанности:** Workflow, описанный в header или `docs/DEPLOY.md`.
+- **Когда открывать:** Owner или CI запускает `generate_category_icon_supplement.py` по инструкции в repo docs.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `scripts/manual/`, `docs/DEPLOY.md`.
+
+
 ### `scripts/manual/generate_fluent_full_catalog.py`
 
 EN:
@@ -37323,6 +37547,44 @@ RU:
 - **Связано с:** Production files под `lib/` с похожим именем.
 
 
+### `test/category_icon_search_widget_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `category_icon_search_widget_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icon_search_widget_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/category_icon_search_widget_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icon_search_widget_test` scenario.
+- **When to open:** CI failure or changing code near `category_icon_search_widget`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `category_icon_search_widget`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icon_search_widget` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `category_icon_search_widget` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `category_icon_search_widget`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/category_icon_search_widget_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `category_icon_search_widget`.
+- **Когда открывать:** Падение CI или правка кода рядом с `category_icon_search_widget`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
 ### `test/category_mutation_outbox_test.dart`
 
 EN:
@@ -37371,14 +37633,14 @@ EN:
 - **Contents:** Test cases (symbols: main).
 - **Key code names:** `main`
 - **Repository role:** test
-- **Evidence of use:** Flutter test file; exercised via `flutter test test/category_order_sync_test.dart` / CI when enabled.
+- **Evidence of use:** Referenced by tests/tooling: `test/app_control_consistency_test.dart`.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Deletion consequence:** Lost automated coverage for its contract.
+- **Deletion consequence:** Missing test coverage or broken manual benchmark/smoke harness.
 - **Confidence:** HIGH
 - **Owner / layer:** tests
 - **Responsibilities:** Assert expected behavior for `category_order_sync_test` scenario.
 - **When to open:** CI failure or changing code near `category_order_sync`.
-- **Can it be deleted?** Lost automated coverage for its contract.
+- **Can it be deleted?** Missing test coverage or broken manual benchmark/smoke harness.
 - **Connected to:** `test/` suite; production subject near `category_order_sync`.
 
 RU:
@@ -37388,9 +37650,9 @@ RU:
 - **Зачем:** Ловит регрессии при изменении связанного production-кода.
 - **Содержимое:** Test cases для сценария `category_order_sync`.
 - **Роль в репозитории:** test
-- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/category_order_sync_test.dart`.
+- **Доказательства использования:** Нужен тестам/инструментам: `test/app_control_consistency_test.dart`.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
-- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Что будет, если удалить:** Пропадёт покрытие тестами или сломается benchmark/smoke.
 - **Уверенность:** HIGH
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `category_order_sync`.

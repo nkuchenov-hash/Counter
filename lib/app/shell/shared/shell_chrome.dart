@@ -24,6 +24,7 @@ mixin ShellChrome on ShellLifecycle, ShellMoreMenu {
         return CategoriesPage(
           rules: r,
           onBack: () => setState(() => setShellPageIndex(7)),
+          activeTab: shellPageIndexListenable,
           onChanged: () async {
             if (mounted) {
               setState(() {
@@ -40,7 +41,10 @@ mixin ShellChrome on ShellLifecycle, ShellMoreMenu {
       activeTab: shellPageIndexListenable,
       shellTabIndex: 5,
     ),
-    const PathsPage(),
+    PathsPage(
+      activeTab: shellPageIndexListenable,
+      onBackToMenu: () => setState(() => setShellPageIndex(7)),
+    ),
     LifeOsSettingsTabsPage(
       onAction: onLifeOsMenuAction,
       activeTab: shellPageIndexListenable,

@@ -3,9 +3,13 @@ import 'dart:convert';
 
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/core/category_icon_catalog_generated.g.dart';
+import 'package:counter/core/category_icon_labels.dart';
+import 'package:counter/core/category_icon_search.dart';
+import 'package:counter/core/category_icon_svg_catalog.dart';
 import 'package:counter/core/fluent_full_catalog_generated.g.dart';
 import 'package:counter/data/models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CategoryIconChoice {
@@ -146,7 +150,8 @@ const List<String> kLegacyCategorySubjectKeys = [
   'map_pin', 'shopping_bag', 'tv', 'food', 'fire', 'face_smile',
 ];
 
-// Every entry presented by the picker must be a genuine Fluent UI glyph.
+// Existing font artwork keeps exact identity. New selectable glyphs are
+// genuine pinned SVGs with their own stable IDs and never replace old keys.
 // Material fallback artwork remains renderable for old saved categories only.
 typedef _CategoryGlyphPair = (IconData, IconData);
 
@@ -181,6 +186,8 @@ final Map<_CategoryGlyphPair, String> _everydayRepresentatives = () {
 }();
 
 bool isSelectableCategoryIconKey(String key) {
+  if (kCategorySupplementalIcons.containsKey(key) ||
+      _additionalEverydayFluent.containsKey(key)) return true;
   final icon = kMatchedCategoryIcons[key];
   if (icon == null) return false;
   return _everydayRepresentatives[_glyphPair(icon)] == key;
@@ -194,6 +201,7 @@ final Map<_CategoryGlyphPair, String> _fluentRepresentativeKeys = {
 };
 
 String? categoryPickerRepresentative(String key) {
+  if (kCategorySupplementalIcons.containsKey(key)) return key;
   final icon = kMatchedCategoryIcons[key] ?? kFullFluentCategoryIcons[key];
   if (icon == null) return null;
   final glyph = _glyphPair(icon);
@@ -271,22 +279,54 @@ const Map<String, String> _groupNamesEn = {
 String categorySubjectGroupName(String group, {required bool russian}) =>
     russian ? group : (_groupNamesEn[group] ?? group);
 
+// These are already in the pinned font, but are useful everyday subjects
+// rather than technical controls. Promote the same stable ID/artwork.
+const Map<String, CategoryIconChoice> _additionalEverydayFluent = {
+  'fluent__showerhead': CategoryIconChoice('fluent__showerhead', 'Душ',
+      'Shower', 'Дом', 'душевая лейка | принять душ | мыться | showerhead'),
+  'fluent__broom': CategoryIconChoice('fluent__broom', 'Уборка',
+      'Cleaning', 'Дом', 'веник | метла | подметать | уборка дома | house cleaning | clean house | broom | clean'),
+  'fluent__sleep': CategoryIconChoice('fluent__sleep', 'Сон',
+      'Sleep', 'Личное', 'спать | отдых | ночной сон | sleeping'),
+};
+
+const Map<String, String> _everydaySearchAliases = {
+  'washer': 'стирка | стирать бельё | стиральная машина | laundry | wash clothes',
+  'dumbbell': 'гантели | силовая тренировка | тренажёрный зал | gym | workout',
+  'sports': 'спорт | тренировка | тренировок | спортивная тренировка | спортивные тренировки | физкультура | fitness | exercise',
+  'work': 'работа | рабочая встреча | офис | employment | job | briefcase',
+  'car': 'машина | транспорт | автомобиль | поездка | vehicle | transport',
+  'bed': 'кровать | постель | спальня | bed | bedtime',
+  'walking': 'прогулка | ходьба | пешком | walk',
+};
+
 List<CategoryIconChoice> _buildSharedCatalog() {
   final metadata = {for (final item in kCategoryIconCatalog) item.key: item};
   final result = <CategoryIconChoice>[];
+  final seen = <_CategoryGlyphPair>{};
   for (final key in _everydayCandidateKeys) {
     if (!isSelectableCategoryIconKey(key)) continue;
-    final source = metadata[key] ??
-        CategoryIconChoice(key, _iconLabel(key), _iconLabel(key),
-            _iconGroup(key), key.replaceAll('_', ' '));
-    // The canonical human-readable tile is also findable by its official
-    // Fluent icon name (e.g. animal_dog, vehicle_car) without a duplicate tile.
     final icon = kMatchedCategoryIcons[key]!;
-    final fluentAlias =
-        _fluentRepresentativeKeys[_glyphPair(icon)] ?? '';
+    seen.add(_glyphPair(icon));
+    final fluentAlias = _fluentRepresentativeKeys[_glyphPair(icon)] ?? key;
+    final name = fluentAlias.replaceFirst('fluent__', '');
+    final localized = localizeFluentIconName(name);
+    final source = metadata[key] ??
+        CategoryIconChoice(key, localized.label, _iconLabel(key),
+            _iconGroup(key), key.replaceAll('_', ' '));
     result.add(CategoryIconChoice(
         source.key, source.ru, source.en, source.group,
-        '${source.synonyms} ${fluentAlias.replaceAll('fluent__', '')}'));
+        '${source.synonyms} | ${name.replaceAll('_', ' ')} | '
+        '${localized.label} | ${localized.aliases} | ${_everydaySearchAliases[key] ?? ''}'));
+  }
+  for (final entry in _additionalEverydayFluent.entries) {
+    final icon = kFullFluentCategoryIcons[entry.key]!;
+    if (seen.add(_glyphPair(icon))) result.add(entry.value);
+  }
+  for (final entry in kCategorySupplementalIcons.entries) {
+    final icon = entry.value;
+    result.add(CategoryIconChoice(
+        entry.key, icon.ru, icon.en, icon.group, icon.aliases));
   }
   return List<CategoryIconChoice>.unmodifiable(result);
 }
@@ -330,16 +370,19 @@ class CategoryIconStore extends ChangeNotifier {
 
   static List<CategoryIconChoice> _buildUniqueFullFluentCatalog() {
     final choices = List<CategoryIconChoice>.from(_selectableCatalog);
-    final seen = <_CategoryGlyphPair>{
-      for (final choice in _selectableCatalog)
-        _glyphPair(kMatchedCategoryIcons[choice.key]!),
-    };
+    final seen = <_CategoryGlyphPair>{};
+    for (final choice in _selectableCatalog) {
+      final icon = kMatchedCategoryIcons[choice.key] ??
+          kFullFluentCategoryIcons[choice.key];
+      if (icon != null) seen.add(_glyphPair(icon));
+    }
     for (final entry in kFullFluentCategoryIcons.entries) {
       if (!seen.add(_glyphPair(entry.value))) continue;
       final key = entry.key;
-      final label = _iconLabel(key.substring('fluent__'.length));
-      choices.add(CategoryIconChoice(key, label, label, 'Fluent',
-          key.substring('fluent__'.length).replaceAll('_', ' ')));
+      final name = key.substring('fluent__'.length);
+      final localized = localizeFluentIconName(name);
+      choices.add(CategoryIconChoice(key, localized.label, _iconLabel(name),
+          'Fluent', localized.aliases));
     }
     return List<CategoryIconChoice>.unmodifiable(choices);
   }
@@ -347,10 +390,53 @@ class CategoryIconStore extends ChangeNotifier {
   static List<CategoryIconChoice> catalogFor({bool includeFullFluent = false}) =>
       includeFullFluent ? _fullFluentCatalog : _selectableCatalog;
 
+  static final _catalogByKey = <String, CategoryIconChoice>{
+    for (final icon in _fullFluentCatalog) icon.key: icon,
+  };
+  static final _legacyByKey = <String, CategoryIconChoice>{
+    for (final icon in kCategoryIconCatalog) icon.key: icon,
+  };
+  static final _everydayKeys = _selectableCatalog.map((e) => e.key).toSet();
+  static final _searchIndex = CategoryIconSearchIndex<CategoryIconChoice>([
+    for (final item in _fullFluentCatalog)
+      CategoryIconSearchDocument(item, key: item.key, russian: item.ru,
+          english: item.en, aliases: item.synonyms,
+          preferredAliases: _everydaySearchAliases[item.key] ??
+              _additionalEverydayFluent[item.key]?.synonyms ??
+              kCategorySupplementalIcons[item.key]?.aliases ?? '',
+          everyday: _everydayKeys.contains(item.key)),
+  ]);
+
+  static List<CategoryIconChoice> search(String query) => _searchIndex.search(query);
+
+  /// Read labels without changing a saved key. Aliases may refer to exactly
+  /// the same artwork; unmatched legacy keys still render the neutral folder.
+  static CategoryIconChoice choiceFor(String key) {
+    final canonical = canonicalKey(key) ?? key;
+    final representative = categoryPickerRepresentative(canonical);
+    final existing = _catalogByKey[canonical] ?? _legacyByKey[canonical] ??
+        _catalogByKey[representative];
+    if (existing != null) return existing;
+    if (kFullFluentCategoryIcons.containsKey(canonical)) {
+      final name = canonical.substring('fluent__'.length);
+      final localized = localizeFluentIconName(name);
+      return CategoryIconChoice(canonical, localized.label, _iconLabel(name),
+          'Fluent', localized.aliases);
+    }
+    return CategoryIconChoice(key, 'Папка', 'Folder', 'Прочее', '');
+  }
+
+  /// Legacy font glyphs keep their original separate variants. A new
+  /// outline-only licensed glyph never pretends to have a filled version.
+  static bool supportsFill(String key) =>
+      kCategorySupplementalIcons[canonicalKey(key)]?.supportsFill ?? true;
+
+  // Kept for existing callers; now includes the approved supplement as well.
   static int get fullFluentCount => _fullFluentCatalog.length;
   static bool isValidKey(String key) =>
       kMatchedCategoryIcons.containsKey(key) ||
-      kFullFluentCategoryIcons.containsKey(key);
+      kFullFluentCategoryIcons.containsKey(key) ||
+      kCategorySupplementalIcons.containsKey(key);
   static String? canonicalKey(String key) => isValidKey(key)
       ? key : kPreviousIconAliases[key];
 
@@ -358,10 +444,9 @@ class CategoryIconStore extends ChangeNotifier {
   List<String> _quickKeys = List<String>.from(kDefaultCategoryIconKeys);
   List<String> get quickKeys => List<String>.unmodifiable(_quickKeys);
   List<CategoryIconChoice> get quickCatalog {
-    final byKey = {for (final icon in _fullFluentCatalog) icon.key: icon};
     return List<CategoryIconChoice>.unmodifiable([
       for (final key in _quickKeys)
-        if (byKey.containsKey(key)) byKey[key]!,
+        if (_catalogByKey.containsKey(key)) _catalogByKey[key]!,
     ]);
   }
 
@@ -547,6 +632,14 @@ class CategorySvgIcon extends StatelessWidget {
     );
     // A removed/unknown old key renders neutrally until the user reselects.
     final canonical = CategoryIconStore.canonicalKey(selection.key);
+    final supplement = kCategorySupplementalIcons[canonical];
+    if (supplement != null) {
+      return SvgPicture.string(supplement.svgFor(selection.filled),
+          width: size, height: size, fit: BoxFit.contain,
+          colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+          semanticsLabel: semanticLabel,
+          excludeFromSemantics: semanticLabel == null);
+    }
     final artwork = kMatchedCategoryIcons[canonical] ??
         kFullFluentCategoryIcons[canonical] ??
         kMatchedCategoryIcons['folder']!;
