@@ -13,12 +13,24 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    // Match real production Cyrillic widths on the native runner. Flutter's
+    // Ahem test fallback is intentionally square and cannot validate button
+    // geometry. FontLoader can hang in Chrome widget tests (see the existing
+    // app_control_consistency suite), so browser tests use sufficient space
+    // for the fallback while exercising the same actual picker/editor logic.
+    if (kIsWeb) return;
+    final font = FontLoader('Onest')
+      ..addFont(rootBundle.load('assets/fonts/Onest-Variable.ttf'));
+    await font.load();
+  });
   test('every pinned icon token has reviewed offline Russian vocabulary', () {
     final words = <String>{
       for (final name in kFullFluentCategoryIcons.keys)
@@ -189,7 +201,10 @@ void main() {
     }
   });
 
-  for (final (width, dark) in <(double, bool)>[(320, true), (390, false), (900, false)]) {
+  final editorCases = kIsWeb
+      ? <(double, bool)>[(1440, true), (1440, false)]
+      : <(double, bool)>[(360, true), (390, false), (900, false)];
+  for (final (width, dark) in editorCases) {
   testWidgets('actual editor shows fallback then selected icon at $width dark=$dark',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -236,6 +251,38 @@ void main() {
   });
 
   }
+
+  testWidgets('narrow picker keeps style and apply controls visible',
+      (tester) async {
+    final width = kIsWeb ? 390.0 : 320.0;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(MaterialApp(
+      theme: appDarkTheme,
+      locale: Locale(kIsWeb ? 'en' : 'ru'),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('ru'), Locale('en')],
+      home: Scaffold(body: Builder(builder: (context) => TextButton(
+        onPressed: () => showCategoryIconPicker(context,
+            initial: const CategoryIconSelection('home')),
+        child: const Text('Open picker'),
+      ))),
+    ));
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'туалет');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-icon-fluent__toilet')));
+    await tester.pumpAndSettle();
+    for (final key in ['category-icon-style-toggle', 'category-icon-apply']) {
+      final rect = tester.getRect(find.byKey(ValueKey(key)));
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(width));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('collection search is global from favorites; sink has no fake fill',
       (tester) async {
