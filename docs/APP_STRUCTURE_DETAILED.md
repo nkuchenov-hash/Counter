@@ -6,7 +6,7 @@ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1100 — each appears **exactly once** below.
+**Tracked files:** 1102 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,14 +27,14 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 216 |
-| `test` | 163 |
+| `test` | 164 |
 | `Brain/data` | 135 |
 | `platform build` | 86 |
 | `shared foundation` | 77 |
 | `developer tool` | 68 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
-| `test fixture` | 37 |
+| `test fixture` | 38 |
 | `Desktop Voice runtime` | 36 |
 | `PocketBase migration` | 32 |
 | `PocketBase backend` | 29 |
@@ -58,7 +58,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | Necessity | Count |
 | :--- | ---: |
 | `PROVEN_REQUIRED` | 606 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 300 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 302 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 1009 |
+| `HIGH` | 1011 |
 | `MEDIUM` | 91 |
 
 ---
@@ -6684,7 +6684,7 @@ EN:
 - **Why needed:** Tracked because `assets/licenses` needs `FLUENT_HEROICONS_LICENSES.txt` for build, CI, or maintenance.
 - **Contents:** Open `FLUENT_HEROICONS_LICENSES.txt` when working on `assets/licenses` (see folder section above).
 - **Repository role:** developer tool
-- **Evidence of use:** Referenced by: `docs/APP_STRUCTURE.md`.
+- **Evidence of use:** Tracked repository file `assets/licenses/FLUENT_HEROICONS_LICENSES.txt` retained for tooling/config.
 - **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Deletion consequence:** May break tooling or configuration; verify before delete.
 - **Confidence:** MEDIUM
@@ -6701,7 +6701,7 @@ RU:
 - **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `assets/licenses` для `FLUENT_HEROICONS_LICENSES.txt`.
 - **Содержимое:** Данные или код `FLUENT_HEROICONS_LICENSES.txt`, необходимые его подтверждённой роли и указанным ниже связям.
 - **Роль в репозитории:** developer tool
-- **Доказательства использования:** Упоминается в: `docs/APP_STRUCTURE.md`.
+- **Доказательства использования:** Отслеживаемый файл `assets/licenses/FLUENT_HEROICONS_LICENSES.txt` для tooling/config.
 - **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
 - **Что будет, если удалить:** Может сломать tooling; проверять перед удалением.
 - **Уверенность:** MEDIUM
@@ -7979,7 +7979,7 @@ EN:
 - **Why needed:** Preserves audit/parity decisions so later work does not re-litigate the same findings.
 - **Contents:** Markdown report body for `CATEGORY ICON INTERSECTION 2026-11-05`.
 - **Repository role:** historical engineering record
-- **Evidence of use:** (1) Dated engineering report retained as decision history; linked from structure/changelog audits — not runtime code. (2) Referenced by: `docs/APP_STRUCTURE.md`.
+- **Evidence of use:** Dated engineering report retained as decision history; linked from structure/changelog audits — not runtime code.
 - **Necessity status:** HISTORICAL_RECORD
 - **Deletion consequence:** Lost historical decision evidence for that investigation.
 - **Confidence:** MEDIUM
@@ -39861,6 +39861,80 @@ RU:
 - **Когда открывать:** Падение CI или правка кода рядом с `editor_v45_chrome`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/fixtures/category_icon_reload_app.dart`
+
+EN:
+
+- **Human purpose:** Automated test `category_icon_reload_app` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icon_reload_app` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/fixtures/category_icon_reload_app.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icon_reload_app` scenario.
+- **When to open:** CI failure or changing code near `category_icon_reload_app`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `category_icon_reload_app`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icon_reload_app.dart` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `category_icon_reload_app.dart` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `category_icon_reload_app.dart`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/fixtures/category_icon_reload_app.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `category_icon_reload_app.dart`.
+- **Когда открывать:** Падение CI или правка кода рядом с `category_icon_reload_app.dart`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/fixtures/category_icon_reload_browser_test.cjs`
+
+EN:
+
+- **Human purpose:** Automated test `category_icon_reload_browser_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icon_reload_browser_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test fixture
+- **Evidence of use:** Read/referenced by: `.github/workflows/icon-packs-qa.yml`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken fixture-backed test or missing diagnostic sample.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icon_reload_browser_test` scenario.
+- **When to open:** CI failure or changing code near `category_icon_reload_browser`.
+- **Can it be deleted?** Broken fixture-backed test or missing diagnostic sample.
+- **Connected to:** `test/` suite; production subject near `category_icon_reload_browser`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icon_reload_browser_test` — проверяет поведение без ручных нажатий. Ловит регрессии при правках связанного production-кода.
+- **Что это:** Автотест `category_icon_reload_browser_test` — проверяет поведение без ручных нажатий.
+- **Зачем:** Ловит регрессии при правках связанного production-кода.
+- **Содержимое:** Тест-кейсы (символы: test groups).
+- **Роль в репозитории:** test fixture
+- **Доказательства использования:** Читается/упоминается: `.github/workflows/icon-packs-qa.yml`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается тест на fixture или пропадёт диагностический образец.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Проверяет ожидаемое поведение сценария `category_icon_reload_browser_test`.
+- **Когда открывать:** Падение CI или правка кода около `category_icon_reload_browser`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Набор `test/`; production-субъект около `category_icon_reload_browser`.
 
 
 ### `test/fixtures/desktop_voice_wav/benchmark_reports/real_helper_latency_latest.json`
