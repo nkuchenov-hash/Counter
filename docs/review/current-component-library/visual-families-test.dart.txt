@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/component_library_main.dart' as catalog;
+import 'package:counter/component_library_index.dart';
+import 'package:counter/component_library_foundations.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/presentation/plan_category_lookup.dart';
+import 'package:counter/l10n/dictionary.dart';
+Future<void> font(String name,String path)async{final f=FontLoader(name)..addFont(Future.value(ByteData.view(File(path).readAsBytesSync().buffer)));await f.load();}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{
+  currentLocale.value='ru';
+  await font('Onest','assets/fonts/Onest-Variable.ttf');
+  await font('Roboto','build/web/assets/fonts/Roboto-Regular.ttf');
+  await font('MaterialIcons','/tmp/lifeos-flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  await font('packages/fluentui_system_icons/FluentSystemIcons-Regular','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf');
+  await font('packages/fluentui_system_icons/FluentSystemIcons-Filled','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf');
+  CategoryTreeSource.getChildrenOf=(id)=>id==null?catalog.roots:(catalog.categoryIndex[id]?.children??const []);
+  CategoryTreeSource.categoryStream=()=>Stream.value(catalog.roots);
+  CategoryTreeSource.pathFromRootToLocalId=(id)=>id==2?[1,2]:[id];
+  CategoryTreeSource.categoryExists=catalog.categoryIndex.containsKey;
+  CategoryTreeSource.getCategoryPath=(id)=>catalog.categoryIndex[id]?.name??'';
+  CategoryTreeSource.getParentId=(id)=>id==2?1:null;CategoryTreeSource.newLocalId=()=>999;CategoryPickerActions.isCreateAllowed=()=>false;
+  PlanCategoryLookup.resolve=(_)=>const PlanCategoryPresentation(color:Colors.blue,icon:Icons.work_outline,breadcrumbPath:'Работа');
+ });
+ final data=(jsonDecode(File('build/web/assets/component_library_index.json').readAsStringSync()) as List).cast<Map<String,dynamic>>();
+ componentIndex=data;
+ testWidgets('default visual atoms de-duplicated; icon family variants and independent fonts',(t)async{
+  final atoms=data.where((e)=>e['designLevel']=='Атомы'&&e['visualReference']==true).toList();
+  expect(atoms.map((e)=>e['designFamily']).toSet().length,11);
+  expect(atoms.where((e)=>e['designFamily']=='icon').length,6);
+  expect(atoms.where((e)=>e['designFamily']=='icon-button').length,7);
+  for(final w in [390.0,1440.0]){
+   t.view.physicalSize=Size(w,w<900?844:900);t.view.devicePixelRatio=1;
+   await t.pumpWidget(const catalog.LibraryApp());await t.pump();await t.pump(const Duration(milliseconds:500));
+   final fonts=find.text('Шрифты').first;await t.ensureVisible(fonts);await t.pump();await t.tap(fonts);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   expect(find.text('Onest'),findsOneWidget);
+   await t.tap(find.byTooltip('Открыть Onest'));await t.pump();await t.pump(const Duration(milliseconds:500));
+   expect(find.text('Начертание'),findsWidgets);expect(t.takeException(),isNull);
+   await t.tap(find.byTooltip('Начертание'));await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   await t.tap(find.text('Bold').last);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   expect(find.text('Bold'),findsWidgets);expect(t.takeException(),isNull);
+   await t.tap(find.byTooltip('Назад').hitTestable().first);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   if(w<900){await t.tap(find.byTooltip('Назад').hitTestable().first);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));}
+   final typography=find.text('Типографика').first;await t.ensureVisible(typography);await t.pump();await t.tap(typography);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   await t.tap(find.byTooltip('Открыть Заголовок 1'));await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   expect(find.text('Начертание'),findsWidgets);expect(t.takeException(),isNull);
+   await t.tap(find.byTooltip('Назад').hitTestable().first);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   if(w<900){await t.tap(find.byTooltip('Назад').hitTestable().first);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));}
+   final atom=find.text('Атомы').first;await t.ensureVisible(atom);await t.pump();await t.tap(atom);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   final icon=find.byTooltip('Параметры: Иконка');await t.ensureVisible(icon);await t.pump();await t.tap(icon);await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));
+   expect(find.text('Вариант'),findsWidgets);expect(find.text('Интерактивный стенд'),findsNothing);expect(t.takeException(),isNull);
+   await t.pumpWidget(const SizedBox.shrink());await t.pump();
+  }
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+}
