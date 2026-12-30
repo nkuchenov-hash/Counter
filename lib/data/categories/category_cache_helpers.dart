@@ -126,23 +126,6 @@ extension CategoryCacheExtension on DatabaseService {
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
-        try {
-          final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
-          if (!sameOwner()) return;
-          for (final entry in confirmed.entries) {
-            final category = getCategoryRuleByBackendRowId(entry.key);
-            if (category != null && entry.value is Map) {
-              final state = Map<String, dynamic>.from(entry.value as Map);
-              if ((state['revision'] as num).toInt() > category.iconRevision) {
-                _applyConfirmedCategoryIcon(category, state);
-              }
-            }
-          }
-        } catch (error) {
-          // A separate confirmed-cache error must not block pending recovery.
-          DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
-        }
-        if (!sameOwner()) return;
         await flushCategoryOrderSyncNow();
         if (!sameOwner()) return;
         final pending = await CategoryMutationOutbox.load(prefs, owner);
@@ -182,6 +165,29 @@ extension CategoryCacheExtension on DatabaseService {
       }
     }
     if (!sameOwner()) return;
+  }
+
+  // The confirmed icon revision must be applied to the newly built tree,
+  // not to discarded CategoryRule instances from the previous projection.
+  Future<void> _restoreConfirmedCategoryIcons(bool Function() current) async {
+    final owner = _verifiedCategoryMutationOwner();
+    if (owner == null || !current()) return;
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
+      if (!current() || _verifiedCategoryMutationOwner() != owner) return;
+      for (final entry in confirmed.entries) {
+        final category = getCategoryRuleByBackendRowId(entry.key);
+        if (category != null && entry.value is Map) {
+          final state = Map<String, dynamic>.from(entry.value as Map);
+          if ((state['revision'] as num).toInt() > category.iconRevision) {
+            _applyConfirmedCategoryIcon(category, state);
+          }
+        }
+      }
+    } catch (error) {
+      DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
+    }
   }
 
   void _applyCategoryPendingEdits() {
@@ -305,7 +311,7 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Future<bool> _writeCategoryCacheMaps(
-    List<Map<String, dynamic>> rows, {required int generation},
+    List<Map<String, dynamic>> rows, {required int generation,}
   ) {
     final aliases = _categoryCacheOwnerAliases();
     final session = _recordsSessionGeneration;
@@ -501,7 +507,11 @@ extension CategoryCacheExtension on DatabaseService {
       final rows = await _readCachedCategoryMaps();
       if (!current()) return;
       if (rows == null || rows.isEmpty) {
-        await _restoreCategoryPendingEdits(stillCurrent: current);
+        await _readCategoryPendingEdits(stillCurrent: current);
+        if (!current()) return;
+        await _restoreConfirmedCategoryIcons(current);
+        if (!current()) return;
+        _applyCategoryPendingEdits();
         if (current()) _categoryController.add(List.from(_rules));
         return;
       }
@@ -524,6 +534,8 @@ extension CategoryCacheExtension on DatabaseService {
           _rules = built.$1;
         }
       }
+      await _restoreConfirmedCategoryIcons(current);
+      if (!current()) return;
       _applyCategoryPendingEdits();
       if (current()) _categoryController.add(List.from(_rules));
     } catch (e) {
@@ -649,6 +661,8 @@ extension CategoryCacheExtension on DatabaseService {
           : _buildCategoryTreeFromFlat(flat);
       _rules = built.$1;
       // Pending and confirmed local optimistic edits must beat stale GETs.
+      await _restoreConfirmedCategoryIcons(current);
+      if (!current()) return;
       _applyCategoryPendingEdits();
       if (!current()) return;
       _categoryController.add(List.from(_rules));
