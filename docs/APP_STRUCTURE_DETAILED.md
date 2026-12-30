@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `9e3f8375` on 2026-12-30.**
+**Generated from input HEAD `283f327b` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -2197,7 +2197,7 @@ EN:
 - **What this folder is:** Performance caches for fast date paging — warm day snapshots and rendered list bodies.
 - **Why it exists:** Swiping Timeline/Plans days must stay smooth with large record/plan histories.
 - **What lives here:** `day_snapshot_window.dart`, `rendered_day_body_cache.dart`, `render_snapshot.dart`.
-- **What part of the app it affects:** Day swipe smoothness on Timeline and Planning; not user-visible data correctness.
+- **What part of the app it affects:** Day swipe smoothness and current Timeline projection correctness; derived cache, never authoritative user data.
 - **When to open it:** Jank swiping days, stale day content after edit, perf regression.
 - **Can it be deleted?** No — paging becomes slow or glitchy.
 - **Main related paths:** `lib/data/records/record_timeline_vm.dart`, `lib/shared/diagnostics/performance/runtime_flags.dart`.
@@ -2207,7 +2207,7 @@ RU:
 - **Что это за папка:** Performance caches для быстрого paging по дням — warm day snapshots и rendered list bodies.
 - **Зачем нужна:** Swipe между днями Timeline/Plans должен оставаться плавным при больших history records/plans.
 - **Что здесь лежит:** Dart-файлы и дочерние каталоги этого владельца; каждый файл описан ниже.
-- **На что влияет в приложении:** Плавность day swipe на Timeline и Planning; не влияет на корректность данных для пользователя.
+- **На что влияет в приложении:** Плавность day swipe и актуальность видимой проекции Timeline; производный кэш, а не источник пользовательских данных.
 - **Когда открывать:** Jank при swipe дней, stale day content после edit, perf regression.
 - **Можно удалить?** Нет — это часть исходного кода приложения, пока владелец присутствует в архитектуре.
 - **Связанные пути:** `lib/data/records/record_timeline_vm.dart`, `lib/shared/diagnostics/performance/runtime_flags.dart`.
@@ -19563,10 +19563,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Timeline day index, warm window, row VM builders
+- **Responsibilities:** Timeline day index, revision-scoped warm/body/render projections, deferred large-history warmup, row VM builders
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Timeline day index, warm window, row VM builders
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Timeline day index, revision-scoped warm/body/render projections, deferred large-history warmup, row VM builders
 
 RU:
 
