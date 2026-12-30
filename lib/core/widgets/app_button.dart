@@ -1,6 +1,7 @@
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 
 enum AppButtonVariant {
   primary,
@@ -21,6 +22,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -33,6 +36,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -45,6 +50,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -57,6 +64,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -69,6 +78,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -81,6 +92,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -93,6 +106,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.m,
     this.icon,
     this.leading,
+    this.trailingIcon,
+    this.trailing,
     this.loading = false,
     this.expand = false,
     this.fullWidth,
@@ -105,6 +120,10 @@ class AppButton extends StatelessWidget {
   final IconData? icon;
   /// Optional composed glyph; keeps the same canonical button metrics.
   final Widget? leading;
+  /// Optional end glyph. [trailingIcon] and [trailing] are alternative ways
+  /// to supply the same slot; start and end slots may coexist.
+  final IconData? trailingIcon;
+  final Widget? trailing;
   final bool loading;
   final bool expand;
   final bool? fullWidth;
@@ -115,11 +134,25 @@ class AppButton extends StatelessWidget {
         AppButtonSize.l => AppControlTokens.largeHeight,
       };
 
-  EdgeInsetsGeometry get _padding => switch (size) {
-        AppButtonSize.s => const EdgeInsets.symmetric(horizontal: 12),
-        AppButtonSize.m => const EdgeInsets.symmetric(horizontal: AppControlTokens.buttonHorizontalPadding),
-        AppButtonSize.l => const EdgeInsets.symmetric(horizontal: 20),
+  double get _baseHorizontalPadding => switch (size) {
+        AppButtonSize.s => 12,
+        AppButtonSize.m => AppControlTokens.buttonHorizontalPadding,
+        AppButtonSize.l => 20,
       };
+
+  bool get _hasLeading => icon != null || leading != null;
+  bool get _hasTrailing => trailingIcon != null || trailing != null;
+
+  EdgeInsetsGeometry get _padding {
+    final base = _baseHorizontalPadding;
+    final optical = loading ? 0.0 :
+        ((_hasLeading ? 1 : 0) - (_hasTrailing ? 1 : 0)) *
+            AppControlTokens.buttonIconOpticalCompensation;
+    // Directional start/end mirror automatically for RTL. The sum stays the
+    // same for existing buttons, and no-icon/loading/two-icon layouts remain
+    // centered. Visual glyph ink may vary within the shared icon slot.
+    return EdgeInsetsDirectional.fromSTEB(base - optical, 0, base + optical, 0);
+  }
 
   double get _iconSize => switch (size) {
         AppButtonSize.s => 16,
@@ -137,7 +170,7 @@ class AppButton extends StatelessWidget {
             fontSize: size == AppButtonSize.m ? AppControlTokens.fontSize : null,
           );
 
-  ButtonStyle _baseStyle(BuildContext context) => ButtonStyle(
+  ButtonStyle _baseStyle(BuildContext context, {required bool touchPressed}) => ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(0, _height)),
         maximumSize: WidgetStatePropertyAll(Size(double.infinity, _height)),
         padding: WidgetStatePropertyAll(_padding),
@@ -146,11 +179,20 @@ class AppButton extends StatelessWidget {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppControlTokens.radius)),
         ),
         textStyle: WidgetStatePropertyAll(_textStyle(context)),
+        // The touch layer below owns touch-down feedback immediately. Keep
+        // Material hover and keyboard-focus behavior untouched; avoid adding
+        // a second Material pressed overlay while the touch layer is active.
+        overlayColor: touchPressed
+            ? WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.pressed) ? Colors.transparent : null)
+            : null,
       );
 
   @override
   Widget build(BuildContext context) {
     assert(icon == null || leading == null, 'Use either icon or leading');
+    assert(trailingIcon == null || trailing == null,
+        'Use either trailingIcon or trailing');
     final scheme = Theme.of(context).colorScheme;
     final disabled = loading || onPressed == null;
     final stretch = fullWidth ?? expand;
@@ -170,49 +212,56 @@ class AppButton extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation<Color>(spinnerColor),
             ),
           )
-        : icon == null && leading == null
+        : !_hasLeading && !_hasTrailing
             ? Text(label)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (leading != null)
-                    SizedBox(width: _iconSize, height: _iconSize, child: leading)
-                  else
-                    Icon(icon, size: _iconSize),
-                  const SizedBox(width: 8),
+                  if (_hasLeading) ...[
+                    if (leading != null)
+                      SizedBox(width: _iconSize, height: _iconSize, child: leading)
+                    else
+                      Icon(icon, size: _iconSize),
+                    const SizedBox(width: AppControlTokens.buttonIconGap),
+                  ],
                   Text(label),
+                  if (_hasTrailing) ...[
+                    const SizedBox(width: AppControlTokens.buttonIconGap),
+                    if (trailing != null)
+                      SizedBox(width: _iconSize, height: _iconSize, child: trailing)
+                    else
+                      Icon(trailingIcon, size: _iconSize),
+                  ],
                 ],
               );
-    final button = switch (variant) {
+    Widget button(bool touchPressed) => switch (variant) {
       AppButtonVariant.primary => FilledButton(
-          style: _baseStyle(context),
+          style: _baseStyle(context, touchPressed: touchPressed),
           onPressed: disabled ? null : onPressed,
           child: child,
         ),
       AppButtonVariant.secondary => FilledButton.tonal(
-          style: _baseStyle(context),
+          style: _baseStyle(context, touchPressed: touchPressed),
           onPressed: disabled ? null : onPressed,
           child: child,
         ),
       AppButtonVariant.outlined => OutlinedButton(
-          style: _baseStyle(context),
+          style: _baseStyle(context, touchPressed: touchPressed),
           onPressed: disabled ? null : onPressed,
           child: child,
         ),
       AppButtonVariant.ghost => TextButton(
-          style: _baseStyle(context),
+          style: _baseStyle(context, touchPressed: touchPressed),
           onPressed: disabled ? null : onPressed,
           child: child,
         ),
       AppButtonVariant.destructive => FilledButton(
-          style: _baseStyle(context).merge(
-            FilledButton.styleFrom(
+          style: FilledButton.styleFrom(
               backgroundColor: scheme.error,
               foregroundColor: scheme.onError,
               disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
               disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
-            ),
-          ),
+            ).merge(_baseStyle(context, touchPressed: touchPressed)),
           onPressed: disabled ? null : onPressed,
           child: child,
         ),
@@ -220,9 +269,87 @@ class AppButton extends StatelessWidget {
     return SizedBox(
       width: stretch ? double.infinity : null,
       height: _height,
-      child: button,
+      child: _AppButtonTouchSurface(
+        enabled: !disabled,
+        color: switch (variant) {
+          AppButtonVariant.primary => scheme.onPrimary,
+          AppButtonVariant.destructive => scheme.onError,
+          _ => scheme.onSurface,
+        },
+        builder: button,
+      ),
     );
   }
+}
+
+/// The button's gesture recognizer still owns activation. This purely visual
+/// layer only follows real touch/stylus pointer events, before tap recognition.
+/// Pointer movement beyond the common tolerance cancels the painted state so
+/// scrolling never leaves a pressed rectangle behind. No pointer/callback is
+/// intercepted, and mouse/keyboard retain their existing Material states.
+class _AppButtonTouchSurface extends StatefulWidget {
+  const _AppButtonTouchSurface({required this.enabled, required this.color,
+    required this.builder});
+  final bool enabled;
+  final Color color;
+  final Widget Function(bool pressed) builder;
+  @override
+  State<_AppButtonTouchSurface> createState() => _AppButtonTouchSurfaceState();
+}
+
+class _AppButtonTouchSurfaceState extends State<_AppButtonTouchSurface> {
+  int? _pointer;
+  Offset? _origin;
+  bool get _pressed => _pointer != null;
+
+  void _down(PointerDownEvent event) {
+    if (!widget.enabled || _pressed ||
+        (event.kind != PointerDeviceKind.touch &&
+         event.kind != PointerDeviceKind.stylus &&
+         event.kind != PointerDeviceKind.invertedStylus)) return;
+    setState(() { _pointer = event.pointer; _origin = event.position; });
+  }
+
+  void _clear(PointerEvent event) {
+    if (_pointer != event.pointer) return;
+    setState(() { _pointer = null; _origin = null; });
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (_pointer != event.pointer || _origin == null) return;
+    if ((event.position - _origin!).distance >=
+        AppControlTokens.buttonTouchCancelDistance) _clear(event);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AppButtonTouchSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) { _pointer = null; _origin = null; }
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.deferToChild,
+    onPointerDown: _down,
+    onPointerMove: _move,
+    onPointerUp: _clear,
+    onPointerCancel: _clear,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.builder(_pressed),
+        if (_pressed)
+          Positioned.fill(child: IgnorePointer(child: DecoratedBox(
+            key: const ValueKey('app-button-touch-pressed'),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppControlTokens.radius),
+              color: widget.color.withValues(
+                alpha: AppControlTokens.buttonTouchPressedOpacity),
+            ),
+          ))),
+      ],
+    ),
+  );
 }
 
 class AppFormDialogField {

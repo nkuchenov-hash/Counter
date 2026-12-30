@@ -18,6 +18,15 @@ abstract final class AppControlTokens {
   static const double horizontalGap = 8;
   static const double horizontalPadding = 16;
   static const double buttonHorizontalPadding = 14;
+  /// Optical inset adjustment for a single icon slot. A typical 18dp icon's
+  /// visible ink is inset from its layout box; redistribute (not add) padding
+  /// between the start/end edges so the whole content appears centered.
+  /// Not a claim that every typeface/glyph has identical ink sidebearings.
+  static const double buttonIconOpticalCompensation = 2;
+  static const double buttonIconGap = 8;
+  /// Explicit touch-down layer, independent from the gesture arena / ripple.
+  static const double buttonTouchPressedOpacity = 0.18;
+  static const double buttonTouchCancelDistance = 8;
 
   // Variants retain their scale; the default medium button and the input
   // share the same 44px capsule. Larger controls are deliberate exceptions.
