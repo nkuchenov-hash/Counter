@@ -275,7 +275,11 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `app_icons.dart` | Canonical icon tokens (timezone family, shared glyphs) |
 | `category_icon_catalog_generated.g.dart` | Reviewed semantic intersection: 103 concepts available in both Fluent UI and Heroicons (Outline/Fill) |
 | `fluent_full_catalog_generated.g.dart` | Generated, pinned Fluent icon catalog shared by all category picker displays |
-| `category_icon_system.dart` | Shared semantic icon renderer, 26 default icons, customizable quick collection, family preference and offline local icon choices |
+| `category_icon_system.dart` | Canonical single-glyph category renderer, stable preferences and the complete searchable icon catalog |
+| `category_icon_labels.dart` | Reviewed compound Russian labels and localized token aliases for the pinned Fluent library |
+| `category_icon_ru_vocabulary.dart` | Offline Russian vocabulary for every distinct pinned Fluent compound token |
+| `category_icon_search.dart` | Shared ranked bilingual word/phrase/stem index for both icon galleries |
+| `category_icon_svg_catalog.dart` | Generated, pinned genuine regular/filled SVG supplements; a declared outline-only icon never synthesizes Fill |
 | `category_color_palette.dart` | Category tile palette |
 | `life_color_compat.dart` | Canonical 11-family semantic palette and display-only historical color compatibility |
 | `date_pager_settle_gate.dart` | Shared date `PageView` settle coordinator |
