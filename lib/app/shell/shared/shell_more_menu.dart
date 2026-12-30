@@ -28,7 +28,10 @@ mixin ShellMoreMenu on ShellVoiceIntegration {
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => ViktorChatPage(wallDay: shellDateOnly(selectedDate)),
+        builder: (_) => ViktorChatPage(
+          wallDay: shellDateOnly(selectedDate),
+          backLabel: viktorOriginLabel(),
+        ),
       ),
     );
   }

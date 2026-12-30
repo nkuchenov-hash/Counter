@@ -5,6 +5,7 @@ import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/app_state_views.dart';
 import 'package:counter/core/widgets/mouse_drag_scroll_behavior.dart';
@@ -15,6 +16,7 @@ import 'package:counter/data/paths/path_repository.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
 import 'package:counter/shared/categories/tree/category_tree_body.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +26,9 @@ class _PathFolderChoice {
 }
 
 class PathsPage extends StatefulWidget {
-  const PathsPage({super.key});
+  const PathsPage({super.key, this.onBackToMenu, this.activeTab});
+  final VoidCallback? onBackToMenu;
+  final ValueListenable<int>? activeTab;
   @override
   State<PathsPage> createState() => _PathsPageState();
 }
@@ -582,16 +586,21 @@ class _PathsPageState extends State<PathsPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _header(),
-            const Divider(height: 1),
-            Expanded(child: _body()),
-          ],
+    return AppSettingsShellBackScope(
+      activeTab: widget.activeTab,
+      tabIndex: 6,
+      onBack: widget.onBackToMenu,
+      child: Material(
+        color: scheme.surface,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _header(),
+              const Divider(height: 1),
+              Expanded(child: _body()),
+            ],
+          ),
         ),
       ),
     );
@@ -599,57 +608,47 @@ class _PathsPageState extends State<PathsPage> {
 
   Widget _header() {
     final scheme = Theme.of(context).colorScheme;
-    final desktopShell = shellUsesSideNavigation(
-      MediaQuery.sizeOf(context).width,
-    );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIconButton(
-          icon: Icons.account_tree_outlined,
-          tooltip: _ru ? 'Папки в Путях' : 'Folders in Paths',
-          onPressed: _loading ? null : () => unawaited(_openFolderSelector()),
-        ),
-        AppIconButton(
-          icon: Icons.refresh_rounded,
-          tooltip: _ru ? 'Обновить' : 'Refresh',
-          onPressed: _loading ? null : () => unawaited(_load()),
-          loading: _loading,
-        ),
-      ],
-    );
+    final desktopShell = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+    final actions = <Widget>[
+      AppIconButton(
+        icon: Icons.account_tree_outlined,
+        tooltip: _ru ? 'Папки в Путях' : 'Folders in Paths',
+        onPressed: _loading ? null : () => unawaited(_openFolderSelector()),
+      ),
+      AppIconButton(
+        icon: Icons.refresh_rounded,
+        tooltip: _ru ? 'Обновить' : 'Refresh',
+        onPressed: _loading ? null : () => unawaited(_load()),
+        loading: _loading,
+      ),
+    ];
     if (desktopShell) {
       return AppDesktopSectionControlRow(
         title: _ru ? 'Пути' : 'Paths',
-        controls: actions,
+        controls: Row(mainAxisSize: MainAxisSize.min, children: actions),
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.alt_route_rounded, color: scheme.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _ru ? 'Пути' : 'Paths',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  _ru ? 'Цель → этапы → действия.' : 'Goal → stages → actions.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          AppSettingsBackHeader(
+            parentLabel: _ru ? 'Настройки' : 'Settings',
+            title: _ru ? 'Пути' : 'Paths',
+            onBack: widget.onBackToMenu ??
+                () => Navigator.of(context).maybePop(),
+            actions: actions,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 60, top: 4),
+            child: Text(
+              _ru ? 'Цель → этапы → действия.' : 'Goal → stages → actions.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-          actions,
         ],
       ),
     );

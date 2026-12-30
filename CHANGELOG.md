@@ -1,3 +1,7 @@
+## [2026-12-30] — One secondary page header
+
+- Reuse the canonical glass Back arrow and single title across ordinary nested screens; preserve their original right-hand actions. Remove duplicate tag management and Notes settings titles. Categories and Paths retain their desktop root layouts; on phone, system Back returns to the Settings parent only while the corresponding destination is active. Search, date navigation, and explicit editor Close/Cancel behavior remain unchanged.
+
 ## [2026-12-27] — Single-layer category icon rendering
 
 - Remove the synthetic stroked text overlay that caused double outlines. Render the original Fluent category glyph once in all screens; preserve selected icon keys, fill preferences, tint, sizes and layout.

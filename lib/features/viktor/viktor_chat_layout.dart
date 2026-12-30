@@ -9,10 +9,11 @@ extension _ViktorChatLayout on _ViktorChatPageState {
       drawer: _compactThreads ? Drawer(
         width: 310, child: _buildThreadsPanel(context)) : null,
       resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        titleSpacing: 4,
-        title: const Text('Виктор', style:
-            TextStyle(fontWeight: FontWeight.w800, fontSize: 22)),
+      appBar: AppSettingsBreadcrumbBar(
+        parentLabel: widget.backLabel ??
+            (currentLocale.value.startsWith('ru') ? 'Назад' : 'Back'),
+        title: 'Виктор',
+        onBack: () => Navigator.of(context).maybePop(),
         actions: [
           AppIconButton(
             icon: Icons.forum_outlined,

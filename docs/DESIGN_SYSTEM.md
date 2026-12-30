@@ -4,6 +4,7 @@
 - Dark Settings category icons preserve their existing saved hue families but use a 18% shade-500 tint blended over the raised card, with readable shade-200 pictograms. Do not change persistent category/tag swatches; dark text/icon rendering is presentation-only.
 - The mobile Settings Back action is `AppIconButton(size: l, shape: circular, variant: frosted)`: **48dp**, white/high-contrast glyph, 1dp circular rim, 12px backdrop blur fully clipped within the circle. No shadow, top glint, external gradient, or oversized blur region. The canonical `AppGlassEdgeFade` behind the fixed header remains unchanged.
 - Appearance/theme previews derive from the actual light/dark `ColorScheme`; screenshots and the theme picker must show the same palette.
+- The one ordinary secondary page title primitive is `AppSettingsBackHeader` (inline pinned row or the `AppSettingsBreadcrumbBar` AppBar adapter). Optional inline actions retain their original callbacks; the title ellipsizes before pushing actions out of bounds. Never recreate the arrow/title row or show the parent name as a visible breadcrumb. The canonical navigation guard checks raw AppBars and ad hoc back arrows, with scoped exceptions for modal Close/Cancel editors, Notes editing controls, search delegates, the component lab sample and day paging.
 
 ## Approved seamless glass feather — canonical design-system component (2026-11-18)
 

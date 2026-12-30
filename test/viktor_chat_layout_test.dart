@@ -6,6 +6,7 @@ import 'package:counter/data/ai/viktor_schedule_planner.dart';
 import 'package:counter/data/ai/viktor_tag_duration_reflow.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -168,6 +169,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: ViktorChatPage(wallDay: DateTime(2026, 10, 28)),
     ));
+    expect(find.byType(AppSettingsBackHeader), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.menu), findsNothing);
+    expect(find.text('Виктор'), findsOneWidget);
     expect(find.text('Общий чат'), findsNothing);
     await tester.tap(find.byTooltip('Диалоги'));
     await tester.pump();

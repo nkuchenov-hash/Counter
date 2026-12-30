@@ -77,6 +77,87 @@ for file in (root / "lib/app/shell").rglob("*.dart"):
     if re.search(r"\b(?:BottomNavigationBar|NavigationBar)\s*\(", content):
         issues.append("DUPLICATE_ROOT_NAV: " + str(file.relative_to(root)))
 
+# Ordinary secondary routes must delegate to the one back/title primitive.
+# Fullscreen task editors with explicit Cancel/Close, SearchDelegate query
+# navigation, the Notes editing toolbar and day pagination are not page titles.
+secondary_headers = {
+    "settings/categories/category_list_view.dart": "AppSettingsBackHeader(",
+    "paths/paths_page.dart": "AppSettingsBackHeader(",
+    "profile/menu/life_os_menu_page.dart": "AppSettingsBackHeader(",
+    "profile/menu/life_os_settings_tabs_page.dart": "AppSettingsBackHeader(",
+    "settings/people/people_settings_page_impl.dart": "AppSettingsBreadcrumbBar(",
+    "profile/profile_view.dart": "AppSettingsBreadcrumbBar(",
+    "profile/tag_settings_hub.dart": "AppSettingsBreadcrumbBar(",
+    "profile/tag_manager_page.dart": "AppSettingsBreadcrumbBar(",
+    "profile/tag_settings_view.dart": "AppSettingsBreadcrumbBar(",
+    "profile/tag_default_duration_settings_view.dart": "AppSettingsBreadcrumbBar(",
+    "profile/menu/life_os_planning_settings_page.dart": "AppSettingsBreadcrumbBar(",
+    "profile/menu/life_os_notes_settings_page.dart": "AppSettingsBreadcrumbBar(",
+    "profile/menu/life_os_sync_status_page.dart": "AppSettingsBreadcrumbBar(",
+    "viktor/viktor_chat_layout.dart": "AppSettingsBreadcrumbBar(",
+    "notes/notes_image_tools.dart": "AppSettingsBreadcrumbBar(",
+    "dev/component_lab_view.dart": "AppSettingsBreadcrumbBar(",
+}
+for relative, primitive in secondary_headers.items():
+    require(primitive in read("lib/features/" + relative),
+            "SECONDARY_HEADER_MUST_DELEGATE: " + relative)
+
+header = read("lib/core/widgets/app_settings_breadcrumb_bar.dart")
+require(header.count("class AppSettingsBackHeader ") == 1 and
+        "final header = AppSettingsBackHeader(" in header and
+        header.count("icon: Icons.arrow_back_rounded,") == 1 and
+        "variant: AppIconButtonVariant.frosted" in header and
+        "shape: AppIconButtonShape.circular" in header and
+        "size: AppIconButtonSize.l" in header and
+        "overflow: TextOverflow.ellipsis" in header,
+        "ONE_CANONICAL_BACK_TITLE_PRIMITIVE")
+# Only two feature AppBars have modal-editor Close/Cancel semantics. Match
+# their owning editor classes as well as the exact count, so a new raw
+# secondary AppBar in the same file cannot inherit a blanket exemption.
+raw_appbar_exceptions = {
+    "notes/drawing_canvas_page.dart": "class _DrawingCanvasPageState",
+    "notes/notes_image_tools.dart": "class _NotesImageCropPageState",
+}
+raw_arrow_allowance = {
+    "dev/component_lab_view.dart": 2,  # canonical button lab example + label
+    "notes/widgets/notes_editor_screen.dart": 2,  # special Done/editor toolbar
+    "planning/settings/default_plan_category_search.dart": 1,
+    "planning/settings/default_plan_timezone_search.dart": 1,
+    "timeline/timeline_workspace_day_arrows.dart": 1,
+    "planning/widgets/planning_day_swipe_region.dart": 1,
+}
+raw_arrow = re.compile(r"\bIcons\.(?:arrow_back(?:_ios(?:_new)?)?|chevron_left|keyboard_arrow_left)(?:_rounded|_outlined|_sharp)?\b")
+for file in (root / "lib/features").rglob("*.dart"):
+    relative = file.relative_to(root / "lib/features").as_posix()
+    content = file.read_text(encoding="utf-8")
+    direct_bars = list(re.finditer(r"\bAppBar\s*\(", content))
+    if direct_bars:
+        owner = raw_appbar_exceptions.get(relative)
+        require(owner is not None and len(direct_bars) == 1 and
+                content.find(owner) >= 0 and
+                content.find(owner) < direct_bars[0].start() and
+                "Icons.close_rounded" in content[direct_bars[0].start():],
+                "RAW_SECONDARY_APPBAR: " + relative)
+    require(len(raw_arrow.findall(content)) <= raw_arrow_allowance.get(relative, 0),
+            "AD_HOC_SECONDARY_BACK_ARROW: " + relative)
+
+categories = read("lib/features/settings/categories/category_list_view.dart")
+paths = read("lib/features/paths/paths_page.dart")
+require("AppSettingsShellBackScope(" in categories and
+        "AppSettingsShellBackScope(" in paths and
+        "activeTab: shellPageIndexListenable" in shell and
+        "canPop: selectedTab != tabIndex" in header,
+        "SECONDARY_SHELL_BACK_MUST_BE_ACTIVE_TAB_SCOPED")
+require("TextButton.icon(" not in categories[categories.index("Widget _mobileHeader()"):],
+        "CATEGORY_HEADER_NO_PARENT_BREADCRUMB")
+notes_settings = read("lib/features/profile/menu/life_os_notes_settings_page.dart")
+require(notes_settings.count("'Заметки и списки' : 'Notes & lists'") == 1,
+        "NOTES_SETTINGS_TITLE_MUST_NOT_REPEAT")
+list_filters = read("lib/features/lists/lists_filters.dart")
+require("builder: (_) => TagManagerPage(" in list_filters and
+        "standaloneTitle: t(locale, 'lists_manage_tags')" in list_filters,
+        "LIST_TAG_MANAGER_MUST_HAVE_ONE_ROUTE_HEADER")
+
 if issues:
     print("canonical_navigation_law: FAIL")
     for issue in issues:

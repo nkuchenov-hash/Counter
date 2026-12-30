@@ -2,6 +2,7 @@ import 'package:counter/core/widgets/app_glass_edge_fade.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 /// A single-line Settings header: approved frosted circular back action and title.
@@ -87,11 +88,13 @@ class AppSettingsBackHeader extends StatelessWidget {
     required this.parentLabel,
     required this.title,
     required this.onBack,
+    this.actions = const <Widget>[],
   });
 
   final String parentLabel;
   final String title;
   final VoidCallback onBack;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -115,6 +118,49 @@ class AppSettingsBackHeader extends StatelessWidget {
           ),
         ),
       ),
+      for (final action in actions) ...[
+        const SizedBox(width: 4),
+        action,
+      ],
     ],
   );
+}
+
+/// The phone shell keeps destinations mounted. System Back belongs only to
+/// the currently visible secondary destination; desktop sidebar roots and
+/// independently pushed routes retain their ordinary navigation behavior.
+class AppSettingsShellBackScope extends StatelessWidget {
+  const AppSettingsShellBackScope({
+    super.key,
+    required this.activeTab,
+    required this.tabIndex,
+    required this.onBack,
+    required this.child,
+  });
+
+  final ValueListenable<int>? activeTab;
+  final int tabIndex;
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tab = activeTab;
+    final back = onBack;
+    if (tab == null || back == null ||
+        shellUsesSideNavigation(MediaQuery.sizeOf(context).width)) {
+      return child;
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: tab,
+      child: child,
+      builder: (context, selectedTab, child) => PopScope(
+        canPop: selectedTab != tabIndex,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && selectedTab == tabIndex) back();
+        },
+        child: child!,
+      ),
+    );
+  }
 }

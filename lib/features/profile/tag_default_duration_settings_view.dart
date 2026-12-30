@@ -8,6 +8,7 @@ import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -17,9 +18,14 @@ import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 
 class TagDefaultDurationSettingsView extends StatefulWidget {
-  const TagDefaultDurationSettingsView({super.key, this.embeddedInHub = false});
+  const TagDefaultDurationSettingsView({
+    super.key,
+    this.embeddedInHub = false,
+    this.backLabel,
+  });
 
   final bool embeddedInHub;
+  final String? backLabel;
 
   @override
   State<TagDefaultDurationSettingsView> createState() =>
@@ -263,7 +269,12 @@ class _TagDefaultDurationSettingsViewState
 
     if (widget.embeddedInHub) return body;
     return Scaffold(
-      appBar: AppBar(title: Text(t(loc, 'tag_default_durations_title'))),
+      appBar: AppSettingsBreadcrumbBar(
+        alignWithSettingsBody: true,
+        parentLabel: widget.backLabel ?? t(loc, 'tag_manager_title'),
+        title: t(loc, 'tag_default_durations_title'),
+        onBack: () => Navigator.of(context).maybePop(),
+      ),
       body: body,
     );
   }

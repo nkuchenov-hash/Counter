@@ -1,15 +1,96 @@
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/settings/categories/category_list_view.dart';
 import 'package:counter/features/settings/categories/category_row_widget.dart';
+import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  secondaryHeaderTests();
   final db = DatabaseService.instance;
 
   tearDown(() {
     db.debugResetRecordBrainTestHarness();
+  });
+
+
+  group('actual category destination header', () {
+    for (final (width, locale, dark) in <(double, String, bool)>[
+      (320, 'ru', true), (390, 'en', false), (900, 'ru', false),
+      (1440, 'en', true),
+    ]) {
+      testWidgets('category header follows shell form factor at $width $locale $dark',
+          (tester) async {
+        final oldLocale = currentLocale.value;
+        currentLocale.value = locale;
+        addTearDown(() => currentLocale.value = oldLocale);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final category = CategoryRule(id: 100, name: 'Root',
+          children: [CategoryRule(id: 101, name: 'Child')]);
+        db.debugActivateRecordBrainTestHarness(
+          userId: 'categoryhead004', categories: [category]);
+        final active = ValueNotifier<int>(4);
+        addTearDown(active.dispose);
+        var backCount = 0;
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? appDarkTheme : appLightTheme,
+          home: CategoriesPage(
+            rules: [category],
+            activeTab: active,
+            onBack: () { backCount++; active.value = 7; },
+            onChanged: () async {},
+          ),
+        ));
+        await tester.pump();
+        final title = find.text(t(locale, 'categories_title'));
+        expect(title, findsOneWidget);
+        if (width >= 900) {
+          expect(find.byType(AppSettingsBackHeader), findsNothing);
+          expect(find.byType(AppDesktopSectionControlRow), findsOneWidget);
+        } else {
+          final header = find.byType(AppSettingsBackHeader);
+          expect(header, findsOneWidget);
+          final back = find.descendant(of: header,
+              matching: find.byIcon(Icons.arrow_back_rounded));
+          final settings = find.descendant(of: header,
+              matching: find.byIcon(Icons.settings_outlined));
+          final expand = find.descendant(of: header,
+              matching: find.byIcon(Icons.unfold_more_rounded));
+          expect(back, findsOneWidget);
+          expect(settings, findsOneWidget);
+          expect(expand, findsOneWidget);
+          expect(tester.getCenter(back).dy,
+              closeTo(tester.getCenter(title).dy, 1));
+          expect(tester.getRect(settings).right, lessThan(width));
+          expect(find.text(locale == 'ru' ? 'Категории и теги' : 'Categories & tags'),
+              findsNothing);
+          await tester.tap(expand);
+          await tester.pump();
+          expect(find.text('Child'), findsOneWidget);
+          await tester.tap(settings);
+          await tester.pumpAndSettle();
+          expect(find.text(locale == 'ru' ? 'Показывать поиск' : 'Show search'),
+              findsOneWidget);
+          await tester.tap(find.byType(SwitchListTile));
+          await tester.pumpAndSettle();
+          await tester.tap(back);
+          await tester.pump();
+          expect(backCount, 1);
+          expect(active.value, 7);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('stationary category drop geometry', () {
@@ -179,4 +260,116 @@ void main() {
       expect(db.getChildrenOf(10).map((r) => r.id), contains(11));
     });
   });
+}
+
+/// Geometry and shell Back behavior are independent of data/network, and run
+/// in both native and Chrome via app_control_consistency_test.dart.
+void secondaryHeaderTests() {
+  for (final width in <double>[320, 390, 900, 1440]) {
+    for (final dark in <bool>[false, true]) {
+      testWidgets('canonical secondary inline title and actions at $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        var backs = 0;
+        var expansions = 0;
+        var settings = 0;
+        const title = 'Длительность планов по тегам';
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? appDarkTheme : appLightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(height: 48, child: AppSettingsBackHeader(
+              parentLabel: 'Организация', title: title,
+              onBack: () => backs++,
+              actions: [
+                AppIconButton(icon: Icons.unfold_more_rounded,
+                  tooltip: 'Развернуть', onPressed: () => expansions++),
+                AppIconButton(icon: Icons.settings_outlined,
+                  tooltip: 'Настройки', onPressed: () => settings++),
+              ],
+            )),
+          )),
+        ));
+        final buttons = find.byType(AppIconButton);
+        final titleFinder = find.text(title);
+        expect(buttons, findsNWidgets(3));
+        expect(titleFinder, findsOneWidget);
+        final back = tester.widget<AppIconButton>(buttons.first);
+        expect(back.variant, AppIconButtonVariant.frosted);
+        expect(back.shape, AppIconButtonShape.circular);
+        expect(back.size, AppIconButtonSize.l);
+        expect(tester.getSize(buttons.first), const Size(48, 48));
+        expect(tester.getRect(buttons.first).right + 12,
+            closeTo(tester.getRect(titleFinder).left, 1));
+        expect(tester.getCenter(buttons.first).dy,
+            closeTo(tester.getCenter(titleFinder).dy, 1));
+        final text = tester.widget<Text>(titleFinder);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        expect(find.text('Организация'), findsNothing);
+        expect(tester.getRect(titleFinder).right,
+            lessThanOrEqualTo(tester.getRect(buttons.at(1)).left));
+        expect(tester.getRect(buttons.last).right, lessThanOrEqualTo(width - 16));
+        await tester.tap(buttons.first);
+        await tester.tap(buttons.at(1));
+        await tester.tap(buttons.last);
+        expect((backs, expansions, settings), (1, 1, 1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+  for (final width in <double>[390, 1440]) {
+    testWidgets('system Back only belongs to active phone secondary tab at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final active = ValueNotifier<int>(4);
+      addTearDown(active.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      var categoryBacks = 0;
+      var pathsBacks = 0;
+      await tester.pumpWidget(MaterialApp(navigatorKey: navigator,
+          home: const Scaffold(body: Text('Parent route'))));
+      final route = navigator.currentState!.push<void>(MaterialPageRoute<void>(
+        builder: (_) => Scaffold(body: Stack(children: [
+          AppSettingsShellBackScope(activeTab: active, tabIndex: 4,
+            onBack: () { categoryBacks++; active.value = 7; },
+            child: const Text('Category destination')),
+          AppSettingsShellBackScope(activeTab: active, tabIndex: 6,
+            onBack: () { pathsBacks++; active.value = 7; },
+            child: const Text('Paths destination')),
+        ])),
+      ));
+      await tester.pumpAndSettle();
+      await navigator.currentState!.maybePop();
+      await tester.pumpAndSettle();
+      if (width < 900) {
+        expect((categoryBacks, pathsBacks), (1, 0));
+        expect(active.value, 7);
+        expect(find.text('Category destination'), findsOneWidget);
+        active.value = 6;
+        await tester.pump();
+        await navigator.currentState!.maybePop();
+        await tester.pumpAndSettle();
+        expect((categoryBacks, pathsBacks), (1, 1));
+        expect(active.value, 7);
+        await navigator.currentState!.maybePop();
+        await tester.pumpAndSettle();
+      } else {
+        expect((categoryBacks, pathsBacks), (0, 0));
+      }
+      await route;
+      expect(find.text('Parent route'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

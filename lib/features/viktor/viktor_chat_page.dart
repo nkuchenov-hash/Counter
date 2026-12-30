@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/data/ai/viktor_action_contract.dart';
 import 'package:counter/data/ai/viktor_executor.dart';
 import 'package:counter/data/ai/viktor_historical_records.dart';
@@ -32,10 +33,10 @@ part 'viktor_duration_conflict_dialog.dart';
 part 'viktor_recovery.dart';
 const double kViktorChatContentMaxWidth = 840;
 class ViktorChatPage extends StatefulWidget {
-  const ViktorChatPage({super.key, required this.wallDay,
-    this.selectedPlanIds = const <String>[]});
+  const ViktorChatPage({super.key, required this.wallDay, this.selectedPlanIds = const <String>[], this.backLabel});
   final DateTime wallDay;
   final List<String> selectedPlanIds;
+  final String? backLabel;
   @override
   State<ViktorChatPage> createState() => _ViktorChatPageState();
 }

@@ -1060,13 +1060,10 @@ Future<void> showListsChipBarSettingsSheet({
                       unawaited(
                         Navigator.of(context).push<void>(
                           MaterialPageRoute<void>(
-                            builder: (c) => Scaffold(
-                              appBar: AppBar(
-                                title: Text(t(locale, 'lists_manage_tags')),
-                              ),
-                              body: const TagManagerPage(
-                                pocketTagDomain: 'list',
-                              ),
+                            builder: (_) => TagManagerPage(
+                              pocketTagDomain: 'list',
+                              standaloneTitle: t(locale, 'lists_manage_tags'),
+                              backLabel: t(locale, 'tab_lists'),
                             ),
                           ),
                         ),

@@ -9,16 +9,22 @@ import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/core/widgets/app_loading.dart';
 
 /// PocketBase field `tag_display_mode` — live preview + radio selector.
 class TagSettingsView extends StatefulWidget {
-  const TagSettingsView({super.key, this.embeddedInHub = false});
+  const TagSettingsView({
+    super.key,
+    this.embeddedInHub = false,
+    this.backLabel,
+  });
 
   /// When true, body only (no [Scaffold]) — used as a tab inside the tag settings hub.
   final bool embeddedInHub;
+  final String? backLabel;
 
   @override
   State<TagSettingsView> createState() => _TagSettingsViewState();
@@ -179,7 +185,12 @@ class _TagSettingsViewState extends State<TagSettingsView> {
       return _buildBody(context);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(t(loc, 'tag_display_settings_title'))),
+      appBar: AppSettingsBreadcrumbBar(
+        alignWithSettingsBody: true,
+        parentLabel: widget.backLabel ?? t(loc, 'tag_manager_title'),
+        title: t(loc, 'tag_display_settings_title'),
+        onBack: () => Navigator.of(context).maybePop(),
+      ),
       body: _buildBody(context),
     );
   }
