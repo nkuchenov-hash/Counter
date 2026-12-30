@@ -1,0 +1,66 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
+import 'package:counter/features/profile/menu/life_os_menu_page.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'settings_review_evidence_test.dart' as fixture;
+
+final names=<String,String>{
+ 'profile':'Мой профиль','planning':'Планирование','notes':'Заметки и списки',
+ 'categories':'Организация','notifications':'Уведомления','data':'Интеграции',
+ 'export':'Экспорт данных','appearance':'Общие','about':'О приложении',
+};
+class OfflineFixture extends ConnectivityPlatform {
+ @override Future<List<ConnectivityResult>> checkConnectivity() async=>[ConnectivityResult.none];
+ @override Stream<List<ConnectivityResult>> get onConnectivityChanged=>Stream.value([ConnectivityResult.none]);
+}
+void main() {
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(() async {
+   currentLocale.value='ru';ConnectivityPlatform.instance=OfflineFixture();
+   await fixture.loadFont('Onest','assets/fonts/Onest-Variable.ttf');
+   await fixture.loadFont('MaterialIcons','${Platform.environment['FLUTTER_ROOT']!}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+   await fixture.loadFont('packages/fluentui_system_icons/FluentSystemIcons-Regular','${Platform.environment['PUB_CACHE']!}/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf');
+   await fixture.loadFont('packages/fluentui_system_icons/FluentSystemIcons-Filled','${Platform.environment['PUB_CACHE']!}/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf');
+ });
+ for(final width in [390.0,1440.0]) for(final dark in [false,true]) {
+   testWidgets('actual settings tab roots ${width.toInt()} ${dark?"dark":"light"}',(t) async {
+    fixture.suffix='${width.toInt()}-${dark?"dark":"light"}';
+    t.view.physicalSize=Size(width,width<900?844:900);t.view.devicePixelRatio=1;
+    addTearDown(t.view.resetPhysicalSize);addTearDown(t.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final db=DatabaseService.instance;
+    await t.runAsync(() async {await db.ensurePocketBaseReady(verifyReachability:false);});
+    db.pocketBase.authStore.clear();
+    db.debugActivateRecordBrainTestHarness(userId:'fixture-only',categories:fixture.catData);
+    final actions=<LifeOsMenuAction>[];
+    Future<void> mount(String id) async {
+      await t.pumpWidget(fixture.host(Scaffold(body:LifeOsSettingsTabsPage(key:ValueKey(id),initialTab:id,onAction:actions.add)),dark));
+      await t.pump(); await t.pump(const Duration(milliseconds:500));
+    }
+    await mount('profile');
+    if(width<900)await fixture.capture(t,'settings-index');
+    for(final e in names.entries){
+      await mount(e.key);
+      if(width<900){
+        final key=e.key=='profile'?find.text('Мой профиль'):find.text(e.value);
+        expect(key,findsWidgets,reason:'Real entry exists: ${e.key}');
+        await t.ensureVisible(key.first);await t.pumpAndSettle();for(var tries=0;tries<8&&t.getCenter(key.first).dy>=800;tries++){await t.drag(find.byType(Scrollable).first,const Offset(0,-220));await t.pumpAndSettle();}expect(t.getCenter(key.first).dy,lessThan(844));await t.tapAt(t.getCenter(key.first));await t.pumpAndSettle();expect(find.byType(AppSettingsBackHeader),findsOneWidget,reason:'Opened actual leaf: ${e.key}');
+      }
+      await fixture.capture(t,'settings-${e.key}');
+      expect(t.takeException(),isNull,reason:'Settings tab ${e.key} renders without an exception');
+      if(width<900&&find.byType(AppSettingsBackHeader).evaluate().isNotEmpty){
+        final header=t.widget<AppSettingsBackHeader>(find.byType(AppSettingsBackHeader).first);
+        header.onBack();await t.pump(const Duration(milliseconds:500));
+      }
+    }
+    print('ACTUAL SETTINGS ROOTS captured ${width.toInt()} $dark');
+    await t.pumpWidget(const SizedBox.shrink());db.debugResetRecordBrainTestHarness();
+   });
+ }
+}
