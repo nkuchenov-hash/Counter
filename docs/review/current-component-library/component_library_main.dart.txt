@@ -35,13 +35,18 @@ import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'component_library_index.dart';
+import 'component_library_foundations.dart';
+import 'package:counter/features/timeline/timeline_record_card.dart';
+import 'package:counter/features/timeline/timeline_header_controls.dart';
+import 'package:counter/core/widgets/global_app_header.dart';
+import 'package:counter/shared/time/profile_timezone_actions.dart';
 
 // Read-only component library of exact production main. The documentation
 // surface is not an application screen or the privileged Component Lab.
 final roots=[CategoryRule(id:1,name:'Дом',iconKey:'house',children:[CategoryRule(id:2,name:'Уборка',iconKey:'broom')]),CategoryRule(id:3,name:'Работа',iconKey:'work')];
 final categoryIndex={1:roots[0],2:roots[0].children!.first,3:roots[1]};
 Future<void> main() async{
- WidgetsFlutterBinding.ensureInitialized();await loadComponentIndex();currentLocale.value='ru';
+ WidgetsFlutterBinding.ensureInitialized();await loadComponentIndex();currentLocale.value='ru';ProfileTimezoneActions.shortLabel=()=> 'МСК';
  CategoryTreeSource.getChildrenOf=(id)=>id==null?roots:(categoryIndex[id]?.children??const []);
  CategoryTreeSource.categoryStream=()=>Stream.value(roots);
  CategoryTreeSource.pathFromRootToLocalId=(id)=>id==2?[1,2]:[id];
@@ -64,46 +69,40 @@ class LibraryHome extends StatefulWidget{
  final bool dark;final VoidCallback onTheme;
  @override State<LibraryHome> createState()=>_LibraryHomeState();
 }
+const foundationSections=['Типографика','Цвета','Отступы','Сетка','Иконки','Скругления и тени','Состояния'];
+const atomicSections=['Атомы','Молекулы','Организмы','Шаблоны'];
+const screenSections=['Записи','Планы','Календарь','Заметки','Категории','Профиль','Пути','Настройки','Люди и связи','Статистика'];
+const sectionIcons=<String,IconData>{'Типографика':Icons.title_rounded,'Цвета':Icons.palette_outlined,'Отступы':Icons.space_bar_rounded,'Сетка':Icons.grid_view_rounded,'Иконки':Icons.interests_outlined,'Скругления и тени':Icons.rounded_corner_rounded,'Состояния':Icons.toggle_on_outlined,'Атомы':Icons.radio_button_unchecked,'Молекулы':Icons.widgets_outlined,'Организмы':Icons.dashboard_outlined,'Шаблоны':Icons.view_quilt_outlined,'По экранам':Icons.devices_outlined};
+const sectionHints=<String,String>{'Типографика':'Шрифт и роли текста','Цвета':'Интерфейс и палитры данных','Отступы':'Промежутки и внутренние поля','Сетка':'Ширины и адаптивность','Иконки':'Fluent и фактические роли меню','Скругления и тени':'Радиусы и elevation','Состояния':'Кнопки и переключатели','Атомы':'Базовые элементы','Молекулы':'Составные элементы','Организмы':'Группы и карточки','Шаблоны':'Оболочки и структура экранов','По экранам':'Компоненты конкретного экрана'};
 class _LibraryHomeState extends State<LibraryHome>{
- String selected='AppButton',query='';bool mobileDetail=false;
- final ctrl=TextEditingController();final indexScroll=ScrollController();
- @override void dispose(){ctrl.dispose();indexScroll.dispose();super.dispose();}
- List<Map<String,dynamic>> get visible=>componentIndex.where((e)=>'${e['name']} ${e['family']} ${e['file']}'.toLowerCase().contains(query.toLowerCase().trim())).toList();
+ String section='',selected='',query='',screenFilter='Все',atomicFilter='Все',statusFilter='Все',stateFilter='Все';
+ final ctrl=TextEditingController();
+ @override void dispose(){ctrl.dispose();super.dispose();}
  Map<String,dynamic> get current=>componentIndex.firstWhere((e)=>e['name']==selected);
- void choose(String n){setState((){selected=n;mobileDetail=true;});}
- Widget catalog(){
-  final cs=Theme.of(context).colorScheme;
-  final families=visible.map((e)=>e['family'] as String).toSet();
-  return Material(color:cs.surfaceContainerLow,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    Padding(padding:const EdgeInsets.fromLTRB(14,14,14,8),child:AppTextField(controller:ctrl,variant:AppTextFieldVariant.search,hintText:'Поиск компонента',onChanged:(v)=>setState(()=>query=v))),
-    Padding(padding:const EdgeInsets.symmetric(horizontal:18,vertical:8),child:Text('${visible.length} позиций · ${visible.where((e)=>e['live']==true).length} демо',style:Theme.of(context).textTheme.bodyMedium)),
-    Expanded(child:ListView(controller:indexScroll,padding:const EdgeInsets.fromLTRB(12,0,12,24),children:[
-      for(final family in families)...[
-        Padding(padding:const EdgeInsets.fromLTRB(6,14,6,6),child:Text(family,style:Theme.of(context).textTheme.titleSmall)),
-        for(final e in visible.where((e)=>e['family']==family))
-          Semantics(selected:e['name']==selected,button:true,child:Material(color:e['name']==selected?cs.surfaceContainerHighest:Colors.transparent,borderRadius:BorderRadius.circular(8),child:ListTile(
-            contentPadding:const EdgeInsets.symmetric(horizontal:10),dense:true,minVerticalPadding:6,
-            title:Text(e['name'],style:Theme.of(context).textTheme.bodyMedium,overflow:TextOverflow.visible),
-            trailing:Icon(e['kind']=='gap'?Icons.warning_amber_rounded:e['live']==true?Icons.play_circle_outline:Icons.code_rounded,size:18,color:cs.onSurfaceVariant),
-            onTap:()=>choose(e['name']),
-          )))
-      ],
-      if(visible.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('Компоненты не найдены'))
-    ]))
-  ]));
- }
- @override Widget build(BuildContext context){
-   final wide=MediaQuery.sizeOf(context).width>=820;final cs=Theme.of(context).colorScheme;
-   return Scaffold(appBar:AppBar(
-     leading:!wide&&mobileDetail?BackButton(onPressed:()=>setState(()=>mobileDetail=false)):null,
-     title:const Text('Компоненты LIFE OS',overflow:TextOverflow.ellipsis),
-     actions:[
-       if(wide)const Padding(padding:EdgeInsets.symmetric(horizontal:10),child:Center(child:Text('Текущий main · 1ca001b'))),
-       AppIconButton(icon:widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined,tooltip:'Переключить тему',onPressed:widget.onTheme),
-     ]),
-   body:wide?Row(children:[SizedBox(width:310,child:catalog()),const VerticalDivider(width:1),Expanded(child:Detail(key:ValueKey(selected),entry:current))]):
-       mobileDetail?Detail(key:ValueKey(selected),entry:current):Column(children:[Container(width:double.infinity,color:cs.surfaceContainerLow,padding:const EdgeInsets.fromLTRB(16,6,16,6),child:const Text('Текущий main · 1ca001b')),Expanded(child:catalog())]));
- }
+ bool matches(Map<String,dynamic> e)=>(screenFilter=='Все'||(e['screens'] as Map? ?? {}).containsKey(screenFilter))&&(atomicFilter=='Все'||e['atomic']==atomicFilter)&&(statusFilter=='Все'||e['classStatus']==statusFilter)&&(stateFilter=='Все'||(e['states'] as List? ?? []).contains(stateFilter));
+ bool get filtered=>screenFilter!='Все'||atomicFilter!='Все'||statusFilter!='Все'||stateFilter!='Все';
+ List<Map<String,dynamic>> get results=>componentIndex.where((e)=>matches(e)&&'${e['title']} ${e['name']} ${e['atomic']} ${e['family']} ${e['file']}'.toLowerCase().contains(query.toLowerCase().trim())).toList();
+ void clearFilters(){screenFilter='Все';atomicFilter='Все';statusFilter='Все';stateFilter='Все';}
+ void chooseSection(String s){setState((){section=s;selected='';query='';ctrl.clear();clearFilters();});}
+ void chooseScreen(String value){setState((){section='По экранам';screenFilter=value;selected='';query='';ctrl.clear();});}
+ void choose(Map<String,dynamic> e){setState((){selected=e['name'];});}
+ void back(){setState((){if(selected.isNotEmpty){selected='';}else if(query.isNotEmpty){query='';ctrl.clear();}else if(section=='По экранам'&&screenFilter!='Все'){clearFilters();}else if(filtered){clearFilters();section='';}else{section='';}});}
+ Widget searchField()=>AppTextField(controller:ctrl,variant:AppTextFieldVariant.search,hintText:'Поиск компонента',onChanged:(v)=>setState((){query=v;selected='';}));
+ Widget sectionItem(String s,{bool sidebar=false}){final t=Theme.of(context).textTheme,cs=Theme.of(context).colorScheme;return Material(color:section==s&&query.isEmpty?cs.surfaceContainerHighest:Colors.transparent,borderRadius:BorderRadius.circular(12),child:ListTile(leading:Icon(sectionIcons[s],size:24),title:Text(s,style:t.titleMedium),subtitle:sidebar?null:Text(sectionHints[s]!,style:t.bodyMedium),trailing:sidebar?null:const Icon(Icons.chevron_right_rounded),onTap:()=>chooseSection(s),minVerticalPadding:sidebar?9:12,contentPadding:EdgeInsets.symmetric(horizontal:sidebar?12:16)));}
+ Widget groupHeader(String s)=>Padding(padding:const EdgeInsets.fromLTRB(12,18,12,8),child:Text(s,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)));
+ Widget sidebar(){final c=Theme.of(context).colorScheme;return Material(color:c.surfaceContainerLow,child:ListView(padding:const EdgeInsets.all(14),children:[searchField(),const SizedBox(height:10),groupHeader('Основы'),for(final s in foundationSections)sectionItem(s,sidebar:true),groupHeader('Компоненты'),for(final s in atomicSections)sectionItem(s,sidebar:true),groupHeader('Срезы'),sectionItem('По экранам',sidebar:true),const SizedBox(height:8),AppButton.secondary(label:'Фильтры',icon:Icons.tune,onPressed:openFilters)]));}
+ Widget landing(){return ListView(padding:const EdgeInsets.fromLTRB(16,14,16,24),children:[Text('Дизайн-система LIFE OS',style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:6),Text('Текущая версия · 1ca001b',style:Theme.of(context).textTheme.bodyMedium),const SizedBox(height:18),searchField(),const SizedBox(height:10),Card(child:sectionItem('По экранам')),groupHeader('Основы'),Card(child:Column(children:[for(final s in foundationSections)sectionItem(s)])),groupHeader('Компоненты · Atomic Design'),Card(child:Column(children:[for(final s in atomicSections)sectionItem(s)])),const SizedBox(height:8),AppButton.secondary(label:'Фильтры',icon:Icons.tune,onPressed:openFilters)]);}
+ Widget desktopLanding(){return ListView(padding:const EdgeInsets.all(24),children:[Text('Дизайн-система LIFE OS',style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:8),Text('Фактические основы и компоненты текущего main',style:Theme.of(context).textTheme.bodyLarge),const SizedBox(height:16),groupHeader('Основы'),Wrap(spacing:12,runSpacing:12,children:[for(final s in foundationSections)SizedBox(width:270,child:Card(child:sectionItem(s)))]),groupHeader('Компоненты · Atomic Design'),Wrap(spacing:12,runSpacing:12,children:[for(final s in atomicSections)SizedBox(width:270,child:Card(child:sectionItem(s)))]),groupHeader('Срезы'),SizedBox(width:270,child:Card(child:sectionItem('По экранам')))]);}
+ Widget screenList(){return ListView(padding:const EdgeInsets.all(18),children:[Text('По экранам',style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:8),const Text('Компоненты, связанные с реальными маршрутами и составом экрана.'),const SizedBox(height:12),Card(child:Column(children:[for(final name in screenSections)ListTile(leading:const Icon(Icons.view_agenda_outlined),title:Text(name),subtitle:Text('${componentIndex.where((e)=>(e['screens'] as Map? ?? {}).containsKey(name)).length} компонентов'),trailing:const Icon(Icons.chevron_right),onTap:()=>chooseScreen(name))]))]);}
+ Future<void> openFilters() async {String sf=screenFilter,af=atomicFilter,st=statusFilter,ss=stateFilter;final filterSearch=TextEditingController(text:query);if(atomicSections.contains(section)&&af=='Все')af=section;Widget form(BuildContext ctx)=>StatefulBuilder(builder:(c,update){Widget field(String label,String value,List<String> items,ValueChanged<String> set)=>Padding(padding:const EdgeInsets.only(bottom:12),child:DropdownButtonFormField<String>(initialValue:value,key:ValueKey('$label:$value'),isExpanded:true,decoration:InputDecoration(labelText:label),items:[for(final item in items)DropdownMenuItem(value:item,child:Text(item))],onChanged:(v){if(v!=null)update(()=>set(v));}));return SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Фильтры',style:Theme.of(c).textTheme.headlineSmall),const SizedBox(height:16),AppTextField(controller:filterSearch,variant:AppTextFieldVariant.search,hintText:'Поиск компонента'),const SizedBox(height:12),field('Экран',sf,['Все',...screenSections],(v)=>sf=v),field('Уровень',af,['Все',...atomicSections],(v)=>af=v),field('Статус',st,['Все','Общий','Локальный','Нет / дубликат'],(v)=>st=v),field('Состояние / вариант',ss,['Все','Нажатие','Фокус','Hover','Disabled','Loading','Выбор','Варианты','Размеры','Ошибка','Активная запись'],(v)=>ss=v),const SizedBox(height:10),AppButton.primary(label:'Применить',onPressed:()=>Navigator.of(ctx).pop(true)),const SizedBox(height:8),AppButton.ghost(label:'Сбросить',onPressed:()=>update((){sf='Все';af='Все';st='Все';ss='Все';filterSearch.clear();}))])));});final apply=MediaQuery.sizeOf(context).width<820?await showModalBottomSheet<bool>(context:context,isScrollControlled:true,showDragHandle:true,builder:form):await showDialog<bool>(context:context,builder:(c)=>Dialog(child:SizedBox(width:430,child:form(c))));final nextQuery=filterSearch.text;filterSearch.dispose();if(apply==true&&mounted)setState((){screenFilter=sf;atomicFilter=af;statusFilter=st;stateFilter=ss;query=nextQuery;ctrl.text=nextQuery;selected='';section='Фильтры';});}
+ Widget filterSummary(){final values=[if(screenFilter!='Все')screenFilter,if(atomicFilter!='Все')atomicFilter,if(statusFilter!='Все')statusFilter,if(stateFilter!='Все')stateFilter];return Wrap(spacing:8,runSpacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[AppButton.secondary(label:'Фильтры',icon:Icons.tune,onPressed:openFilters),for(final x in values)Chip(label:Text(x)),if(values.isNotEmpty)AppButton.ghost(label:'Сбросить',onPressed:()=>setState((){clearFilters();query='';ctrl.clear();section='Фильтры';}))]);}
+ Widget gallery(List<Map<String,dynamic>> items,String title){final ordered=[...items.where((e)=>e['live']==true),...items.where((e)=>e['live']!=true)];if(ordered.any((e)=>e['name']=='TimelineRecordCard'))ordered.sort((a,b){int rank(Map e)=>e['name']=='TimelineRecordCard'?0:e['name']=='TimelineHeaderControls'?1:e['name']=='GlobalAppHeader'?2:e['live']==true?3:4;return rank(a).compareTo(rank(b));});return LayoutBuilder(builder:(_,box){final columns=box.maxWidth>=760?2:1,rows=(ordered.length+columns-1)~/columns;return ListView.builder(key:ValueKey('$section:$query'),padding:const EdgeInsets.all(16),itemCount:rows+1,itemBuilder:(_,i){if(i==0)return Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:6),Text('${items.length} элементов · ${items.where((e)=>e['live']==true).length} живых примеров',style:Theme.of(context).textTheme.bodyMedium),const SizedBox(height:10),filterSummary(),if(section=='Шаблоны')const Text('Композиции и оболочки, не отдельные универсальные атомы.')]));return Padding(padding:const EdgeInsets.only(bottom:14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[for(var j=0;j<columns;j++)...[if(j>0)const SizedBox(width:14),Expanded(child:(i-1)*columns+j<ordered.length?EntryCard(key:ValueKey(ordered[(i-1)*columns+j]['name']),entry:ordered[(i-1)*columns+j],onOpen:()=>choose(ordered[(i-1)*columns+j])):const SizedBox())]]));});});}
+ Widget foundation(){final refs=componentIndex.where((e)=>e['atomic']==section).toList();return ListView(key:ValueKey(section),padding:const EdgeInsets.all(18),children:[Text(section,style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:12),Foundations(key:ValueKey(section),section:section),if(refs.isNotEmpty)...[groupHeader('Связанные владельцы и исходники'),for(final e in refs)Card(child:ListTile(title:Text(e['title']),subtitle:Text(e['name']),trailing:const Icon(Icons.chevron_right),onTap:()=>choose(e)))]]);}
+ @override Widget build(BuildContext context){final wide=MediaQuery.sizeOf(context).width>=820;final canBack=selected.isNotEmpty||section.isNotEmpty||query.isNotEmpty;final body=selected.isNotEmpty?Detail(key:ValueKey(selected),entry:current):query.isNotEmpty?gallery(results,'Результаты поиска'):section=='По экранам'&&screenFilter=='Все'?screenList():section=='По экранам'?gallery(results,screenFilter):section=='Фильтры'?gallery(results,'Компоненты'):foundationSections.contains(section)?foundation():atomicSections.contains(section)?gallery(componentIndex.where((e)=>e['atomic']==section&&matches(e)).toList(),section):wide?desktopLanding():landing();return Scaffold(appBar:AppBar(leading:canBack?BackButton(onPressed:back):null,title:Text(!wide&&selected.isEmpty&&section.isNotEmpty?section:'Дизайн-система',overflow:TextOverflow.ellipsis),actions:[AppIconButton(icon:Icons.tune,tooltip:'Фильтры',onPressed:openFilters),if(wide)const Padding(padding:EdgeInsets.symmetric(horizontal:10),child:Center(child:Text('Текущий main · 1ca001b'))),AppIconButton(icon:widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined,tooltip:'Переключить тему',onPressed:widget.onTheme)]),body:wide?Row(children:[SizedBox(width:280,child:sidebar()),const VerticalDivider(width:1),Expanded(child:body)]):body);}
+}
+class EntryCard extends StatelessWidget {
+ const EntryCard({super.key,required this.entry,required this.onOpen});final Map<String,dynamic> entry;final VoidCallback onOpen;
+ @override Widget build(BuildContext c){final t=Theme.of(c).textTheme;return Card(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(title:Text(entry['title'],style:t.titleMedium),subtitle:Text(entry['name'],style:t.bodyMedium),trailing:const Icon(Icons.chevron_right),onTap:onOpen),if(entry['live']==true)entry['name']=='AppButton'?const Padding(padding:EdgeInsets.fromLTRB(12,6,12,16),child:ButtonSpecimens(compact:true)):Story(key:ValueKey(entry['name']),name:entry['name'],previewOnly:true)else Padding(padding:const EdgeInsets.fromLTRB(16,4,16,14),child:Text(entry['kind']=='gap'?'Единого компонента нет':'Доступен исходник; отдельное демо не подготовлено',style:t.bodyMedium))]));}
 }
 class Detail extends StatelessWidget{
  const Detail({super.key,required this.entry});final Map<String,dynamic> entry;
@@ -115,13 +114,16 @@ class Detail extends StatelessWidget{
    final List<dynamic> consumers=e['consumers'],tokens=e['tokens'],spec=e['spec'];
    final String name=e['name'];
    return ListView(padding:const EdgeInsets.all(20),children:[
-     Text(e['family'],style:theme.textTheme.bodyMedium?.copyWith(color:cs.onSurfaceVariant)),
-     const SizedBox(height:6),SelectableText(name,style:theme.textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w600)),
+     Text(e['atomic']??e['family'],style:theme.textTheme.bodyMedium?.copyWith(color:cs.onSurfaceVariant)),
+     const SizedBox(height:6),Text(e['title']??name,style:theme.textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w600)),
+     const SizedBox(height:4),SelectableText(name,style:theme.textTheme.bodyMedium),
      const SizedBox(height:6),Text(e['status'],style:theme.textTheme.bodyMedium),
      const SizedBox(height:4),Text(e['scope']??'',style:theme.textTheme.bodyMedium?.copyWith(color:cs.onSurfaceVariant)),
      const SizedBox(height:20),
+     if(name=='AppButton')block(context,title:'Варианты и состояния',child:const ButtonSpecimens()),
+     block(context,title:name=='AppButton'?'Изменить свойства':'Компонент',child:e['live']==true?Story(name:name):Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:cs.surfaceContainerLow,borderRadius:BorderRadius.circular(12)),child:Text(e['reason'],style:theme.textTheme.bodyLarge))),
+     if(name=='GlobalAppHeader')const Padding(padding:EdgeInsets.only(bottom:16),child:Text('Выбор даты работает; изменение часового пояса профиля отключено в этом изолированном стенде.')),
      if(e['file']!='')block(context,title:'Исходник',child:SelectableText("${e['file']}:${e['line']}\n${e['decl']}",style:theme.textTheme.bodyMedium)),
-     block(context,title:'Компонент',child:e['live']==true?Story(name:name):Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:cs.surfaceContainerLow,borderRadius:BorderRadius.circular(12)),child:Text(e['reason'],style:theme.textTheme.bodyLarge))),
      if(e['ctor']!='')block(context,title:'Параметры конструктора',child:code(context,e['ctor'])),
      block(context,title:'Привязки к токенам',child:tokens.isEmpty?const Text('Нет прямых именованных привязок в выделенной реализации. См. фактические параметры исходника.'):Wrap(spacing:8,runSpacing:8,children:[for(final t in tokens)Chip(label:Text(t))])),
      if(spec.isNotEmpty)block(context,title:'Характеристики и размеры в исходнике',child:code(context,spec.map((o)=>"${o['line']}  ${o['code']}").join('\n'))),
@@ -129,11 +131,12 @@ class Detail extends StatelessWidget{
        const Text('По точному идентификатору в исходниках (ссылки, не доказательство runtime).'),
        const SizedBox(height:8),for(final f in consumers)Padding(padding:const EdgeInsets.only(bottom:8),child:SelectableText(f,style:theme.textTheme.bodyMedium))
      ])),
+     if((e['screens'] as Map? ?? {}).isNotEmpty)block(context,title:'Где используется по экранам',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[for(final x in (e['screens'] as Map).entries)Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x.key,style:theme.textTheme.titleMedium),Text(x.value['chain'],style:theme.textTheme.bodyMedium),SelectableText(x.value['source'],style:theme.textTheme.bodyMedium)]))])),
      if((e['lab'] as List).isNotEmpty)block(context,title:'Ссылки из Dev / Design Lab',child:SelectableText((e['lab'] as List).join('\n'))),
    ]);
  }
 }
-class Story extends StatefulWidget{const Story({super.key,required this.name});final String name;@override State<Story> createState()=>_StoryState();}
+class Story extends StatefulWidget{const Story({super.key,required this.name,this.previewOnly=false});final String name;final bool previewOnly;@override State<Story> createState()=>_StoryState();}
 class _StoryState extends State<Story>{
  final label=TextEditingController(text:'Пример'),input=TextEditingController(text:'Утренняя прогулка');
  final focus=FocusNode();
@@ -167,17 +170,22 @@ class _StoryState extends State<Story>{
    if(n=='AppButton'||n=='AppSettingsNavigationRow'||n=='AppSettingsControlRow'||n=='AppSettingsSelectionRow'||n=='AppMenuActionTile'||n=='AppTaskCard')common.add(flag('icon / leading',withIcon,(v)=>withIcon=v));
    if(n=='AppIconButton'||n=='AppSettingsControlRow'||n=='AppSettingsSwitchRow'||n=='AppSettingsSelectionRow'||n=='CategoryChip'||n=='AppTextModeTab'||n=='PlanCardCheckbox'||n=='PlanTimeTaskCard')common.add(flag('selected / value',selected,(v)=>selected=v));
    if(n=='AppSettingsNavigationRow'||n=='LifeCard'||n=='AppTaskCard')common.add(flag('compact / density',compact,(v)=>compact=v));
+   if(n=='TimelineRecordCard')common.add(flag('Активная запись',selected,(v)=>setState(()=>selected=v)));
+   if(n=='TimelineHeaderControls')common.add(flag('Статистика',selected,(v)=>setState(()=>selected=v)));
    if(n=='AppMicLevelBars')common.add(Slider(value:level,onChanged:(v)=>setState(()=>level=v)));
    if(n=='LazyIndexedStack')common.add(choice('index',index.toString(),['0','1'],(v)=>index=int.parse(v)));
    if(['AppButton','AppIconButton','AppTextField','AppSettingsNavigationRow','AppSettingsControlRow','AppSettingsSwitchRow','AppSettingsSelectionRow','AppMenuActionTile','AppSettingsSectionCard','CategoryChip','AppTaskCard','AppErrorState','AppEmptyState','AppTextModeTab','EditorV45Title','EditorV45MetadataRow'].contains(n))common.insert(0,TextField(controller:label,decoration:const InputDecoration(labelText:'label / title',border:OutlineInputBorder()),onChanged:(_)=>setState((){})));
    return common;
  }
- @override void initState(){super.initState();if(name=='AppIconButton')variant='standard';if(name=='AppLoading')mode='medium';if(name=='AppTextField')mode='text';if(name=='LifeCard'||name=='AppTaskCard')mode='normal';if(name=='PlanTimeTaskCard')mode='medium';}
+ @override void initState(){super.initState();if(name=='TimelineRecordCard')selected=true;if(name=='AppIconButton')variant='standard';if(name=='AppLoading')mode='medium';if(name=='AppTextField')mode='text';if(name=='LifeCard'||name=='AppTaskCard')mode='normal';if(name=='PlanTimeTaskCard')mode='medium';}
  Widget lead()=>const AppSettingsMenuIcon(icon:Icons.folder_outlined);
  PlanningTask task()=>PlanningTask(id:1,planRowId:'catalog-fixture-plan',pocketRecordId:'catalogsynthetic',title:label.text,categoryId:3,isDone:selected,dateKey:'2026-12-30',startTime:DateTime(2026,12,30,9),endDateTime:DateTime(2026,12,30,10),tags:tagList);
  Widget demo(BuildContext ctx){
    final n=name,cs=Theme.of(ctx).colorScheme,t=Theme.of(ctx).textTheme;
    switch(n){
+    case 'TimelineRecordCard':return TimelineRecordCard(vm:TimelineRecordRowVm(systemRowId:'demo-record',businessRecordId:'demo-record',rawData:const {},title:'Утренняя прогулка',subtitle:'09:00 — 10:00',categoryPath:'Здоровье',categoryColorArgb:0xFF388E3C,isPlanned:false,isCanonicalRunning:selected,showNotesIcon:false,showChecklistIcon:false,showParentIcon:false,showLinkedSubsIcon:false),onStop:(_)async{setState(()=>selected=false);},onDelete:(_)async{setState(()=>selected=false);},onEdit:()=>setState(()=>selected=!selected));
+    case 'TimelineHeaderControls':return TimelineHeaderControls(showStatsView:selected,visibleDate:DateTime.now(),visibleIsFuture:false,titleController:input,titleFocus:focus,onShowStatsViewChanged:(v)=>setState(()=>selected=v),onStart:()=>setState(()=>selected=!selected),onPlan:(){},onNewTaskForPastDate:(){});
+    case 'GlobalAppHeader':return Material(color:Theme.of(ctx).colorScheme.surfaceContainerHigh,child:GlobalAppHeader(selectedDate:date,onDateSelected:(v)=>setState(()=>date=v),compact:true,foregroundColor:cs.onSurface));
     case 'AppButton':return AppButton(label:label.text,onPressed:action,variant:AppButtonVariant.values.byName(variant),size:AppButtonSize.values.byName(sz),loading:loading,icon:withIcon?Icons.add: null);
     case 'AppIconButton':return AppIconButton(icon:Icons.add,tooltip:label.text,onPressed:action,variant:AppIconButtonVariant.values.byName(variant),size:AppIconButtonSize.values.byName(sz),shape:AppIconButtonShape.values.byName(shape),selected:selected,loading:loading);
     case 'AppLoading':return SizedBox(width:100,height:100,child:AppLoading(size:AppLoadingSize.values.byName(mode)));
@@ -246,7 +254,8 @@ class _StoryState extends State<Story>{
    }
  }
  @override Widget build(BuildContext ctx){
-   _measure();
+   if(!widget.previewOnly)_measure();
+   if(widget.previewOnly)return Padding(padding:const EdgeInsets.fromLTRB(12,6,12,16),child:LayoutBuilder(builder:(_,box)=>Align(alignment:Alignment.center,child:ConstrainedBox(constraints:BoxConstraints(maxWidth:box.maxWidth),child:demo(ctx)))));
    final p=props(),cs=Theme.of(ctx).colorScheme;
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      Container(key:ValueKey(name),decoration:BoxDecoration(color:cs.surface,border:Border.all(color:cs.outlineVariant),borderRadius:BorderRadius.circular(12)),
