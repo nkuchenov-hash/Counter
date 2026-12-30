@@ -68,6 +68,16 @@ void main() {
       expect(await CategoryMutationOutbox.load(prefs, owner), hasLength(1));
       expect(prefs.getString('category_mutation_outbox_v1_$owner'), rawQueue);
       final db = DatabaseService.instance;
+      CategoryIconStore.instance.bindAccountSource(
+        CategoryIconAccountSource(
+          owner: () => db.categoryIconOwner,
+          profile: () => db.currentProfileId,
+          roots: () => db.categoryRules,
+          changes: () => db.categoryStream,
+          stage: db.stageCategoryIcon,
+        ),
+      );
+      addTearDown(() => CategoryIconStore.instance.bindAccountSource(null));
       final pb = PocketBase('http://127.0.0.1:9');
       final previous = db.debugSwapPocketBaseForJournalTest(pb);
       final token =
@@ -123,7 +133,10 @@ void main() {
       // Cold category model, with the old cache and preferences gone, reads its
       // captured pending icon from the independently reopened IndexedDB.
       db.clearLocalStateOnSignOut();
-      pb.authStore.save(token, RecordModel.fromJson({'id': owner, 'user_id': owner}));
+      pb.authStore.save(
+        token,
+        RecordModel.fromJson({'id': owner, 'user_id': owner}),
+      );
       db.debugResetRecordBrainTestHarness();
       db.debugActivateRecordBrainTestHarness(
         userId: owner,

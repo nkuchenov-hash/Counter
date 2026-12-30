@@ -8,7 +8,6 @@ import 'package:counter/core/category_icon_search.dart';
 import 'package:counter/core/category_icon_svg_catalog.dart';
 import 'package:counter/core/fluent_full_catalog_generated.g.dart';
 import 'package:counter/data/models.dart';
-import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/category_local_journal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
@@ -354,6 +353,20 @@ class CategoryIconSelection {
   int get hashCode => Object.hash(key, filled);
 }
 
+/// The composition root supplies the Brain; core never imports DatabaseService.
+class CategoryIconAccountSource {
+  const CategoryIconAccountSource({
+    required this.owner, required this.profile, required this.roots,
+    required this.changes, required this.stage,
+  });
+  final String? Function() owner;
+  final String? Function() profile;
+  final List<CategoryRule> Function() roots;
+  final Stream<List<CategoryRule>> Function() changes;
+  final Future<void> Function(CategoryRule category, String key, bool filled,
+      {required bool legacyImport}) stage;
+}
+
 /// Local-first stable category artwork. Old codepoints remain intact;
 /// authenticated selections use the owner-scoped durable Brain queue.
 class CategoryIconStore extends ChangeNotifier {
@@ -364,6 +377,33 @@ class CategoryIconStore extends ChangeNotifier {
   final Map<String, CategoryIconSelection> _values = {};
   Future<void>? _loadFuture;
   StreamSubscription<List<CategoryRule>>? _categorySubscription;
+  CategoryIconAccountSource? _accountSource;
+  Map<String, CategoryRule> _visibleRules = {};
+  bool _preferencesLoaded = false;
+
+  /// Bound once per authenticated composition root. Never scans the Brain
+  /// from an icon widget build; the subscription keeps an exact-key index.
+  void bindAccountSource(CategoryIconAccountSource? source) {
+    final old = _categorySubscription;
+    _categorySubscription = null;
+    if (old != null) unawaited(old.cancel());
+    _accountSource = source;
+    _visibleRules = {};
+    _visibleSignature = {};
+    _visibleOwner = null;
+    if (source != null && _preferencesLoaded) _subscribeAccount();
+  }
+
+  void _subscribeAccount() {
+    final source = _accountSource;
+    if (source == null || _categorySubscription != null) return;
+    _onCategoriesChanged(source.roots());
+    _categorySubscription = source.changes().listen((roots) {
+      if (identical(source, _accountSource)) _onCategoriesChanged(roots);
+    }, onError: (Object error) {
+      debugPrint('Category icon catalog subscription: $error');
+    });
+  }
   final Set<String> _legacyAttempted = {};
   Map<String, String> _visibleSignature = {};
   String? _visibleOwner;
@@ -519,10 +559,8 @@ class CategoryIconStore extends ChangeNotifier {
         if (parsed != null) _values[entry.key] = parsed;
       } on FormatException { /* Original preference bytes remain untouched. */ }
     }
-    _categorySubscription ??= DatabaseService.instance.categoryStream.listen(
-      _onCategoriesChanged, onError: (Object error) {
-        debugPrint('Category icon catalog subscription: $error');
-      });
+    _preferencesLoaded = true;
+    _subscribeAccount();
     notifyListeners();
   }
 
@@ -534,10 +572,14 @@ class CategoryIconStore extends ChangeNotifier {
   }
 
   void _onCategoriesChanged(List<CategoryRule> roots) {
-    final owner = DatabaseService.instance.categoryIconOwner;
+    final owner = _accountSource?.owner();
+    _visibleRules = {
+      if (owner != null)
+        for (final rule in _flattenCategories(roots)) keyFor(rule): rule,
+    };
     final next = <String, String>{
-      for (final rule in _flattenCategories(roots))
-        keyFor(rule): '${rule.iconKey}:${rule.iconFilled}:${rule.iconRevision}',
+      for (final entry in _visibleRules.entries)
+        entry.key: '${entry.value.iconKey}:${entry.value.iconFilled}:${entry.value.iconRevision}',
     };
     final changed = _visibleOwner != owner || !mapEquals(_visibleSignature, next);
     _visibleOwner = owner;
@@ -554,11 +596,12 @@ class CategoryIconStore extends ChangeNotifier {
   Future<void> _importLegacyChoices(String owner) async {
     if (_legacyImportRunning) return;
     _legacyImportRunning = true;
-    final db = DatabaseService.instance;
+    final source = _accountSource;
     try {
-      final rules = _flattenCategories(db.categoryRules.toList()).toList();
+      if (source == null) return;
+      final rules = _flattenCategories(source.roots()).toList();
       for (final rule in rules) {
-        if (db.categoryIconOwner != owner) break;
+        if (!identical(_accountSource, source) || source.owner() != owner) break;
         // Only a verified server row on this exact profile. A legacy local
         // synthetic ID must not be reinterpreted as a different user's row.
         final backend = rule.backendRowId;
@@ -569,7 +612,7 @@ class CategoryIconStore extends ChangeNotifier {
         final marker = '$owner:$backend';
         if (!_legacyAttempted.add(marker)) continue;
         try {
-          await db.stageCategoryIcon(rule, local.key, local.filled,
+          await source.stage(rule, local.key, local.filled,
               legacyImport: true);
         } catch (error) {
           // No deletion and no silent overwrite. A future catalog event may
@@ -582,7 +625,7 @@ class CategoryIconStore extends ChangeNotifier {
       _legacyImportRunning = false;
       if (_legacyImportRequested) {
         _legacyImportRequested = false;
-        final current = db.categoryIconOwner;
+        final current = _accountSource?.owner();
         if (current != null) unawaited(_importLegacyChoices(current));
       }
     }
@@ -598,7 +641,7 @@ class CategoryIconStore extends ChangeNotifier {
         (rule.normalizedId ?? rule.categoryKey);
   }
   CategoryIconSelection? explicitFor(CategoryRule rule) {
-    final current = DatabaseService.instance.currentIconCategory(rule) ?? rule;
+    final current = _visibleRules[keyFor(rule)] ?? rule;
     final key = current.iconKey;
     // Confirmed or pending account selection wins over an unversioned
     // old-device preference. The legacy data is never deleted.
@@ -615,12 +658,11 @@ class CategoryIconStore extends ChangeNotifier {
   Future<void> setSelection(CategoryRule category, CategoryIconSelection choice) async {
     if (!isValidKey(choice.key)) throw ArgumentError.value(choice.key);
     await ensureLoaded();
-    final db = DatabaseService.instance;
-    final current = db.currentIconCategory(category);
-    if (current != null || db.categoryIconOwner != null || db.currentProfileId != null) {
+    final source = _accountSource;
+    if (source != null && (source.owner() != null || source.profile() != null)) {
       // Never pretend that an authenticated edit is saved on all devices if
       // its category/owner cannot be verified.
-      final pending = db.stageCategoryIcon(category, choice.key, choice.filled);
+      final pending = source.stage(category, choice.key, choice.filled, legacyImport: false);
       notifyListeners();
       try { await pending; } finally { notifyListeners(); }
       return;

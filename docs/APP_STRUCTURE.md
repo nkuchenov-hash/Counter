@@ -81,6 +81,7 @@ These abstractions stay free of Brain imports in the UI layer; `main.dart` and c
 | `AppClock` | `shared/time/app_clock.dart` | `main.dart` `_wireAppClock()` | Profile-timezone wall clock and tick stream for headers |
 | `ProfileTimezoneActions` | `shared/time/profile_timezone_actions.dart` | `main.dart` `_wireProfileTimezoneActions()` | Profile timezone label, settings stream, and save hook for header picker |
 | `PlanCategoryLookup` | `shared/categories/presentation/plan_category_lookup.dart` | `main.dart` `_wirePlanCategoryLookup()` | Category color, icon, breadcrumb for plan cards without importing Brain in widgets |
+| `CategoryIconAccountSource` | `core/category_icon_system.dart` | `main.dart` `_wireCategorySharedContracts()` | Brain-owned semantic icon capture and exact-key observation, no core-to-Brain import |
 | `CategoryTreeSource` / `CategoryPickerActions` | `shared/categories/picker/category_picker_contracts.dart` | `main.dart` `_wireCategorySharedContracts()` | Tree reads + picker create mutation for shared picker/tree/visibility |
 | `TagDisplayModeScope` | `core/widgets/tag_display_mode_scope.dart` | `app_shell.dart` | Inherited tag display mode from profile settings |
 

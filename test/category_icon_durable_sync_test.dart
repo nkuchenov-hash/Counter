@@ -29,6 +29,16 @@ void main() {
           'fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})))}.unused';
       SharedPreferences.setMockInitialValues({});
       final db = DatabaseService.instance;
+      CategoryIconStore.instance.bindAccountSource(
+        CategoryIconAccountSource(
+          owner: () => db.categoryIconOwner,
+          profile: () => db.currentProfileId,
+          roots: () => db.categoryRules,
+          changes: () => db.categoryStream,
+          stage: db.stageCategoryIcon,
+        ),
+      );
+      addTearDown(() => CategoryIconStore.instance.bindAccountSource(null));
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() async {
         await SyncManager.instance.dispose();
@@ -62,6 +72,7 @@ void main() {
           db.pocketBase.authStore.save(token, RecordModel.fromJson(profile));
           expect(await db.loadInitialData(owner), isTrue);
           await SyncManager.instance.dispose();
+          await db.refreshCategoryRulesFromServer();
           final category = db.getCategoryRuleByBackendRowId(rowId)!;
           final prefs = await SharedPreferences.getInstance();
           db.offlineSync.setConnectivityOffline(true);
