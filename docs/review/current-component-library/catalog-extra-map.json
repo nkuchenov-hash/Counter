@@ -1,0 +1,102 @@
+{
+  "access_time": {
+    "alias": "AppUiIcons.clock",
+    "fluentGlyph": "clock_24_regular",
+    "note": ""
+  },
+  "add": {
+    "alias": "AppUiIcons.add",
+    "fluentGlyph": "add_24_regular",
+    "note": ""
+  },
+  "dark_mode_outlined": {
+    "alias": "AppUiIcons.weatherMoon",
+    "fluentGlyph": "weather_moon_24_regular",
+    "note": ""
+  },
+  "dashboard_outlined": {
+    "alias": "AppUiIcons.layoutCellFour",
+    "fluentGlyph": "layout_cell_four_24_regular",
+    "note": "Organisms/cards layout documentation role: actual Fluent layout_cell_four."
+  },
+  "devices_outlined": {
+    "alias": "AppUiIcons.phoneDesktop",
+    "fluentGlyph": "phone_desktop_24_regular",
+    "note": ""
+  },
+  "folder": {
+    "alias": "AppUiIcons.folder",
+    "fluentGlyph": "folder_24_regular",
+    "note": ""
+  },
+  "font_download_outlined": {
+    "alias": "AppUiIcons.textFontInfo",
+    "fluentGlyph": "text_font_info_24_regular",
+    "note": "Font documentation section, not a Download action; actual text_font_info."
+  },
+  "interests_outlined": {
+    "alias": "AppUiIcons.shapes",
+    "fluentGlyph": "shapes_24_regular",
+    "note": ""
+  },
+  "label_outline": {
+    "alias": "AppUiIcons.tagDirectional",
+    "fluentGlyph": "tag_24_regular",
+    "note": "Fluent tag subject; same direction contract as canonical tagDirectional."
+  },
+  "light_mode_outlined": {
+    "alias": "AppUiIcons.weatherSunny",
+    "fluentGlyph": "weather_sunny_24_regular",
+    "note": ""
+  },
+  "menu": {
+    "alias": "AppUiIcons.navigation",
+    "fluentGlyph": "navigation_24_regular",
+    "note": ""
+  },
+  "more_horiz": {
+    "alias": "AppUiIcons.moreHorizontal",
+    "fluentGlyph": "more_horizontal_24_regular",
+    "note": ""
+  },
+  "radio_button_unchecked": {
+    "alias": "AppUiIcons.circle",
+    "fluentGlyph": "circle_24_regular",
+    "note": ""
+  },
+  "rounded_corner_rounded": {
+    "alias": "AppUiIcons.square",
+    "fluentGlyph": "square_24_regular",
+    "note": "Fluent square shape with rounded corners represents radius section; no exact isolated corner symbol in pinned font."
+  },
+  "save_outlined": {
+    "alias": "AppUiIcons.save",
+    "fluentGlyph": "save_24_regular",
+    "note": ""
+  },
+  "space_bar_rounded": {
+    "alias": "AppUiIcons.spacebar",
+    "fluentGlyph": "spacebar_24_regular",
+    "note": "Exact Fluent spacebar glyph."
+  },
+  "star_border": {
+    "alias": "AppUiIcons.star",
+    "fluentGlyph": "star_24_regular",
+    "note": ""
+  },
+  "tune": {
+    "alias": "AppUiIcons.options",
+    "fluentGlyph": "options_24_regular",
+    "note": ""
+  },
+  "view_quilt_outlined": {
+    "alias": "AppUiIcons.slideLayout",
+    "fluentGlyph": "slide_layout_24_regular",
+    "note": "Template/layout documentation role: actual Fluent slide_layout."
+  },
+  "work_outline": {
+    "alias": "AppUiIcons.briefcase",
+    "fluentGlyph": "briefcase_24_regular",
+    "note": ""
+  }
+}
