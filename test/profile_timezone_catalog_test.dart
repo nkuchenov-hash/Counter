@@ -5,12 +5,56 @@ import 'package:counter/features/profile/menu/life_os_locale_timezone_section.da
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/features/settings/timezone_settings.dart' as tz_settings;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/features/profile/profile_view.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
+// Morning prompt migrated to IndexedDB on Web; native still uses the stable
+// SharedPreferences device key. Each case must reset and inspect the actual
+// platform store, not merely reset a now-irrelevant browser prefs mock.
+Future<void> resetMorningPrompt() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  if (kIsWeb) {
+    await WebRecordJournal.writePreferenceBool(MorningStartPreference.deviceKey, null);
+  }
+}
+
+Future<bool?> persistedMorningPrompt() async {
+  if (kIsWeb) {
+    return WebRecordJournal.readPreferenceBool(MorningStartPreference.deviceKey);
+  }
+  return (await SharedPreferences.getInstance()).getBool(MorningStartPreference.deviceKey);
+}
+
+// Browser IndexedDB events run outside Flutter's fake widget clock. Give the
+// real request and widget rebuild a bounded opportunity to finish, rather
+// than pumping fake time until the loading indicator times out.
+Future<void> settleMorningPrompt(WidgetTester tester, Finder switchFinder,
+    {bool? persisted}) async {
+  if (kIsWeb) {
+    for (var i = 0; i < 50; i++) {
+      final durable = await tester.runAsync(() async {
+        final value = await persistedMorningPrompt();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return value;
+      });
+      await tester.pump();
+      if (switchFinder.evaluate().length == 1 &&
+          tester.widget<SwitchListTile>(switchFinder).onChanged != null &&
+          (persisted == null || durable == persisted)) {
+        await tester.pumpAndSettle();
+        return;
+      }
+    }
+    fail('Morning prompt did not load/save through IndexedDB within the test deadline');
+  }
+  await tester.pumpAndSettle();
+}
 
 void main() {
   test('unfinished translations fall back to English without TODO markers', () {
@@ -258,40 +302,45 @@ void main() {
   });
 
   group('morning_start_settings_widget', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    setUp(resetMorningPrompt);
+    tearDown(resetMorningPrompt);
 
     testWidgets('switch can be turned off and remains off after remount', (tester) async {
-      Future<void> openSettings() async {
+      final switchFinder = find.byType(SwitchListTile);
+      Future<void> openSettings({bool? persisted}) async {
         await tester.pumpWidget(
           const MaterialApp(
             home: Scaffold(body: MorningStartSettingsSection()),
           ),
         );
-        await tester.pumpAndSettle();
+        await settleMorningPrompt(tester, switchFinder, persisted: persisted);
       }
 
       await openSettings();
-      final switchFinder = find.byType(SwitchListTile);
       expect(switchFinder, findsOneWidget);
       expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
 
       await tester.tap(switchFinder);
-      await tester.pumpAndSettle();
+      await settleMorningPrompt(tester, switchFinder, persisted: false);
       expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
-      expect(
-        (await SharedPreferences.getInstance())
-            .getBool(MorningStartPreference.deviceKey),
-        isFalse,
-      );
+      final saved = kIsWeb
+          ? await tester.runAsync(persistedMorningPrompt)
+          : await persistedMorningPrompt();
+      expect(saved, isFalse);
+      if (kIsWeb) {
+        expect((await SharedPreferences.getInstance()).getBool(MorningStartPreference.deviceKey), isNull);
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+      }
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await openSettings();
+      await openSettings(persisted: false);
       expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
     });
   });
 
   group('morning_start_preference', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    setUp(resetMorningPrompt);
+    tearDown(resetMorningPrompt);
 
     test('enabled by default', () async {
       expect(await MorningStartPreference.isEnabled('profile-1'), isTrue);
@@ -309,21 +358,25 @@ void main() {
       await MorningStartPreference.setEnabled(null, false);
       expect(await MorningStartPreference.isEnabled('profile-1'), isFalse);
       expect(await MorningStartPreference.isEnabled(null), isFalse);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(MorningStartPreference.deviceKey), isFalse);
+      expect(await persistedMorningPrompt(), isFalse);
     });
 
     test('persists across simulated browser reload', () async {
       await MorningStartPreference.setEnabled('profile-1', false);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      final saved = prefs.getBool(MorningStartPreference.deviceKey);
+      final saved = await persistedMorningPrompt();
       expect(saved, isFalse);
 
-      // A new Flutter instance has a freshly populated preference cache.
-      SharedPreferences.setMockInitialValues({
-        MorningStartPreference.deviceKey: saved!,
-      });
+      // Web's persisted value survives a completely empty old cache; native
+      // reloads its actual device-key value from persistent preferences.
+      if (kIsWeb) {
+        expect((await SharedPreferences.getInstance()).getBool(MorningStartPreference.deviceKey), isNull);
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        expect(prefs.getBool(MorningStartPreference.deviceKey), saved);
+        SharedPreferences.setMockInitialValues({MorningStartPreference.deviceKey: saved!});
+      }
       expect(await MorningStartPreference.isEnabled(null), isFalse);
       expect(await MorningStartPreference.isEnabled('profile-2'), isFalse);
     });
@@ -333,11 +386,7 @@ void main() {
         'lifeos.morning_start.profile-1.enabled': false,
       });
       expect(await MorningStartPreference.isEnabled('profile-1'), isFalse);
-      expect(
-        (await SharedPreferences.getInstance())
-            .getBool(MorningStartPreference.deviceKey),
-        isFalse,
-      );
+      expect(await persistedMorningPrompt(), isFalse);
     });
 
     test('migrates disabled value when former profile id differs at reload', () async {
@@ -345,11 +394,7 @@ void main() {
         'lifeos.morning_start.early-session-profile.enabled': false,
       });
       expect(await MorningStartPreference.isEnabled('resolved-user-id'), isFalse);
-      expect(
-        (await SharedPreferences.getInstance())
-            .getBool(MorningStartPreference.deviceKey),
-        isFalse,
-      );
+      expect(await persistedMorningPrompt(), isFalse);
     });
 
     test('migrates disabled local preference even after profile hydration', () async {
@@ -357,6 +402,7 @@ void main() {
         'lifeos.morning_start.local.enabled': false,
       });
       expect(await MorningStartPreference.isEnabled('profile-1'), isFalse);
+      expect(await persistedMorningPrompt(), isFalse);
     });
   });
 }
