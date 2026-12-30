@@ -1,7 +1,7 @@
 # LIFE OS — план ревизии дизайн-системы и настроек
 
 Дата: 30.12.2026. Исходная ревизия main: `1ca001b7f1d83ef087ae707b36ba4a3e61e35fef`.
-Статус: **шаг 1 — согласование действующих Flutter-компонентов, HTML-образец отклонён**. Не считать старые визуальные решения или выпуск согласованными.
+Статус: **шаг 1 — принцип единой системы компонентов согласован; фактический первый Flutter-блок подготовлен к конкретному визуальному согласованию. Конфликт начального отступа/стекла отдельно не закрыт.** HTML-образец отклонён, production не менялся.
 Область: все настройки и их вложенные экраны, связанные переходы и соблюдение общих компонентов. Не ограничиваться присланными скриншотами. Не менять пользовательские данные, значения настроек или семантику синхронизации при визуальной миграции.
 
 ## 1. Согласовать с Никитой дизайн-систему (обязательный шлюз)
@@ -30,6 +30,12 @@
 - **Для каждого видимого элемента и состояния** — один зарегистрированный semantic component/variant. Экран поставляет данные/действия/права, а не local style. До внедрения — actual component visual fixtures, после — миграция каждой семьи и guards/AST baseline. Полный app-wide охват компонентов, не только текущие Settings. Никаких обходов admin gate, произвольных исключений или нового production UI до явного принятия.
 - Текущий `ComponentLabPage` уже содержит Buttons, IconButtons, States, Chips, PlanCards, Notes, Headers, Inputs, но Tabs/Segments = placeholder, Settings rows/group/range/picker sheets/state coverage нет. Согласовать extension реального Lab (не отдельный интерфейс). Review harness импортирует только actual Flutter widgets, synthetic data.
 - Ранее полученные результаты CSS/HTML — архив, не validation Flutter. Все S01–S18 открыты, пока реализация не утверждена и не проверена.
+
+### Проверенный Flutter review первого семейства
+
+- [Review-only исходный patch, способ воспроизведения, доказательства и открытый вопрос стекла](review/README_SETTINGS_COMPONENT_REVIEW_2026-12-30.md): ссылки в этом абзаце относительно docs; patch и fixtures только текстовые файлы, не производственный код. 51/51 Flutter тестов, отдельно 4/4 повтор actual Notes menu/sheet. Точный baseline и SHA доступны в evidence.
+- Принцип «компоненты для всего» принят. Конкретный визуальный первый блок ожидает согласия: единый AppSettingsGroupHeading, row/selector/target/icon tile, contour preferences (720px), 2 ряда actual tabs, старый range, Notes completion; все настоящие функции и callbacks сохранять. Первый title compact start vs pinned glass остаётся открытым common-header design flaw (+66px для readable safe start неприемлемо автоматически); отдельно согласовать предпочтение и actual scroll/header fixture.
+- Не переносить review patch в main даже после общего согласия без конкретного before→after указанного блока. Не объявлять Sxx закрытыми: leaf routes, функциональные проверки, app-wide enforcement и physical/browser остаются дальше.
 
 ## 2. Полный инвентарь и воспроизведение
 
