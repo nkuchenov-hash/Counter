@@ -231,6 +231,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
             categoryName: category?.name,
             categoryColor: category?.colorOrDefault ?? scheme.primary,
             categoryIconCodePoint: category?.iconCodePoint,
+            category: category,
             pinned: doc.meta.pinned,
           );
         }(),

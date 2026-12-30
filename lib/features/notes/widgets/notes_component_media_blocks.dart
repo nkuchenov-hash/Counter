@@ -81,7 +81,7 @@ class _NotesMediaBlockState extends State<NotesMediaBlock> {
                   ],
                   child: SizedBox.square(dimension: 48, child: Center(child: DecoratedBox(
                     decoration: BoxDecoration(color: AppNeutralTones.black.withValues(alpha: .42), shape: BoxShape.circle),
-                    child: const SizedBox.square(dimension: 36, child: Icon(Icons.more_horiz_rounded, color: AppNeutralTones.white, size: 23)),
+                    child: const SizedBox.square(dimension: 36, child: Icon(AppUiIcons.moreHorizontal, color: AppNeutralTones.white, size: 23)),
                   ))),
                 )),
             ],
@@ -160,7 +160,7 @@ class NotesAudioBlock extends StatelessWidget {
                 size: AppIconButtonSize.s,
                 variant: AppIconButtonVariant.subtle,
                 selected: playing,
-                icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                icon: playing ? AppUiIcons.pauseFilled : AppUiIcons.playFilled,
               ),
               Expanded(
                 child: Column(
@@ -195,7 +195,7 @@ class NotesAudioBlock extends StatelessWidget {
                   onPressed: onOpenTranscript,
                   size: AppIconButtonSize.s,
                   variant: AppIconButtonVariant.subtle,
-                  icon: Icons.notes_rounded,
+                  icon: AppUiIcons.note,
                 ),
             ],
           ),
@@ -380,7 +380,7 @@ class NotesDrawingControls extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: AppIconButton(
-                      icon: Icons.gesture_rounded,
+                      icon: AppUiIcons.gesture,
                       tooltip: lassoTooltip,
                       size: AppIconButtonSize.s,
                       variant: AppIconButtonVariant.subtle,
@@ -391,7 +391,7 @@ class NotesDrawingControls extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: AppIconButton(
-                      icon: Icons.undo_rounded,
+                      icon: AppUiIcons.arrowUndoDirectional,
                       tooltip: undoTooltip,
                       size: AppIconButtonSize.s,
                       variant: AppIconButtonVariant.subtle,
@@ -401,7 +401,7 @@ class NotesDrawingControls extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: AppIconButton(
-                      icon: Icons.redo_rounded,
+                      icon: AppUiIcons.arrowRedoDirectional,
                       tooltip: redoTooltip,
                       size: AppIconButtonSize.s,
                       variant: AppIconButtonVariant.subtle,
@@ -743,7 +743,7 @@ class NotesRecorderControls extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  blocked ? Icons.mic_off_rounded : Icons.mic_rounded,
+                  blocked ? AppUiIcons.micOff : AppUiIcons.mic,
                   color: blocked ? scheme.error : scheme.primary,
                 ),
                 const SizedBox(width: 10),
@@ -776,7 +776,7 @@ class NotesRecorderControls extends StatelessWidget {
       NotesRecorderState.ready => [
         AppButton.primary(
           label: startLabel,
-          icon: Icons.mic_rounded,
+          icon: AppUiIcons.mic,
           size: AppButtonSize.s,
           onPressed: onStart,
         ),
@@ -784,19 +784,19 @@ class NotesRecorderControls extends StatelessWidget {
       NotesRecorderState.recording => [
         AppButton.secondary(
           label: pauseLabel,
-          icon: Icons.pause_rounded,
+          icon: AppUiIcons.pauseFilled,
           size: AppButtonSize.s,
           onPressed: onPause,
         ),
         AppButton.primary(
           label: stopLabel,
-          icon: Icons.stop_rounded,
+          icon: AppUiIcons.stopFilled,
           size: AppButtonSize.s,
           onPressed: onStop,
         ),
         AppButton.ghost(
           label: discardLabel,
-          icon: Icons.delete_outline_rounded,
+          icon: AppUiIcons.delete,
           size: AppButtonSize.s,
           onPressed: onDiscard,
         ),
@@ -804,19 +804,19 @@ class NotesRecorderControls extends StatelessWidget {
       NotesRecorderState.paused => [
         AppButton.secondary(
           label: resumeLabel,
-          icon: Icons.play_arrow_rounded,
+          icon: AppUiIcons.playFilled,
           size: AppButtonSize.s,
           onPressed: onResume,
         ),
         AppButton.primary(
           label: stopLabel,
-          icon: Icons.stop_rounded,
+          icon: AppUiIcons.stopFilled,
           size: AppButtonSize.s,
           onPressed: onStop,
         ),
         AppButton.ghost(
           label: discardLabel,
-          icon: Icons.delete_outline_rounded,
+          icon: AppUiIcons.delete,
           size: AppButtonSize.s,
           onPressed: onDiscard,
         ),
@@ -824,7 +824,7 @@ class NotesRecorderControls extends StatelessWidget {
       NotesRecorderState.permissionBlocked => [
         AppButton.outlined(
           label: openSettingsLabel,
-          icon: Icons.settings_rounded,
+          icon: AppUiIcons.settings,
           size: AppButtonSize.s,
           onPressed: onOpenSettings,
         ),
@@ -882,7 +882,7 @@ class NotesTranscriptSurface extends StatelessWidget {
                     ),
                   ),
                   AppIconButton(
-                    icon: Icons.close_rounded,
+                    icon: AppUiIcons.dismiss,
                     tooltip: doneLabel,
                     size: AppIconButtonSize.s,
                     variant: AppIconButtonVariant.subtle,
@@ -923,13 +923,13 @@ class NotesTranscriptSurface extends StatelessWidget {
                   if (retryLabel != null && onRetry != null)
                     AppButton.outlined(
                       label: retryLabel!,
-                      icon: Icons.refresh_rounded,
+                      icon: AppUiIcons.arrowClockwise,
                       size: AppButtonSize.s,
                       onPressed: onRetry,
                     ),
                   AppButton.secondary(
                     label: copyLabel,
-                    icon: Icons.copy_rounded,
+                    icon: AppUiIcons.copy,
                     size: AppButtonSize.s,
                     onPressed: transcript.trim().isEmpty ? null : onCopy,
                   ),

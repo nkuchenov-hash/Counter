@@ -3,6 +3,7 @@
 // Tap opens the same day picker flow as Timeline (web + native).
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_bar_live_clock.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/timezone_quick_picker.dart';
@@ -116,7 +117,7 @@ class _HeaderDayPickerState extends State<_HeaderDayPicker> {
               errorText: _dateError,
               suffixIcon: IconButton(
                 tooltip: t(widget.locale, 'header_date_picker_go'),
-                icon: const Icon(Icons.arrow_forward_rounded),
+                icon: const Icon(AppUiIcons.arrowRightDirectional),
                 onPressed: _submitManualDate,
               ),
               onChanged: (_) {

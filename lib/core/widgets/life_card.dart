@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -409,9 +410,9 @@ class AppTaskCard extends StatelessWidget {
     final icon =
         leadingIcon ??
         switch (type) {
-          AppTaskCardType.task => Icons.check_circle_outline_rounded,
-          AppTaskCardType.backlog => Icons.inbox_outlined,
-          AppTaskCardType.timeline => Icons.timer_outlined,
+          AppTaskCardType.task => AppUiIcons.checkmarkCircle,
+          AppTaskCardType.backlog => AppUiIcons.mailInbox,
+          AppTaskCardType.timeline => AppUiIcons.timer,
         };
     final titleStyle =
         (density == LifeCardDensity.compact
@@ -441,7 +442,7 @@ class AppTaskCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              _isCompleted ? Icons.check_rounded : icon,
+              _isCompleted ? AppUiIcons.checkmark : icon,
               color: accent,
               size: density == LifeCardDensity.compact ? 17 : 20,
             ),
@@ -459,7 +460,7 @@ class AppTaskCard extends StatelessWidget {
                     if (_isActive && (activeLabel ?? '').isNotEmpty) ...[
                       const SizedBox(width: 8),
                       _TaskMetaPill(
-                        icon: Icons.radio_button_checked_rounded,
+                        icon: AppUiIcons.radioButton,
                         label: activeLabel!,
                         color: scheme.tertiary,
                       ),
@@ -483,19 +484,19 @@ class AppTaskCard extends StatelessWidget {
                     children: [
                       if ((timeLabel ?? '').isNotEmpty)
                         _TaskMetaPill(
-                          icon: Icons.schedule_rounded,
+                          icon: AppUiIcons.clock,
                           label: timeLabel!,
                         ),
                       if (checklistCount != null)
                         _TaskMetaPill(
-                          icon: Icons.checklist_rounded,
+                          icon: AppUiIcons.taskListLtr,
                           label: '$checklistCount',
                         ),
                       if ((notes ?? '').isNotEmpty)
-                        _TaskMetaPill(icon: Icons.notes_rounded, label: notes!),
+                        _TaskMetaPill(icon: AppUiIcons.note, label: notes!),
                       if (repeats)
                         const _TaskMetaPill(
-                          icon: Icons.repeat_rounded,
+                          icon: AppUiIcons.arrowRepeatAll,
                           label: 'Repeat',
                         ),
                       for (final tag in tags) _TaskTagPill(label: tag),

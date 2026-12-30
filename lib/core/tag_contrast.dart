@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/life_color_compat.dart' show canonicalLifeColorValue, kNordicEntertainment, kNordicPeople, kNordicErrands, kNordicFood;
@@ -234,26 +235,26 @@ const List<String> kTagManagerIconKeys = [
 IconData iconForTagKey(String? key) {
   switch (key) {
     case 'star':
-      return Icons.star_rounded;
+      return AppUiIcons.starFilled;
     case 'bookmark':
-      return Icons.bookmark_rounded;
+      return AppUiIcons.bookmarkFilled;
     case 'flag':
-      return Icons.flag_rounded;
+      return AppUiIcons.flagFilled;
     case 'home':
-      return Icons.home_rounded;
+      return AppUiIcons.home;
     case 'work':
-      return Icons.work_rounded;
+      return AppUiIcons.briefcase;
     case 'favorite':
-      return Icons.favorite_rounded;
+      return AppUiIcons.heartFilled;
     case 'event':
-      return Icons.event_rounded;
+      return AppUiIcons.calendar;
     case 'local_offer':
-      return Icons.local_offer_rounded;
+      return AppUiIcons.tagFilled;
     case 'sell':
-      return Icons.sell_rounded;
+      return AppUiIcons.tagFilled;
     case 'label':
     default:
-      return Icons.label_rounded;
+      return AppUiIcons.tagFilledDirectional;
   }
 }
 

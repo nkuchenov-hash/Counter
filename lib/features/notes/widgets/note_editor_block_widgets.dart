@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -329,7 +330,7 @@ class NotesEditorBlockItem extends StatelessWidget {
                       ),
                       child: block.checked
                           ? Icon(
-                              Icons.check_rounded,
+                              AppUiIcons.checkmark,
                               size: 14,
                               color: NotesFigmaTokens.selectedIcon(context),
                             )
@@ -554,9 +555,9 @@ class NotesEditorBlockItem extends StatelessWidget {
                           child: Icon(
                             hasPayload
                                 ? (block.type == NoteBlockType.drawing
-                                      ? Icons.draw_rounded
-                                      : Icons.image_outlined)
-                                : Icons.broken_image_outlined,
+                                      ? AppUiIcons.handDraw
+                                      : AppUiIcons.image)
+                                : AppUiIcons.imageOff,
                             size: 21,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -589,7 +590,7 @@ class NotesEditorBlockItem extends StatelessWidget {
                         ),
                       ),
                       Icon(
-                        Icons.more_horiz_rounded,
+                        AppUiIcons.moreHorizontal,
                         size: 18,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -651,8 +652,8 @@ class NotesEditorBlockItem extends StatelessWidget {
             children: [
               Icon(
                 block.type == NoteBlockType.drawing
-                    ? Icons.draw_rounded
-                    : Icons.broken_image_outlined,
+                    ? AppUiIcons.handDraw
+                    : AppUiIcons.imageOff,
                 size: 24,
                 color: scheme.onSurfaceVariant,
               ),

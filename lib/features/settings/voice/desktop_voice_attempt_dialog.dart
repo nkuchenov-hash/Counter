@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/shared/voice/platforms/desktop/desktop_voice_attempt_log.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -79,7 +80,7 @@ class _DesktopVoiceAttemptDialogState extends State<_DesktopVoiceAttemptDialog> 
                       setState(() => _copied = true);
                     }
                   : null,
-              icon: const Icon(Icons.copy_rounded),
+              icon: const Icon(AppUiIcons.copy),
               label: Text(_copied
                   ? (isRu ? 'Скопировано' : 'Copied')
                   : (isRu
@@ -224,43 +225,43 @@ class _StatusHeader extends StatelessWidget {
     switch (attempt.status) {
       case DesktopVoiceAttemptStatus.taskCreated:
         return (
-          Icons.check_circle_rounded,
+          AppUiIcons.checkmarkCircleFilled,
           AppColors.success,
           isRu ? 'Задача создана' : 'Task created',
         );
       case DesktopVoiceAttemptStatus.inProgress:
         return (
-          Icons.graphic_eq_rounded,
+          AppUiIcons.soundWaveCircle,
           AppColors.information,
           isRu ? 'Выполняется…' : 'In progress…',
         );
       case DesktopVoiceAttemptStatus.notRecognized:
         return (
-          Icons.help_outline_rounded,
+          AppUiIcons.questionCircleDirectional,
           AppColors.warning,
           isRu ? 'Команда не распознана' : 'Not recognized',
         );
       case DesktopVoiceAttemptStatus.micError:
         return (
-          Icons.mic_off_rounded,
+          AppUiIcons.micOff,
           AppColors.error,
           isRu ? 'Ошибка микрофона' : 'Microphone error',
         );
       case DesktopVoiceAttemptStatus.sttError:
         return (
-          Icons.closed_caption_disabled_rounded,
+          AppUiIcons.closedCaptionOff,
           AppColors.error,
           isRu ? 'Ошибка распознавания' : 'Recognition error',
         );
       case DesktopVoiceAttemptStatus.saveError:
         return (
-          Icons.cloud_off_rounded,
+          AppUiIcons.cloudOff,
           AppColors.error,
           isRu ? 'Не удалось сохранить' : 'Save failed',
         );
       case DesktopVoiceAttemptStatus.cancelled:
         return (
-          Icons.cancel_outlined,
+          AppUiIcons.dismissCircle,
           const Color(0xFF6B6B6B),
           isRu ? 'Отменено' : 'Cancelled',
         );

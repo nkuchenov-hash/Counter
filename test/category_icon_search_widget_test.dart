@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
@@ -478,7 +479,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('custom-icon-hugeicons__sink_01')),
         findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded).last);
+    await tester.tap(find.byIcon(AppUiIcons.dismiss).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Picker'));
     await tester.pumpAndSettle();

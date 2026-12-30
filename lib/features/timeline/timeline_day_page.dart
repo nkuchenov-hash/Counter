@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -106,7 +107,7 @@ class TimelineDayCardListState extends State<TimelineDayCardList>
     if (widget.showStatsView) {
       if (recordMaps.isEmpty) {
         return EmptyStatePlaceholder(
-          icon: Icons.schedule_rounded,
+          icon: AppUiIcons.clock,
           titleL10nKey: 'empty_timeline_title',
           subtitleL10nKey: 'empty_timeline_subtitle',
           actionLabelL10nKey: 'empty_action_focus_search',
@@ -124,7 +125,7 @@ class TimelineDayCardListState extends State<TimelineDayCardList>
 
     if (recordMaps.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.schedule_rounded,
+        icon: AppUiIcons.clock,
         titleL10nKey: 'empty_timeline_title',
         subtitleL10nKey: 'empty_timeline_subtitle',
         actionLabelL10nKey: 'empty_action_focus_search',

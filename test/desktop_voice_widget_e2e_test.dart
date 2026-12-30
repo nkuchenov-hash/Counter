@@ -21,6 +21,7 @@
 // planner/timeline code, PocketBase writes (writeRecord is mocked), or
 // deploy/state-changing operations.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/data/voice/desktop_voice_command_normalize.dart';
 import 'package:counter/data/voice/desktop_voice_record_submit.dart';
 import 'package:counter/data/models.dart';
@@ -271,10 +272,10 @@ void main() {
           isError: false,
         ),
       ));
-      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.mic), findsOneWidget);
       expect(find.text('Listening'), findsOneWidget);
       expect(find.text('00:03'), findsOneWidget);
-      expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+      expect(find.byIcon(AppUiIcons.errorCircle), findsNothing);
     });
 
     testWidgets('pending confirmation shows progress fill and tap hint', (tester) async {
@@ -294,7 +295,7 @@ void main() {
       expect(find.text('Tap to edit'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.mic), findsOneWidget);
     });
 
     testWidgets('processing phase shows spinner without transcript debug line',
@@ -309,7 +310,7 @@ void main() {
         ),
       ));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byIcon(Icons.mic_rounded), findsNothing);
+      expect(find.byIcon(AppUiIcons.mic), findsNothing);
       expect(find.text('Transcribing'), findsOneWidget);
     });
 
@@ -328,7 +329,7 @@ void main() {
       expect(find.text('Price Reporter — Planning'), findsOneWidget);
       // Started phase must not render the transcribing spinner or the error icon.
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+      expect(find.byIcon(AppUiIcons.errorCircle), findsNothing);
     });
 
     testWidgets('error phase shows error icon and red primary line', (tester) async {
@@ -342,9 +343,9 @@ void main() {
           onCancel: null,
         ),
       ));
-      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.errorCircle), findsOneWidget);
       expect(find.text('Could not recognize the command'), findsOneWidget);
-      expect(find.byIcon(Icons.mic_rounded), findsNothing);
+      expect(find.byIcon(AppUiIcons.mic), findsNothing);
     });
   });
 }

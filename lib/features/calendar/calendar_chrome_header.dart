@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/features/calendar/calendar_helpers.dart';
@@ -74,10 +75,10 @@ class _CalendarChromeHeaderState extends State<CalendarChromeHeader> {
 
   IconData _modeIcon(CalendarViewMode value) {
     return switch (value) {
-      CalendarViewMode.year => Icons.calendar_view_month_rounded,
-      CalendarViewMode.month => Icons.calendar_month_rounded,
-      CalendarViewMode.week => Icons.calendar_view_week_rounded,
-      CalendarViewMode.events => Icons.view_agenda_outlined,
+      CalendarViewMode.year => AppUiIcons.calendarMonth,
+      CalendarViewMode.month => AppUiIcons.calendarMonthFilled,
+      CalendarViewMode.week => AppUiIcons.calendarWeekStart,
+      CalendarViewMode.events => AppUiIcons.layoutRowTwo,
     };
   }
 
@@ -100,19 +101,19 @@ class _CalendarChromeHeaderState extends State<CalendarChromeHeader> {
       alignmentOffset: const Offset(-110, 8),
       menuChildren: [
         MenuItemButton(
-          leadingIcon: const Icon(Icons.today_rounded),
+          leadingIcon: const Icon(AppUiIcons.calendarToday),
           onPressed: widget.onToday,
           child: Text(t(widget.loc, 'calendar_today')),
         ),
         if (widget.dayFocusActive)
           MenuItemButton(
-            leadingIcon: const Icon(Icons.calendar_month_rounded),
+            leadingIcon: const Icon(AppUiIcons.calendarMonthFilled),
             onPressed: widget.onCollapse,
             child: Text(t(widget.loc, 'calendar_collapse')),
           ),
       ],
       builder: (context, controller, child) => AppIconButton(
-        icon: Icons.more_vert_rounded,
+        icon: AppUiIcons.moreVertical,
         tooltip: t(widget.loc, 'calendar_more_menu'),
         size: AppIconButtonSize.l,
         onPressed: () =>
@@ -134,7 +135,7 @@ class _CalendarChromeHeaderState extends State<CalendarChromeHeader> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppIconButton(
-              icon: Icons.search_rounded,
+              icon: AppUiIcons.search,
               tooltip: t(widget.loc, 'calendar_search'),
               size: AppIconButtonSize.l,
               onPressed: widget.onSearch,

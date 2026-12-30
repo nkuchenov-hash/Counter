@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/paths/path_repository.dart';
@@ -70,7 +71,7 @@ class PathOptionsButton extends StatelessWidget {
           value: _PathOptionAction.edit,
           child: Row(
             children: [
-              const Icon(Icons.edit_outlined, size: 19),
+              const Icon(AppUiIcons.edit, size: 19),
               const SizedBox(width: 10),
               Text(ru ? 'Изменить' : 'Edit'),
             ],
@@ -81,7 +82,7 @@ class PathOptionsButton extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: SizedBox.square(
           dimension: 36,
-          child: Icon(Icons.more_horiz_rounded, size: 21, color: color),
+          child: Icon(AppUiIcons.moreHorizontal, size: 21, color: color),
         ),
       ),
     );
@@ -473,7 +474,7 @@ class _PathActionEditSheetState extends State<_PathActionEditSheet> {
               ),
               AppButton.ghost(
                 label: ru ? 'Добавить' : 'Add',
-                icon: Icons.add_rounded,
+                icon: AppUiIcons.add,
                 size: AppButtonSize.s,
                 onPressed: _addChecklistItem,
               ),
@@ -555,7 +556,7 @@ class _PathChecklistEditorRow extends StatelessWidget {
         IconButton(
           tooltip: 'Delete',
           onPressed: onDelete,
-          icon: const Icon(Icons.close_rounded, size: 19),
+          icon: const Icon(AppUiIcons.dismiss, size: 19),
         ),
       ],
     );
@@ -624,7 +625,7 @@ class _PathSheetFrame extends StatelessWidget {
                         IconButton(
                           tooltip: 'Close',
                           onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(AppUiIcons.dismiss),
                         ),
                         const SizedBox(width: 4),
                         Expanded(

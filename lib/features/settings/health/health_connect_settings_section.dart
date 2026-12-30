@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_button.dart';
@@ -297,7 +298,7 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.warning_amber_rounded,
+                        Icon(AppUiIcons.warning,
                             color: theme.colorScheme.error, size: 20),
                         const SizedBox(width: 8),
                         Expanded(child: Text(_errorText(error),
@@ -333,7 +334,7 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
                     const SizedBox(height: 16),
                     AppButton.secondary(
                       label: _copy('Synchronize now', 'Синхронизировать сейчас'),
-                      icon: Icons.sync_rounded,
+                      icon: AppUiIcons.arrowSync,
                       loading: busy,
                       fullWidth: true,
                       onPressed: busy ? null : () => unawaited(_syncNow()),
@@ -349,7 +350,7 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
                       label: state.phase == CloudSleepSyncPhase.connecting
                           ? _copy('Continue Xiaomi sign-in', 'Продолжить вход в Xiaomi')
                           : _copy('Connect Xiaomi / Mi Fitness', 'Подключить Xiaomi / Mi Fitness'),
-                      icon: Icons.cloud_outlined,
+                      icon: AppUiIcons.cloud,
                       loading: busy,
                       fullWidth: true,
                       onPressed: busy ? null : () => unawaited(_connect()),
@@ -381,7 +382,7 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
                   const SizedBox(height: 12),
                   AppButton.secondary(
                     label: _copy('Recover missing sleep', 'Восстановить пропущенный сон'),
-                    icon: Icons.sync_rounded,
+                    icon: AppUiIcons.arrowSync,
                     fullWidth: true,
                     loading: busy,
                     onPressed: busy ? null : () => unawaited(_recoverFromDevice()),

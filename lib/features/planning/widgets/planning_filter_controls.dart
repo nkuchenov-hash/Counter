@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -66,7 +67,7 @@ class PlanningSortModeBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final desktop = desktopTitle != null;
     final settingsButton = AppIconButton(
-      icon: Icons.settings_rounded,
+      icon: AppUiIcons.settings,
       tooltip: settingsTooltip,
       onPressed: onSettings,
       variant: AppIconButtonVariant.subtle,
@@ -166,7 +167,7 @@ class PlanningQuickAddChrome extends StatelessWidget {
       focusNode: focusNode,
       hintText: hintText,
       actionLabel: addLabel,
-      actionIcon: Icons.add_rounded,
+      actionIcon: AppUiIcons.add,
       onAction: onAdd,
       onSubmitted: (_) => onAdd(),
       loading: loading,

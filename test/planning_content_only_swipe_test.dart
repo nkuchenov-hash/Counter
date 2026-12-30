@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:io';
 
 import 'package:counter/core/date_swipe_physics.dart';
@@ -835,8 +836,8 @@ void main() {
     ));
     expect(find.byKey(const ValueKey('planning-side-previous-day')), findsNothing);
     expect(find.byKey(const ValueKey('planning-side-next-day')), findsNothing);
-    expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    expect(find.byIcon(AppUiIcons.chevronLeftDirectional), findsNothing);
+    expect(find.byIcon(AppUiIcons.chevronRightDirectional), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

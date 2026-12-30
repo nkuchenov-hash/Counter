@@ -2,6 +2,7 @@
 // CALENDAR FEATURE — Full-screen month/week + focused-day task list.
 // UI_ISOLATION (§7). FEATURE-FIRST (§17). All strings via t().
 // ---------------------------------------------------------------------------
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_button.dart';
@@ -361,7 +362,7 @@ class _CalendarViewState extends State<CalendarView>
                                 child: AppSettingsNavigationRow(
                                   title: task.title,
                                   subtitle: DateFormat.yMMMd(currentLocale.value).format(day),
-                                  leading: const AppSettingsMenuIcon(icon: Icons.event_outlined),
+                                  leading: const AppSettingsMenuIcon(icon: AppUiIcons.calendar),
                                   onTap: () {
                                     Navigator.of(sheetContext).pop();
                                     _onDayTapped(day, openPlans: false);
@@ -625,11 +626,11 @@ class _CalendarViewState extends State<CalendarView>
                     children: [
                       AppButton.secondary(
                         label: t(loc, 'calendar_today'),
-                        icon: Icons.today_rounded,
+                        icon: AppUiIcons.calendarToday,
                         onPressed: _goToday,
                       ),
                       AppIconButton(
-                        icon: Icons.add_rounded,
+                        icon: AppUiIcons.add,
                         tooltip: t(loc, 'calendar_add_plan'),
                         variant: AppIconButtonVariant.filled,
                         size: AppIconButtonSize.l,

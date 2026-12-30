@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:math' as math;
 
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
@@ -121,7 +122,7 @@ class PlanCardCheckboxState extends State<PlanCardCheckbox>
                           ),
                         ),
                         child: Icon(
-                          Icons.check_rounded,
+                          AppUiIcons.checkmark,
                           size: widget.size * 0.56,
                           color: PlanCardTokens.playFor(context),
                         ),
@@ -280,7 +281,7 @@ class PlanCardRecurringGlyph extends StatelessWidget {
         ? PlanCardTokens.mutedFor(context).withValues(alpha: 0.45)
         : PlanCardTokens.mutedFor(context).withValues(alpha: 0.88);
     return Icon(
-      Icons.autorenew_rounded,
+      AppUiIcons.arrowSync,
       size: PlanCardGeom.recurringIconSize,
       color: color,
     );
@@ -333,7 +334,7 @@ class PlanCardMenuButtonState extends State<PlanCardMenuButton> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.more_vert_rounded,
+                  AppUiIcons.moreVertical,
                   size: 18,
                   color: PlanCardTokens.menuStrokeFor(context),
                 ),

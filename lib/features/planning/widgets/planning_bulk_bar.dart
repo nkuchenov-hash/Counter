@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
@@ -48,13 +49,13 @@ class PlanningBulkBottomBar extends StatelessWidget {
               ),
               AppIconButton(
                 tooltip: t(loc, 'plan_bulk_edit'),
-                icon: Icons.edit_outlined,
+                icon: AppUiIcons.edit,
                 size: AppIconButtonSize.s,
                 onPressed: onBulkEdit,
               ),
               AppIconButton(
                 tooltip: t(loc, 'delete'),
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 variant: AppIconButtonVariant.danger,
                 size: AppIconButtonSize.s,
                 onPressed: onBulkDelete,

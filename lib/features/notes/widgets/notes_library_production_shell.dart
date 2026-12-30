@@ -1,5 +1,6 @@
 // Production Notes library shell; Lists/Brain own data and mutations.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -270,7 +271,7 @@ class _MobileNotesLibrary extends StatelessWidget {
               Row(
                 children: [
                   AppIconButton(
-                    icon: Icons.space_dashboard_outlined,
+                    icon: AppUiIcons.layoutColumnTwo,
                     tooltip: header.locale.toLowerCase().startsWith('ru')
                         ? 'Папки' : 'Folders',
                     size: AppIconButtonSize.l,
@@ -328,7 +329,7 @@ class _MobileNotesLibrary extends StatelessWidget {
                     glass: false,
                     suffixIcon: header.searchQuery.trim().isNotEmpty
                         ? AppIconButton(
-                             icon: Icons.close_rounded,
+                             icon: AppUiIcons.dismiss,
                              tooltip: t(header.locale, 'cancel'),
                              size: AppIconButtonSize.s,
                              onPressed: header.onClearSearch)
@@ -337,7 +338,7 @@ class _MobileNotesLibrary extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 AppIconButton(
-                  icon: Icons.edit_outlined,
+                  icon: AppUiIcons.edit,
                   tooltip: t(header.locale, 'notes_v3_empty_create'),
                   size: AppIconButtonSize.l,
                   variant: AppIconButtonVariant.filled,
@@ -515,7 +516,7 @@ class _MobileNotesFoldersSheet extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.menu_open_rounded,
+                      AppUiIcons.panelLeftExpand,
                       size: 28,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -545,7 +546,7 @@ class _MobileNotesFoldersSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 18),
                   children: [
                     _MobileFolderRow(
-                      icon: Icons.all_inbox_rounded,
+                      icon: AppUiIcons.mailInboxAll,
                       label: locale == 'ru' ? 'Все заметки' : 'All notes',
                       count: allCount,
                       selected: adapter.filterCategoryId == null,
@@ -582,7 +583,7 @@ class _MobileNotesFoldersSheet extends StatelessWidget {
                       child: Divider(height: 1),
                     ),
                     _MobileFolderRow(
-                      icon: Icons.tune_rounded,
+                      icon: AppUiIcons.options,
                       label: locale == 'ru' ? 'Настроить категории' : 'Manage categories',
                       selected: false,
                       onTap: () {
@@ -619,7 +620,7 @@ class _MobileCategoryFolderRow extends StatelessWidget {
         .getBacklogPlansSnapshot(categoryId: id, includeCompleted: true)
         .length;
     return _MobileFolderRow(
-      icon: Icons.folder_outlined,
+      icon: AppUiIcons.folder,
       category: rule,
       label: rule.name.trim().isEmpty ? '—' : rule.name.trim(),
       count: count,
@@ -698,7 +699,7 @@ class _MobileFolderRow extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 Icon(
-                  Icons.chevron_right_rounded,
+                  AppUiIcons.chevronRightDirectional,
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
                 ),
               ],
@@ -864,13 +865,13 @@ class _ViewSwitch extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _HtmlViewButton(
-            icon: Icons.grid_view_rounded,
+            icon: AppUiIcons.grid,
             selected: adapter.notesView == NotesLibraryView.grid,
             onTap: () => adapter.onViewChanged(NotesLibraryView.grid),
           ),
           const SizedBox(width: 2),
           _HtmlViewButton(
-            icon: Icons.view_list_rounded,
+            icon: AppUiIcons.listDirectional,
             selected: adapter.notesView == NotesLibraryView.list,
             onTap: () => adapter.onViewChanged(NotesLibraryView.list),
           ),
@@ -952,8 +953,8 @@ class _CheckboxModeButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Icon(
             adapter.checkboxesOn
-                ? Icons.check_box_rounded
-                : Icons.check_box_outline_blank_rounded,
+                ? AppUiIcons.checkboxCheckedFilled
+                : AppUiIcons.checkboxUnchecked,
             size: 20,
             color: adapter.checkboxesOn
                 ? kNotesAccent
@@ -986,7 +987,7 @@ class _NewNoteButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+              const Icon(AppUiIcons.add, size: 16, color: Colors.white),
               const SizedBox(width: 7),
               Text(
                 _newNoteLabel(locale),
@@ -1116,7 +1117,7 @@ class _NotesPhysicalFolderTabsState extends State<_NotesPhysicalFolderTabs> {
       folders.add(NotesFolderTabData(
         id: id,
         label: rule.name.trim().isEmpty ? '—' : rule.name.trim(),
-        icon: Icons.folder_outlined,
+        icon: AppUiIcons.folder,
         category: rule,
         paper: notesFolderPaper(context, id),
         accent: rule.colorOrDefault,

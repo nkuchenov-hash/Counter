@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/data/database_service.dart';
@@ -146,7 +147,7 @@ class _WearTimerScreenState extends State<WearTimerScreen> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.add_rounded),
+                      leading: const Icon(AppUiIcons.add),
                       title: Text(t(locale, 'category_picker_add_root')),
                       subtitle: categoryCreateFromPickerAllowed()
                           ? null

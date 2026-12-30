@@ -2,6 +2,7 @@
 // Per-tag default plan block durations (`tags.default_plan_duration_minutes`).
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -256,7 +257,7 @@ class _TagDefaultDurationSettingsViewState
               ),
             ),
             trailing: Icon(
-              Icons.chevron_right_rounded,
+              AppUiIcons.chevronRightDirectional,
               color: scheme.onSurfaceVariant,
               size: 22,
             ),

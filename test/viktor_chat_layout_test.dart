@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:typed_data';
 
 import 'package:counter/data/ai/viktor_voice_recorder.dart';
@@ -170,7 +171,7 @@ void main() {
       home: ViktorChatPage(wallDay: DateTime(2026, 10, 28)),
     ));
     expect(find.byType(AppSettingsBackHeader), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(AppUiIcons.arrowLeftDirectional), findsOneWidget);
     expect(find.byIcon(Icons.menu), findsNothing);
     expect(find.text('Виктор'), findsOneWidget);
     expect(find.text('Общий чат'), findsNothing);
@@ -215,9 +216,9 @@ void main() {
       ));
       await tester.pump();
       expect(find.text('Виктор'), findsOneWidget);
-      expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.mic), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.arrowUp), findsOneWidget);
+      expect(find.byIcon(AppUiIcons.options), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       final fieldFinder = find.byKey(const Key('viktor_composer_input'));

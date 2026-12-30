@@ -1,5 +1,6 @@
 // Canonical Omni picker: one adaptive route, editable wall-clock fields and
 // touch controls. Date-only/time-only callers keep their explicit semantics.
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:math' as math;
 
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -268,6 +269,7 @@ class _OmniPickerState extends State<_OmniPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<int>(
+          icon: const Icon(AppUiIcons.chevronDown),
           initialValue: _day.month,
           decoration: InputDecoration(labelText: _ru ? 'Месяц' : 'Month'),
           items: [

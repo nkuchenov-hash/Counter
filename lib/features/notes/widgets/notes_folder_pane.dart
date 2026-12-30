@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/data/database_service.dart';
@@ -165,7 +166,7 @@ class NotesFolderTabStrip extends StatelessWidget {
     final addTab = _PhysicalNotesTab(
       key: const ValueKey('notes-tab-add'),
       label: '',
-      icon: Icons.add_rounded,
+      icon: AppUiIcons.add,
       paper: const Color(0xFF111827),
       accent: Colors.white,
       selected: false,

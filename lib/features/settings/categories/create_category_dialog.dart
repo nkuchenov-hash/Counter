@@ -1,3 +1,4 @@
+import 'package:counter/core/legacy_category_icon_ids.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'dart:async';
@@ -81,7 +82,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
         id: db.newId(),
         name: name,
         colorValue: defaultColorValue,
-        iconCodePoint: Icons.folder_rounded.codePoint,
+        iconCodePoint: LegacyCategoryIconIds.folderRounded,
       );
       final createdId =
           await DatabaseService.instance.addNestedCategory(widget.parentId, child);

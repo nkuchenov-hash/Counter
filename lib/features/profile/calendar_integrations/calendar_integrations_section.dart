@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_button.dart';
@@ -202,8 +203,8 @@ class _ProviderCard extends StatelessWidget {
   ) onCalendarChanged;
 
   IconData get _icon => switch (provider) {
-        CalendarIntegrationProvider.microsoft => Icons.video_call_rounded,
-        CalendarIntegrationProvider.google => Icons.calendar_month_rounded,
+        CalendarIntegrationProvider.microsoft => AppUiIcons.videoAdd,
+        CalendarIntegrationProvider.google => AppUiIcons.calendarMonthFilled,
       };
 
   @override
@@ -248,7 +249,7 @@ class _ProviderCard extends StatelessWidget {
               if (!connected)
                 AppButton.secondary(
                   label: t(locale, 'calendar_integrations_connect'),
-                  icon: Icons.link_rounded,
+                  icon: AppUiIcons.link,
                   size: AppButtonSize.s,
                   loading: busy,
                   onPressed: connection?.serverConfigured == false
@@ -258,7 +259,7 @@ class _ProviderCard extends StatelessWidget {
               else
                 AppButton.ghost(
                   label: t(locale, 'calendar_integrations_refresh'),
-                  icon: Icons.refresh_rounded,
+                  icon: AppUiIcons.arrowClockwise,
                   size: AppButtonSize.s,
                   loading: busy,
                   onPressed: onRefresh,
@@ -308,14 +309,14 @@ class _ProviderCard extends StatelessWidget {
               children: [
                 AppButton.secondary(
                   label: t(locale, 'calendar_integrations_sync_now'),
-                  icon: Icons.sync_rounded,
+                  icon: AppUiIcons.arrowSync,
                   size: AppButtonSize.s,
                   loading: busy,
                   onPressed: onSync,
                 ),
                 AppButton.ghost(
                   label: t(locale, 'calendar_integrations_disconnect'),
-                  icon: Icons.link_off_rounded,
+                  icon: AppUiIcons.linkDismiss,
                   size: AppButtonSize.s,
                   onPressed: busy ? null : onDisconnect,
                 ),
@@ -377,6 +378,7 @@ class _CalendarSourceTile extends StatelessWidget {
           ),
           if (calendar.enabled)
             DropdownButtonFormField<String?>(
+              icon: const Icon(AppUiIcons.chevronDown),
               value: selectedFallback,
               isExpanded: true,
               decoration: InputDecoration(

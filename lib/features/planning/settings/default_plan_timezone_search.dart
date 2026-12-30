@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/features/settings/timezone_settings.dart' as tz_settings;import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.dart';class DefaultPlanTimezoneSearchDelegate extends SearchDelegate<String?> {
   DefaultPlanTimezoneSearchDelegate({
     required this.loc,
@@ -12,7 +13,7 @@ import 'package:counter/features/settings/timezone_settings.dart' as tz_settings
     return [
       if (query.isNotEmpty)
         IconButton(
-          icon: const Icon(Icons.clear_rounded),
+          icon: const Icon(AppUiIcons.dismiss),
           onPressed: () => query = '',
         ),
     ];
@@ -21,7 +22,7 @@ import 'package:counter/features/settings/timezone_settings.dart' as tz_settings
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.arrow_back_rounded),
+      icon: const Icon(AppUiIcons.arrowLeftDirectional),
       onPressed: () => close(context, null),
     );
   }

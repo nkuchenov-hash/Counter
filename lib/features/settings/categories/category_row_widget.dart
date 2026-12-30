@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/tag_contrast.dart' show tagSolidAccentOnSurface;
 import 'package:counter/data/database_service.dart';
@@ -267,7 +268,7 @@ class CategoryRowWidget extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.add_rounded,
+                    AppUiIcons.add,
                     size: layout.addGlyphSize,
                     color: scheme.outline,
                   ),

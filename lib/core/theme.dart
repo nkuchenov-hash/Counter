@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import 'package:counter/core/app_colors.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -32,6 +33,14 @@ ThemeData _buildAppTheme(ColorScheme scheme) {
 
   return ThemeData(
     useMaterial3: true,
+    // Material widgets remain interaction primitives; visible default artwork
+    // uses the same canonical Fluent glyph source as feature-owned actions.
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(AppUiIcons.arrowLeftDirectional),
+      closeButtonIconBuilder: (_) => const Icon(AppUiIcons.dismiss),
+      drawerButtonIconBuilder: (_) => const Icon(AppUiIcons.navigation),
+      endDrawerButtonIconBuilder: (_) => const Icon(AppUiIcons.navigation),
+    ),
     // Bundled geometric Onest typeface with Cyrillic support; no runtime
     // network dependency and consistent metrics on Android, Windows and Web.
     fontFamily: 'Onest',
@@ -86,6 +95,7 @@ ThemeData _buildAppTheme(ColorScheme scheme) {
       }),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
+      selectedIcon: const Icon(AppUiIcons.checkmark),
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: scheme.primary,
         selectedForegroundColor: scheme.onPrimary,

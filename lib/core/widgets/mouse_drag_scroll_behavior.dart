@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -149,7 +150,7 @@ class AppReorderHandle extends StatelessWidget {
             child: SizedBox(
               width: 36,
               height: 36,
-              child: Icon(Icons.drag_indicator_rounded, size: 20, color: color),
+              child: Icon(AppUiIcons.reOrderDotsVertical, size: 20, color: color),
             ),
           ),
         ),

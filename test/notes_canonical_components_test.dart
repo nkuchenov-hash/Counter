@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:math' as math;
@@ -306,7 +307,7 @@ void main() {
     const surfaceKey = ValueKey('notes-embedded-editor-rounded-surface');
     final clip = tester.widget<ClipRRect>(find.byKey(surfaceKey));
     expect(clip.borderRadius, BorderRadius.circular(20));
-    final back = find.byIcon(Icons.arrow_back_rounded);
+    final back = find.byIcon(AppUiIcons.arrowLeftDirectional);
     final bounds = tester.getRect(find.byKey(surfaceKey));
     expect(bounds.width, 760);
     expect(tester.getTopLeft(back).dy - bounds.top, greaterThan(20));
@@ -986,14 +987,14 @@ Widget _host(Widget child) {
 
 IconData _iconFor(NotesToolbarTool tool) {
   return switch (tool) {
-    NotesToolbarTool.heading => Icons.title_rounded,
-    NotesToolbarTool.text => Icons.text_fields_rounded,
-    NotesToolbarTool.quote => Icons.format_quote_rounded,
-    NotesToolbarTool.list => Icons.format_list_bulleted_rounded,
-    NotesToolbarTool.checklist => Icons.checklist_rounded,
-    NotesToolbarTool.table => Icons.table_chart_rounded,
-    NotesToolbarTool.drawing => Icons.draw_rounded,
-    NotesToolbarTool.image => Icons.image_rounded,
-    NotesToolbarTool.audio => Icons.mic_rounded,
+    NotesToolbarTool.heading => AppUiIcons.textT,
+    NotesToolbarTool.text => AppUiIcons.textFont,
+    NotesToolbarTool.quote => AppUiIcons.textQuote,
+    NotesToolbarTool.list => AppUiIcons.textBulletListLtrDirectional,
+    NotesToolbarTool.checklist => AppUiIcons.taskListLtr,
+    NotesToolbarTool.table => AppUiIcons.table,
+    NotesToolbarTool.drawing => AppUiIcons.handDraw,
+    NotesToolbarTool.image => AppUiIcons.image,
+    NotesToolbarTool.audio => AppUiIcons.mic,
   };
 }

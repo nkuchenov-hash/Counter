@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/mouse_drag_scroll_behavior.dart';
@@ -244,7 +245,7 @@ class _PathStageCardState extends State<PathStageCard> {
             alignment: Alignment.centerLeft,
             child: AppButton.ghost(
               label: widget.ru ? 'Добавить пункт' : 'Add item',
-              icon: Icons.add_rounded,
+              icon: AppUiIcons.add,
               size: AppButtonSize.s,
               onPressed: widget.onAddAction,
             ),
@@ -424,8 +425,8 @@ class _StageHeaderSide extends StatelessWidget {
             height: 28,
             child: Icon(
               expanded
-                  ? Icons.keyboard_arrow_up_rounded
-                  : Icons.keyboard_arrow_down_rounded,
+                  ? AppUiIcons.chevronUp
+                  : AppUiIcons.chevronDown,
               size: 24,
               color: mutedColor,
             ),

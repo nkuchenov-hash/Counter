@@ -3,6 +3,7 @@
 // Styling: global themes from main.dart ([appLightTheme]/[appDarkTheme]); width [kAuthFormMaxWidth].
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/theme.dart';
@@ -271,7 +272,7 @@ class _AuthViewState extends State<AuthView> {
   }) {
     return IconButton(
       icon: Icon(
-        obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        obscure ? AppUiIcons.eye : AppUiIcons.eyeOff,
       ),
       tooltip: obscure ? _t('auth_show_password') : _t('auth_hide_password'),
       onPressed: onToggle,
@@ -326,7 +327,7 @@ class _AuthViewState extends State<AuthView> {
                             onPressed: _loading
                                 ? null
                                 : () => _oauth(PbOauthProviderNames.google),
-                            icon: const Icon(Icons.g_mobiledata, size: 28),
+                            icon: const Icon(AppUiIcons.arrowEnter, size: 28),
                             label: Text(_t('auth_oauth_google')),
                           ),
                         if (_oauthProviders.contains(
@@ -336,7 +337,7 @@ class _AuthViewState extends State<AuthView> {
                             onPressed: _loading
                                 ? null
                                 : () => _oauth(PbOauthProviderNames.yandex),
-                            icon: const Icon(Icons.login),
+                            icon: const Icon(AppUiIcons.arrowEnter),
                             label: Text(_t('auth_oauth_yandex')),
                           ),
                       ],

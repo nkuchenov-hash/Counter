@@ -49,7 +49,7 @@ class _InputsDemoState extends State<_InputsDemo> {
             focusNode: _entryFocus,
             hintText: 'Add a record',
             actionLabel: 'Start',
-            actionIcon: Icons.play_arrow_rounded,
+            actionIcon: AppUiIcons.playFilled,
             onAction: _mockAction,
           ),
         ),

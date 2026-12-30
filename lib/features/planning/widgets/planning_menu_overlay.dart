@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -172,7 +173,7 @@ class SemicirclePlanningMenuOverlayState
                 _labeledAction(
                   index: 0,
                   offsetFromHub: _orbitOffsetLeftArc(2 * math.pi / 3),
-                  icon: Icons.edit_rounded,
+                  icon: AppUiIcons.edit,
                   label: t(loc, 'plan_sheet_edit'),
                   background: scheme.primaryContainer,
                   foreground: scheme.onPrimaryContainer,
@@ -181,7 +182,7 @@ class SemicirclePlanningMenuOverlayState
                 _labeledAction(
                   index: 1,
                   offsetFromHub: _orbitOffsetLeftArc(math.pi),
-                  icon: Icons.checklist_rounded,
+                  icon: AppUiIcons.taskListLtr,
                   label: t(loc, 'plan_sheet_select'),
                   background: scheme.secondaryContainer,
                   foreground: scheme.onSecondaryContainer,
@@ -190,7 +191,7 @@ class SemicirclePlanningMenuOverlayState
                 _labeledAction(
                   index: 2,
                   offsetFromHub: _orbitOffsetLeftArc(4 * math.pi / 3),
-                  icon: Icons.delete_outline_rounded,
+                  icon: AppUiIcons.delete,
                   label: t(loc, 'plan_sheet_delete'),
                   background: scheme.errorContainer,
                   foreground: scheme.onErrorContainer,
@@ -217,7 +218,7 @@ class SemicirclePlanningMenuOverlayState
                               width: _hub,
                               height: _hub,
                               child: Icon(
-                                Icons.close_rounded,
+                                AppUiIcons.dismiss,
                                 color: scheme.onPrimary,
                                 size: 26,
                               ),

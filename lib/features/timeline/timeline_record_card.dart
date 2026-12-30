@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/category_icon_system.dart';
@@ -210,7 +211,7 @@ class TimelineRecordCardState extends State<TimelineRecordCard> {
                   backgroundColor: Theme.of(context).colorScheme.error,
                   foregroundColor: Theme.of(context).colorScheme.onError,
                 ),
-                icon: const Icon(Icons.stop_rounded, size: 20),
+                icon: const Icon(AppUiIcons.stopFilled, size: 20),
                 label: Text(t(currentLocale.value, 'stop')),
               ),
             ),
@@ -219,7 +220,7 @@ class TimelineRecordCardState extends State<TimelineRecordCard> {
               splashFactory: NoSplash.splashFactory,
               hoverColor: Colors.transparent,
             ),
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const Icon(AppUiIcons.delete),
             tooltip: t(currentLocale.value, 'delete'),
             onPressed: _confirmDelete,
           ),

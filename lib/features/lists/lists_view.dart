@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // LISTS / BACKLOG — Undated plans ([PlanningTask.startTime] == null). UI_ISOLATION.
 // ---------------------------------------------------------------------------
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -1114,8 +1115,8 @@ class _NotesLibraryHeader extends StatelessWidget {
                     ? t(locale, 'notes_v3_checkbox_mode_off')
                     : t(locale, 'notes_v3_checkbox_mode_on'),
                 icon: checkboxesOn
-                    ? Icons.check_box_rounded
-                    : Icons.check_box_outline_blank_rounded,
+                    ? AppUiIcons.checkboxCheckedFilled
+                    : AppUiIcons.checkboxUnchecked,
                 selected: checkboxesOn,
                 size: AppIconButtonSize.s,
                 onPressed: () => onCheckboxModeChanged(!checkboxesOn),
@@ -1129,14 +1130,14 @@ class _NotesLibraryHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     AppIconButton(
-                      icon: Icons.grid_view_rounded,
+                      icon: AppUiIcons.grid,
                       selected: notesView == NotesLibraryView.grid,
                       onPressed: () => onViewChanged(NotesLibraryView.grid),
                       tooltip: t(locale, 'notes_v3_view_grid'),
                       size: AppIconButtonSize.s,
                     ),
                     AppIconButton(
-                      icon: Icons.view_list_rounded,
+                      icon: AppUiIcons.listDirectional,
                       selected: notesView == NotesLibraryView.list,
                       onPressed: () => onViewChanged(NotesLibraryView.list),
                       tooltip: t(locale, 'notes_v3_view_list'),
@@ -1148,7 +1149,7 @@ class _NotesLibraryHeader extends StatelessWidget {
 
               AppIconButton(
                 tooltip: t(locale, 'notes_editor_more_tooltip'),
-                icon: Icons.tune_rounded,
+                icon: AppUiIcons.options,
                 size: AppIconButtonSize.s,
                 onPressed: onOpenSettings,
               ),
@@ -1165,7 +1166,7 @@ class _NotesLibraryHeader extends StatelessWidget {
   suffixIcon: searchQuery.trim().isNotEmpty
       ? AppIconButton(
           tooltip: t(locale, 'cancel'),
-          icon: Icons.close_rounded,
+          icon: AppUiIcons.dismiss,
           size: AppIconButtonSize.s,
           onPressed: onClearSearch,
         )
@@ -1195,7 +1196,7 @@ class _NotesLibraryEmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 32),
       children: [
         Icon(
-          noResults ? Icons.search_off_rounded : Icons.note_add_outlined,
+          noResults ? AppUiIcons.search : AppUiIcons.noteAdd,
           size: 56,
           color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
         ),

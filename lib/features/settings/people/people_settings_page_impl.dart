@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -152,7 +153,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
             IconButton(
               tooltip: peopleT(_locale, 'refresh'),
               onPressed: _loading ? null : () => unawaited(_loadHome()),
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(AppUiIcons.arrowClockwise),
             ),
           ],
         ),
@@ -171,7 +172,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
                 IconButton(
                   tooltip: peopleT(_locale, 'refresh'),
                   onPressed: _loading ? null : () => unawaited(_loadHome()),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppUiIcons.arrowClockwise),
                 ),
               ]),
               const SizedBox(height: 12),
@@ -188,17 +189,17 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
               segments: <ButtonSegment<PeopleSettingsDestination>>[
                 ButtonSegment<PeopleSettingsDestination>(
                   value: PeopleSettingsDestination.people,
-                  icon: const Icon(Icons.people_alt_rounded),
+                  icon: const Icon(AppUiIcons.people),
                   label: Text(peopleT(_locale, 'tab_people')),
                 ),
                 ButtonSegment<PeopleSettingsDestination>(
                   value: PeopleSettingsDestination.circles,
-                  icon: const Icon(Icons.hub_rounded),
+                  icon: const Icon(AppUiIcons.connected),
                   label: Text(peopleT(_locale, 'tab_circles')),
                 ),
                 ButtonSegment<PeopleSettingsDestination>(
                   value: PeopleSettingsDestination.sources,
-                  icon: const Icon(Icons.sync_alt_rounded),
+                  icon: const Icon(AppUiIcons.arrowBidirectionalLeftRight),
                   label: Text(peopleT(_locale, 'tab_sources')),
                 ),
               ],
@@ -267,7 +268,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
           alignment: Alignment.centerLeft,
           child: AppButton.primary(
             label: peopleT(_locale, 'add_person'),
-            icon: Icons.person_add_alt_1_rounded,
+            icon: AppUiIcons.personAdd,
             onPressed: () => unawaited(_showPersonEditor()),
           ),
         ),
@@ -318,7 +319,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
           alignment: Alignment.centerLeft,
           child: AppButton.primary(
             label: peopleT(_locale, 'add_circle'),
-            icon: Icons.add_rounded,
+            icon: AppUiIcons.add,
             onPressed: () => unawaited(_showCircleEditor()),
           ),
         ),
@@ -340,7 +341,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.hub_rounded)),
+                leading: const CircleAvatar(child: Icon(AppUiIcons.connected)),
                 title: Text(circle.name),
                 subtitle: Text(
                   peopleTf(
@@ -350,7 +351,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
                   ),
                 ),
                 onTap: () => unawaited(_showCircleEditor(circle: circle)),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(AppUiIcons.chevronRightDirectional),
               ),
             ),
       ],
@@ -601,7 +602,7 @@ class _PersonCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded),
+              const Icon(AppUiIcons.chevronRightDirectional),
             ],
           ),
         ),
@@ -639,7 +640,7 @@ class _InlineError extends StatelessWidget {
           ],
           AppButton.secondary(
             label: peopleT(currentLocale.value, 'retry'),
-            icon: Icons.refresh_rounded,
+            icon: AppUiIcons.arrowClockwise,
             onPressed: onRetry,
           ),
         ],

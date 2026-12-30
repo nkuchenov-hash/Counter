@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_build_info.dart';
@@ -337,7 +338,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ProfileSettingsDestination.morning => const MorningStartSettingsSection(),
       ProfileSettingsDestination.viktor => AppButton.primary(
         label: locale.startsWith('ru') ? 'Открыть Виктора' : 'Open Viktor',
-        icon: Icons.auto_awesome_rounded,
+        icon: AppUiIcons.sparkle,
         onPressed: widget.onOpenViktor,
       ),
       ProfileSettingsDestination.about => Text(
@@ -394,6 +395,8 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             Expanded(
               child: DropdownMenu<String>(
+                trailingIcon: const Icon(AppUiIcons.chevronDown),
+                selectedTrailingIcon: const Icon(AppUiIcons.chevronUp),
                 key: ValueKey(_language),
                 initialSelection: _language,
                 expandedInsets: EdgeInsets.zero,
@@ -528,7 +531,7 @@ class _MorningStartSettingsSectionState
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
                 onPressed: () => unawaited(_load()),
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(AppUiIcons.arrowClockwise),
               )
             : const SizedBox(
                 width: 20,

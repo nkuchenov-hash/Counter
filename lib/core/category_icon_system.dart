@@ -1,3 +1,4 @@
+import 'package:counter/core/legacy_category_icon_ids.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,6 +7,7 @@ import 'package:counter/core/category_icon_catalog_generated.g.dart';
 import 'package:counter/core/category_icon_labels.dart';
 import 'package:counter/core/category_icon_search.dart';
 import 'package:counter/core/category_icon_svg_catalog.dart';
+import 'package:counter/core/category_icon_legacy_replacements.dart';
 import 'package:counter/core/fluent_full_catalog_generated.g.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/data/local_sync/category_local_journal.dart';
@@ -154,7 +156,22 @@ const List<String> kLegacyCategorySubjectKeys = [
 
 // Existing font artwork keeps exact identity. New selectable glyphs are
 // genuine pinned SVGs with their own stable IDs and never replace old keys.
-// Material fallback artwork remains renderable for old saved categories only.
+// Old saved category IDs keep their original identifiers. Their display artwork
+// uses official Fluent or an exact-subject, optically harmonized replacement.
+const _legacyOnlyArtworkKeys = <String>{
+  'door', 'wardrobe', 'yoga', 'chair', 'fridge', 'microwave', 'bath', 'flowers',
+};
+const Map<String, String> _legacySupplementalArtwork = {
+  'yoga': 'health__exercise_yoga',
+  'fridge': 'fluent__refrigerator',
+  'microwave': 'fluent__microwave',
+  'bath': 'phosphor__bathtub',
+};
+
+CategorySupplementalIcon? _supplementalArtworkFor(String? key) =>
+    kLegacyCategoryReplacementArtwork[key] ??
+    kCategorySupplementalIcons[_legacySupplementalArtwork[key] ?? key];
+
 typedef _CategoryGlyphPair = (IconData, IconData);
 
 _CategoryGlyphPair _glyphPair(MatchedCategoryIcon icon) =>
@@ -177,6 +194,7 @@ final List<String> _everydayCandidateKeys = List<String>.unmodifiable(
 final Map<_CategoryGlyphPair, String> _everydayRepresentatives = () {
   final selected = <_CategoryGlyphPair, String>{};
   for (final key in _everydayCandidateKeys) {
+    if (_legacyOnlyArtworkKeys.contains(key)) continue;
     final icon = kMatchedCategoryIcons[key];
     if (icon == null) continue;
     final glyph = _glyphPair(icon);
@@ -188,6 +206,8 @@ final Map<_CategoryGlyphPair, String> _everydayRepresentatives = () {
 }();
 
 bool isSelectableCategoryIconKey(String key) {
+  // This function controls new picker choices only, not saved category validity.
+  if (_legacyOnlyArtworkKeys.contains(key)) return false;
   if (kCategorySupplementalIcons.containsKey(key) ||
       _additionalEverydayFluent.containsKey(key)) return true;
   final icon = kMatchedCategoryIcons[key];
@@ -203,6 +223,8 @@ final Map<_CategoryGlyphPair, String> _fluentRepresentativeKeys = {
 };
 
 String? categoryPickerRepresentative(String key) {
+  // Existing saved keys keep exact artwork; do not mutate old Favorites IDs.
+  if (_legacyOnlyArtworkKeys.contains(key)) return null;
   if (kCategorySupplementalIcons.containsKey(key)) return key;
   final icon = kMatchedCategoryIcons[key] ?? kFullFluentCategoryIcons[key];
   if (icon == null) return null;
@@ -461,6 +483,8 @@ class CategoryIconStore extends ChangeNotifier {
   /// the same artwork; unmatched legacy keys still render the neutral folder.
   static CategoryIconChoice choiceFor(String key) {
     final canonical = canonicalKey(key) ?? key;
+    final replacement = kLegacyCategoryReplacementArtwork[canonical];
+    if (replacement != null) return CategoryIconChoice(canonical, replacement.ru, replacement.en, replacement.group, replacement.aliases);
     final representative = categoryPickerRepresentative(canonical);
     final existing = _catalogByKey[canonical] ?? _legacyByKey[canonical] ??
         _catalogByKey[representative];
@@ -477,14 +501,17 @@ class CategoryIconStore extends ChangeNotifier {
   /// Legacy font glyphs keep their original separate variants. A new
   /// outline-only licensed glyph never pretends to have a filled version.
   static bool supportsFill(String key) =>
-      kCategorySupplementalIcons[canonicalKey(key)]?.supportsFill ?? true;
+      _supplementalArtworkFor(canonicalKey(key))?.supportsFill ?? true;
 
   // Kept for existing callers; now includes the approved supplement as well.
   static int get fullFluentCount => _fullFluentCatalog.length;
   static bool isValidKey(String key) =>
+      _legacyOnlyArtworkKeys.contains(key) ||
       kMatchedCategoryIcons.containsKey(key) ||
       kFullFluentCategoryIcons.containsKey(key) ||
-      kCategorySupplementalIcons.containsKey(key);
+      kCategorySupplementalIcons.containsKey(key) ||
+      _legacySupplementalArtwork.containsKey(key) ||
+      kLegacyCategoryReplacementArtwork.containsKey(key);
   static String? canonicalKey(String key) => isValidKey(key)
       ? key : kPreviousIconAliases[key];
 
@@ -693,25 +720,25 @@ class CategoryIconStore extends ChangeNotifier {
   /// Best-effort initial mapping; never overwrites the original Material codepoint.
   static String _legacyKey(CategoryRule rule) {
     final cp = rule.iconCodePoint;
-    if (cp == Icons.work_rounded.codePoint ||
-        cp == Icons.work_outline_rounded.codePoint) return 'briefcase';
-    if (cp == Icons.home_rounded.codePoint) return 'home';
-    if (cp == Icons.favorite_rounded.codePoint ||
-        cp == Icons.favorite_border_rounded.codePoint ||
-        cp == Icons.fitness_center_rounded.codePoint) return 'heart';
-    if (cp == Icons.restaurant_rounded.codePoint ||
-        cp == Icons.local_cafe_rounded.codePoint) return 'cake';
-    if (cp == Icons.bedtime_outlined.codePoint ||
-        cp == Icons.bed_rounded.codePoint) return 'moon';
-    if (cp == Icons.book_rounded.codePoint ||
-        cp == Icons.school_rounded.codePoint ||
-        cp == Icons.menu_book_outlined.codePoint) return 'book';
-    if (cp == Icons.schedule_rounded.codePoint ||
-        cp == Icons.access_time_rounded.codePoint) return 'clock';
-    if (cp == Icons.shopping_cart_outlined.codePoint ||
-        cp == Icons.account_balance_wallet_outlined.codePoint) return 'cart';
-    if (cp == Icons.camera_alt_outlined.codePoint) return 'camera';
-    if (cp == Icons.star_outline_rounded.codePoint) return 'star';
+    if (cp == LegacyCategoryIconIds.workRounded ||
+        cp == LegacyCategoryIconIds.workOutlineRounded) return 'briefcase';
+    if (cp == LegacyCategoryIconIds.homeRounded) return 'home';
+    if (cp == LegacyCategoryIconIds.favoriteRounded ||
+        cp == LegacyCategoryIconIds.favoriteBorderRounded ||
+        cp == LegacyCategoryIconIds.fitnessCenterRounded) return 'heart';
+    if (cp == LegacyCategoryIconIds.restaurantRounded ||
+        cp == LegacyCategoryIconIds.localCafeRounded) return 'cake';
+    if (cp == LegacyCategoryIconIds.bedtimeOutlined ||
+        cp == LegacyCategoryIconIds.bedRounded) return 'moon';
+    if (cp == LegacyCategoryIconIds.bookRounded ||
+        cp == LegacyCategoryIconIds.schoolRounded ||
+        cp == LegacyCategoryIconIds.menuBookOutlined) return 'book';
+    if (cp == LegacyCategoryIconIds.scheduleRounded ||
+        cp == LegacyCategoryIconIds.accessTimeRounded) return 'clock';
+    if (cp == LegacyCategoryIconIds.shoppingCartOutlined ||
+        cp == LegacyCategoryIconIds.accountBalanceWalletOutlined) return 'cart';
+    if (cp == LegacyCategoryIconIds.cameraAltOutlined) return 'camera';
+    if (cp == LegacyCategoryIconIds.starOutlineRounded) return 'star';
     final n = rule.name.toLowerCase();
     if (n.contains('работ') || n.contains('work') || n.contains('office')) return 'briefcase';
     if (n.contains('дом') || n.contains('home')) return 'home';
@@ -741,7 +768,7 @@ class CategorySvgIcon extends StatelessWidget {
     );
     // A removed/unknown old key renders neutrally until the user reselects.
     final canonical = CategoryIconStore.canonicalKey(selection.key);
-    final supplement = kCategorySupplementalIcons[canonical];
+    final supplement = _supplementalArtworkFor(canonical);
     if (supplement != null) {
       return SvgPicture.string(supplement.svgFor(selection.filled),
           width: size, height: size, fit: BoxFit.contain,

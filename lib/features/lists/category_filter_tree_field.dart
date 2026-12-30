@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
@@ -51,7 +52,7 @@ class CategoryFilterTreeField extends StatelessWidget {
               ),
             ),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              AppUiIcons.caretDown,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ],

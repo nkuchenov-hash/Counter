@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/foundation.dart';
@@ -121,7 +122,7 @@ Widget categoryPickerCreateListTile({
 }) {
   return ListTile(
     key: key,
-    leading: const Icon(Icons.add_rounded),
+    leading: const Icon(AppUiIcons.add),
     title: Text(label),
     subtitle: subtitle != null && subtitle.isNotEmpty ? Text(subtitle) : null,
     enabled: onTap != null,

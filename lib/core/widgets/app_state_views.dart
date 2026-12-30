@@ -2,6 +2,7 @@
 // content surfaces. Replaces ad-hoc Text("error...") / Center(Text("nothing")).
 // Tier 1 / ROADMAP April 2026.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:flutter/material.dart';
 
 import 'app_button.dart';
@@ -21,7 +22,7 @@ class AppErrorState extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.retryLabel,
-    this.icon = Icons.error_outline_rounded,
+    this.icon = AppUiIcons.errorCircle,
   });
 
   final String message;
@@ -70,14 +71,14 @@ class AppErrorState extends StatelessWidget {
 /// ```dart
 /// AppEmptyState(
 ///   message: 'No plans for today.',
-///   icon: Icons.event_available_rounded,
+///   icon: AppUiIcons.calendarCheckmark,
 /// )
 /// ```
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     super.key,
     required this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = AppUiIcons.mailInbox,
     this.action,
   });
 

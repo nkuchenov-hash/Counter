@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:math' as math;
 
 import 'package:url_launcher/url_launcher.dart';
@@ -180,7 +181,7 @@ class _PlanTimeTaskCardState extends State<PlanTimeTaskCard>
           width: 28,
           height: 28,
           child: IconButton(
-            icon: const Icon(Icons.map_outlined, size: 18),
+            icon: const Icon(AppUiIcons.map, size: 18),
             tooltip: loc.startsWith('ru') ? 'Открыть карту' : 'Open map',
             padding: EdgeInsets.zero,
             iconSize: 18,

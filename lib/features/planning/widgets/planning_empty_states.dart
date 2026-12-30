@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/app_state_views.dart';
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,7 @@ class PlanningDayEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyStatePlaceholder(
-      icon: Icons.track_changes_rounded,
+      icon: AppUiIcons.target,
       titleL10nKey: 'empty_planning_title',
       subtitleL10nKey: 'empty_planning_subtitle',
       actionLabelL10nKey: onFocusQuickAdd != null

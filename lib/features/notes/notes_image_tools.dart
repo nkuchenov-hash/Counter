@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -181,7 +182,7 @@ class _NotesImageViewerState extends State<_NotesImageViewer> {
       actions: [
         IconButton(
           tooltip: t(currentLocale.value, 'notes_image_saved'),
-          icon: const Icon(Icons.download_outlined),
+          icon: const Icon(AppUiIcons.arrowDownload),
           onPressed: () async {
             try {
               await saveNotesImage(widget.reference);
@@ -409,21 +410,21 @@ Future<NotesImageSourceChoice?> showNotesImageSourcePicker({
             ),
             _sourceTile(
               sheetContext,
-              Icons.folder_open_rounded,
+              AppUiIcons.folderOpen,
               t(loc, 'notes_image_source_files'),
               NotesImageSourceChoice.files,
             ),
             if (mobile)
               _sourceTile(
                 sheetContext,
-                Icons.photo_library_outlined,
+                AppUiIcons.imageMultiple,
                 t(loc, 'notes_image_source_gallery'),
                 NotesImageSourceChoice.gallery,
               ),
             if (camera)
               _sourceTile(
                 sheetContext,
-                Icons.photo_camera_outlined,
+                AppUiIcons.camera,
                 t(loc, 'notes_image_source_camera'),
                 NotesImageSourceChoice.camera,
               ),
@@ -524,7 +525,7 @@ class _NotesImageCropPageState extends State<NotesImageCropPage> {
       appBar: AppBar(
         leading: IconButton(
           tooltip: t(loc, 'cancel'),
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(AppUiIcons.dismiss),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(t(loc, 'notes_image_crop_title')),

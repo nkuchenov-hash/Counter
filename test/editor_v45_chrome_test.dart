@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -83,7 +84,7 @@ void main() {
       creating: false, writing: false,
     ))));
     final text = tester.getRect(find.text('Meeting'));
-    final pencil = tester.getRect(find.byIcon(Icons.edit_outlined));
+    final pencil = tester.getRect(find.byIcon(AppUiIcons.edit));
     expect(pencil.left - text.right, lessThan(24));
     expect(tester.takeException(), isNull);
   });

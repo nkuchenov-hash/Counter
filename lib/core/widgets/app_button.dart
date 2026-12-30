@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
@@ -289,7 +290,7 @@ Future<Map<String, String>?> showAppFormDialog({
         ),
         AppButton.primary(
           label: submitLabel,
-          icon: Icons.add_rounded,
+          icon: AppUiIcons.add,
           onPressed: () {
             if (formKey.currentState?.validate() != true) return;
             Navigator.of(dialogContext).pop({

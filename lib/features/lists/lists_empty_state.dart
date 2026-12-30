@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_loading.dart';
 import 'package:counter/core/widgets/app_state_views.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -17,7 +18,7 @@ class ListsNoCategoryEmptyPanel extends StatelessWidget {
         SizedBox(height: MediaQuery.sizeOf(context).height * 0.25),
         AppEmptyState(
           message: t(locale, 'lists_no_category_chosen'),
-          icon: Icons.category_outlined,
+          icon: AppUiIcons.shapes,
         ),
       ],
     );
@@ -38,7 +39,7 @@ class ListsFilteredEmptyPanel extends StatelessWidget {
         SizedBox(height: MediaQuery.sizeOf(context).height * 0.25),
         AppEmptyState(
           message: t(locale, 'lists_empty'),
-          icon: Icons.inbox_outlined,
+          icon: AppUiIcons.mailInbox,
         ),
       ],
     );

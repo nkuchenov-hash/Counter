@@ -54,7 +54,7 @@ extension _ViktorThreadsUi on _ViktorChatPageState {
             IconButton(
               key: const Key('viktor_new_chat'),
               tooltip: 'Новый диалог',
-              icon: const Icon(Icons.edit_square),
+              icon: const Icon(AppUiIcons.compose),
               onPressed: _busy ? null : () {
                 if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
                   Navigator.of(context).pop();
@@ -83,7 +83,7 @@ extension _ViktorThreadsUi on _ViktorChatPageState {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                   leading: Icon(thread.id == 'main'
-                      ? Icons.forum_outlined : Icons.chat_bubble_outline,
+                      ? AppUiIcons.chatMultiple : AppUiIcons.chat,
                       size: 20),
                   title: Text(thread.title, maxLines: 2,
                     overflow: TextOverflow.ellipsis,

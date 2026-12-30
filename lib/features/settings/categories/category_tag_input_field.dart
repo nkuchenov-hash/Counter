@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -125,7 +126,7 @@ class _TagInputFieldState extends State<TagInputField> {
             const SizedBox(width: AppControlTokens.horizontalGap),
             AppButton.primary(
               label: t(currentLocale.value, 'add'),
-              icon: Icons.add_rounded,
+              icon: AppUiIcons.add,
               onPressed: _controller.text.trim().isEmpty ? null : _commitCurrent,
             ),
           ],

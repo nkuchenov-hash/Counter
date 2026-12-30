@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 // Bulk edit: absolute target date + optional same start time for all selected plans. UI only; Brain calls from planning_view.
 import 'package:counter/core/widgets/app_button.dart';
@@ -343,7 +344,7 @@ class _BulkPlanningEditSheetBodyState extends State<_BulkPlanningEditSheetBody> 
                   child: Row(
                     children: [
                       Icon(
-                        _dateOnly ? Icons.event_rounded : Icons.schedule_rounded,
+                        _dateOnly ? AppUiIcons.calendar : AppUiIcons.clock,
                         color: scheme.primary, size: 24,
                       ),
                       const SizedBox(width: 12),
@@ -367,7 +368,7 @@ class _BulkPlanningEditSheetBodyState extends State<_BulkPlanningEditSheetBody> 
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded,
+                      Icon(AppUiIcons.chevronRightDirectional,
                           color: scheme.onSurfaceVariant, size: 22),
                     ],
                   ),

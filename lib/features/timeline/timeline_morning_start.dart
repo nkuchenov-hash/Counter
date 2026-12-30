@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
@@ -347,7 +348,7 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                       color: scheme.primary.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.wb_sunny_outlined, color: scheme.primary),
+                    child: Icon(AppUiIcons.weatherSunny, color: scheme.primary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -432,7 +433,7 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                     child: _TimeTile(
                       label: _copy('Went to bed', 'Легли'),
                       value: _bed.format(context),
-                      icon: Icons.bedtime_outlined,
+                      icon: AppUiIcons.weatherMoon,
                       onTap: _pickBed,
                     ),
                   ),
@@ -441,7 +442,7 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                     child: _TimeTile(
                       label: _copy('Woke up', 'Встали'),
                       value: _wake.format(context),
-                      icon: Icons.wb_sunny_outlined,
+                      icon: AppUiIcons.weatherSunny,
                       onTap: _pickWake,
                     ),
                   ),
@@ -479,7 +480,7 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                   textInputAction: TextInputAction.done,
                   onChanged: (_) => setState(() {}),
                   hintText: _copy('Something else…', 'Что-то другое…'),
-                  prefixIcon: const Icon(Icons.edit_outlined, size: 19),
+                  prefixIcon: const Icon(AppUiIcons.edit, size: 19),
                 ),
               ],
               const SizedBox(height: 18),
@@ -490,8 +491,8 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                       _finish(startActivity: widget.allowFirstActivity),
                   icon: Icon(
                     widget.allowFirstActivity
-                        ? Icons.play_arrow_rounded
-                        : Icons.check_rounded,
+                        ? AppUiIcons.playFilled
+                        : AppUiIcons.checkmark,
                   ),
                   label: Text(
                     widget.allowFirstActivity

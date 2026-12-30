@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:ui' as ui;
 
 import 'package:counter/core/app_control_tokens.dart';
@@ -217,7 +218,7 @@ class AppTextField extends StatelessWidget {
                         child: Center(
                           child: prefixIcon ??
                               Icon(
-                                Icons.search_rounded,
+                                AppUiIcons.search,
                                 size: 18,
                                 color: meta,
                               ),
@@ -295,7 +296,7 @@ class AppTextField extends StatelessWidget {
       hintText: hintText,
       hintStyle: TextStyle(fontSize: AppControlTokens.fontSize, color: meta),
       prefixIcon: prefixIcon ??
-          (search ? Icon(Icons.search_rounded, size: 18, color: meta) : null),
+          (search ? Icon(AppUiIcons.search, size: 18, color: meta) : null),
       prefixIconConstraints: search || prefixIcon != null
           ? const BoxConstraints(minWidth: 40, minHeight: height)
           : null,

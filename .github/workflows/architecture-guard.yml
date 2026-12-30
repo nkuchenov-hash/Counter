@@ -28,6 +28,9 @@ jobs:
       - name: Enforce canonical navigation and no interactive overlap
         run: python3 scripts/audit/canonical_navigation_law.py
 
+      - name: Enforce one Fluent UI icon family
+        run: python3 scripts/audit/fluent_icon_law.py
+
       - name: Run strict architecture guard
         run: pwsh -NoProfile -NonInteractive -File ./scripts/audit/architecture_guard.ps1 -Strict
 

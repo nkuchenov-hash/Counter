@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -262,7 +263,7 @@ class _PathsPageState extends State<PathsPage> {
                             ),
                           ),
                           AppIconButton(
-                            icon: Icons.close_rounded,
+                            icon: AppUiIcons.dismiss,
                             tooltip: _ru ? 'Закрыть' : 'Close',
                             onPressed: () => Navigator.of(dialogContext).pop(),
                           ),
@@ -354,7 +355,7 @@ class _PathsPageState extends State<PathsPage> {
           ),
           AppButton.destructive(
             label: _ru ? 'Удалить' : 'Delete',
-            icon: Icons.delete_outline_rounded,
+            icon: AppUiIcons.delete,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
@@ -611,12 +612,12 @@ class _PathsPageState extends State<PathsPage> {
     final desktopShell = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
     final actions = <Widget>[
       AppIconButton(
-        icon: Icons.account_tree_outlined,
+        icon: AppUiIcons.organization,
         tooltip: _ru ? 'Папки в Путях' : 'Folders in Paths',
         onPressed: _loading ? null : () => unawaited(_openFolderSelector()),
       ),
       AppIconButton(
-        icon: Icons.refresh_rounded,
+        icon: AppUiIcons.arrowClockwise,
         tooltip: _ru ? 'Обновить' : 'Refresh',
         onPressed: _loading ? null : () => unawaited(_load()),
         loading: _loading,
@@ -665,7 +666,7 @@ class _PathsPageState extends State<PathsPage> {
     }
     if (_catalog.paths.isEmpty) {
       return AppEmptyState(
-        icon: Icons.alt_route_rounded,
+        icon: AppUiIcons.branchFork,
         message: _ru
             ? 'Активных путей пока нет.'
             : 'There are no active Paths.',
@@ -677,7 +678,7 @@ class _PathsPageState extends State<PathsPage> {
       return Center(
         child: AppButton.secondary(
           label: _ru ? 'Выбрать папки' : 'Choose folders',
-          icon: Icons.account_tree_outlined,
+          icon: AppUiIcons.organization,
           onPressed: () => unawaited(_openFolderSelector()),
         ),
       );
@@ -760,7 +761,7 @@ class _PathsPageState extends State<PathsPage> {
       child: Row(
         children: [
           Icon(
-            category?.iconOrDefault ?? Icons.folder_off_outlined,
+            category?.iconOrDefault ?? AppUiIcons.folderProhibited,
             size: 19,
             color: category?.colorOrDefault ?? scheme.onSurfaceVariant,
           ),
@@ -826,7 +827,7 @@ class _PathsPageState extends State<PathsPage> {
           title: _ru ? 'Путь' : 'Path',
           subtitle: _pathName(selected),
           leading: const AppSettingsMenuIcon(
-            icon: Icons.alt_route_rounded,
+            icon: AppUiIcons.branchFork,
           ),
           onTap: () => _showMobilePathPicker(paths),
         ),
@@ -940,12 +941,12 @@ class _PathsPageState extends State<PathsPage> {
                 ),
               ),
               AppIconButton(
-                icon: Icons.edit_outlined,
+                icon: AppUiIcons.edit,
                 tooltip: _ru ? 'Изменить путь' : 'Edit Path',
                 onPressed: () => unawaited(_editPath(path)),
               ),
               AppIconButton(
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 tooltip: _ru ? 'Удалить путь' : 'Delete Path',
                 onPressed: () => unawaited(_deletePath(path)),
               ),
@@ -973,7 +974,7 @@ class _PathsPageState extends State<PathsPage> {
           alignment: Alignment.centerLeft,
           child: AppButton.secondary(
             label: _ru ? 'Добавить этап' : 'Add stage',
-            icon: Icons.add_rounded,
+            icon: AppUiIcons.add,
             size: AppButtonSize.s,
             onPressed: () => unawaited(_addStage(path)),
           ),

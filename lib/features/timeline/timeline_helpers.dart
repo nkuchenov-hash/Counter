@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -54,9 +55,9 @@ List<Widget> timelineRowMetaIconsFromVm(
     out.add(Icon(icon, size: 15, color: color));
   }
 
-  if (vm.showNotesIcon) add(Icons.sticky_note_2_outlined);
-  if (vm.showChecklistIcon) add(Icons.checklist_rounded);
-  if (vm.showParentIcon) add(Icons.account_tree_outlined);
-  if (vm.showLinkedSubsIcon) add(Icons.layers_outlined);
+  if (vm.showNotesIcon) add(AppUiIcons.note);
+  if (vm.showChecklistIcon) add(AppUiIcons.taskListLtr);
+  if (vm.showParentIcon) add(AppUiIcons.organization);
+  if (vm.showLinkedSubsIcon) add(AppUiIcons.layer);
   return out;
 }

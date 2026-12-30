@@ -1,5 +1,6 @@
 // Deterministic GLM library layout fixture for visual capture (test-only).
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
 import 'package:counter/features/notes/widgets/note_card.dart';
@@ -112,7 +113,7 @@ class NotesGlmLibraryParityFixture extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Row(
                     children: [
-                      Icon(Icons.search_rounded,
+                      Icon(AppUiIcons.search,
                           size: 18, color: kGlmMetaColor),
                       const SizedBox(width: 8),
                       Text(

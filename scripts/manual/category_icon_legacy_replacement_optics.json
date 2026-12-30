@@ -1,0 +1,61 @@
+{
+  "description": "Review-only exact eight-key migration adds two optically harmonized candidates. 24dp 20x actual raster target stroke 1.2dp, artbox 20.4dp; Flutter 20/24/32 pixel-mask contract. Existing keys not rewritten. Source rights: pinned Phosphor MIT already in assets/licenses/category-icons.txt.",
+  "variants": {
+    "chair": {
+      "ru": "Стул",
+      "en": "Chair",
+      "group": "Дом",
+      "aliases": "стул кресло мебель",
+      "outlineSource": "https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/armchair-light.svg",
+      "filledSource": "https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/armchair-fill.svg",
+      "outlineSourceSha": "be6cc74aab9027e70b839242e8475989392c8f4cd0b5fcf5faa7174089d93820",
+      "filledSourceSha": "6574e020ec65dd629865953e6d49b9287e57a18e6e769d66ebfd4e78290c99f0",
+      "outlineSha": "226d30dd6f604cedd93ab7bde872a75dd74d2cd859b45dafeaccfd9ab66b08f5",
+      "filledSha": "d37afb3301d572ff94a9739c6e64e5077262a24dba5661c977b908768a2a7dca",
+      "outlineMeasurements": [
+        1.2,
+        20.4,
+        15.6,
+        93.42835294117647,
+        12.0,
+        12.0
+      ],
+      "filledMeasurements": [
+        3.7,
+        20.4,
+        16.8,
+        240.7668725490196,
+        12.0,
+        12.0
+      ]
+    },
+    "flowers": {
+      "ru": "Цветы",
+      "en": "Flowers",
+      "group": "Природа",
+      "aliases": "цветок букет flower flowers",
+      "outlineSource": "https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/flower-tulip-light.svg",
+      "filledSource": "https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/flower-tulip-fill.svg",
+      "outlineSourceSha": "ca73710c513059dacf4aecdb83b2179cbdaccb474f597976ee0696a7187ccb2b",
+      "filledSourceSha": "71e4985011612fb07ff30489ab7d45abccb4231e22a748acd351a3add14252ca",
+      "outlineSha": "7fc2c32cb2adf203958be0db8d03e46451382ce896e1eb7a288fb927a46bf322",
+      "filledSha": "ef0004485210abba370d5eb7c2597399bd6f06dac52a6bfe8fc3eaf2976fc832",
+      "outlineMeasurements": [
+        1.2083045973594573,
+        16.0,
+        20.4,
+        96.04253921568626,
+        12.0,
+        12.0
+      ],
+      "filledMeasurements": [
+        1.5,
+        16.0,
+        20.4,
+        128.86248039215687,
+        12.0,
+        12.0
+      ]
+    }
+  }
+}

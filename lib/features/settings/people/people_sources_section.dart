@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_button.dart';
@@ -349,7 +350,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
       leading: Icon(_providerIcon(provider), size: 24),
       title: _providerLabel(provider),
       subtitle: _providerSubtitle(provider, stats, connection),
-      trailing: selected ? const Icon(Icons.check_circle_rounded) : null,
+      trailing: selected ? const Icon(AppUiIcons.checkmarkCircleFilled) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -376,7 +377,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
                   label: deviceSupported
                       ? peopleT(widget.locale, 'sync')
                       : peopleT(widget.locale, 'mobile_only'),
-                  icon: Icons.sync_rounded,
+                  icon: AppUiIcons.arrowSync,
                   loading: busy,
                   size: AppButtonSize.s,
                   onPressed: busy || !deviceSupported
@@ -386,7 +387,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
               else if (provider == PeopleSourceProvider.telegram)
                 AppButton.secondary(
                   label: peopleT(widget.locale, 'import_export'),
-                  icon: Icons.upload_file_rounded,
+                  icon: AppUiIcons.documentArrowUp,
                   loading: busy,
                   size: AppButtonSize.s,
                   onPressed: busy ? null : () => unawaited(_importTelegram()),
@@ -396,7 +397,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
                   label: serverConfigured
                       ? peopleT(widget.locale, 'connect')
                       : peopleT(widget.locale, 'not_configured'),
-                  icon: Icons.link_rounded,
+                  icon: AppUiIcons.link,
                   loading: busy,
                   size: AppButtonSize.s,
                   onPressed: busy || !serverConfigured
@@ -406,7 +407,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
               else if (cloud && connected) ...[
                 AppButton.secondary(
                   label: peopleT(widget.locale, 'sync'),
-                  icon: Icons.sync_rounded,
+                  icon: AppUiIcons.arrowSync,
                   loading: busy,
                   size: AppButtonSize.s,
                   onPressed: busy ? null : () => unawaited(_syncCloud(provider)),
@@ -422,7 +423,7 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
                   label: selected
                       ? peopleT(widget.locale, 'reviewing')
                       : peopleT(widget.locale, 'review'),
-                  icon: Icons.manage_accounts_rounded,
+                  icon: AppUiIcons.personSettings,
                   size: AppButtonSize.s,
                   onPressed: selected ? null : () => unawaited(_selectProvider(provider)),
                 ),
@@ -639,13 +640,13 @@ class _PeopleSourcesSectionState extends State<PeopleSourcesSection> {
       };
 
   IconData _providerIcon(PeopleSourceProvider provider) => switch (provider) {
-        PeopleSourceProvider.deviceContacts => Icons.contacts_rounded,
-        PeopleSourceProvider.googleContacts => Icons.account_circle_rounded,
-        PeopleSourceProvider.microsoft => Icons.business_center_rounded,
-        PeopleSourceProvider.vk => Icons.people_outline_rounded,
-        PeopleSourceProvider.telegram => Icons.send_rounded,
-        PeopleSourceProvider.facebook => Icons.public_rounded,
-        PeopleSourceProvider.manual => Icons.person_rounded,
+        PeopleSourceProvider.deviceContacts => AppUiIcons.contactCard,
+        PeopleSourceProvider.googleContacts => AppUiIcons.personCircle,
+        PeopleSourceProvider.microsoft => AppUiIcons.briefcase,
+        PeopleSourceProvider.vk => AppUiIcons.people,
+        PeopleSourceProvider.telegram => AppUiIcons.sendDirectional,
+        PeopleSourceProvider.facebook => AppUiIcons.earth,
+        PeopleSourceProvider.manual => AppUiIcons.person,
       };
 
   String _stateLabel(PeopleSourceImportState state) => switch (state) {

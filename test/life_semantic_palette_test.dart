@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/features/notes/drawing_canvas_page.dart';
 import 'package:counter/features/notes/notes_visual_tokens.dart';
 import 'package:counter/core/app_colors.dart';
@@ -522,7 +523,7 @@ void main() {
 
   testWidgets('Settings chevrons and dividers use shared readable tokens',
       (tester) async {
-    expect(AppMenuIcons.icon(AppMenuIconRole.menu), Icons.settings_outlined);
+    expect(AppMenuIcons.icon(AppMenuIconRole.menu), AppUiIcons.settings);
     for (final theme in <ThemeData>[appLightTheme, appDarkTheme]) {
       await tester.pumpWidget(MaterialApp(
         key: ValueKey(theme.brightness),
@@ -591,7 +592,7 @@ void main() {
                   AppSettingsNavigationRow(
                     title: 'Calendars',
                     leading: const AppSettingsMenuIcon(
-                      icon: Icons.calendar_month_outlined,
+                      icon: AppUiIcons.calendarMonth,
                     ),
                     onTap: () => taps++,
                   ),

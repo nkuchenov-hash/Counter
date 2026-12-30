@@ -164,7 +164,7 @@ class _ComponentLabNotesDemoState extends State<ComponentLabNotesDemo> {
                         ),
                         child: Center(
                           child: Icon(
-                            Icons.image_rounded,
+                            AppUiIcons.image,
                             size: 52,
                             color: scheme.onPrimaryContainer,
                           ),
@@ -363,13 +363,13 @@ class _ComponentLabNotesDemoState extends State<ComponentLabNotesDemo> {
 }
 
 IconData _notesLabIcon(NotesToolbarTool tool) => switch (tool) {
-  NotesToolbarTool.heading => Icons.title_rounded,
-  NotesToolbarTool.text => Icons.text_fields_rounded,
-  NotesToolbarTool.quote => Icons.format_quote_rounded,
-  NotesToolbarTool.list => Icons.format_list_bulleted_rounded,
-  NotesToolbarTool.checklist => Icons.checklist_rounded,
-  NotesToolbarTool.table => Icons.table_chart_rounded,
-  NotesToolbarTool.drawing => Icons.draw_rounded,
-  NotesToolbarTool.image => Icons.image_rounded,
-  NotesToolbarTool.audio => Icons.mic_rounded,
+  NotesToolbarTool.heading => AppUiIcons.textT,
+  NotesToolbarTool.text => AppUiIcons.textFont,
+  NotesToolbarTool.quote => AppUiIcons.textQuote,
+  NotesToolbarTool.list => AppUiIcons.textBulletListLtrDirectional,
+  NotesToolbarTool.checklist => AppUiIcons.taskListLtr,
+  NotesToolbarTool.table => AppUiIcons.table,
+  NotesToolbarTool.drawing => AppUiIcons.handDraw,
+  NotesToolbarTool.image => AppUiIcons.image,
+  NotesToolbarTool.audio => AppUiIcons.mic,
 };

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/life_color_compat.dart';
 // Notes surfaces — shared visual layer for the Notes library and editor.
 // Presentation only. No Brain / PocketBase imports.
@@ -226,7 +227,7 @@ InputDecoration notesGlmSearchDecoration({
     hintText: hintText,
     hintStyle: TextStyle(fontSize: 13.5, color: meta),
     prefixIcon: showSearchIcon
-        ? Icon(Icons.search_rounded, size: 18, color: meta)
+        ? Icon(AppUiIcons.search, size: 18, color: meta)
         : null,
     prefixIconConstraints: showSearchIcon
         ? const BoxConstraints(minWidth: 40, minHeight: 42)

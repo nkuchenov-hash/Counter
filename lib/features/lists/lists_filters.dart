@@ -1,3 +1,5 @@
+import 'package:counter/core/widgets/app_expansion_tile.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -372,7 +374,7 @@ Future<void> _openLegacyCategoryPicker(BuildContext context) async {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.add_circle_outline_rounded),
+                            : const Icon(AppUiIcons.addCircle),
                         title: Text(
                           '${t(currentLocale.value, 'add')} “${searchQuery.trim()}”',
                         ),
@@ -415,7 +417,7 @@ Future<void> _openLegacyCategoryPicker(BuildContext context) async {
                         key: const ValueKey<String>(
                           'notes-category-create-root',
                         ),
-                        leading: const Icon(Icons.create_new_folder_outlined),
+                        leading: const Icon(AppUiIcons.folderAdd),
                         title: Text(t(currentLocale.value, 'add')),
                         enabled: !creatingCategory,
                         onTap: creatingCategory
@@ -476,7 +478,7 @@ Future<void> _openLegacyCategoryPicker(BuildContext context) async {
                                     searchController.clear();
                                     setModal(() => searchQuery = '');
                                   },
-                                  icon: const Icon(Icons.close_rounded),
+                                  icon: const Icon(AppUiIcons.dismiss),
                                 ),
                           onChanged: (value) =>
                               setModal(() => searchQuery = value),
@@ -773,13 +775,13 @@ class ListsFilterToolbarRow extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               tooltip: t(locale, 'lists_export_text'),
               onPressed: onExport,
-              icon: const Icon(Icons.copy_rounded),
+              icon: const Icon(AppUiIcons.copy),
             ),
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: t(locale, 'lists_chip_bar_settings_tooltip'),
             onPressed: onOpenSettings,
-            icon: const Icon(Icons.settings_rounded),
+            icon: const Icon(AppUiIcons.settings),
           ),
         ],
       ),
@@ -827,7 +829,7 @@ Widget buildListsManualCategoryTreeTile(
   final expanded = expandedIds.contains(r.id);
   return Padding(
     padding: depthPad,
-    child: ExpansionTile(
+    child: AppExpansionTile(
       key: ValueKey<int>(r.id),
       initiallyExpanded: expanded,
       onExpansionChanged: (open) {
@@ -854,7 +856,7 @@ Widget buildListsManualCategoryTreeTile(
               start: 28,
               end: 8,
             ),
-            leading: const Icon(Icons.create_new_folder_outlined),
+            leading: const Icon(AppUiIcons.folderAdd),
             title: Text(t(currentLocale.value, 'add')),
             dense: true,
             onTap: () => onCreateChild(r),
@@ -999,6 +1001,7 @@ Future<void> showListsChipBarSettingsSheet({
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: DropdownButtonFormField<String>(
+                      icon: const Icon(AppUiIcons.chevronDown),
                       initialValue: completionDraft,
                       decoration: InputDecoration(
                         labelText: t(locale, 'lists_completion_title'),
@@ -1034,7 +1037,7 @@ Future<void> showListsChipBarSettingsSheet({
                     onChanged: (v) => setModal(() => showTagsDraft = v),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.copy_rounded),
+                    leading: const Icon(AppUiIcons.copy),
                     title: Text(t(locale, 'lists_export_text')),
                     onTap: () {
                       Navigator.of(ctx).pop();
@@ -1052,9 +1055,9 @@ Future<void> showListsChipBarSettingsSheet({
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.label_outline_rounded),
+                    leading: const Icon(AppUiIcons.tagDirectional),
                     title: Text(t(locale, 'lists_manage_tags')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppUiIcons.chevronRightDirectional),
                     onTap: () {
                       Navigator.of(ctx).pop();
                       unawaited(

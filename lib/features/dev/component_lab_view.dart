@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/life_color_compat.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -32,7 +33,7 @@ class ComponentLabPage extends StatelessWidget {
       return const Scaffold(
         body: AppErrorState(
           message: 'Component Lab is available to admins only.',
-          icon: Icons.lock_outline_rounded,
+          icon: AppUiIcons.lockClosed,
         ),
       );
     }
@@ -194,7 +195,7 @@ class _ButtonsDemo extends StatelessWidget {
               state: 'enabled',
               child: AppButton.danger(
                 label: 'Danger enabled',
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 onPressed: _mockAction,
               ),
             ),
@@ -252,7 +253,7 @@ class _ButtonsDemo extends StatelessWidget {
             _LabExample(
               title: 'Button / Primary / M / Icon',
               flutterMapping:
-                  'AppButton.primary(size: AppButtonSize.m, icon: Icons.add_rounded)',
+                  'AppButton.primary(size: AppButtonSize.m, icon: AppUiIcons.add)',
               variant: 'primary',
               size: 'M',
               state: 'enabled',
@@ -260,7 +261,7 @@ class _ButtonsDemo extends StatelessWidget {
                   'Use for app actions with a supporting icon and visible label.',
               child: AppButton.primary(
                 label: 'Icon + label',
-                icon: Icons.add_rounded,
+                icon: AppUiIcons.add,
                 onPressed: _mockAction,
               ),
             ),
@@ -364,7 +365,7 @@ class _IconButtonsDemo extends StatelessWidget {
               state: 'enabled',
               note: 'Default icon-only action. Tooltip is required.',
               child: AppIconButton(
-                icon: Icons.more_horiz_rounded,
+                icon: AppUiIcons.moreHorizontal,
                 tooltip: 'More actions',
                 onPressed: _mockAction,
               ),
@@ -377,7 +378,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'disabled',
               child: AppIconButton(
-                icon: Icons.more_horiz_rounded,
+                icon: AppUiIcons.moreHorizontal,
                 tooltip: 'More actions disabled',
                 onPressed: null,
               ),
@@ -390,7 +391,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'enabled',
               child: AppIconButton(
-                icon: Icons.tune_rounded,
+                icon: AppUiIcons.options,
                 tooltip: 'Adjust options',
                 variant: AppIconButtonVariant.subtle,
                 onPressed: _mockAction,
@@ -404,7 +405,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'enabled',
               child: AppIconButton(
-                icon: Icons.add_rounded,
+                icon: AppUiIcons.add,
                 tooltip: 'Add item',
                 variant: AppIconButtonVariant.filled,
                 onPressed: _mockAction,
@@ -424,7 +425,7 @@ class _IconButtonsDemo extends StatelessWidget {
               state: 'enabled',
               note: 'Use for destructive icon-only actions after confirmation.',
               child: AppIconButton(
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 tooltip: 'Delete sample',
                 variant: AppIconButtonVariant.danger,
                 onPressed: _mockAction,
@@ -438,7 +439,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'disabled',
               child: AppIconButton(
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 tooltip: 'Delete sample disabled',
                 variant: AppIconButtonVariant.danger,
                 onPressed: null,
@@ -452,7 +453,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'selected',
               child: AppIconButton(
-                icon: Icons.check_rounded,
+                icon: AppUiIcons.checkmark,
                 tooltip: 'Selected sample',
                 selected: true,
                 onPressed: _mockAction,
@@ -466,7 +467,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'loading',
               child: AppIconButton(
-                icon: Icons.refresh_rounded,
+                icon: AppUiIcons.arrowClockwise,
                 tooltip: 'Loading sample',
                 loading: true,
                 onPressed: _mockAction,
@@ -485,7 +486,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'S',
               state: 'enabled',
               child: AppIconButton(
-                icon: Icons.close_rounded,
+                icon: AppUiIcons.dismiss,
                 tooltip: 'Small close',
                 size: AppIconButtonSize.s,
                 onPressed: _mockAction,
@@ -499,7 +500,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'M',
               state: 'enabled',
               child: AppIconButton(
-                icon: Icons.close_rounded,
+                icon: AppUiIcons.dismiss,
                 tooltip: 'Medium close',
                 size: AppIconButtonSize.m,
                 onPressed: _mockAction,
@@ -513,7 +514,7 @@ class _IconButtonsDemo extends StatelessWidget {
               size: 'L',
               state: 'enabled',
               child: AppIconButton(
-                icon: Icons.close_rounded,
+                icon: AppUiIcons.dismiss,
                 tooltip: 'Large close',
                 size: AppIconButtonSize.l,
                 onPressed: _mockAction,
@@ -527,14 +528,14 @@ class _IconButtonsDemo extends StatelessWidget {
             _LabExample(
               title: 'Icon Button / Navigation Control / M',
               flutterMapping:
-                  'AppIconButton(icon: Icons.arrow_back_rounded, tooltip: ...)',
+                  'AppIconButton(icon: AppUiIcons.arrowLeftDirectional, tooltip: ...)',
               variant: 'standard',
               size: 'M',
               state: 'enabled',
               note:
                   'Navigation/control example; no production migration in V7F.',
               child: AppIconButton(
-                icon: Icons.arrow_back_rounded,
+                icon: AppUiIcons.arrowLeftDirectional,
                 tooltip: 'Back',
                 onPressed: _mockAction,
               ),
@@ -542,13 +543,13 @@ class _IconButtonsDemo extends StatelessWidget {
             _LabExample(
               title: 'Icon Button / Inline Action / M',
               flutterMapping:
-                  'AppIconButton(variant: AppIconButtonVariant.subtle, icon: Icons.edit_rounded, tooltip: ...)',
+                  'AppIconButton(variant: AppIconButtonVariant.subtle, icon: AppUiIcons.edit, tooltip: ...)',
               variant: 'subtle',
               size: 'M',
               state: 'enabled',
               note: 'Inline action example for future sheet/list migrations.',
               child: AppIconButton(
-                icon: Icons.edit_rounded,
+                icon: AppUiIcons.edit,
                 tooltip: 'Edit item',
                 variant: AppIconButtonVariant.subtle,
                 onPressed: _mockAction,
@@ -557,13 +558,13 @@ class _IconButtonsDemo extends StatelessWidget {
             _LabExample(
               title: 'Icon Button / Destructive Action / M',
               flutterMapping:
-                  'AppIconButton(variant: AppIconButtonVariant.danger, icon: Icons.delete_outline_rounded, tooltip: ...)',
+                  'AppIconButton(variant: AppIconButtonVariant.danger, icon: AppUiIcons.delete, tooltip: ...)',
               variant: 'danger',
               size: 'M',
               state: 'enabled',
               note: 'Destructive action example only; no real delete.',
               child: AppIconButton(
-                icon: Icons.delete_outline_rounded,
+                icon: AppUiIcons.delete,
                 tooltip: 'Delete item',
                 variant: AppIconButtonVariant.danger,
                 onPressed: _mockAction,
@@ -862,7 +863,7 @@ class _ChipsDemo extends StatelessWidget {
             mode: CategoryDisplayMode.letterChip,
             label: 'Focus',
             color: kNordicStudy,
-            icon: Icons.work_outline_rounded,
+            icon: AppUiIcons.briefcase,
             variant: CategoryChipVariant.compactCard,
           ),
         ),
@@ -878,7 +879,7 @@ class _ChipsDemo extends StatelessWidget {
             mode: CategoryDisplayMode.letterChip,
             label: 'communication',
             color: kNordicFood,
-            icon: Icons.work_outline_rounded,
+            icon: AppUiIcons.briefcase,
             variant: CategoryChipVariant.largePicker,
             onTap: _mockAction,
           ),
@@ -896,7 +897,7 @@ class _ChipsDemo extends StatelessWidget {
             mode: CategoryDisplayMode.letterChip,
             label: 'Встречи',
             color: kNordicPeople,
-            icon: Icons.groups_rounded,
+            icon: AppUiIcons.peopleTeam,
             selected: true,
             variant: CategoryChipVariant.largePicker,
             onTap: _mockAction,

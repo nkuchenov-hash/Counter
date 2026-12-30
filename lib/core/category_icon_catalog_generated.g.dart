@@ -1,6 +1,6 @@
 // Fluent UI category artwork with a curated everyday-life subject library.
 // Existing keys are retained so prior category selections still render.
-// The small set of Material fallbacks covers subjects missing in Fluent UI.
+// Legacy exact-key artwork replacements are resolved by CategorySvgIcon.
 // No icon family intersection restriction applies.
 import 'package:flutter/material.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -196,7 +196,7 @@ const Map<String, MatchedCategoryIcon> kMatchedCategoryIcons = {
   'dishwasher': MatchedCategoryIcon(FluentIcons.dishwasher_24_regular, FluentIcons.dishwasher_24_filled),
   'oven': MatchedCategoryIcon(FluentIcons.oven_24_regular, FluentIcons.oven_24_filled),
   'garage': MatchedCategoryIcon(FluentIcons.home_garage_24_regular, FluentIcons.home_garage_24_filled),
-  'door': MatchedCategoryIcon(Icons.door_front_door_outlined, Icons.door_front_door),
+  'door': MatchedCategoryIcon(FluentIcons.door_20_regular, FluentIcons.door_20_filled),
   'home_heart': MatchedCategoryIcon(FluentIcons.home_heart_24_regular, FluentIcons.home_heart_24_filled),
   'laptop': MatchedCategoryIcon(FluentIcons.laptop_24_regular, FluentIcons.laptop_24_filled),
   'tablet': MatchedCategoryIcon(FluentIcons.tablet_24_regular, FluentIcons.tablet_24_filled),
@@ -261,13 +261,7 @@ const Map<String, MatchedCategoryIcon> kMatchedCategoryIcons = {
   'garden': MatchedCategoryIcon(FluentIcons.plant_grass_24_regular, FluentIcons.plant_grass_24_filled),
   'fitness': MatchedCategoryIcon(FluentIcons.dumbbell_24_regular, FluentIcons.dumbbell_24_filled),
   'relaxation': MatchedCategoryIcon(FluentIcons.couch_24_regular, FluentIcons.couch_24_filled),
-  'yoga': MatchedCategoryIcon(Icons.self_improvement_outlined, Icons.self_improvement),
-  'chair': MatchedCategoryIcon(Icons.chair_outlined, Icons.chair),
-  'fridge': MatchedCategoryIcon(Icons.kitchen_outlined, Icons.kitchen),
-  'microwave': MatchedCategoryIcon(Icons.microwave_outlined, Icons.microwave),
-  'bath': MatchedCategoryIcon(Icons.bathtub_outlined, Icons.bathtub),
-  'flowers': MatchedCategoryIcon(Icons.local_florist_outlined, Icons.local_florist),
-  'wardrobe': MatchedCategoryIcon(Icons.checkroom_outlined, Icons.checkroom),
+  'wardrobe': MatchedCategoryIcon(FluentIcons.clothes_hanger_24_regular, FluentIcons.clothes_hanger_24_filled),
 };
 
 
