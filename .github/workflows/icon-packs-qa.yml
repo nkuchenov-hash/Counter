@@ -81,3 +81,5 @@ jobs:
           done
       - name: Check Flutter web compilation
         run: flutter build web --release --base-href=/Counter/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+      - name: Verify the compiled Web bundle contains exact icon license notices
+        run: cmp assets/licenses/category-icons.txt build/web/assets/assets/licenses/category-icons.txt

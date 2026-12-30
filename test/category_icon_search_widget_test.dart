@@ -152,7 +152,10 @@ void main() {
     });
   });
 
-  test('portable license notices are bundled with the artwork', () async {
+  // Native reads the actual test asset bundle. Chrome's test runner cannot
+  // reliably load arbitrary rootBundle assets (30s timeout); web CI instead
+  // compares the license bytes in the actual compiled app after compilation.
+  if (!kIsWeb) test('portable license notices are bundled with the artwork', () async {
     final notices = await rootBundle.loadString('assets/licenses/category-icons.txt');
     for (final name in ['Microsoft Corporation', 'Phosphor Icons', 'Health Icons',
       'CC0', 'Apache License', 'Hugeicons', 'MIT License']) {
