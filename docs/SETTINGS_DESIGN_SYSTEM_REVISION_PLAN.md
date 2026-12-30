@@ -64,4 +64,22 @@
 
 **Модель:** запрос на GPT-6.3 Astra зафиксирован; попытка запуска отклонена ограничением ChatGPT-аккаунта. Не выдавать другой executor за 6.3. Согласовать доступную альтернативу либо повторить запуск при доступности.
 
-**Обновление плана:** в ходе работы изменять statусы, добавлять ссылки на реальные коммиты/тесты, решения владельца и открытые вопросы. Приватные скриншоты и личные данные в репозиторий не добавлять. На текущем этапе файлы production, настройки, release и UI не изменены.
+**Обновление плана:** в ходе работы изменять статусы, добавлять ссылки на реальные коммиты/тесты, решения владельца и открытые вопросы. Приватные скриншоты и личные данные в репозиторий не добавлять. На текущем этапе файлы production, настройки, release и UI не изменены.
+
+## Первичные подтверждённые расхождения (read-only, 30.12)
+
+Код проверен на ревизии выше, это ещё не полный inventory и не утверждение причины всех дефектов.
+
+| Где | Наблюдение |
+|---|---|
+| [life_os_settings_tabs_page.dart L176–192](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L176-L192) | `_section` рисует текст снаружи, `_form` использует SectionCard с внутренним заголовком: два разных шаблона групп. |
+| [life_os_settings_tabs_page.dart L816–843](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L816-L843) | Desktop: общий `AppSettingsPageBody`, но только содержимое вкладки дополнительно ограничено 720px; заголовок/навигация живут вне этого ограничения. Это дополнительный локальный контур против общего правила. |
+| [app_settings_layout.dart L198–251](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/core/widgets/app_settings_layout.dart#L198-L251) | SectionCard использует рамку 0.7, радиус 22, typography 18/600, padding 20, при том что документация утверждает borderless cards. NavigationGroup использует другой радиус 20, edge inset 8. |
+| [app_settings_layout.dart L436–578](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/core/widgets/app_settings_layout.dart#L436-L578) | NavigationRow и ControlRow на разных Material ListTile/SwitchListTile с разной geometry; один title 16/500, другой 16/400; общий Group делитель безусловно inset 78 (L721–730), даже для случая без leading icon. Нужна единая семантическая сетка, не точечное смещение. |
+| [life_os_settings_tabs_page.dart L239–304](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L239-L304) | Два новых DropdownButtonFormField для start/end, отдельный full-width selector размещения; generic action `planningSettings` с названием про фиксированное время и связи. |
+| [life_os_settings_tabs_page.dart L345–395](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L345-L395) | Switch тегов зависит от settings stream и persistShowListTagsOnCards; требуется трассировка Brain/UI и воспроизведение, а не предположение о race. Pinned filters отданы в action notesCategoryBar. |
+| [category_icon_collection_preference.dart L187–238, L282–320](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/settings/categories/category_icon_collection_preference.dart#L187-L238) | Отдельный legacy editor коллекции, bodySmall пояснение, три режима; прямые Border.all 1.5 и Stack с check_circle 13 (L306–318). Это не новый picker избранного. |
+| [life_os_settings_tabs_page.dart L424–494](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L424-L494) | Уведомления: переходы в Planning и People, самостоятельные gap dropdown, MorningStart и permission. Необходимо разделить реальные параметры/права/точки входа. |
+| [life_os_settings_tabs_page.dart L528–540](https://github.com/nkuchenov-hash/Counter/blob/1ca001b7f1d83ef087ae707b36ba4a3e61e35fef/lib/features/profile/menu/life_os_settings_tabs_page.dart#L528-L540) | Интеграции Contacts вызывают peopleSources, Health — sleep; проверить shell routing и возврат. |
+
+**Вывод до визуального согласования:** часть расхождений происходит внутри самих «общих» компонентов и в смешанной композиции поверх них. Недостаточно механически заменить ScreenWidget на AppSettingsWidget — сначала договориться о едином контракте и его геометрии, затем проверять код и фактический рендер.
