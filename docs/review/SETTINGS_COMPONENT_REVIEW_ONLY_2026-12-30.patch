@@ -1,8 +1,8 @@
 diff --git a/lib/core/widgets/app_settings_layout.dart b/lib/core/widgets/app_settings_layout.dart
-index 392c6c5..d2abab0 100644
+index 392c6c5..9b598be 100644
 --- a/lib/core/widgets/app_settings_layout.dart
 +++ b/lib/core/widgets/app_settings_layout.dart
-@@ -2,10 +2,27 @@ import 'package:counter/core/shell_adaptive.dart';
+@@ -2,10 +2,38 @@ import 'package:counter/core/shell_adaptive.dart';
  import 'package:counter/core/widgets/app_menu_icons.dart';
  import 'package:counter/core/app_colors.dart';
  import 'package:flutter/material.dart';
@@ -12,6 +12,17 @@ index 392c6c5..d2abab0 100644
  /// Max content width for settings screens by form factor.
 -double settingsContentMaxWidth(BuildContext context) =>
 -    shellReadableContentMaxWidth(MediaQuery.sizeOf(context).width);
++/// The approved glass geometry is fixed. Reserve the initial detail heading
++/// near its nearly transparent tail instead of painting text behind the blur.
++abstract final class AppSettingsSpacing {
++  static const compactPageTop = 20.0;
++  static const groupHeadingTop = 12.0;
++  static const pinnedFeatherHeight = 162.0;
++  static const readableDetailStart = pinnedFeatherHeight * .95;
++  static const compactDetailSpacer =
++      readableDetailStart - compactPageTop - groupHeadingTop;
++}
++
 +enum AppSettingsColumnWidth { standard, preferences }
 +
 +double settingsContentMaxWidth(
@@ -32,7 +43,7 @@ index 392c6c5..d2abab0 100644
  
  bool settingsIsWideDesktop(BuildContext context) =>
      MediaQuery.sizeOf(context).width >= 960;
-@@ -59,6 +76,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
+@@ -59,6 +87,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
      ),
    );
  }
@@ -40,7 +51,7 @@ index 392c6c5..d2abab0 100644
  /// Visual keycap row for hotkey display (Ctrl + Shift + Space).
  ///
  /// Desktop: single [Row] with fixed keycap widths — no [Wrap], no [Expanded].
-@@ -74,6 +92,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+@@ -74,6 +103,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
      if (text.trim().length == 1) return 52;
      return 72;
    }
@@ -48,7 +59,7 @@ index 392c6c5..d2abab0 100644
    @override
    Widget build(BuildContext context) {
      final theme = Theme.of(context);
-@@ -116,6 +135,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+@@ -116,6 +146,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
      );
    }
  }
@@ -56,7 +67,7 @@ index 392c6c5..d2abab0 100644
  class _Keycap extends StatelessWidget {
    const _Keycap({
      required this.text,
-@@ -152,18 +172,26 @@ class _Keycap extends StatelessWidget {
+@@ -152,21 +183,29 @@ class _Keycap extends StatelessWidget {
      );
    }
  }
@@ -85,8 +96,12 @@ index 392c6c5..d2abab0 100644
 +          : scheme.surfaceContainerLowest,
        child: ListView(
          padding: EdgeInsets.only(
-           top: desktop ? 16 : 20,
-@@ -174,7 +202,7 @@ class AppSettingsPageBody extends StatelessWidget {
+-          top: desktop ? 16 : 20,
++          top: desktop ? 16 : AppSettingsSpacing.compactPageTop,
+           bottom: 24 + MediaQuery.paddingOf(context).bottom,
+         ),
+         children: [
+@@ -174,7 +213,7 @@ class AppSettingsPageBody extends StatelessWidget {
              alignment: Alignment.topCenter,
              child: ConstrainedBox(
                constraints: BoxConstraints(
@@ -95,7 +110,7 @@ index 392c6c5..d2abab0 100644
                ),
                child: Padding(
                  padding: EdgeInsets.symmetric(
-@@ -194,7 +222,82 @@ class AppSettingsPageBody extends StatelessWidget {
+@@ -194,7 +233,87 @@ class AppSettingsPageBody extends StatelessWidget {
      );
    }
  }
@@ -164,7 +179,12 @@ index 392c6c5..d2abab0 100644
 +  Widget build(BuildContext context) {
 +    final theme = Theme.of(context);
 +    return Padding(
-+      padding: const EdgeInsets.fromLTRB(4, 12, 0, 8),
++      padding: const EdgeInsets.fromLTRB(
++        4,
++        AppSettingsSpacing.groupHeadingTop,
++        0,
++        8,
++      ),
 +      child: Text(
 +        title,
 +        style: theme.textTheme.titleMedium?.copyWith(
@@ -179,7 +199,7 @@ index 392c6c5..d2abab0 100644
  class AppSettingsSectionCard extends StatelessWidget {
    const AppSettingsSectionCard({
      super.key,
-@@ -208,48 +311,128 @@ class AppSettingsSectionCard extends StatelessWidget {
+@@ -208,48 +327,128 @@ class AppSettingsSectionCard extends StatelessWidget {
    @override
    Widget build(BuildContext context) {
      final theme = Theme.of(context);
@@ -230,7 +250,7 @@ index 392c6c5..d2abab0 100644
 +abstract final class _SettingsRowTokens {
 +  static const double inset = 24,
 +      icon = 42,
-+      gap = 12,
++      gap = 16,
 +      full = 74,
 +      compact = 56,
 +      edge = 8;
@@ -338,7 +358,7 @@ index 392c6c5..d2abab0 100644
  /// Standard settings switch row (min 48px tap target).
  class AppSettingsSwitchRow extends StatelessWidget {
    const AppSettingsSwitchRow({
-@@ -281,6 +464,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
+@@ -281,6 +480,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
      );
    }
  }
@@ -346,7 +366,7 @@ index 392c6c5..d2abab0 100644
  /// Label + value info row.
  class AppSettingsInfoRow extends StatelessWidget {
    const AppSettingsInfoRow({
-@@ -321,6 +505,7 @@ class AppSettingsInfoRow extends StatelessWidget {
+@@ -321,6 +521,7 @@ class AppSettingsInfoRow extends StatelessWidget {
      );
    }
  }
@@ -354,7 +374,7 @@ index 392c6c5..d2abab0 100644
  /// Inline action buttons — content width, not full-width bars.
  class AppSettingsActionRow extends StatelessWidget {
    const AppSettingsActionRow({super.key, required this.children});
-@@ -330,6 +515,7 @@ class AppSettingsActionRow extends StatelessWidget {
+@@ -330,6 +531,7 @@ class AppSettingsActionRow extends StatelessWidget {
      return Wrap(spacing: 8, runSpacing: 8, children: children);
    }
  }
@@ -362,7 +382,7 @@ index 392c6c5..d2abab0 100644
  /// Two-column card grid on wide desktop; single column otherwise.
  class AppSettingsCardGrid extends StatelessWidget {
    const AppSettingsCardGrid({super.key, required this.children});
-@@ -357,6 +543,7 @@ class AppSettingsCardGrid extends StatelessWidget {
+@@ -357,6 +559,7 @@ class AppSettingsCardGrid extends StatelessWidget {
      );
    }
  }
@@ -370,7 +390,7 @@ index 392c6c5..d2abab0 100644
  /// Compact card shell (title optional) for desktop grid cells.
  class AppSettingsGridCard extends StatelessWidget {
    const AppSettingsGridCard({
-@@ -441,100 +628,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
+@@ -441,100 +644,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
      this.subtitle,
      this.leading,
      this.value,
@@ -506,7 +526,7 @@ index 392c6c5..d2abab0 100644
  class AppSettingsControlRow extends StatelessWidget {
    const AppSettingsControlRow({
      super.key,
-@@ -550,32 +693,191 @@ class AppSettingsControlRow extends StatelessWidget {
+@@ -550,32 +709,191 @@ class AppSettingsControlRow extends StatelessWidget {
    final bool value;
    final ValueChanged<bool>? onChanged;
    @override
@@ -718,7 +738,7 @@ index 392c6c5..d2abab0 100644
  /// Shared action row for overflow menus and modal sheets.
  class AppMenuActionTile extends StatelessWidget {
    const AppMenuActionTile({
-@@ -631,109 +933,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
+@@ -631,109 +949,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
    bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
        first != oldWidget.first || last != oldWidget.last;
  }
@@ -790,25 +810,7 @@ index 392c6c5..d2abab0 100644
 -                    padding: const EdgeInsets.only(left: 78, right: 20),
 -                    child: ColoredBox(color: dividerFill),
 -                  ),
-+    Color fill(int i) => i == _pressedIndex
-+        ? pressed
-+        : i == _hoveredIndex
-+        ? hover
-+        : surface;
-+    bool active(int i) => i == _pressedIndex || i == _hoveredIndex;
-+    Widget line(int i, int next) {
-+      final touched = active(i) || active(next);
-+      return SizedBox(
-+        key: ValueKey('settings-divider-$i'),
-+        width: double.infinity,
-+        height: 1,
-+        child: Padding(
-+          padding: touched
-+              ? EdgeInsets.zero
-+              : EdgeInsets.only(
-+                  left: _SettingsRowTokens.divider(widget.children[next]),
-+                  right: 20,
-                 ),
+-                ),
 -            ],
 -            for (var index = 0; index < widget.children.length; index++) ...[
 -              MouseRegion(
@@ -838,7 +840,25 @@ index 392c6c5..d2abab0 100644
 -                      child: widget.children[index],
 -                    ),
 -                  ),
--                ),
++    Color fill(int i) => i == _pressedIndex
++        ? pressed
++        : i == _hoveredIndex
++        ? hover
++        : surface;
++    bool active(int i) => i == _pressedIndex || i == _hoveredIndex;
++    Widget line(int i, int next) {
++      final touched = active(i) || active(next);
++      return SizedBox(
++        key: ValueKey('settings-divider-$i'),
++        width: double.infinity,
++        height: 1,
++        child: Padding(
++          padding: touched
++              ? EdgeInsets.zero
++              : EdgeInsets.only(
++                  left: _SettingsRowTokens.divider(widget.children[next]),
++                  right: 20,
+                 ),
 -              ),
 -              if (index != widget.children.length - 1)
 -                // A color alone does not give a childless ColoredBox width.
@@ -944,7 +964,7 @@ index 392c6c5..d2abab0 100644
      );
    }
  }
-@@ -811,7 +1150,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
+@@ -811,7 +1166,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
          const SizedBox(height: 12),
          AppSettingsNavigationRow(
            title: systemLabel,
@@ -955,7 +975,7 @@ index 392c6c5..d2abab0 100644
            value: value == 'system' ? '✓' : null,
            onTap: onSelect == null ? null : () => onSelect('system'),
          ),
-@@ -842,8 +1183,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -842,8 +1199,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
    Widget build(BuildContext context) {
      final scheme = Theme.of(context).colorScheme;
      // Preview the actual active palette rather than an unrelated gray ramp.
@@ -967,7 +987,7 @@ index 392c6c5..d2abab0 100644
      final previewBg = previewScheme.surface;
      final previewPanel = previewScheme.surfaceContainerHigh;
      final previewStroke = previewScheme.outlineVariant;
-@@ -904,9 +1246,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -904,9 +1262,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
                              child: Column(
                                crossAxisAlignment: CrossAxisAlignment.start,
                                children: [
@@ -987,7 +1007,7 @@ index 392c6c5..d2abab0 100644
                                ],
                              ),
                            ),
-@@ -941,7 +1291,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -941,7 +1307,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
    }
  }
  
@@ -1090,7 +1110,7 @@ index 15853e9..634da59 100644
      return widget.embedded ? content : SingleChildScrollView(child: content);
    }
 diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
-index cbe8f52..c218a38 100644
+index cbe8f52..33fe307 100644
 --- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
 +++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
 @@ -13,6 +13,7 @@ import 'package:counter/core/app_build_info.dart';
@@ -1343,7 +1363,7 @@ index cbe8f52..c218a38 100644
      } catch (_) {
        if (mounted) setState(() => _afterLast = prev);
      } finally {
-@@ -224,199 +295,305 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -224,199 +295,291 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      if (mounted) setState(() {});
    }
  
@@ -1544,14 +1564,6 @@ index cbe8f52..c218a38 100644
 +            title: t(currentLocale.value, 'plan_default_times_title'),
 +            leading: _symbol(AppMenuIconRole.defaultTime, selected.family),
 +            onTap: () => setState(() => _planningDefaultTimesOpen = true),
-+          ),
-+          _link(
-+            tr(
-+              'Фиксированное время и связь записей',
-+              'Fixed time and record links',
-+            ),
-+            AppMenuIconRole.link,
-+            LifeOsMenuAction.planningSettings,
            ),
 -          const Divider(height: 28),
 -          ValueListenableBuilder<bool>(
@@ -1562,6 +1574,27 @@ index cbe8f52..c218a38 100644
 -              value: checked,
 -              onChanged: (v) =>
 -                unawaited(NotesLibraryPreferences.setCheckboxMode(v)),
++          _link(
++            tr(
++              'Фиксированное время и связь записей',
++              'Fixed time and record links',
+             ),
++            AppMenuIconRole.link,
++            LifeOsMenuAction.planningSettings,
+           ),
+-          StreamBuilder(
+-            stream: DatabaseService.instance.userSettingsStream,
+-            initialData: DatabaseService.instance.settings,
+-            builder: (context, snapshot) {
+-              final settings = snapshot.data ?? DatabaseService.instance.settings;
+-              return AppSettingsControlRow(
+-                title: tr('Показывать теги на карточках', 'Show tags on cards'),
+-                leading: _symbol(AppMenuIconRole.tags, selected.family),
+-                value: settings.showListTagsOnCards,
+-                onChanged: (value) => unawaited(
+-                  DatabaseService.instance.persistShowListTagsOnCards(value)),
+-              );
+-            },
 +        ]),
 +        _section(tr('Местоположение и активность', 'Location & activity'), [
 +          _link(
@@ -1571,9 +1604,25 @@ index cbe8f52..c218a38 100644
 +            subtitle: tr(
 +              'Фоновая геолокация и физическая активность · разрешения Android',
 +              'Background location and physical activity · Android permissions',
-             ),
++            ),
            ),
-+        ]),
+         ]),
+-      ),
+-      _form(tr('Выполненные пункты', 'Completed items'),
+-        StreamBuilder(
+-          stream: DatabaseService.instance.userSettingsStream,
+-          initialData: DatabaseService.instance.settings,
+-          builder: (context, snapshot) {
+-            final settings = snapshot.data ?? DatabaseService.instance.settings;
+-            final value = settings.listCompletionBehavior;
+-            return DropdownButtonFormField<String>(
+-              key: ValueKey(value),
+-              initialValue: const ['stay','bottom','hide','archive'].contains(value)
+-                  ? value : 'stay',
+-              isExpanded: true,
+-              decoration: InputDecoration(
+-                labelText: tr('После выполнения', 'After completion'),
+-                border: const OutlineInputBorder(),
 +      ],
 +    );
 +  }
@@ -1606,7 +1655,18 @@ index cbe8f52..c218a38 100644
 +                  onSelectionChanged: (next) =>
 +                      unawaited(NotesLibraryPreferences.select(next.first)),
 +                ),
-+              ),
+               ),
+-              items: [
+-                DropdownMenuItem(value: 'stay', child: Text(tr('Оставлять', 'Keep in place'))),
+-                DropdownMenuItem(value: 'bottom', child: Text(tr('Перемещать вниз', 'Move to bottom'))),
+-                DropdownMenuItem(value: 'hide', child: Text(tr('Скрывать', 'Hide'))),
+-                DropdownMenuItem(value: 'archive', child: Text(tr('В архив', 'Archive'))),
+-              ],
+-              onChanged: (next) {
+-                if (next == null) return;
+-                final db = DatabaseService.instance;
+-                unawaited(db.saveSettings(
+-                  db.settings.copyWith(listCompletionBehavior: next)));
 +              const Divider(height: 28),
 +              ValueListenableBuilder<bool>(
 +                valueListenable: NotesLibraryPreferences.checkboxMode,
@@ -1642,95 +1702,44 @@ index cbe8f52..c218a38 100644
 +            ],
 +          ),
 +        ),
-+        _form(
-+          tr('Выполненные пункты', 'Completed items'),
-           StreamBuilder(
-             stream: DatabaseService.instance.userSettingsStream,
-             initialData: DatabaseService.instance.settings,
-             builder: (context, snapshot) {
--              final settings = snapshot.data ?? DatabaseService.instance.settings;
--              return AppSettingsControlRow(
--                title: tr('Показывать теги на карточках', 'Show tags on cards'),
--                leading: _symbol(AppMenuIconRole.tags, selected.family),
--                value: settings.showListTagsOnCards,
--                onChanged: (value) => unawaited(
--                  DatabaseService.instance.persistShowListTagsOnCards(value)),
-+              final settings =
-+                  snapshot.data ?? DatabaseService.instance.settings;
-+              final value = settings.listCompletionBehavior;
-+              return DropdownButtonFormField<String>(
-+                key: ValueKey(value),
-+                initialValue:
-+                    const ['stay', 'bottom', 'hide', 'archive'].contains(value)
-+                    ? value
-+                    : 'stay',
-+                isExpanded: true,
-+                decoration: InputDecoration(
-+                  labelText: tr('После выполнения', 'After completion'),
-+                  border: const OutlineInputBorder(),
-+                ),
-+                items: [
-+                  DropdownMenuItem(
-+                    value: 'stay',
-+                    child: Text(tr('Оставлять', 'Keep in place')),
-+                  ),
-+                  DropdownMenuItem(
-+                    value: 'bottom',
-+                    child: Text(tr('Перемещать вниз', 'Move to bottom')),
-+                  ),
-+                  DropdownMenuItem(
-+                    value: 'hide',
-+                    child: Text(tr('Скрывать', 'Hide')),
-+                  ),
-+                  DropdownMenuItem(
-+                    value: 'archive',
-+                    child: Text(tr('В архив', 'Archive')),
-+                  ),
-+                ],
-+                onChanged: (next) {
-+                  if (next == null) return;
-+                  final db = DatabaseService.instance;
-+                  unawaited(
-+                    db.saveSettings(
-+                      db.settings.copyWith(listCompletionBehavior: next),
-+                    ),
-+                  );
-+                },
-               );
-             },
-           ),
--        ]),
--      ),
--      _form(tr('Выполненные пункты', 'Completed items'),
--        StreamBuilder(
--          stream: DatabaseService.instance.userSettingsStream,
--          initialData: DatabaseService.instance.settings,
--          builder: (context, snapshot) {
--            final settings = snapshot.data ?? DatabaseService.instance.settings;
--            final value = settings.listCompletionBehavior;
--            return DropdownButtonFormField<String>(
--              key: ValueKey(value),
--              initialValue: const ['stay','bottom','hide','archive'].contains(value)
--                  ? value : 'stay',
--              isExpanded: true,
--              decoration: InputDecoration(
--                labelText: tr('После выполнения', 'After completion'),
--                border: const OutlineInputBorder(),
--              ),
--              items: [
--                DropdownMenuItem(value: 'stay', child: Text(tr('Оставлять', 'Keep in place'))),
--                DropdownMenuItem(value: 'bottom', child: Text(tr('Перемещать вниз', 'Move to bottom'))),
--                DropdownMenuItem(value: 'hide', child: Text(tr('Скрывать', 'Hide'))),
--                DropdownMenuItem(value: 'archive', child: Text(tr('В архив', 'Archive'))),
--              ],
--              onChanged: (next) {
--                if (next == null) return;
--                final db = DatabaseService.instance;
--                unawaited(db.saveSettings(
--                  db.settings.copyWith(listCompletionBehavior: next)));
--              },
++        AppSettingsNavigationGroup(
++          title: tr('Выполненные пункты', 'Completed items'),
++          children: [
++            StreamBuilder(
++              stream: DatabaseService.instance.userSettingsStream,
++              initialData: DatabaseService.instance.settings,
++              builder: (context, snapshot) {
++                final settings =
++                    snapshot.data ?? DatabaseService.instance.settings;
++                final labels = {
++                  'stay': tr('Оставлять', 'Keep in place'),
++                  'bottom': tr('Перемещать вниз', 'Move to bottom'),
++                  'hide': tr('Скрывать', 'Hide'),
++                  'archive': tr('В архив', 'Archive'),
++                };
++                final v =
++                    labels[settings.listCompletionBehavior] ?? labels['stay']!;
++                return AppSettingsSelectorRow(
++                  title: tr('После выполнения', 'After completion'),
++                  value: v,
++                  options: labels.values.toList(),
++                  onChanged: (next) {
++                    final key = labels.entries
++                        .firstWhere((e) => e.value == next)
++                        .key;
++                    final db = DatabaseService.instance;
++                    unawaited(
++                      db.saveSettings(
++                        db.settings.copyWith(listCompletionBehavior: key),
++                      ),
++                    );
++                  },
++                );
+               },
 -            );
 -          },
++            ),
++          ],
          ),
 -      ),
 -      _section(tr('Панель категорий', 'Category bar'), [
@@ -1807,7 +1816,7 @@ index cbe8f52..c218a38 100644
        ]),
      ],
    );
-@@ -425,77 +602,126 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -425,77 +588,126 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      valueListenable: UnfilledTimeGapService.instance.settings,
      builder: (context, gap, _) => _form(
        tr('Незаполненное время', 'Unfilled time'),
@@ -1985,7 +1994,7 @@ index cbe8f52..c218a38 100644
          StreamBuilder(
            stream: DatabaseService.instance.userSettingsStream,
            initialData: DatabaseService.instance.settings,
-@@ -503,12 +729,21 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -503,12 +715,21 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
              final settings = snapshot.data ?? DatabaseService.instance.settings;
              return SegmentedButton<String>(
                segments: [
@@ -2011,7 +2020,7 @@ index cbe8f52..c218a38 100644
                onSelectionChanged: (values) =>
                    unawaited(_setTheme(values.first)),
              );
-@@ -517,10 +752,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -517,10 +738,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
        ),
        const LifeOsLocaleTimezoneControls(),
        _section(tr('Голосовое управление', 'Voice controls'), [
@@ -2031,7 +2040,7 @@ index cbe8f52..c218a38 100644
        ]),
      ],
    );
-@@ -529,35 +769,57 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -529,35 +755,57 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      crossAxisAlignment: CrossAxisAlignment.stretch,
      children: [
        _section('', [
@@ -2106,7 +2115,7 @@ index cbe8f52..c218a38 100644
  
    // Sections reuse the exact canonical category families, never a
    // new palette of arbitrary bright settings colors.
-@@ -567,19 +829,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -567,19 +815,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      onTap: () => _choose(tab.id),
    );
  
@@ -2143,7 +2152,7 @@ index cbe8f52..c218a38 100644
  
    Widget _mobileProfileCard() => StreamBuilder<UserSettings>(
      stream: DatabaseService.instance.userSettingsStream,
-@@ -587,7 +858,8 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -587,7 +844,8 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      builder: (context, snapshot) {
        final scheme = Theme.of(context).colorScheme;
        final name = ProfileServiceExtension.resolveProfileDisplayLabelFor(
@@ -2153,7 +2162,7 @@ index cbe8f52..c218a38 100644
        final email = AuthBridge.currentAuthEmail?.trim() ?? '';
        return Material(
          color: scheme.surfaceContainerHigh,
-@@ -597,33 +869,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -597,33 +855,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
            onTap: () => _choose('profile'),
            child: Padding(
              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
@@ -2233,7 +2242,7 @@ index cbe8f52..c218a38 100644
            ),
          ),
        );
-@@ -635,10 +926,18 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -635,10 +912,18 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      crossAxisAlignment: CrossAxisAlignment.stretch,
      children: [
        _mobileProfileCard(),
@@ -2256,7 +2265,7 @@ index cbe8f52..c218a38 100644
      ],
    );
  
-@@ -648,49 +947,86 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -648,49 +933,86 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      builder: (context, snapshot) {
        final scheme = Theme.of(context).colorScheme;
        final name = ProfileServiceExtension.resolveProfileDisplayLabelFor(
@@ -2381,7 +2390,7 @@ index cbe8f52..c218a38 100644
      color: Theme.of(context).colorScheme.surfaceContainerHigh,
      borderRadius: BorderRadius.circular(17),
      clipBehavior: Clip.antiAlias,
-@@ -698,14 +1034,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -698,14 +1020,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
        onTap: () => _open(action),
        child: Padding(
          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
@@ -2418,7 +2427,7 @@ index cbe8f52..c218a38 100644
        ),
      ),
    );
-@@ -716,40 +1066,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -716,40 +1052,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      // The same canonical frosted edge as the bottom shell navigation.
      // Keep header geometry and title position fixed. Only extend the
      // noninteractive feather below its layout box to avoid a visible cutoff.
@@ -2463,7 +2472,7 @@ index cbe8f52..c218a38 100644
 +            top: 0,
 +            left: 0,
 +            right: 0,
-+            height: topInset + 162,
++            height: topInset + AppSettingsSpacing.pinnedFeatherHeight,
 +            child: AppGlassEdgeFade(
 +              edge: AppGlassEdge.top,
 +              surfaceColor: scheme.surfaceContainerLowest,
@@ -2504,7 +2513,7 @@ index cbe8f52..c218a38 100644
    }
  
    Widget _mobileDetails() => Column(
-@@ -765,8 +1127,10 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -765,8 +1113,10 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      transitionBuilder: (child, animation) => FadeTransition(
        opacity: animation,
        child: SlideTransition(
@@ -2517,7 +2526,7 @@ index cbe8f52..c218a38 100644
          child: child,
        ),
      ),
-@@ -788,26 +1152,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -788,26 +1138,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
  
    Widget _tabNavigation(bool desktop) {
      if (!desktop) return const SizedBox.shrink();
@@ -2551,7 +2560,7 @@ index cbe8f52..c218a38 100644
            ),
        ],
      );
-@@ -818,44 +1171,56 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -818,44 +1157,60 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
      final content = Theme(
        data: settingsNeutralTheme(context),
@@ -2615,7 +2624,11 @@ index cbe8f52..c218a38 100644
 +                      // and pinned heading live in a separate overlay above this
 +                      // scrolling content; neither needs any visual adjustment.
 +                      SizedBox(
-+                        height: 56 + MediaQuery.viewPaddingOf(context).top,
++                        height:
++                            (_mobileDetailOpen && _tab != "profile"
++                                ? AppSettingsSpacing.compactDetailSpacer
++                                : 56) +
++                            MediaQuery.viewPaddingOf(context).top,
 +                      ),
 +                      _mobileSettings(),
 +                      // Scroll the final item above the floating glass navigation.
@@ -2644,7 +2657,7 @@ index cbe8f52..c218a38 100644
      );
      final activeTab = widget.activeTab;
      if (activeTab == null || desktop) return content;
-@@ -883,17 +1248,24 @@ class _MobileSettingsMotion extends StatelessWidget {
+@@ -883,17 +1238,24 @@ class _MobileSettingsMotion extends StatelessWidget {
    final Widget header;
  
    @override
