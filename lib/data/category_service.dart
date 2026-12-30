@@ -6,7 +6,7 @@ part of 'database_service.dart';
 
 extension CategoryServiceExtension on DatabaseService {
   /// PocketBase: all **categories** for the signed-in `user_id` (@DATA_MAP).
-  Future<void> refreshCategoryRulesFromServer() => _loadRulesFromNoco();
+  Future<void> refreshCategoryRulesFromServer() => _loadRulesFromNoco(forceFresh: true);
 
   /// Breadcrumb of local category ids from root to [leafLocalId] (inclusive).
   static Map<String, dynamic> _flattenNocoRecord(
@@ -277,7 +277,7 @@ extension CategoryServiceExtension on DatabaseService {
         }),
       );
       await _pb.collection(PbCollections.categories).update(pbId, body: body);
-      await _loadRulesFromNoco();
+      await _loadRulesFromNoco(forceFresh: true);
     } on ClientException catch (e) {
       if (e.statusCode == 404) {
         _emitCategorySyncNotice('category_sync_not_found');

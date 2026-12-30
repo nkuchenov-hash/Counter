@@ -296,6 +296,7 @@ extension DbCoreExtension on DatabaseService {
   void clearLocalStateOnSignOut() {
     _resetRecordEditProjection();
     _recordsSessionGeneration++;
+    _categoryCatalogReadFlight = null;
     _webStartupRecoveryTimer?.cancel();
     _webStartupRecoveryTimer = null;
     _webPlanStartupRecoveryTimer?.cancel();
@@ -386,6 +387,7 @@ extension DbCoreExtension on DatabaseService {
       _writeRecordMutationInFlight = false;
       _planOrderLocalStages.clear();
       _categoryOrderLocalStages.clear();
+      _categoryHierarchyLocalStage = null;
       _categoryMutationFlushRequested = false;
       _optimisticCategoryEdits.clear();
       _categoryIconCaptureInFlight.clear();

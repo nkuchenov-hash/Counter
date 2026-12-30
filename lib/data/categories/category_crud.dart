@@ -31,7 +31,7 @@ extension CategoryCrudExtension on DatabaseService {
       await _pb
           .collection(PbCollections.categories)
           .update(rid, body: patchBody);
-      await _loadRulesFromNoco();
+      await _loadRulesFromNoco(forceFresh: true);
       return getCategoryRuleByBackendRowId(rid)?.id;
     } on ClientException catch (e) {
       DatabaseService._log('RESTORE_CATEGORY: $e');
@@ -467,7 +467,7 @@ extension CategoryCrudExtension on DatabaseService {
         }),
       );
       await _pb.collection(PbCollections.categories).update(pbId, body: body);
-      await _loadRulesFromNoco();
+      await _loadRulesFromNoco(forceFresh: true);
       return (ok: true, errorDetail: null);
     } on ClientException catch (e) {
       if (e.statusCode == 404) {
@@ -517,7 +517,7 @@ extension CategoryCrudExtension on DatabaseService {
       // tree. Waiting for the entire catalog refresh needlessly keeps Save
       // spinning and can obscure an otherwise successful server PATCH.
       if (refreshAfterPatch) {
-        await _loadRulesFromNoco();
+        await _loadRulesFromNoco(forceFresh: true);
       } else {
         _categoryController.add(List<CategoryRule>.from(_rules));
       }
@@ -637,92 +637,11 @@ extension CategoryCrudExtension on DatabaseService {
     });
   }
 
-  /// UI-first: move category in _rules, push; then PocketBase PATCH `parent_id`.
-  Future<bool> updateCategoryParent(int categoryId, int? newParentId) async {
-    if (!_isInitialized || !(currentProfileId?.isNotEmpty ?? false)) {
-      return false;
-    }
-
-    // Prevent a cycle before touching the local tree or PocketBase.
-    // A failed drag must never orphan the dragged subtree.
-    if (categoryId == -1 || getCategoryRuleById(categoryId) == null) {
-      return false;
-    }
-    final oldParentId = getParentId(categoryId);
-    if (oldParentId == newParentId) return true;
-    if (newParentId != null &&
-        (getCategoryRuleById(newParentId) == null ||
-            getRecordIdsInSubtree(categoryId).contains(newParentId))) {
-      return false;
-    }
-    if (!_moveCategoryInRules(categoryId, newParentId)) return false;
-
-    void renumberLocal(int? parentKey) {
-      applyLocalCategorySiblingOrder(
-        parentKey,
-        List<CategoryRule>.from(getChildrenOf(parentKey)),
-      );
-    }
-
-    renumberLocal(oldParentId);
-    renumberLocal(newParentId);
-    _categoryController.add(List.from(_rules));
-
-    try {
-      final existing = getCategoryRuleById(categoryId);
-      final pbId = _categoryBackendRowIdStrict(existing);
-      if (pbId == null) {
-        await _loadRulesFromNoco();
-        _categoryController.add(List.from(_rules));
-        return false;
-      }
-      final newParentKey = newParentId == null
-          ? null
-          : _parentCategoryIdStringForApi(newParentId);
-      if (newParentId != null &&
-          (newParentKey == null || newParentKey.isEmpty)) {
-        await _loadRulesFromNoco();
-        _categoryController.add(List.from(_rules));
-        return false;
-      }
-      final rowBiz = _categoryStringPkForApi(existing);
-      final movedOrder = existing?.order ?? 0;
-      await ensurePocketBaseReady();
-      final body = _nocoFieldsForPatch(
-        _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
-          'user_id': _pidForPbFilter,
-          if (rowBiz != null && rowBiz.isNotEmpty) 'category_id': rowBiz,
-          'parent_id': newParentKey,
-          'order': movedOrder,
-        }),
-      );
-      await _pb.collection(PbCollections.categories).update(pbId, body: body);
-      await _persistCategoryOrdersBulkForce(
-        List<CategoryRule>.from(getChildrenOf(oldParentId)),
-        contextLabel: 'parentMoveOldSiblings',
-      );
-      await _persistCategoryOrdersBulkForce(
-        List<CategoryRule>.from(getChildrenOf(newParentId)),
-        contextLabel: 'parentMoveNewSiblings',
-      );
-      await _loadRulesFromNoco();
-      return true;
-    } on ClientException catch (e) {
-      if (e.statusCode == 404) {
-        _emitCategorySyncNotice('category_sync_not_found');
-      }
-      await _loadRulesFromNoco();
-      _categoryController.add(List.from(_rules));
-      return false;
-    } catch (e) {
-      DatabaseService._log('UPDATE_CATEGORY_PARENT: $e');
-      try {
-        await _loadRulesFromNoco();
-        _categoryController.add(List.from(_rules));
-      } catch (_) {}
-      return false;
-    }
-  }
+  /// Move and renumber both sibling groups as one durable local operation.
+  Future<bool> updateCategoryParent(int categoryId, int? newParentId, {
+    int? insertionIndex,
+  }) => _stageCategoryParentMove(categoryId, newParentId,
+      insertionIndex: insertionIndex);
 
   /// Returns true if moved. Removes node from current parent and adds to new parent (or root).
   bool _moveCategoryInRules(int categoryId, int? newParentId) {

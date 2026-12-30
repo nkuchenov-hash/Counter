@@ -182,13 +182,15 @@ void main() {
           await gesture.up();
           await tester.pump();
           expect(db.getParentId(120), 110);
-          // A complete refresh should confirm the same hierarchy. Wait for
-          // the mock response and the widget's asynchronous commit, not for
-          // the production retry circuit or a real clock.
-          for (var i = 0; i < 30 && categoryReads == 0; i++) {
+          // The new local commit does not schedule an unnecessary catalog
+          // GET. Wait for its two background PATCH acknowledgements, then
+          // independently verify the authoritative hierarchy on refresh.
+          for (var i = 0; i < 30 && requests.length < 2; i++) {
             await tester.pump(const Duration(milliseconds: 30));
           }
           await tester.pumpAndSettle();
+          await db.refreshCategoryRulesFromServer();
+          await tester.pump();
           expect(categoryReads, greaterThan(0));
           expect(requests, contains('PATCH $movingRow'));
           expect(requests, contains('PATCH $parentRow'));
