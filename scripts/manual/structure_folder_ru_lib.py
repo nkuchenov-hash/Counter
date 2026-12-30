@@ -62,7 +62,7 @@ register_folder_ru(
         "what_ru": "Performance caches для быстрого paging по дням — warm day snapshots и rendered list bodies.",
         "why_ru": "Swipe между днями Timeline/Plans должен оставаться плавным при больших history records/plans.",
         "inside_ru": "`day_snapshot_window.dart`, `rendered_day_body_cache.dart`, `render_snapshot.dart`.",
-        "affects_ru": "Плавность day swipe на Timeline и Planning; не влияет на корректность данных для пользователя.",
+        "affects_ru": "Плавность day swipe и актуальность видимой проекции Timeline; производный кэш, а не источник пользовательских данных.",
         "when_ru": "Jank при swipe дней, stale day content после edit, perf regression.",
         "delete_ru": "Нет — paging станет медленным или рваным.",
         "related_ru": "`lib/data/records/record_timeline_vm.dart`, `lib/shared/diagnostics/performance/runtime_flags.dart`.",
