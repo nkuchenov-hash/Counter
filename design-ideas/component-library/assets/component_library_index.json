@@ -18,7 +18,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Удержание для перетаскивания",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppReorderHandle",
@@ -50,7 +52,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Ручка перетаскивания",
+    "atomic": "Атомы"
   },
   {
     "name": "AppReorderableList",
@@ -83,7 +87,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Перетаскиваемый список",
+    "atomic": "Организмы"
   },
   {
     "name": "CategoryGlyph",
@@ -112,7 +118,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Значок категории",
+    "atomic": "Атомы"
   },
   {
     "name": "ComponentLabPage",
@@ -140,7 +148,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Административная страница; не UI-примитив",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Лаборатория компонентов",
+    "atomic": "Шаблоны"
   },
   {
     "name": "EagerDayContentStrip",
@@ -168,7 +178,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Лента дней",
+    "atomic": "Организмы"
   },
   {
     "name": "LazyIndexedStack",
@@ -194,7 +206,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Вкладки с отложенной загрузкой",
+    "atomic": "Шаблоны"
   },
   {
     "name": "PlanningTimelineBoundsSheet",
@@ -234,7 +248,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Границы видимого дня",
+    "atomic": "Организмы"
   },
   {
     "name": "AppSettingsMenuIcon",
@@ -275,7 +291,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Значок настройки",
+    "atomic": "Атомы"
   },
   {
     "name": "AppTimezoneIcon",
@@ -298,7 +316,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Значок часового пояса",
+    "atomic": "Атомы"
   },
   {
     "name": "CategoryBreadcrumb",
@@ -365,7 +385,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Путь категории",
+    "atomic": "Молекулы"
   },
   {
     "name": "CategoryChip",
@@ -491,7 +513,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Чип категории",
+    "atomic": "Молекулы"
   },
   {
     "name": "CategorySvgIcon",
@@ -524,7 +548,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Иконка категории",
+    "atomic": "Атомы"
   },
   {
     "name": "TagDisplayModeScope",
@@ -544,7 +570,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Режим отображения тегов",
+    "atomic": "Шаблоны"
   },
   {
     "name": "TagQuickPickStrip",
@@ -595,7 +623,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "В изолированном стенде требуется ограниченная высота родителя горизонтального ListView; standalone-проверка не прошла."
+    "reason": "В изолированном стенде требуется ограниченная высота родителя горизонтального ListView; standalone-проверка не прошла.",
+    "title": "Быстрый выбор тегов",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppPhysicalDragSurface",
@@ -619,7 +649,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Область перетаскивания",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppPhysicalDragVisual",
@@ -644,7 +676,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Вид перетаскивания",
+    "atomic": "Атомы"
   },
   {
     "name": "AppTaskCard",
@@ -710,7 +744,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка задачи",
+    "atomic": "Организмы"
   },
   {
     "name": "LifeCard",
@@ -774,7 +810,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка записи",
+    "atomic": "Организмы"
   },
   {
     "name": "PlanCard",
@@ -836,7 +874,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка плана",
+    "atomic": "Организмы"
   },
   {
     "name": "PlanCardBodyTapShell",
@@ -873,7 +913,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Область нажатия карточки",
+    "atomic": "Шаблоны"
   },
   {
     "name": "PlanCardCheckbox",
@@ -916,7 +958,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Флажок выполнения",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanCardControlRail",
@@ -960,7 +1004,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Панель действий карточки",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardFooterRow",
@@ -1013,7 +1059,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Нижняя строка карточки",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardInvariantBody",
@@ -1085,7 +1133,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Общее тело карточки",
+    "atomic": "Шаблоны"
   },
   {
     "name": "PlanCardMenuButton",
@@ -1121,7 +1171,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Меню карточки",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanCardPlayButton",
@@ -1164,7 +1216,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Кнопка запуска",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanCardProgressRow",
@@ -1210,7 +1264,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка прогресса",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardProgressSlot",
@@ -1255,7 +1311,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Область прогресса",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardRailShell",
@@ -1287,7 +1345,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Оболочка действий карточки",
+    "atomic": "Шаблоны"
   },
   {
     "name": "PlanCardRecurringGlyph",
@@ -1311,7 +1371,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Значок повтора",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanCardTagsRow",
@@ -1347,7 +1409,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка тегов плана",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardTimeText",
@@ -1379,7 +1443,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Время плана",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanCardTitleRow",
@@ -1426,7 +1492,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Название плана",
+    "atomic": "Молекулы"
   },
   {
     "name": "PlanCardWatermark",
@@ -1469,7 +1537,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Фоновый знак плана",
+    "atomic": "Атомы"
   },
   {
     "name": "PlanTimeTaskCard",
@@ -1568,7 +1638,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка плана со временем",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewCompactLayout",
@@ -1585,7 +1657,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Компактная карточка времени",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewCompactTagPill",
@@ -1629,7 +1703,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Компактный тег",
+    "atomic": "Атомы"
   },
   {
     "name": "TimeViewDensityBody",
@@ -1653,7 +1729,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Тело карточки по плотности",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewLeftControls",
@@ -1677,7 +1755,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Левые действия карточки",
+    "atomic": "Молекулы"
   },
   {
     "name": "TimeViewMediumLayout",
@@ -1694,7 +1774,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Средняя карточка времени",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewMoreCompactLayout",
@@ -1711,7 +1793,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Более компактная карточка",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewResponsiveShell",
@@ -1746,7 +1830,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Адаптивная карточка времени",
+    "atomic": "Шаблоны"
   },
   {
     "name": "TimeViewSmallLayout",
@@ -1763,7 +1849,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Малая карточка времени",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewTagStack",
@@ -1785,7 +1873,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Стопка тегов",
+    "atomic": "Молекулы"
   },
   {
     "name": "TimeViewTagsRow",
@@ -1820,7 +1910,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка тегов",
+    "atomic": "Молекулы"
   },
   {
     "name": "TimeViewVerticalShell",
@@ -1856,7 +1948,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Вертикальная карточка",
+    "atomic": "Организмы"
   },
   {
     "name": "TimeViewVerySmallLayout",
@@ -1873,7 +1967,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Очень малая карточка",
+    "atomic": "Организмы"
   },
   {
     "name": "TimelinePlanCardLarge",
@@ -1905,7 +2001,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Большая карточка таймлайна",
+    "atomic": "Организмы"
   },
   {
     "name": "TimelinePlanCardMedium",
@@ -1937,7 +2035,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Средняя карточка таймлайна",
+    "atomic": "Организмы"
   },
   {
     "name": "TimelinePlanCardSmall",
@@ -2001,7 +2101,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Малая карточка таймлайна",
+    "atomic": "Организмы"
   },
   {
     "name": "AppButton",
@@ -2162,7 +2264,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Кнопка",
+    "atomic": "Атомы"
   },
   {
     "name": "AppHotkeyKeycaps",
@@ -2208,7 +2312,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Клавиши сочетания",
+    "atomic": "Атомы"
   },
   {
     "name": "AppIconButton",
@@ -2316,7 +2422,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Кнопка с иконкой",
+    "atomic": "Атомы"
   },
   {
     "name": "AppMicLevelBars",
@@ -2353,7 +2461,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий shared contract",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Индикатор микрофона",
+    "atomic": "Атомы"
   },
   {
     "name": "AppQuickEntryRow",
@@ -2401,7 +2511,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Быстрый ввод",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsControlRow",
@@ -2453,7 +2565,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Настройка с переключателем",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsSelectionRow",
@@ -2490,7 +2604,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка выбора",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsSwitchRow",
@@ -2519,7 +2635,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка-переключатель",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppTextField",
@@ -2686,7 +2804,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Поле ввода",
+    "atomic": "Атомы"
   },
   {
     "name": "AppBarLiveClock",
@@ -2710,7 +2830,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Часы в заголовке",
+    "atomic": "Атомы"
   },
   {
     "name": "AppCompactSegmentLabel",
@@ -2753,7 +2875,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Подпись сегмента",
+    "atomic": "Атомы"
   },
   {
     "name": "AppCompactTextTab",
@@ -2797,7 +2921,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Компактная вкладка",
+    "atomic": "Атомы"
   },
   {
     "name": "AppDesktopSectionControlRow",
@@ -2844,7 +2970,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Заголовок с действиями",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppFrostedNavigationPanel",
@@ -2876,7 +3004,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Матовое основание навигации",
+    "atomic": "Организмы"
   },
   {
     "name": "AppGlassEdgeFade",
@@ -2902,7 +3032,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Стеклянное затухание края",
+    "atomic": "Атомы"
   },
   {
     "name": "AppSettingsBackHeader",
@@ -2943,7 +3075,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Заголовок с возвратом",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsBreadcrumbBar",
@@ -2989,7 +3123,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Навигационный путь настроек",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsShellBackScope",
@@ -3009,7 +3145,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Контекст возврата настроек",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppTextModeTab",
@@ -3057,7 +3195,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Текстовая вкладка",
+    "atomic": "Атомы"
   },
   {
     "name": "GlobalAppHeader",
@@ -3137,7 +3277,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Общий заголовок приложения",
+    "atomic": "Организмы"
   },
   {
     "name": "HeaderTimezoneQuickSwitcher",
@@ -3169,7 +3311,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Быстрая смена часового пояса",
+    "atomic": "Молекулы"
   },
   {
     "name": "PhoneShellBottomNavigation",
@@ -3188,7 +3332,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Нижняя навигация телефона",
+    "atomic": "Организмы"
   },
   {
     "name": "PhoneShellFrame",
@@ -3214,7 +3360,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Оболочка телефона",
+    "atomic": "Шаблоны"
   },
   {
     "name": "ShellCompactBottomNav",
@@ -3253,7 +3401,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Компактная нижняя навигация",
+    "atomic": "Организмы"
   },
   {
     "name": "ShellSideNavItem",
@@ -3308,7 +3458,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Пункт боковой навигации",
+    "atomic": "Молекулы"
   },
   {
     "name": "ShellSideNavigation",
@@ -3372,7 +3524,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Боковая навигация",
+    "atomic": "Организмы"
   },
   {
     "name": "AppControlTarget",
@@ -3389,7 +3543,9 @@
     "status": "Нет общей реализации на current main",
     "scope": "Отсутствующее единое определение",
     "live": false,
-    "reason": "На production main не существует: поведение взаимодействия распределено по нескольким виджетам."
+    "reason": "На production main не существует: поведение взаимодействия распределено по нескольким виджетам.",
+    "title": "Общая интерактивная область",
+    "atomic": "Атомы"
   },
   {
     "name": "AppIconSelectionTile",
@@ -3406,7 +3562,9 @@
     "status": "Нет общей реализации на current main",
     "scope": "Отсутствующее единое определение",
     "live": false,
-    "reason": "На production main не существует: две самостоятельные реализации в category_icon_picker и category_icon_collection_preference."
+    "reason": "На production main не существует: две самостоятельные реализации в category_icon_picker и category_icon_collection_preference.",
+    "title": "Плитка выбора значка",
+    "atomic": "Атомы"
   },
   {
     "name": "AppSegmentedTabs",
@@ -3423,7 +3581,9 @@
     "status": "Нет общей реализации на current main",
     "scope": "Отсутствующее единое определение",
     "live": false,
-    "reason": "ComponentLabPage показывает название как placeholder; реализации с этим именем нет."
+    "reason": "ComponentLabPage показывает название как placeholder; реализации с этим именем нет.",
+    "title": "Общие сегментированные вкладки",
+    "atomic": "Организмы"
   },
   {
     "name": "AppSettingsSelectorRow",
@@ -3440,7 +3600,9 @@
     "status": "Нет общей реализации на current main",
     "scope": "Отсутствующее единое определение",
     "live": false,
-    "reason": "На production main не существует; отдельные Dropdown/SegmentedButton в feature-коде."
+    "reason": "На production main не существует; отдельные Dropdown/SegmentedButton в feature-коде.",
+    "title": "Строка настройки со списком",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSheetScaffold",
@@ -3457,7 +3619,9 @@
     "status": "Нет общей реализации на current main",
     "scope": "Отсутствующее единое определение",
     "live": false,
-    "reason": "Общее имя упоминается в старом inventory; определения на main не найдено."
+    "reason": "Общее имя упоминается в старом inventory; определения на main не найдено.",
+    "title": "Оболочка шторки",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppSettingsThemeModePicker",
@@ -3493,7 +3657,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Выбор цветовой темы",
+    "atomic": "Организмы"
   },
   {
     "name": "CategoryIconCollectionPreference",
@@ -3545,7 +3711,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Коллекция значков",
+    "atomic": "Организмы"
   },
   {
     "name": "CategoryTreeBody",
@@ -3566,7 +3734,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий shared contract",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Дерево категорий",
+    "atomic": "Организмы"
   },
   {
     "name": "CategoryTreeFormField",
@@ -3593,7 +3763,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий shared contract",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Поле категории",
+    "atomic": "Молекулы"
   },
   {
     "name": "TimezonePickerField",
@@ -3629,7 +3801,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Поле часового пояса",
+    "atomic": "Молекулы"
   },
   {
     "name": "TimezonePickerOptionRow",
@@ -3667,7 +3841,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Вариант часового пояса",
+    "atomic": "Молекулы"
   },
   {
     "name": "showAppDateOnlyPicker",
@@ -3687,7 +3863,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Выбор даты",
+    "atomic": "Организмы"
   },
   {
     "name": "showAppTimeOnlyPicker",
@@ -3708,7 +3886,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Выбор времени",
+    "atomic": "Организмы"
   },
   {
     "name": "showCategoryIconPicker",
@@ -3728,7 +3908,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Выбор значка категории",
+    "atomic": "Организмы"
   },
   {
     "name": "showCategoryTreeSheet",
@@ -3748,7 +3930,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий shared contract",
     "live": true,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Выбор категории",
+    "atomic": "Организмы"
   },
   {
     "name": "showConfirmDialog",
@@ -3767,7 +3951,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Диалог подтверждения",
+    "atomic": "Организмы"
   },
   {
     "name": "showOmniDateTimePickerDialog",
@@ -3788,7 +3974,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Выбор даты и времени",
+    "atomic": "Организмы"
   },
   {
     "name": "showTimezoneQuickPicker",
@@ -3805,7 +3993,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Быстрый выбор часового пояса",
+    "atomic": "Организмы"
   },
   {
     "name": "ActivityDetailSheet",
@@ -3827,7 +4017,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка подробностей активности",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppEditSheetSurface",
@@ -3851,7 +4043,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Основание редактора",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppEditSheetTimeButton",
@@ -3888,7 +4082,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Кнопка времени редактора",
+    "atomic": "Атомы"
   },
   {
     "name": "BacklogSubItemsPanel",
@@ -3931,7 +4127,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Панель подзадач",
+    "atomic": "Организмы"
   },
   {
     "name": "ChildParallelEditBar",
@@ -3961,7 +4159,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Панель дочерних записей",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45ActionOverlay",
@@ -3986,7 +4186,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Закреплённые действия редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45Actions",
@@ -4039,7 +4241,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Действия редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45CategoryRow",
@@ -4059,7 +4263,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка категории редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45Collapsible",
@@ -4084,7 +4290,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Сворачиваемый блок редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45MetadataRow",
@@ -4132,7 +4340,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка параметров редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45TagStrip",
@@ -4172,7 +4382,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Теги редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45TimeCard",
@@ -4226,7 +4438,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка времени редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "EditorV45Title",
@@ -4283,7 +4497,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Заголовок редактора",
+    "atomic": "Молекулы"
   },
   {
     "name": "ParallelActivitiesTab",
@@ -4339,7 +4555,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Параллельные активности",
+    "atomic": "Организмы"
   },
   {
     "name": "PlanningTaskEditSheet",
@@ -4462,7 +4680,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Редактор плана",
+    "atomic": "Шаблоны"
   },
   {
     "name": "TimelineRecordSheetContent",
@@ -4524,7 +4744,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Редактор записи таймлайна",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppEmptyState",
@@ -4567,7 +4789,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла."
+    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла.",
+    "title": "Пустое состояние",
+    "atomic": "Организмы"
   },
   {
     "name": "AppErrorState",
@@ -4611,7 +4835,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла."
+    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла.",
+    "title": "Ошибка",
+    "atomic": "Организмы"
   },
   {
     "name": "AppLoading",
@@ -4685,7 +4911,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Загрузка",
+    "atomic": "Атомы"
   },
   {
     "name": "AppMenuActionTile",
@@ -4722,7 +4950,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Пункт меню действий",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsActionRow",
@@ -4747,7 +4977,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Строка действий настройки",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsCardGrid",
@@ -4775,7 +5007,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Сетка карточек настроек",
+    "atomic": "Организмы"
   },
   {
     "name": "AppSettingsGridCard",
@@ -4831,7 +5065,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка настройки",
+    "atomic": "Организмы"
   },
   {
     "name": "AppSettingsInfoRow",
@@ -4864,7 +5100,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Информационная строка",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsNavigationGroup",
@@ -4940,7 +5178,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Группа настроек",
+    "atomic": "Организмы"
   },
   {
     "name": "AppSettingsNavigationRow",
@@ -5041,7 +5281,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Переход в настройку",
+    "atomic": "Молекулы"
   },
   {
     "name": "AppSettingsPageBody",
@@ -5079,7 +5321,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Оболочка настроек",
+    "atomic": "Шаблоны"
   },
   {
     "name": "AppSettingsSectionCard",
@@ -5145,7 +5389,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": true,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "title": "Карточка группы настроек",
+    "atomic": "Организмы"
   },
   {
     "name": "AppColors",
@@ -5283,7 +5529,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Цветовые токены",
+    "atomic": "Цвета"
   },
   {
     "name": "AppControlTokens",
@@ -5348,7 +5596,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Геометрия контролов",
+    "atomic": "Отступы"
   },
   {
     "name": "AppMenuIcons",
@@ -5375,7 +5625,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Набор значков меню",
+    "atomic": "Иконки"
   },
   {
     "name": "CategoryDisplayMode",
@@ -5403,7 +5655,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Режим категории",
+    "atomic": "Иконки"
   },
   {
     "name": "CategoryIconStore",
@@ -5426,7 +5680,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Хранилище значков категорий",
+    "atomic": "Иконки"
   },
   {
     "name": "PlanCardGeom",
@@ -5548,7 +5804,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Геометрия карточек планов",
+    "atomic": "Сетка"
   },
   {
     "name": "appDarkTheme",
@@ -5576,7 +5834,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Тёмная тема",
+    "atomic": "Типографика"
   },
   {
     "name": "appLightTheme",
@@ -5609,7 +5869,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Светлая тема",
+    "atomic": "Типографика"
   },
   {
     "name": "settingsContentMaxWidth",
@@ -5646,7 +5908,9 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Ширина настроек",
+    "atomic": "Сетка"
   },
   {
     "name": "shellReadableContentMaxWidth",
@@ -5670,6 +5934,8 @@
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
     "live": false,
-    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
+    "title": "Ширина читаемой области",
+    "atomic": "Сетка"
   }
 ]
