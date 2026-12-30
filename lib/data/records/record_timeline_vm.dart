@@ -5,6 +5,8 @@ const int _kTimelineAdjVmWarmChunkSize = 4;
 
 /// Skip warmup when a single adjacent day exceeds this (safety cap).
 const int _kTimelineAdjVmWarmMaxRecords = 120;
+int _timelineWarmDataRevision = 0;
+int _timelineWarmRequestGeneration = 0;
 
 extension RecordTimelineVmExtension on DatabaseService {
   String _timelineDateKeyFromDate(DateTime date) =>
@@ -14,6 +16,10 @@ extension RecordTimelineVmExtension on DatabaseService {
 
   void _markTimelineDayIndexDirty({String? dayKey}) {
     _timelineDayIndexDirty = true;
+    _timelineWarmDataRevision++;
+    _timelineAdjVmWarmGeneration++;
+    _timelineDayVmCache.clear();
+    P0tRenderSnapshotCache.instance.clearTimeline();
     _timelineLazyRowVmByDay.clear();
     if (dayKey != null && dayKey.trim().isNotEmpty) {
       final k = dayKey.trim();
@@ -26,25 +32,10 @@ extension RecordTimelineVmExtension on DatabaseService {
     }
   }
 
-  /// After in-place record edit: rebuild warm snapshots even when flat count unchanged.
-  void _refreshTimelineWarmSnapshotsAfterRecordMutation({String? dayKey}) {
-    if (_timelineWarm.center == null) return;
-    if (dayKey != null && dayKey.trim().isNotEmpty) {
-      final k = dayKey.trim();
-      final day = WarmSnapshotWindow.parseDateKey(k);
-      _timelineWarm.put(k, _buildTimelineDaySnapshot(day));
-      return;
-    }
-    for (final key in _timelineWarm.dateKeys.toList()) {
-      final day = WarmSnapshotWindow.parseDateKey(key);
-      _timelineWarm.put(key, _buildTimelineDaySnapshot(day));
-    }
-  }
-
-  void _invalidateTimelineReadCachesAfterRecordEdit({String? dayKey}) {
-    _markTimelineDayIndexDirty(dayKey: dayKey);
-    _refreshTimelineWarmSnapshotsAfterRecordMutation(dayKey: dayKey);
-  }
+  // The day/body/render caches are revision-scoped. Invalidate immediately,
+  // but rebuild only on demand; never scan all warm days during a mutation.
+  void _invalidateTimelineReadCachesAfterRecordEdit({String? dayKey}) =>
+      _markTimelineDayIndexDirty(dayKey: dayKey);
 
   void _ensureTimelineDayIndex() {
     if (!_timelineDayIndexDirty &&
@@ -249,12 +240,24 @@ extension RecordTimelineVmExtension on DatabaseService {
       dateKey: _timelineDateKeyFromDate(date),
       knownEmpty: records.isEmpty,
       records: List<Map<String, dynamic>>.from(records),
-      cacheSignature: _cachedFlatRecords.length,
+      cacheSignature: _timelineWarmDataRevision,
     );
   }
 
   void ensureTimelineWarmWindow(DateTime center) {
-    _timelineWarm.ensureInitialWindow(center, _buildTimelineDaySnapshot);
+    final generation = ++_timelineWarmRequestGeneration;
+    void warm() => _timelineWarm.ensureInitialWindow(center, timelineWarmSnapshotForDate);
+    if (_timelineDayIndexDirty && _cachedFlatRecords.length > _kTimelineIndexMaxSyncRecords) {
+      // A large dirty history has a deferred index build. Wait behind that
+      // build rather than synchronously scanning the whole history 21 times.
+      final session = _recordsSessionGeneration;
+      _ensureTimelineDayIndex();
+      unawaited(Future<void>.delayed(Duration.zero, () {
+        if (generation == _timelineWarmRequestGeneration && session == _recordsSessionGeneration && !_timelineDayIndexDirty) warm();
+      }));
+      return;
+    }
+    warm();
   }
 
   /// P0T: critical ±1 sync at boot; full mounted window in background.
@@ -276,34 +279,34 @@ extension RecordTimelineVmExtension on DatabaseService {
       }
       return;
     }
-    final window = DayWindow(center: center);
-    for (final d in window.dates) {
-      timelineWarmSnapshotForDate(d);
-      timelineBodyEntryForDate(d, allowEmergencyBuild: true);
-      buildTimelineDayRenderSnapshot(d);
-    }
+    final session = _recordsSessionGeneration;
+    unawaited(() async {
+      for (final d in DayWindow(center: center).dates) {
+        await Future<void>.delayed(Duration.zero);
+        if (session != _recordsSessionGeneration) return;
+        if (_timelineDayIndexDirty && _cachedFlatRecords.length > _kTimelineIndexMaxSyncRecords) {
+          _ensureTimelineDayIndex();
+          continue;
+        }
+        buildTimelineDayRenderSnapshot(d);
+      }
+    }());
   }
 
   void scheduleTimelineMountedWindowBootBackground(DateTime center) {
-    unawaited(
-      Future.microtask(() {
-        prepareTimelineMountedWindowBoot(center);
-      }),
-    );
+    final session = _recordsSessionGeneration;
+    unawaited(Future<void>.delayed(Duration.zero, () {
+      if (session == _recordsSessionGeneration) prepareTimelineMountedWindowBoot(center);
+    }));
   }
 
   TimelineDayRenderSnapshot? timelineRenderSnapshotForDate(DateTime wallDay) {
-    return P0tRenderSnapshotCache.instance.peekTimeline(p0tDateKey(wallDay));
+    final snap = P0tRenderSnapshotCache.instance.peekTimeline(p0tDateKey(wallDay));
+    return snap?.cacheSignature == _timelineWarmDataRevision ? snap : null;
   }
 
   bool isTimelineDateFullyReady(DateTime wallDay) {
-    final key = p0tDateKey(wallDay);
-    final snap = P0tRenderSnapshotCache.instance.peekTimeline(key);
-    if (snap != null && snap.ready) {
-      return true;
-    }
-    final missing = snap?.missing ?? 'records';
-    return false;
+    return timelineRenderSnapshotForDate(wallDay)?.ready == true;
   }
 
   TimelineDayRenderSnapshot buildTimelineDayRenderSnapshot(DateTime wallDay) {
@@ -335,7 +338,7 @@ extension RecordTimelineVmExtension on DatabaseService {
       dateKey: key,
       knownEmpty: body.knownEmpty,
       cards: cards,
-      cacheSignature: body.records.length,
+      cacheSignature: body.cacheSignature,
       ready: ready,
       missing: ready ? 'none' : missing,
     );
@@ -367,16 +370,15 @@ extension RecordTimelineVmExtension on DatabaseService {
   }
 
   Future<void> restoreTimelineWarmSnapshotsFromDiskAtBoot() async {
-    final sw = Stopwatch()..start();
+    final session = _recordsSessionGeneration;
+    final key = _scopedDataCacheKey(DatabaseService._cacheTimelineWarmSnapshotsKey);
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final raw = prefs.getString(
-        _scopedDataCacheKey(DatabaseService._cacheTimelineWarmSnapshotsKey),
-      );
+      if (session != _recordsSessionGeneration) return;
+      final raw = prefs.getString(key);
       if (raw == null || raw.trim().isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;
-      var count = 0;
       for (final entry in decoded.entries) {
         final key = entry.key.toString();
         final v = entry.value;
@@ -390,7 +392,8 @@ extension RecordTimelineVmExtension on DatabaseService {
           }
         }
         final knownEmpty = v['knownEmpty'] == true;
-        final sig = v['cacheSignature'] is int ? v['cacheSignature'] as int : 0;
+        // Disk signatures are from another process; never present them as current.
+        const sig = -1;
         _timelineWarm.put(
           key,
           TimelineDaySnapshot(
@@ -407,49 +410,55 @@ extension RecordTimelineVmExtension on DatabaseService {
             records: List<Map<String, dynamic>>.from(records),
             knownEmpty: knownEmpty,
             bodyReady: true,
-            source: 'diskRestore',
+            source: 'diskRestore', cacheSignature: sig,
           ),
         );
-        count++;
       }
-      sw.stop();
     } catch (_) {}
   }
 
   void persistTimelineWarmSnapshotsToDisk() {
-    if (kIsWeb && WebRecordJournal.recordStartupRecoveryPending) return;
+    if ((kIsWeb && WebRecordJournal.recordStartupRecoveryPending) ||
+        _recordTentativeEdits.isNotEmpty) return;
+    final session = _recordsSessionGeneration;
+    final revision = _timelineWarmDataRevision;
     unawaited(() async {
-      final sw = Stopwatch()..start();
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
         final out = <String, dynamic>{};
         for (final key in _timelineWarm.dateKeys) {
           final snap = _timelineWarm.peek(key);
-          if (snap == null) continue;
+          if (snap == null || snap.cacheSignature != revision) continue;
           out[key] = {
             'knownEmpty': snap.knownEmpty,
             'cacheSignature': snap.cacheSignature,
             'records': snap.records,
           };
         }
-        await prefs.setString(
-          _scopedDataCacheKey(DatabaseService._cacheTimelineWarmSnapshotsKey),
-          jsonEncode(out),
-        );
-        sw.stop();
+        if (out.isEmpty || session != _recordsSessionGeneration ||
+            revision != _timelineWarmDataRevision || _recordTentativeEdits.isNotEmpty) return;
+        await prefs.setString(_scopedDataCacheKey(DatabaseService._cacheTimelineWarmSnapshotsKey),
+          jsonEncode(out, toEncodable: (value) => value is DateTime ? value.toIso8601String() :
+              throw ArgumentError('Unsupported timeline snapshot value')));
       } catch (_) {}
     }());
   }
 
   void extendTimelineWarmWindowIfNeeded(DateTime center) {
-    _timelineWarm.extendIfNeeded(center, _buildTimelineDaySnapshot);
+    final from = _timelineWarm.windowFrom, to = _timelineWarm.windowTo;
+    if (from == null || to == null || center.isBefore(from) || center.isAfter(to) ||
+        (_timelineDayIndexDirty && _cachedFlatRecords.length > _kTimelineIndexMaxSyncRecords)) {
+      ensureTimelineWarmWindow(center);
+      return;
+    }
+    _timelineWarm.extendIfNeeded(center, timelineWarmSnapshotForDate);
   }
 
   /// Sync warm snapshot for one day; builds emergency snapshot if missing.
   TimelineDaySnapshot timelineWarmSnapshotForDate(DateTime date) {
     final lookupSw = Stopwatch()..start();
     final key = _timelineDateKeyFromDate(date);
-    final sig = _cachedFlatRecords.length;
+    final sig = _timelineWarmDataRevision;
     final existing = _timelineWarm.peek(key);
     if (existing != null && existing.cacheSignature == sig) {
       lookupSw.stop();
@@ -459,17 +468,6 @@ extension RecordTimelineVmExtension on DatabaseService {
     _timelineWarm.put(key, built);
     lookupSw.stop();
     return built;
-  }
-
-  void _refreshTimelineWarmSnapshotsAfterCacheMutation() {
-    if (_timelineWarm.center == null) return;
-    final sig = _cachedFlatRecords.length;
-    for (final key in _timelineWarm.dateKeys.toList()) {
-      final snap = _timelineWarm.peek(key);
-      if (snap == null || snap.cacheSignature == sig) continue;
-      final day = WarmSnapshotWindow.parseDateKey(key);
-      _timelineWarm.put(key, _buildTimelineDaySnapshot(day));
-    }
   }
 
   DayBodyCache<TimelineDayBodyEntry> get timelineDayBodyCache =>
@@ -487,7 +485,7 @@ extension RecordTimelineVmExtension on DatabaseService {
       records: List<Map<String, dynamic>>.from(snap.records),
       knownEmpty: snap.knownEmpty,
       bodyReady: true,
-      source: source,
+      source: source, cacheSignature: snap.cacheSignature,
     );
   }
 
@@ -498,7 +496,8 @@ extension RecordTimelineVmExtension on DatabaseService {
     final key = _timelineDateKeyFromDate(day);
     final cache = timelineDayBodyCache;
     final existing = cache.peek(key);
-    if (existing != null && existing.bodyReady) {
+    if (existing != null && existing.bodyReady &&
+        existing.cacheSignature == _timelineWarmDataRevision) {
       return existing;
     }
     if (!allowEmergencyBuild) {
@@ -507,13 +506,10 @@ extension RecordTimelineVmExtension on DatabaseService {
         records: const [],
         knownEmpty: true,
         bodyReady: false,
-        source: 'pending',
+        source: 'pending', cacheSignature: _timelineWarmDataRevision,
       );
     }
-    final inside = cache.isInsideWarmRange(key);
-    final sw = Stopwatch()..start();
     final built = _buildTimelineBodyEntry(day, source: 'emergencySyncBuild');
-    sw.stop();
     cache.put(key, built);
     return built;
   }
@@ -533,65 +529,34 @@ extension RecordTimelineVmExtension on DatabaseService {
       cache.put(entry.dateKey, entry);
     }
     sw.stop();
-    logTimelineBootAdjacentReady(center);
-  }
-
-  void logTimelineBootAdjacentReady(DateTime center) {
-    for (final label in ['yesterday', 'today', 'tomorrow']) {
-      final offset = label == 'yesterday'
-          ? -1
-          : label == 'tomorrow'
-          ? 1
-          : 0;
-      final day = DateTime(
-        center.year,
-        center.month,
-        center.day,
-      ).add(Duration(days: offset));
-      final key = _timelineDateKeyFromDate(day);
-      final cache = timelineDayBodyCache;
-    }
   }
 
   void scheduleTimelineWindowBodyPrebuild(DateTime center) {
     if (_timelineWindowBodyPrebuildInFlight) return;
     _timelineWindowBodyPrebuildInFlight = true;
     final gen = ++_timelineBodyPrebuildGeneration;
+    final session = _recordsSessionGeneration;
     final centerKey = _timelineDateKeyFromDate(center);
     timelineDayBodyCache.setCenter(centerKey);
     unawaited(() async {
-      final sw = Stopwatch()..start();
-      final total = RenderedDayBodyConstants.radius * 2 + 1;
-      var ready = 0;
-      for (final offset in DayBodyCache.prioritizedOffsets(
-        RenderedDayBodyConstants.radius,
-      )) {
-        if (gen != _timelineBodyPrebuildGeneration) return;
-        await Future<void>.delayed(Duration.zero);
-        final day = DateTime(
-          center.year,
-          center.month,
-          center.day,
-        ).add(Duration(days: offset));
-        final key = _timelineDateKeyFromDate(day);
-        final cache = timelineDayBodyCache;
-        if (cache.isBodyReady(key)) {
-          ready++;
-          continue;
+      try {
+        for (final offset in DayBodyCache.prioritizedOffsets(RenderedDayBodyConstants.radius)) {
+          await Future<void>.delayed(Duration.zero);
+          if (gen != _timelineBodyPrebuildGeneration || session != _recordsSessionGeneration) return;
+          if (_timelineDayIndexDirty && _cachedFlatRecords.length > _kTimelineIndexMaxSyncRecords) {
+            _ensureTimelineDayIndex();
+            continue;
+          }
+          final day = DateTime(center.year, center.month, center.day).add(Duration(days: offset));
+          final key = _timelineDateKeyFromDate(day);
+          final cache = timelineDayBodyCache;
+          final existing = cache.peek(key);
+          if (existing?.bodyReady == true && existing?.cacheSignature == _timelineWarmDataRevision) continue;
+          cache.put(key, _buildTimelineBodyEntry(day, source: 'windowPrebuild'));
         }
-        final bodySw = Stopwatch()..start();
-        final entry = _buildTimelineBodyEntry(day, source: 'windowPrebuild');
-        cache.put(key, entry);
-        bodySw.stop();
-        ready++;
-        if (ready % 4 == 0 || ready == total) {}
+      } finally {
+        if (gen == _timelineBodyPrebuildGeneration) _timelineWindowBodyPrebuildInFlight = false;
       }
-      sw.stop();
-      timelineDayBodyCache.logMemory(
-        snapshotCount: _timelineWarm.cachedDayCount,
-        itemCount: _cachedFlatRecords.length,
-      );
-      _timelineWindowBodyPrebuildInFlight = false;
     }());
   }
 
@@ -607,8 +572,7 @@ extension RecordTimelineVmExtension on DatabaseService {
 
   void markTimelineDayBodyRendered(String dateKey, int buildMs) {
     final existing = timelineDayBodyCache.peek(dateKey);
-    if (existing != null && existing.bodyReady) return;
-    if (existing != null) {
+    if (existing != null && !existing.bodyReady && existing.cacheSignature == _timelineWarmDataRevision) {
       timelineDayBodyCache.put(
         dateKey,
         TimelineDayBodyEntry(
@@ -616,7 +580,7 @@ extension RecordTimelineVmExtension on DatabaseService {
           records: existing.records,
           knownEmpty: existing.knownEmpty,
           bodyReady: true,
-          source: existing.source,
+          source: existing.source, cacheSignature: existing.cacheSignature,
         ),
       );
     }
@@ -624,19 +588,16 @@ extension RecordTimelineVmExtension on DatabaseService {
 
   /// Synchronous per-day timeline rows (filtered, sorted, display times). Used by UI + prefetch.
   List<Map<String, dynamic>> peekTimelineRecordsForDate(DateTime date) {
-    final lookupSw = Stopwatch()..start();
     final targetDayStr = _timelineDateKeyFromDate(date);
-    if (!_timelineDayIndexDirty) {
-      final cachedView = _timelineDayViewCache[targetDayStr];
-      if (cachedView != null) {
-        if (kRebuildMetricsEnabled) {
-          RebuildMetrics.instance.logTimelineCacheHit(
-            date: targetDayStr,
-            itemCount: cachedView.length,
-          );
-        }
-        return List<Map<String, dynamic>>.from(cachedView);
+    final cachedView = _timelineDayViewCache[targetDayStr];
+    if (cachedView != null) {
+      if (kRebuildMetricsEnabled) {
+        RebuildMetrics.instance.logTimelineCacheHit(
+          date: targetDayStr,
+          itemCount: cachedView.length,
+        );
       }
+      return List<Map<String, dynamic>>.from(cachedView);
     }
     if (kRebuildMetricsEnabled) {
       RebuildMetrics.instance.logTimelineCacheMiss(date: targetDayStr);
@@ -654,8 +615,6 @@ extension RecordTimelineVmExtension on DatabaseService {
     _timelineDayViewCache[targetDayStr] = List<Map<String, dynamic>>.from(
       rendered,
     );
-    lookupSw.stop();
-    final state = rendered.isEmpty ? 'empty' : 'hit';
     return List<Map<String, dynamic>>.from(rendered);
   }
 
@@ -982,7 +941,7 @@ extension RecordTimelineVmExtension on DatabaseService {
         timelineTabActive: timelineTabActive,
         centerDateUnchanged: centerDateUnchanged,
       );
-      if (built == null) return;
+      if (built == null || generation != _timelineAdjVmWarmGeneration) return;
       _timelineDayVmCache[key] = built;
       await Future<void>.delayed(Duration.zero);
     }

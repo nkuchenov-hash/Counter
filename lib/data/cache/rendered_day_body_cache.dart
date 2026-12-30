@@ -17,10 +17,12 @@ class TimelineDayBodyEntry {
     required this.knownEmpty,
     required this.bodyReady,
     required this.source,
+    required this.cacheSignature,
   });
 
   final String dateKey;
   final List<Map<String, dynamic>> records;
+  final int cacheSignature;
   final bool knownEmpty;
   final bool bodyReady;
   final String source;

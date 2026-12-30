@@ -414,7 +414,6 @@ extension RecordServiceExtension on DatabaseService {
         _notifyTimelineAfterRecordCacheMutation();
       } else if (_isInitialized) {
         _syncCanonicalRunningBusinessIdCache('fetchRecords');
-        _refreshTimelineWarmSnapshotsAfterCacheMutation();
       }
       final cacheKey = _scopedDataCacheKey(
         DatabaseService._cacheRecordsFlatKey,

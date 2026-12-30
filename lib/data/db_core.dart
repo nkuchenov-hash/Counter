@@ -354,6 +354,13 @@ extension DbCoreExtension on DatabaseService {
       _tasksCache = [];
       _cachedFlatRecords = [];
       _resetCanonicalRunningBusinessIdCache();
+      _timelineWarmRequestGeneration++;
+      _timelineWarmDataRevision++;
+      _timelineAdjVmWarmGeneration++;
+      _timelineBodyPrebuildGeneration++;
+      _timelineWindowBodyPrebuildInFlight = false;
+      _timelineDayVmCache.clear();
+      P0tRenderSnapshotCache.instance.clearTimeline();
       _timelineWarmWindow?.invalidateAll();
       _plansWarmWindow?.invalidateAll();
       _timelineBodyCache?.invalidateAll();
