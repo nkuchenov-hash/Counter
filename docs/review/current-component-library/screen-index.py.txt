@@ -1,0 +1,117 @@
+import re,json,collections
+from pathlib import Path
+root=Path.cwd();paths={p.relative_to(root).as_posix():p.read_text(errors='replace') for p in (root/'lib').rglob('*.dart') if not p.name.startswith('component_library_')}
+# Drop strings/comments without shifting source line positions.
+lex=re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+clean={p:lex.sub(lambda m:''.join('\n' if c=='\n' else ' ' for c in m.group()),s) for p,s in paths.items()}
+def end(s,a):
+ depth=0
+ for i in range(a,len(s)):
+  if s[i]=='{':depth+=1
+  if s[i]=='}':
+   depth-=1
+   if depth==0:return i+1
+ return len(s)
+widgets={};states=collections.defaultdict(list);by_name=collections.defaultdict(list)
+for p,s in clean.items():
+ for m in re.finditer(r'^class\s+([A-Za-z_]\w*)\s+extends\s+([A-Za-z_]\w*)(?:<([A-Za-z_]\w*)>)?[^\{]*\{',s,re.M):
+  n,b,base=m.group(1,2,3);a=m.start();z=end(s,m.end()-1)
+  if b=='State' and base:states[(p,base)].append((a,z));continue
+  if b not in {'StatefulWidget','StatelessWidget','InheritedWidget','ProxyWidget','SingleChildRenderObjectWidget','MultiChildRenderObjectWidget','RenderObjectWidget','PreferredSizeWidget','ReorderableDragStartListener','ConsumerWidget','ConsumerStatefulWidget','HookWidget'}:continue
+  k=(p,n);widgets[k]={'name':n,'file':p,'start':a,'end':z,'decl':paths[p][a:m.end()-1].split('\n')[0].strip(),'line':s.count('\n',0,a)+1};by_name[n].append(k)
+# Constructor calls, excluding declarations; no imports as evidence.
+def resolve(p,n):
+ candidates=by_name.get(n,[])
+ exact=[k for k in candidates if k[0]==p]
+ if exact:return exact[0]
+ if len(candidates)==1 and not n.startswith('_'):return candidates[0]
+ return None
+edges=collections.defaultdict(dict)
+for k,v in widgets.items():
+ p,n=k;s=clean[p]
+ for a,z in [(v['start'],v['end'])]+states[k]:
+  for m in re.finditer(r'\b([A-Za-z_]\w*)(?:\.[A-Za-z_]\w*)?\s*\(',s[a:z]):
+   q=resolve(p,m[1]);
+   if q and q!=k:edges[k][q]=f'{p}:{s.count(chr(10),0,a+m.start())+1}'
+# The actual shell route bindings; Settings nested routes included only with
+# evidence from the named menu/action source. App header conditional by width.
+route_defs={
+ 'Записи':('TimelineSwipeWrapper','lib/app/shell/shared/shell_tab_host.dart:19'),
+ 'Планы':('PlanningSwipeWrapper','lib/app/shell/shared/shell_tab_host.dart:49'),
+ 'Календарь':('CalendarView','lib/app/shell/shared/shell_tab_host.dart:72'),
+ 'Заметки':('ListsPage','lib/app/shell/shared/shell_tab_host.dart:92'),
+ 'Категории':('CategoriesPage','lib/app/shell/shared/shell_chrome.dart:24'),
+ 'Профиль':('ProfilePage','lib/app/shell/shared/shell_chrome.dart:64'),
+ 'Пути':('PathsPage','lib/app/shell/shared/shell_chrome.dart:44'),
+ 'Настройки':('LifeOsSettingsTabsPage','lib/app/shell/shared/shell_chrome.dart:48'),
+ 'Люди и связи':('PeopleSettingsPage','lib/app/shell/shared/shell_chrome.dart:58'),
+ 'Статистика':('StatsView','lib/features/timeline/timeline_day_page.dart:116'),
+}
+existing=json.loads((root/'review-evidence/component-index.json').read_text());by_id={(e['file'],e['name']):e for e in existing};by_existing_name={e['name']:e for e in existing}
+labels={'TimelineRecordCard':'Карточка записи · обычная и активная','TimelineHeaderControls':'Заголовок и ввод записей','TimelineDayCardList':'Список записей дня','TimelineLazyRecordList':'Лента карточек записей','TimelineWorkspaceDayArrows':'Стрелки смены дня','TimelineSwipeWrapper':'Оболочка экрана записей','TimelinePage':'Страница записей дня','StatsView':'Экран статистики','StatsVisualOverview':'Графики статистики','StatsDetailTree':'Дерево статистики','EmptyStatePlaceholder':'Пустой экран','PlanningSwipeWrapper':'Оболочка планов','PlanningPage':'Страница планов','CalendarView':'Календарь','ListsPage':'Библиотека заметок','CategoriesPage':'Экран категорий','ProfilePage':'Профиль','PathsPage':'Пути','LifeOsSettingsTabsPage':'Вкладки настроек','PeopleSettingsPage':'Люди и связи','_NotesLibraryHeader':'Заголовок библиотеки заметок','_NotesLibraryEmptyState':'Пустая библиотека заметок','_CalendarYearGrid':'Сетка года','_CalendarEventsList':'Список событий календаря','_CalendarAgendaDay':'Повестка дня','TimelineMorningStartCard':'Начало дня','UnfilledTimeGapBanner':'Пропуск времени'}
+common_shell=['GlobalAppHeader','PhoneShellFrame','ShellSideNavigation','PhoneShellBottomNavigation','ShellCompactBottomNav','AppIconButton','AppGlassEdgeFade','LazyIndexedStack']
+# Only confirmed root widget relationships, plus explicitly shared shell
+# construction. The shell component itself is not used as a graph root of pages.
+for screen,(starter,origin) in route_defs.items():
+ roots=by_name.get(starter,[])
+ if len(roots)!=1:print('AMBIGUOUS ROOT',screen,roots);continue
+ start=roots[0];queue=collections.deque([(start,[starter],origin)]);seen={}
+ while queue:
+  k,chain,loc=queue.popleft()
+  if k in seen:continue
+  seen[k]=(chain,loc)
+  for nxt,source in edges[k].items():
+   if nxt not in seen:queue.append((nxt,chain+[nxt[1]],source))
+ # Scope: all real desktop routes have shared header. Mobile primary tabs only.
+ for n in common_shell:
+  hits=by_name.get(n,[])
+  if len(hits)!=1:continue
+  if n=='GlobalAppHeader':src='lib/app/shell/shared/shell_chrome.dart:220 (desktop; phone tabs 0–3)'
+  elif n in ('PhoneShellFrame','ShellSideNavigation','PhoneShellBottomNavigation','ShellCompactBottomNav'):src='lib/app/shell/shared/shell_chrome.dart:278–298 → shell frame (по ширине)'
+  else:continue # no inferred universal controls
+  seen.setdefault(hits[0],(['Оболочка',n],src))
+ for k,(chain,src) in seen.items():
+  p,n=k;v=widgets[k];e=by_id.get(k)
+  if e is None:
+   # Preserve identity across private same-name classes by unique path suffix.
+   original=n if n not in by_existing_name else f'{n} · {Path(p).stem}'
+   # Exact source lines for local diagnostics, not guessed tokens.
+   spans=[(v['start'],v['end'])]+states[k];s=paths[p];snippet='\n'.join(s[a:z] for a,z in spans)
+   api='';ctor=re.search(r'(?:const\s+)?'+re.escape(n)+r'\s*\(',s[v['start']:v['end']]);
+   if ctor:
+    a=v['start']+ctor.start();b=v['start']+ctor.end();dep=1
+    while b<len(s) and dep:
+     if s[b]=='(':dep+=1
+     if s[b]==')':dep-=1
+     b+=1
+    api=s[a:b][:2400]
+   specs=[]
+   for a,z in spans:
+    for i,line in enumerate(s[a:z].splitlines(),s.count('\n',0,a)+1):
+     if re.search(r'(fontSize|fontWeight|padding:|height:|width:|BorderRadius|elevation:|color:|gap:)',line):specs.append({'line':i,'code':line.strip()})
+   tokens=sorted(set(re.findall(r'\b(?:AppColors|AppControlTokens|PlanCardGeom|AppMenuIcons)\.\w+|\b(?:textTheme|colorScheme)\.\w+',snippet)))
+   consumers=sorted({caller[0] for caller,targets in edges.items() if k in targets})
+   if n in route_defs.values():atom='Шаблоны'
+   elif any(z in n.lower() for z in ('button','glyph','icon','label','indicator','separator','divider','badge','spacer','handle')):atom='Атомы'
+   elif any(z in n.lower() for z in ('page','frame','wrapper','shell','sheet','view','screen','layout')):atom='Шаблоны'
+   elif any(z in n.lower() for z in ('card','panel','list','tree','grid','section','header','overview','dialog','editor')):atom='Организмы'
+   else:atom='Молекулы'
+   e={'name':original,'title':labels.get(n,n.lstrip('_')),'family':'Компоненты экранов','atomic':atom,'file':p,'line':v['line'],'kind':'widget','decl':v['decl'],'ctor':api,'tokens':tokens,'spec':specs[:24],'consumers':consumers,'lab':[],'status':'Локальный компонент экрана','scope':'Feature-local; не утверждён как общий','live':False,'reason':'Непосредственный feature context/state. В standalone живое демо не подготовлено; показ исходника вместо имитации.'}
+   if n=='TimelineRecordCard':e['reason']='Обычная и активная запись — один TimelineRecordCard. Активность определяется vm.isCanonicalRunning; build обращается к DatabaseService.instance. Не запускаем реальную базу или поддельную карточку на стенде.'
+   existing.append(e);by_id[k]=e;by_existing_name[original]=e
+  e.setdefault('screens',{})[screen]={'chain':' → '.join(chain),'source':src,'depth':len(chain)-1,'kind':'shell' if chain[0]=='Оболочка' else 'direct' if len(chain)<=2 else 'transitive'}
+# Exact states/variant availability: mark only demonstrated APIs.
+state_support={
+'AppButton':['Нажатие','Фокус','Hover','Disabled','Loading','Варианты','Размеры'],
+'AppIconButton':['Нажатие','Фокус','Hover','Disabled','Loading','Выбор','Варианты','Размеры'],
+'AppTextField':['Фокус','Disabled','Ошибка','Варианты'],
+'AppSettingsNavigationRow':['Нажатие','Disabled'], 'AppSettingsControlRow':['Нажатие','Disabled','Выбор'], 'AppSettingsSelectionRow':['Нажатие','Disabled','Выбор'], 'AppSettingsSwitchRow':['Нажатие','Disabled','Выбор'],
+'AppSettingsThemeModePicker':['Выбор'],'CategoryChip':['Нажатие','Disabled','Выбор','Варианты'],'PlanCardCheckbox':['Нажатие','Disabled','Выбор'],'PlanCardPlayButton':['Нажатие'],'AppLoading':['Размеры'],'LifeCard':['Варианты'],'AppTaskCard':['Варианты'],'PlanTimeTaskCard':['Варианты','Выбор'],'TimelineRecordCard':['Варианты','Активная запись'],'AppTextModeTab':['Выбор','Нажатие'],'CategorySvgIcon':['Варианты','Размеры'],'TimelineHeaderControls':['Нажатие','Выбор']}
+for e in existing:
+ e['screens']=e.get('screens',{});e['states']=state_support.get(e['name'],[]);e['classStatus']='Нет / дубликат' if e['kind']=='gap' else 'Общий' if e['file'].startswith(('lib/core/','lib/shared/')) else 'Локальный';e['title']=e.get('title',e['name'])
+for screen in route_defs:
+ matches=[e for e in existing if screen in e['screens']];print(screen,len(matches),[(e['name'],e['screens'][screen]['chain']) for e in matches if e['name'] in ('TimelineRecordCard','TimelineHeaderControls','GlobalAppHeader','AppSettingsNavigationGroup','AppSettingsControlRow','PlanCard')]);
+assert any(e['name']=='TimelineRecordCard' and 'Записи' in e['screens'] for e in existing)
+assert any(e['name']=='AppSettingsControlRow' and 'Настройки' in e['screens'] for e in existing)
+for p in [root/'review-evidence/component-screen-index.json']:p.write_text(json.dumps(existing,ensure_ascii=False,indent=2))
+print('TOTAL',len(existing),'new',len(existing)-133)
