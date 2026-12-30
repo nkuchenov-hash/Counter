@@ -152,8 +152,12 @@ abstract final class CategoryLocalJournal {
   static Future<String?> readWebCatalog(String owner) async =>
       (await _db.read('category_catalog', owner))?['raw'] as String?;
 
-  static Future<void> writeWebCatalog(String owner, String raw) => _db
-      .transact<void>('category_catalog', owner, (_, put) => put({'raw': raw}));
+  static Future<void> writeWebCatalog(String owner, String raw,
+      {bool Function()? stillCurrent}) =>
+      _db.transact<void>('category_catalog', owner, (_, put) async {
+        if (stillCurrent?.call() == false) return;
+        await put({'raw': raw});
+      });
 
   // Confirmed remote icons are small and owner-scoped. Keep them separate
   // from the catalog snapshot so a lost response/reload or a full Web cache

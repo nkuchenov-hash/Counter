@@ -389,15 +389,15 @@ extension CategoryRecordBridgeExtension on DatabaseService {
     bool debugPbClientException = false,
     ValueChanged<int>? onHttpFailure,
     bool verifyReachability = true,
+    String? skipRecordEditOperationId,
+    String? expectedEditBusinessId,
   }) async {
     if (expectedOwnerId != null && !_isCurrentRecordCreateOwner(expectedOwnerId)) return 401;
-    _lastRecordsPatchSkippedDeadLetter = false;
     final rid = restId.trim();
     final oq = originalQueryId.trim();
     if (rid.isNotEmpty &&
         (_recordRestDefinitive404Keys.contains(rid) ||
             (oq.isNotEmpty && _recordRestDefinitive404Keys.contains(oq)))) {
-      _lastRecordsPatchSkippedDeadLetter = true;
       DatabaseService._log('RECORDS_PB SKIP_PATCH: dead-letter 404 rid=$rid');
       _purgeGhostRecordById(rid.isNotEmpty ? rid : oq);
       return 404;
@@ -426,8 +426,16 @@ extension CategoryRecordBridgeExtension on DatabaseService {
       final updated = await _pb
           .collection(PbCollections.records)
           .update(rid, body: merged);
+      if (expectedEditBusinessId != null &&
+          (updated.id != rid ||
+           (expectedEditBusinessId != rid &&
+            updated.getStringValue('record_id') != expectedEditBusinessId) ||
+           DatabaseService._pbRecordRowUserIdString(updated) != expectedOwnerId)) {
+        return 503; // do not acknowledge an unverified edit response
+      }
       if (expectedOwnerId == null || _isCurrentRecordCreateOwner(expectedOwnerId)) {
-        _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true);
+        _upsertFlatRecordFromPbModel(updated, suppressTimelineNotify: true,
+          skipRecordEditOperationId: skipRecordEditOperationId);
       }
       return 200;
     } on ClientException catch (e) {

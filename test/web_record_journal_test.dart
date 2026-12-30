@@ -799,4 +799,37 @@ void main() {
     await expectLater(wrongOwner, throwsA(isA<StateError>()));
   });
 
+  test('web strict record edit receipts survive newer revisions and reject corrupt journal', () async {
+    final old = await WebRecordJournal.readRecordQueueState();
+    final prefs = await SharedPreferences.getInstance();
+    WebRecordJournal.recordStartupRecoveryPending = false;
+    await WebRecordJournal.transact<void>((_, __, put) => put('[]', true));
+    addTearDown(() => WebRecordJournal.transact<void>((_, __, put) =>
+        put(old.raw ?? '[]', old.migrated)));
+    Map<String, dynamic> edit(String owner, Map<String, dynamic> fields) =>
+        RecordMutationOutbox.newRecordUpdateItem(owner: owner,
+            businessId: 'web-edit-fixture', originalQueryId: 'web-edit-fixture',
+            patchFields: fields);
+    final first = edit('web-owner-a', {'title': 'First', 'note': 'Keep'});
+    final second = edit('web-owner-a', {'title': 'Second'});
+    final other = edit('web-owner-b', {'title': 'Other'});
+    expect(await RecordMutationOutbox.enqueueEdit(prefs, first), isNotNull);
+    expect(await RecordMutationOutbox.enqueueEdit(prefs, other), isNotNull);
+    final receipt = await RecordMutationOutbox.enqueueEdit(prefs, second);
+    expect(receipt, hasLength(2));
+    await RecordMutationOutbox.acknowledge(prefs, first['operationId'] as String);
+    final reopened = await RecordMutationOutbox.load(prefs);
+    expect(reopened.map((e) => e['operationId']),
+        containsAll([second['operationId'], other['operationId']]));
+    final finalA = reopened.singleWhere((e) => e['owner_id'] == 'web-owner-a');
+    expect(finalA['payload'], {'title': 'Second', 'note': 'Keep'});
+    await RecordMutationOutbox.enqueue(prefs, RecordMutationOutbox.newRecordDeleteItem(
+        owner: 'web-owner-a', businessId: 'web-edit-fixture',
+        originalQueryId: 'web-edit-fixture'));
+    expect(await RecordMutationOutbox.enqueueEdit(prefs, edit('web-owner-a', {'title': 'Rejected'})), isNull);
+    await WebRecordJournal.transact<void>((_, __, put) => put('{damaged', true));
+    await expectLater(RecordMutationOutbox.enqueueEdit(prefs, edit('web-owner-b', {'title': 'Rejected'})), throwsFormatException);
+    expect(await WebRecordJournal.readRaw(), '{damaged');
+  });
+
 }

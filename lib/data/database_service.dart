@@ -714,7 +714,6 @@ class DatabaseService {
   final Set<String> _recordRestDefinitive404Keys = <String>{};
 
   /// Set when [_patchRecordsRowWith404Recovery] returns **without** calling PB because [rid]/[originalQueryId] hit [_recordRestDefinitive404Keys].
-  bool _lastRecordsPatchSkippedDeadLetter = false;
 
   // --- Optimistic timeline UI (merged into [recordsStream] / [activeRecordStream]; reverted on failure) ---
 

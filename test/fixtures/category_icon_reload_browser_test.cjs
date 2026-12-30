@@ -117,9 +117,12 @@ const assert = require('node:assert/strict');
         }
       }
       await applyPicker();
-      const save=page.getByRole('button',{name:'Save',exact:true});
-      if(await save.count()) await save.first().click();
-      else await page.mouse.click(viewport.width-60,viewport.height-33);
+      await page.getByRole('checkbox',{name:'Favorites',exact:true}).waitFor({state:'hidden'});
+      await stableBox(page.getByRole('button',{name:/Choose icon/}).first());
+      // The visible Save footer stays at the editor's lower-right corner.
+      // Wait until the modal has exited; clicking during its fade intercepts
+      // the desktop pointer even when the editor is already visible.
+      await page.mouse.click(viewport.width-51,viewport.height-36);
       await page.waitForFunction(()=>window.__lifeosIconFixture.saved===1 && window.__lifeosIconFixture.key==='person' && window.__lifeosIconFixture.filled===true);
       // Actual browser navigation, not a reconstruction inside the test isolate.
       await page.reload();

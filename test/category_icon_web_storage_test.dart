@@ -157,4 +157,54 @@ void main() {
       );
     },
   );
+  test('Web category catalog rejects foreign rows and stale session writes', () async {
+    const ownerA = 'cacheowner00001';
+    const ownerB = 'cacheowner00002';
+    final db = DatabaseService.instance;
+    final pb = PocketBase('http://127.0.0.1:9');
+    final prior = db.debugSwapPocketBaseForJournalTest(pb);
+    final token = 'fixture.${base64Url.encode(utf8.encode(jsonEncode({
+      'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
+    })))}.unused';
+    Map<String, dynamic> row(String owner, String id, String label) => {
+      'id': id, 'category_id': 'fixture-$id', 'user_id': owner,
+      'name': label, 'order': 0, 'is_archived': false,
+    };
+    void activate(String owner) {
+      pb.authStore.save(token, RecordModel.fromJson({'id':owner,'user_id':owner}));
+      db.debugActivateRecordBrainTestHarness(userId:owner,categories:[]);
+      db.offlineSync.setConnectivityOffline(true);
+    }
+    final oldOffline = db.offlineSync.isOffline;
+    addTearDown(() {
+      db.clearLocalStateOnSignOut();
+      db.debugResetRecordBrainTestHarness();
+      db.debugSwapPocketBaseForJournalTest(prior);
+      db.offlineSync.setConnectivityOffline(oldOffline);
+    });
+    final broken = jsonEncode([
+      row(ownerA,'foreigncat00001','Foreign A'),
+      {'id':'unownedcat00001','name':'Unowned'},
+      row(ownerB,'ownedcat0000001','B only'),
+    ]);
+    await CategoryLocalJournal.writeWebCatalog(ownerB, broken);
+    activate(ownerB);
+    await db.restoreCategoryRulesFromLocalCacheAtBoot();
+    expect(db.getChildrenOf(null).map((rule)=>rule.name), ['B only']);
+    // Owner-scoped storage must still verify every row, and malformed
+    // old snapshots are never deleted or rewritten during the safe read.
+    expect(await CategoryLocalJournal.readWebCatalog(ownerB), broken);
+    await CategoryLocalJournal.writeWebCatalog(ownerB, '[]', stillCurrent:()=>false);
+    expect(await CategoryLocalJournal.readWebCatalog(ownerB), broken);
+    await CategoryLocalJournal.writeWebCatalog(ownerA, jsonEncode([
+      row(ownerA,'foreigncat00001','A only'),
+    ]));
+    final priorRead = db.restoreCategoryRulesFromLocalCacheAtBoot();
+    db.clearLocalStateOnSignOut();
+    activate(ownerA);
+    await db.restoreCategoryRulesFromLocalCacheAtBoot();
+    await priorRead;
+    expect(db.getChildrenOf(null).map((rule)=>rule.name), ['A only']);
+  });
+
 }

@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `8d266d5` on 2026-12-30.**
+**Generated from input HEAD `358b6b4` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -19210,10 +19210,10 @@ RU:
 
 EN:
 
-- **Human purpose:** Sends timeline record start, stop, edit, and delete to PocketBase. When you tap Start or Stop, this file builds the network request and updates the local record list.
-- **What this is:** Sends timeline record start, stop, edit, and delete to PocketBase.
-- **Why needed:** When you tap Start or Stop, this file builds the network request and updates the local record list.
-- **Contents:** POST/PATCH/DELETE for the `records` table; `writeRecord`, `stopRecord`, `updateRecord`.
+- **Human purpose:** Captures timeline creates and edits in the durable record journal; owns record CRUD. Creates and edits paint local state before durable acceptance and background PocketBase replay.
+- **What this is:** Captures timeline creates and edits in the durable record journal; owns record CRUD.
+- **Why needed:** Creates and edits paint local state before durable acceptance and background PocketBase replay.
+- **Contents:** Local CRUD entrypoints `writeRecord`, `updateRecord`, delete; exact journal stage.
 - **Key code names:** `RecordCrudExtension`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
@@ -19221,10 +19221,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
+- **Responsibilities:** Record CRUD, optimistic local edit capture, `writeRecord` / `updateRecord`
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, PATCH/DELETE network phases, `writeRecord` / `updateRecord`
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Record CRUD, optimistic local edit capture, `writeRecord` / `updateRecord`
 
 RU:
 
@@ -19324,9 +19324,9 @@ RU:
 
 EN:
 
-- **Human purpose:** Queues record changes when offline and replays them when back online. Start/stop on bad Wi‑Fi must not be lost — changes wait in SharedPreferences.
-- **What this is:** Queues record changes when offline and replays them when back online.
-- **Why needed:** Start/stop on bad Wi‑Fi must not be lost — changes wait in SharedPreferences.
+- **Human purpose:** Drains durable record mutations; verifies canonical responses and acknowledges exact operations. Start/stop/edit on bad Wi‑Fi must not be lost — changes are captured durably on Android and Web before dispatch.
+- **What this is:** Drains durable record mutations; verifies canonical responses and acknowledges exact operations.
+- **Why needed:** Start/stop/edit on bad Wi‑Fi must not be lost — changes are captured durably on Android and Web before dispatch.
 - **Contents:** Record mutation outbox enqueue, flush, Highlander server sync phase.
 - **Key code names:** `RecordOutboxSyncExtension`
 - **Repository role:** Brain/data
@@ -19400,8 +19400,8 @@ RU:
 
 EN:
 
-- **Human purpose:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows. Maintains timeline records consistency between PocketBase and the UI cache.
-- **What this is:** Focused brain module for timeline records: merge durable pending creates and handoffs into timeline rows.
+- **Human purpose:** Focused brain module for timeline records: durable scalar edit capture and exact revision overlays. Maintains timeline records consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for timeline records: durable scalar edit capture and exact revision overlays.
 - **Why needed:** Maintains timeline records consistency between PocketBase and the UI cache.
 - **Contents:** Dart helpers and extensions (`RecordPendingProjectionExtension`).
 - **Key code names:** `RecordPendingProjectionExtension`
@@ -19411,10 +19411,10 @@ EN:
 - **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain Records
-- **Responsibilities:** Merge durable pending creates and handoffs into timeline rows
+- **Responsibilities:** Durable scalar edit capture and exact revision overlays
 - **When to open:** Timeline timer, record edit, offline start/stop, duplicate running record.
 - **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
-- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Merge durable pending creates and handoffs into timeline rows
+- **Connected to:** UI calls via `DatabaseService.instance`; Timeline tab, edit sheet, Wear; APP_STRUCTURE role: Durable scalar edit capture and exact revision overlays
 
 RU:
 
