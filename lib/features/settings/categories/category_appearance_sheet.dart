@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/core/category_icon_system.dart';
@@ -233,7 +234,7 @@ class _CategoryAppearanceSheetState extends State<CategoryAppearanceSheet> {
                   currentLocale.value == 'ru' ? 'Выбрать иконку · Контур / Заливка'
                       : 'Choose icon · Outline / Filled',
                 )),
-                const Icon(Icons.chevron_right_rounded),
+                const Icon(AppUiIcons.chevronRightDirectional),
               ]),
             ),
             const SizedBox(height: 24),

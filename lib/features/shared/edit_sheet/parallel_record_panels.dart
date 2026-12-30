@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -125,7 +126,7 @@ class BacklogSubItemsPanelState extends State<BacklogSubItemsPanel> {
               onPressed: _parentPersisted
                   ? () => unawaited(_addSubItem())
                   : null,
-              icon: Icons.add_rounded,
+              icon: AppUiIcons.add,
               label: t(loc, 'add'),
             ),
           ],
@@ -360,12 +361,12 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
         children: [
           if (running)
             IconButton(
-              icon: const Icon(Icons.stop_rounded),
+              icon: const Icon(AppUiIcons.stopFilled),
               onPressed: () => _stopChild(c),
               tooltip: t(currentLocale.value, 'stop'),
             ),
           IconButton(
-            icon: const Icon(Icons.edit_rounded),
+            icon: const Icon(AppUiIcons.edit),
             onPressed: () => _openChildEditor(c),
             tooltip: t(currentLocale.value, 'edit'),
           ),
@@ -404,7 +405,7 @@ class ParallelActivitiesTabState extends State<ParallelActivitiesTab>
         const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: _addParallel,
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(AppUiIcons.add),
           label: Text(t(currentLocale.value, 'parallel_add_activity')),
         ),
         const SizedBox(height: 16),
@@ -546,7 +547,7 @@ class ChildParallelEditBarState extends State<ChildParallelEditBar> {
               if (running)
                 TextButton.icon(
                   onPressed: _stop,
-                  icon: const Icon(Icons.stop_rounded),
+                  icon: const Icon(AppUiIcons.stopFilled),
                   label: Text(t(currentLocale.value, 'stop')),
                 ),
               const Spacer(),

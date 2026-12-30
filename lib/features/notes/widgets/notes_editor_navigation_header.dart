@@ -56,14 +56,14 @@ class _NotesNavigationHeader extends StatelessWidget {
             if (bulkSelectionMode) const Spacer(),
             if (!readOnly && onUndo != null)
               AppIconButton(
-                icon: Icons.undo_rounded,
+                icon: AppUiIcons.arrowUndoDirectional,
                 tooltip: ru ? 'Отменить' : 'Undo',
                 onPressed: onUndo,
                 size: AppIconButtonSize.s,
               ),
             if (!readOnly)
               AppIconButton(
-                icon: Icons.check_rounded,
+                icon: AppUiIcons.checkmark,
                 tooltip: ru ? 'Сохранить' : 'Save',
                 onPressed: onDone,
                 size: AppIconButtonSize.s,
@@ -85,8 +85,8 @@ class _NotesNavigationHeader extends StatelessWidget {
                 children: [
                   _NotesHeaderAction(
                     icon: pinned
-                        ? Icons.push_pin_rounded
-                        : Icons.push_pin_outlined,
+                        ? AppUiIcons.pinFilled
+                        : AppUiIcons.pin,
                     tooltip: pinned ? 'Unpin' : 'Pin',
                     onPressed: onTogglePinned,
                     compact: true,
@@ -103,7 +103,7 @@ class _NotesNavigationHeader extends StatelessWidget {
               ),
               const Spacer(),
               AppIconButton(
-                icon: Icons.close_rounded,
+                icon: AppUiIcons.dismiss,
                 tooltip: 'Done',
                 onPressed: onDone,
                 size: AppIconButtonSize.s,
@@ -178,7 +178,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                     children: [
                       if (onUndo != null) ...[
                         _NotesHeaderAction(
-                          icon: Icons.undo_rounded,
+                          icon: AppUiIcons.arrowUndoDirectional,
                           tooltip: 'Undo',
                           onPressed: onUndo!,
                         ),
@@ -201,7 +201,7 @@ class _NotesNavigationHeader extends StatelessWidget {
                       side: BorderSide(color: scheme.outlineVariant),
                     ),
                     child: _NotesHeaderAction(
-                      icon: Icons.check_rounded,
+                      icon: AppUiIcons.checkmark,
                       tooltip: 'Done',
                       onPressed: onDone,
                     ),

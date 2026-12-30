@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -67,7 +68,7 @@ class CalendarSelectedDayTaskPanel extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: t(loc, 'calendar_collapse'),
-                  icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                  icon: const Icon(AppUiIcons.chevronUp),
                   onPressed: onCollapse,
                 ),
               ],
@@ -84,7 +85,7 @@ class CalendarSelectedDayTaskPanel extends StatelessWidget {
               ? _CalendarDayQuickAdd(loc: loc, onAddPlan: onAddPlan)
               : AppButton(
                   label: t(loc, 'calendar_add_plan'),
-                  icon: Icons.add_rounded,
+                  icon: AppUiIcons.add,
                   onPressed: () => onAddPlan(''),
                   expand: true,
                 ),
@@ -219,7 +220,7 @@ class _CalendarDayQuickAddState extends State<_CalendarDayQuickAdd> {
       focusNode: _focusNode,
       hintText: t(widget.loc, 'calendar_add_plan'),
       actionLabel: t(widget.loc, 'add'),
-      actionIcon: Icons.add_rounded,
+      actionIcon: AppUiIcons.add,
       onAction: _submit,
       onSubmitted: (_) => _submit(),
     );

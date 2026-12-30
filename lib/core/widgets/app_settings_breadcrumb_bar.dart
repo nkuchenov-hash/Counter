@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_glass_edge_fade.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/shell_adaptive.dart';
@@ -100,7 +101,7 @@ class AppSettingsBackHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       AppIconButton(
-        icon: Icons.arrow_back_rounded,
+        icon: AppUiIcons.arrowLeftDirectional,
         tooltip: parentLabel,
         onPressed: onBack,
         variant: AppIconButtonVariant.frosted,

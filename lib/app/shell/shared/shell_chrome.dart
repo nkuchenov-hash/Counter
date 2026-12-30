@@ -185,7 +185,7 @@ mixin ShellChrome on ShellLifecycle, ShellMoreMenu {
                                             height: 28,
                                             width: 28,
                                             child: Icon(
-                                              Icons.auto_awesome_rounded,
+                                              AppUiIcons.sparkle,
                                               size: 17,
                                               color: AppNeutralTones.white,
                                             ),
@@ -233,7 +233,7 @@ mixin ShellChrome on ShellLifecycle, ShellMoreMenu {
                                   ),
                                   actions: [
                                     AppIconButton(
-                                      icon: Icons.auto_awesome_rounded,
+                                      icon: AppUiIcons.sparkle,
                                       tooltip: 'Виктор — ИИ-помощник',
                                       onPressed: () => unawaited(openViktor()),
                                     ),

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
@@ -238,6 +239,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
 
   Widget _dayHourSelect(String label, int value, ValueChanged<int> onChanged) =>
     Flexible(child: DropdownButtonFormField<int>(
+      icon: const Icon(AppUiIcons.chevronDown),
       key: ValueKey('$label-$value'),
       initialValue: value,
       isExpanded: true,
@@ -278,6 +280,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
               ]),
               const SizedBox(height: 18),
               DropdownButtonFormField<bool>(
+                icon: const Icon(AppUiIcons.chevronDown),
                 key: ValueKey('placement-$_afterLast'),
                 initialValue: _afterLast,
                 isExpanded: true,
@@ -322,9 +325,9 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
             builder: (context, current, _) => SegmentedButton<String>(
               segments: [
                 ButtonSegment(value: 'grid', label: Text(tr('Сетка', 'Grid')),
-                  icon: const Icon(Icons.grid_view_rounded)),
+                  icon: const Icon(AppUiIcons.grid)),
                 ButtonSegment(value: 'list', label: Text(tr('Список', 'List')),
-                  icon: const Icon(Icons.view_list_rounded)),
+                  icon: const Icon(AppUiIcons.listDirectional)),
               ],
               selected: {current},
               onSelectionChanged: (next) =>
@@ -366,6 +369,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
             final settings = snapshot.data ?? DatabaseService.instance.settings;
             final value = settings.listCompletionBehavior;
             return DropdownButtonFormField<String>(
+              icon: const Icon(AppUiIcons.chevronDown),
               key: ValueKey(value),
               initialValue: const ['stay','bottom','hide','archive'].contains(value)
                   ? value : 'stay',
@@ -435,6 +439,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
+          icon: const Icon(AppUiIcons.chevronDown),
           key: ValueKey('gap-${gap.minimumGapMinutes}'),
           initialValue: gap.minimumGapMinutes,
           decoration: InputDecoration(
@@ -448,6 +453,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
+          icon: const Icon(AppUiIcons.chevronDown),
           key: ValueKey('delay-${gap.notificationDelayMinutes}'),
           initialValue: gap.notificationDelayMinutes,
           decoration: InputDecoration(
@@ -622,7 +628,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
                         color: scheme.onSurfaceVariant)),
                 ],
               )),
-              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+              Icon(AppUiIcons.chevronRightDirectional, color: scheme.onSurfaceVariant),
             ]),
           ),
         ),
@@ -676,11 +682,11 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
         const SizedBox(height: 24),
         Row(children: [
           Expanded(child: _mobileProfileAction(
-            tr('Изменить', 'Edit'), Icons.edit_rounded,
+            tr('Изменить', 'Edit'), AppUiIcons.edit,
             kNordicWork, LifeOsMenuAction.account)),
           const SizedBox(width: 9),
           Expanded(child: _mobileProfileAction(
-            tr('Защита', 'Security'), Icons.shield_outlined,
+            tr('Защита', 'Security'), AppUiIcons.shield,
             kNordicHealth, LifeOsMenuAction.accountSecurity)),
         ]),
         const SizedBox(height: 24),

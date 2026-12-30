@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -62,7 +63,7 @@ class CategoryIconCollectionPreference extends StatelessWidget {
             child: OutlinedButton.icon(
               key: const ValueKey('manage-category-icons'),
               onPressed: () => showCategoryIconCollectionEditor(context),
-              icon: const Icon(Icons.tune_rounded),
+              icon: const Icon(AppUiIcons.options),
               label: Text(isRussian ? 'Настроить набор' : 'Customize icon set'),
             ),
           ),
@@ -200,7 +201,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
             ],
           )),
           IconButton(onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.close_rounded)),
+              icon: const Icon(AppUiIcons.dismiss)),
         ]),
       ),
       Padding(
@@ -247,7 +248,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
               : 'Search: dog, car, sports…',
           suffixIcon: query.isEmpty ? null : IconButton(
             onPressed: _search.clear,
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppUiIcons.dismiss),
           ),
         ),
       ),
@@ -314,7 +315,7 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
                     )),
                     if (picked) Positioned(
                       right: 0, bottom: 0,
-                      child: Icon(Icons.check_circle, color: cs.primary,
+                      child: Icon(AppUiIcons.checkmarkCircleFilled, color: cs.primary,
                           size: 13),
                     ),
                   ]),

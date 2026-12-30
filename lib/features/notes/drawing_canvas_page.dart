@@ -2,6 +2,7 @@
 // Accepts an optional PNG data URL and returns a PNG data URL; PocketBase
 // ownership stays in the composing Notes editor.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -332,7 +333,7 @@ class _DrawingCanvasPageState extends State<DrawingCanvasPage> {
         leading: Padding(
           padding: const EdgeInsets.all(8),
           child: AppIconButton(
-            icon: Icons.close_rounded,
+            icon: AppUiIcons.dismiss,
             tooltip: t(loc, 'notes_drawing_close'),
             size: AppIconButtonSize.s,
             variant: AppIconButtonVariant.subtle,
@@ -349,7 +350,7 @@ class _DrawingCanvasPageState extends State<DrawingCanvasPage> {
           const SizedBox(width: 8),
           AppButton.primary(
             label: t(loc, 'notes_drawing_save'),
-            icon: Icons.check_rounded,
+            icon: AppUiIcons.checkmark,
             size: AppButtonSize.s,
             loading: _saving,
             onPressed: _saving ? null : _save,

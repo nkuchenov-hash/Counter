@@ -1,5 +1,6 @@
 // Recursive category tree body: expand-in-place hierarchy + active-path opacity.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/data/models.dart';
@@ -218,8 +219,8 @@ class _CategoryTreeNode extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   icon: Icon(
                     expanded
-                        ? Icons.expand_more_rounded
-                        : Icons.chevron_right_rounded,
+                        ? AppUiIcons.chevronDown
+                        : AppUiIcons.chevronRightDirectional,
                     color: scheme.onSurfaceVariant,
                   ),
                   onPressed: () => onToggleExpand(rule.id),
@@ -271,7 +272,7 @@ class _CategoryTreeNode extends StatelessWidget {
             if (showRowAdd)
               AppIconButton(
                 key: categoryPickerRowAddKey(rule.id),
-                icon: Icons.add_rounded,
+                icon: AppUiIcons.add,
                 tooltip: t(loc, 'add_subcategory'),
                 size: AppIconButtonSize.s,
                 variant: AppIconButtonVariant.subtle,
@@ -282,21 +283,21 @@ class _CategoryTreeNode extends StatelessWidget {
                 iconSize: 20,
                 tooltip: t(loc, 'add_subcategory'),
                 onPressed: () => onAddChild!(rule),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppUiIcons.add),
               ),
             if (showEditChrome && onAppearanceTap != null)
               IconButton(
                 iconSize: 20,
                 tooltip: t(loc, 'category_section_appearance'),
                 onPressed: () => onAppearanceTap!(rule),
-                icon: const Icon(Icons.palette_outlined),
+                icon: const Icon(AppUiIcons.color),
               ),
             if (showEditChrome && onFullSettingsTap != null)
               IconButton(
                 iconSize: 20,
                 tooltip: t(loc, 'edit_keywords'),
                 onPressed: () => onFullSettingsTap!(rule),
-                icon: const Icon(Icons.settings_rounded),
+                icon: const Icon(AppUiIcons.settings),
               ),
           ],
         ),

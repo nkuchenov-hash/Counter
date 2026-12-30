@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/life_color_compat.dart';
 // ---------------------------------------------------------------------------
 // TAG / CATEGORY DISPLAY — global chip style (profiles.tag_display_mode).
@@ -34,7 +35,7 @@ class _TagSettingsViewState extends State<TagSettingsView> {
   bool _saving = false;
 
   static const Color _previewColor = kNordicHealth;
-  static const IconData _previewIcon = Icons.star_rounded;
+  static const IconData _previewIcon = AppUiIcons.starFilled;
 
   String _modeLabel(String loc, CategoryDisplayMode m) {
     switch (m) {

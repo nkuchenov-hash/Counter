@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
@@ -239,7 +240,7 @@ void main() {
         ),
       );
       expect((menu.decoration as BoxDecoration).color, isNot(PlanCardTokens.menuBg));
-      final menuIcon = tester.widget<Icon>(find.byIcon(Icons.more_vert_rounded));
+      final menuIcon = tester.widget<Icon>(find.byIcon(AppUiIcons.moreVertical));
       expect(menuIcon.color, scheme.onSurface);
 
       final iconPaint = tester.widgetList<CustomPaint>(

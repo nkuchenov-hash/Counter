@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_glass_edge_fade.dart';
 import 'package:counter/core/shell_adaptive.dart';
@@ -39,26 +40,26 @@ class ShellCompactBottomNav extends StatelessWidget {
 
     final items = <({IconData icon, IconData selectedIcon, String label, int index})>[
       (
-        icon: Icons.timeline_outlined,
-        selectedIcon: Icons.timeline_rounded,
+        icon: AppUiIcons.timeline,
+        selectedIcon: AppUiIcons.timelineFilled,
         label: _navLabel(loc, 'tab_timeline', 'tab_timeline_compact'),
         index: 0,
       ),
       (
-        icon: Icons.checklist_outlined,
-        selectedIcon: Icons.checklist_rounded,
+        icon: AppUiIcons.taskListLtr,
+        selectedIcon: AppUiIcons.taskListLtrFilled,
         label: _navLabel(loc, 'tab_planning', 'tab_planning_compact'),
         index: 1,
       ),
       (
-        icon: Icons.calendar_month_outlined,
-        selectedIcon: Icons.calendar_month_rounded,
+        icon: AppUiIcons.calendarMonth,
+        selectedIcon: AppUiIcons.calendarMonthFilled,
         label: _navLabel(loc, 'calendar', 'tab_calendar_compact'),
         index: 2,
       ),
       (
-        icon: Icons.format_list_bulleted_outlined,
-        selectedIcon: Icons.format_list_bulleted_rounded,
+        icon: AppUiIcons.textBulletListLtrDirectional,
+        selectedIcon: AppUiIcons.textBulletListLtrFilledDirectional,
         label: _navLabel(loc, 'tab_lists', 'tab_lists_compact'),
         index: 3,
       ),

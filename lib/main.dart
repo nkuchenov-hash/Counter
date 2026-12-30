@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
@@ -756,7 +757,7 @@ class _ProfileHydrationErrorScreen extends StatelessWidget {
             children: [
               const Spacer(),
               Icon(
-                Icons.cloud_off_rounded,
+                AppUiIcons.cloudOff,
                 size: 48,
                 color: theme.colorScheme.error,
               ),
@@ -931,7 +932,7 @@ class _BiometricGateState extends State<_BiometricGate>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.lock_rounded,
+                  AppUiIcons.lockClosedFilled,
                   size: 64,
                   color: Theme.of(context).colorScheme.primary,
                 ),
@@ -965,7 +966,7 @@ class _BiometricGateState extends State<_BiometricGate>
                 else ...[
                   FilledButton.icon(
                     onPressed: _authenticateAppLock,
-                    icon: const Icon(Icons.fingerprint_rounded),
+                    icon: const Icon(AppUiIcons.fingerprint),
                     label: Text(
                       t(currentLocale.value, 'unlock_with_biometric'),
                     ),

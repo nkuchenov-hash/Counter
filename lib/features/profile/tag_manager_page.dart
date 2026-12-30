@@ -3,6 +3,7 @@
 // UI_ISOLATION: strings via t(); HTTP only via DatabaseService.
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -350,7 +351,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _loading ? null : () => _presentTagEditor(existing: null),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(AppUiIcons.add),
               label: Text(t(loc, 'tag_create')),
             ),
       body: _loading
@@ -373,7 +374,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
                             const SizedBox(width: 12),
                             AppButton(
                               label: t(loc, 'tag_create'),
-                              icon: Icons.add_rounded,
+                              icon: AppUiIcons.add,
                               onPressed: () => _presentTagEditor(existing: null),
                             ),
                           ],
@@ -389,7 +390,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
                           : _tags.isEmpty
                           ? AppEmptyState(
                               message: t(loc, 'tag_manager_empty'),
-                              icon: Icons.sell_outlined,
+                              icon: AppUiIcons.tag,
                             )
                           : ReorderableListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -438,7 +439,7 @@ class _TagManagerPageState extends State<TagManagerPage> {
                                 onTap: () => _presentTagEditor(existing: tag),
                                 trailing: IconButton(
                                   tooltip: t(loc, 'delete'),
-                                  icon: Icon(Icons.delete_outline_rounded,
+                                  icon: Icon(AppUiIcons.delete,
                                       color: scheme.onSurfaceVariant),
                                   onPressed: () => _confirmDelete(tag),
                                 ),

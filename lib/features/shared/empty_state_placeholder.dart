@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.dart';class EmptyStatePlaceholder extends StatelessWidget {
   const EmptyStatePlaceholder({
     super.key,
@@ -63,13 +64,13 @@ import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.d
               useFilledAction
                   ? FilledButton.icon(
                       onPressed: onAction,
-                      icon: const Icon(Icons.add_rounded, size: 20),
+                      icon: const Icon(AppUiIcons.add, size: 20),
                       label: Text(t(loc, actionLabelL10nKey!)),
                     )
                   : OutlinedButton.icon(
                       onPressed: onAction,
                       icon: Icon(
-                        Icons.north_rounded,
+                        AppUiIcons.arrowUp,
                         size: 18,
                         color: scheme.onSurface.withValues(alpha: 0.72),
                       ),

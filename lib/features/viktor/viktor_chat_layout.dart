@@ -32,7 +32,7 @@ extension _ViktorChatLayout on _ViktorChatPageState {
         onBack: () => Navigator.of(context).maybePop(),
         actions: [
           AppIconButton(
-            icon: Icons.forum_outlined,
+            icon: AppUiIcons.chatMultiple,
             tooltip: 'Диалоги',
             onPressed: () {
               if (_compactThreads) {
@@ -44,7 +44,7 @@ extension _ViktorChatLayout on _ViktorChatPageState {
             },
           ),
           AppIconButton(
-            icon: Icons.tune_rounded,
+            icon: AppUiIcons.options,
             tooltip: 'Настройки ИИ и API-ключ',
             onPressed: _settingsReady ? _openSettings : null,
           ),
@@ -186,7 +186,7 @@ extension _ViktorChatLayout on _ViktorChatPageState {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.cloud_off_outlined, size: 22,
+                            Icon(AppUiIcons.cloudOff, size: 22,
                               color: scheme.onSurfaceVariant),
                             const SizedBox(width: 10),
                             Expanded(child: Text(
@@ -212,8 +212,8 @@ extension _ViktorChatLayout on _ViktorChatPageState {
                           children: [
                             Row(
                               children: [
-                                Icon(_listening ? Icons.graphic_eq_rounded :
-                                  Icons.hourglass_top_rounded,
+                                Icon(_listening ? AppUiIcons.soundWaveCircle :
+                                  AppUiIcons.hourglassHalf,
                                   size: 20, color: scheme.primary),
                                 const SizedBox(width: 10),
                                 Text(

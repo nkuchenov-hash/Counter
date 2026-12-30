@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';import 'package:counter/data/database_service.dart';import 'package:counter/data/models.dart';import 'package:counter/l10n/dictionary.dart';import 'package:flutter/material.dart';/// Local Time View setting: tags whose plans block cascade shifts.
 class TimeViewFixedTagsSettingsBlock extends StatefulWidget {
   const TimeViewFixedTagsSettingsBlock({
@@ -69,7 +70,7 @@ class TimeViewFixedTagsSettingsBlockState
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.lock_clock_outlined),
+          leading: const Icon(AppUiIcons.clockLock),
           title: Text(title),
           subtitle: Text(
             subtitle,

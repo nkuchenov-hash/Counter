@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -72,7 +73,7 @@ class AccountSecuritySection extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => _logout(context),
                     icon: Icon(
-                      Icons.logout_rounded,
+                      AppUiIcons.signOut,
                       color: scheme.error,
                       size: 20,
                     ),
@@ -92,7 +93,7 @@ class AccountSecuritySection extends StatelessWidget {
             AppSettingsNavigationRow(
               title: peopleT(loc, 'title'),
               subtitle: peopleT(loc, 'subtitle'),
-              leading: const Icon(Icons.people_alt_rounded),
+              leading: const Icon(AppUiIcons.people),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(

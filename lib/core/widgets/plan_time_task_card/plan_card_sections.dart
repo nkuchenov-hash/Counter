@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/tag_contrast.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
@@ -122,7 +123,7 @@ class PlanCardFooterRow extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: 4),
                       child: Icon(
-                        Icons.warning_amber_rounded,
+                        AppUiIcons.warning,
                         size: 12,
                         color: scheme.error.withValues(alpha: 0.75),
                       ),

@@ -403,11 +403,11 @@ extension CategoryCrudExtension on DatabaseService {
       if (icp != null) {
         final n = icp is int ? icp : int.tryParse(icp.toString());
         if (n != null && n != 0) {
-          return IconData(n, fontFamily: 'MaterialIcons');
+          return fluentLegacyCategoryIcon(n);
         }
       }
     }
-    return Icons.folder_rounded;
+    return AppUiIcons.folder;
   }
 
   Color getCategoryColor(int categoryId) {

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -441,7 +442,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                           PopupMenuButton<String>(
                             enabled: !saving,
                             tooltip: peopleT(locale, 'archive'),
-                            icon: const Icon(Icons.more_horiz_rounded),
+                            icon: const Icon(AppUiIcons.moreHorizontal),
                             onSelected: (action) async {
                               if (action != 'archive') return;
                               final confirmed = await showDialog<bool>(
@@ -503,7 +504,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                   AppButton.outlined(
                                     label: peopleT(locale, 'choose_photo'),
                                     size: AppButtonSize.s,
-                                    icon: Icons.photo_camera_back_rounded,
+                                    icon: AppUiIcons.cameraSwitch,
                                     onPressed: saving
                                         ? null
                                         : () => unawaited(choosePhoto()),
@@ -593,7 +594,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                             ),
                             const SizedBox(width: 8),
                             AppIconButton(
-                              icon: Icons.add_rounded,
+                              icon: AppUiIcons.add,
                               variant: AppIconButtonVariant.filled,
                               tooltip: peopleT(locale, 'add'),
                               onPressed: saving
@@ -623,7 +624,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                           child: AppButton.ghost(
                             size: AppButtonSize.s,
                             label: peopleT(locale, 'add_contact'),
-                            icon: Icons.add_rounded,
+                            icon: AppUiIcons.add,
                             onPressed: saving
                                 ? null
                                 : () => setDialogState(
@@ -662,7 +663,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                       ),
                                       const SizedBox(width: 8),
                                       AppIconButton(
-                                        icon: Icons.delete_outline_rounded,
+                                        icon: AppUiIcons.delete,
                                         variant: AppIconButtonVariant.danger,
                                         tooltip: peopleT(locale, 'remove_contact'),
                                         onPressed: saving
@@ -691,7 +692,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                       ),
                                       const SizedBox(width: 8),
                                       AppIconButton(
-                                        icon: Icons.open_in_new_rounded,
+                                        icon: AppUiIcons.openDirectional,
                                         tooltip: peopleT(locale, 'open_link'),
                                         onPressed: contacts[index]
                                                 .linkController
@@ -737,7 +738,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                   ),
                                 ),
                                 AppIconButton(
-                                  icon: Icons.open_in_new_rounded,
+                                  icon: AppUiIcons.openDirectional,
                                   tooltip: peopleT(locale, 'open_link'),
                                   onPressed: contacts[index]
                                           .linkController
@@ -748,7 +749,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                       : () => openContactAt(index),
                                 ),
                                 AppIconButton(
-                                  icon: Icons.delete_outline_rounded,
+                                  icon: AppUiIcons.delete,
                                   variant: AppIconButtonVariant.danger,
                                   tooltip: peopleT(locale, 'remove_contact'),
                                   onPressed: saving
@@ -780,7 +781,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                     labelText:
                                         peopleT(locale, 'birthday_date'),
                                     suffixIcon: const Icon(
-                                      Icons.calendar_month_rounded,
+                                      AppUiIcons.calendarMonthFilled,
                                     ),
                                   ),
                                   child: Text(birthdayDateLabel()),
@@ -817,7 +818,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                                           birthdayYearController.clear();
                                           notificationsEnabled = false;
                                         }),
-                                icon: const Icon(Icons.close_rounded),
+                                icon: const Icon(AppUiIcons.dismiss),
                               ),
                             ],
                           ],

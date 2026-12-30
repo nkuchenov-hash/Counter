@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -714,6 +715,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                   const Text('Режим', style: TextStyle(fontSize: 16)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    icon: const Icon(AppUiIcons.chevronDown),
                     value: mode,
                     isExpanded: true,
                     items: const [
@@ -743,6 +745,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                     const Text('Поставщик', style: TextStyle(fontSize: 16)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
+                      icon: const Icon(AppUiIcons.chevronDown),
                       value: provider,
                       isExpanded: true,
                       items: [
@@ -762,6 +765,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                     const Text('Модель', style: TextStyle(fontSize: 16)),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
+                      icon: const Icon(AppUiIcons.chevronDown),
                       value: model,
                       isExpanded: true,
                       items: [
@@ -776,6 +780,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                     if (provider == 'gigachat') ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
+                        icon: const Icon(AppUiIcons.chevronDown),
                         value: gigachatScope,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -824,6 +829,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                       ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
+                        icon: const Icon(AppUiIcons.chevronDown),
                         value: speechProvider,
                         isExpanded: true,
                         items: const [
@@ -867,7 +873,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.error_outline, color: AppColors.error),
+                          const Icon(AppUiIcons.errorCircle, color: AppColors.error),
                           const SizedBox(width: 8),
                           Expanded(child: Text(
                             'Не удалось проверить сохранённое подключение: '
@@ -880,7 +886,7 @@ class _ViktorChatPageState extends State<ViktorChatPage>
                       const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.check_circle_outline, color: AppColors.success),
+                          Icon(AppUiIcons.checkmarkCircle, color: AppColors.success),
                           SizedBox(width: 8),
                           Expanded(child: Text(
                             'Подключено. API-ключ сохранён на сервере LIFE OS '

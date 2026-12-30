@@ -233,7 +233,7 @@ class _NotesCheckbox extends StatelessWidget {
           ),
           child: checked
               ? Icon(
-                  Icons.check_rounded,
+                  AppUiIcons.checkmark,
                   size: 14,
                   color: NotesFigmaTokens.selectedIcon(context),
                 )

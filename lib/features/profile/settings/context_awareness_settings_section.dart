@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_button.dart';
@@ -158,21 +159,21 @@ class _ContextAwarenessSettingsSectionState
           if (hasPoint)
             AppButton.secondary(
               label: _t('Предложить адрес', 'Suggest address'),
-              icon: Icons.place_outlined,
+              icon: AppUiIcons.location,
               onPressed: _busy ? null
                   : () => unawaited(_run(() => _loadAddresses(review))),
             ),
           const SizedBox(height: 6),
           AppButton.primary(
             label: _t('Сохранить название', 'Save place'),
-            icon: Icons.check,
+            icon: AppUiIcons.checkmark,
             onPressed: _busy ? null
                 : () => unawaited(_run(() => _applyVisitReview(id))),
           ),
           const SizedBox(height: 6),
           AppButton.secondary(
             label: _t('Оставить «Вне дома»', 'Keep generic label'),
-            icon: Icons.close,
+            icon: AppUiIcons.dismiss,
             onPressed: _busy ? null
                 : () => unawaited(_run(() => _engine.dismissVisitReview(id))),
           ),
@@ -227,7 +228,7 @@ class _ContextAwarenessSettingsSectionState
           const SizedBox(height: 8),
           AppButton.secondary(
             label: _t('Не уточнять', 'Leave as generic transport'),
-            icon: Icons.close,
+            icon: AppUiIcons.dismiss,
             onPressed: _busy ? null : () => unawaited(
               _run(() => _engine.dismissTransportReview(id)),
             ),
@@ -270,7 +271,7 @@ class _ContextAwarenessSettingsSectionState
           const SizedBox(height: 8),
           AppButton.secondary(
             label: _t('Завершение верное', 'End time is correct'),
-            icon: Icons.check,
+            icon: AppUiIcons.checkmark,
             onPressed: _busy ? null : () => unawaited(
               _run(() => _engine.dismissDepartureReview(id)),
             ),
@@ -278,7 +279,7 @@ class _ContextAwarenessSettingsSectionState
           const SizedBox(height: 6),
           AppButton.primary(
             label: _t('Продолжал это занятие', 'Continued the activity'),
-            icon: Icons.edit_outlined,
+            icon: AppUiIcons.edit,
             onPressed: _busy ? null : () => unawaited(
               _run(() => _correctDeparture(id)),
             ),
@@ -365,20 +366,20 @@ class _ContextAwarenessSettingsSectionState
         const SizedBox(height: 12),
         AppButton.secondary(
           label: _t('Запомнить дом здесь', 'Set home here'),
-          icon: Icons.home_outlined,
+          icon: AppUiIcons.home,
           onPressed: _busy || enabled ? null : () => unawaited(_run(_saveHome)),
         ),
         const SizedBox(height: 12),
         if (enabled)
           AppButton.secondary(
             label: _t('Отключить и удалить события', 'Stop and clear events'),
-            icon: Icons.location_off_outlined,
+            icon: AppUiIcons.locationOff,
             onPressed: _busy ? null : () => unawaited(_run(_engine.disable)),
           )
         else
           AppButton.primary(
             label: _t('Включить распознавание', 'Enable recognition'),
-            icon: Icons.location_on_outlined,
+            icon: AppUiIcons.location,
             onPressed: _busy || !homeSet
                 ? null : () => unawaited(_run(_enable)),
           ),
@@ -390,7 +391,7 @@ class _ContextAwarenessSettingsSectionState
           const SizedBox(height: 8),
           AppButton.secondary(
             label: _t('Открыть настройки Android', 'Open Android settings'),
-            icon: Icons.settings_outlined,
+            icon: AppUiIcons.settings,
             onPressed: () => unawaited(openAppSettings()),
           ),
           const SizedBox(height: 8),

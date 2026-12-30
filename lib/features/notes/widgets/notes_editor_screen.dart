@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
@@ -432,7 +433,7 @@ class _NotesBackHeaderAction extends StatelessWidget {
           child: SizedBox.square(
             dimension: native ? 52 : 48,
             child: Icon(
-              Icons.arrow_back_rounded,
+              AppUiIcons.arrowLeftDirectional,
               size: native ? 28 : 26,
               color: NotesFigmaTokens.iconSecondary(context),
             ),
@@ -465,7 +466,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_rounded, size: 18),
+                Icon(AppUiIcons.checkmark, size: 18),
                 SizedBox(width: 6),
                 Text('Done'),
               ],
@@ -514,18 +515,18 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
       itemBuilder: (context) => [
         if (onShare != null) PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.share,
-          child: Row(children: [const Icon(Icons.share_outlined), const SizedBox(width: 10),
+          child: Row(children: [const Icon(AppUiIcons.share), const SizedBox(width: 10),
             Text(t(currentLocale.value, 'notes_share_title'))]),
         ),
         if (onUndo != null) const PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.undo,
-          child: Row(children: [Icon(Icons.undo_rounded), SizedBox(width: 10), Text('Undo')]),
+          child: Row(children: [Icon(AppUiIcons.arrowUndoDirectional), SizedBox(width: 10), Text('Undo')]),
         ),
         PopupMenuItem<_NotesHeaderMenuAction>(
           value: _NotesHeaderMenuAction.pin,
           child: Row(
             children: [
-              Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
+              Icon(pinned ? AppUiIcons.pin : AppUiIcons.pinFilled),
               const SizedBox(width: 10),
               Text(pinned ? 'Unpin' : 'Pin'),
             ],
@@ -537,7 +538,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.delete_outline_rounded,
+                  AppUiIcons.delete,
                   color: Theme.of(context).colorScheme.error,
                 ),
                 const SizedBox(width: 10),
@@ -556,7 +557,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
         child: SizedBox.square(
           dimension: compact ? 32 : NotesFigmaTokens.nativeNotesLayout(context) ? 48 : 40,
           child: Icon(
-            Icons.more_horiz_rounded,
+            AppUiIcons.moreHorizontal,
             size: NotesFigmaTokens.nativeNotesLayout(context) ? 26 : 19,
             color: NotesFigmaTokens.iconSecondary(context),
           ),
@@ -584,7 +585,7 @@ class _NotesBackAction extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.arrow_back_rounded,
+                AppUiIcons.arrowLeftDirectional,
                 size: 20,
                 color: NotesFigmaTokens.iconSecondary(context),
               ),

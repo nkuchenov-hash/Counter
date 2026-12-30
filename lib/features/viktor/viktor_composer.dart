@@ -92,8 +92,8 @@ extension _ViktorComposerUi on _ViktorChatPageState {
                   const SizedBox(width: 2),
                   AppIconButton(
                     icon: _listening
-                        ? Icons.stop_circle_outlined
-                        : Icons.mic_none_rounded,
+                        ? AppUiIcons.recordStop
+                        : AppUiIcons.mic,
                     tooltip: _listening
                         ? 'Остановить диктовку'
                         : 'Продиктовать Виктору',
@@ -146,7 +146,7 @@ extension _ViktorComposerUi on _ViktorChatPageState {
                                       ),
                                       child: Center(
                                         child: Icon(
-                                          Icons.arrow_upward_rounded,
+                                          AppUiIcons.arrowUp,
                                           size: 22,
                                           color: canSend
                                               ? scheme.surface

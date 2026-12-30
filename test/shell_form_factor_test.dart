@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/app/shell/phone/shell_bottom_navigation.dart';
 import 'package:counter/app/shell/phone/phone_shell_frame.dart';
@@ -772,7 +773,7 @@ void main() {
             AppSettingsNavigationRow(
               title: 'Two', leading: const Icon(Icons.person), onTap: () {}),
             AppSettingsNavigationRow(
-              title: 'Three', leading: const Icon(Icons.check), onTap: () {}),
+              title: 'Three', leading: const Icon(AppUiIcons.checkmark), onTap: () {}),
           ])),
         )),
       ));

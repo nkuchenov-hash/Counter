@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_button.dart';
@@ -88,7 +89,7 @@ class ProfileNotificationsSectionState
           const SizedBox(height: 12),
           AppButton.secondary(
             label: t(loc, 'profile_notifications_request_button'),
-            icon: Icons.notifications_active_outlined,
+            icon: AppUiIcons.alertOn,
             onPressed: () {
               unawaited(() async {
                 await NotificationService.instance.requestPermissions();

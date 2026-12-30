@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/data/database_service.dart';
@@ -191,12 +192,12 @@ class _StatsViewState extends State<StatsView> {
               segments: [
                 ButtonSegment<_StatsMode>(
                   value: _StatsMode.details,
-                  icon: const Icon(Icons.account_tree_rounded),
+                  icon: const Icon(AppUiIcons.organization),
                   label: AppCompactSegmentLabel(text: _copy('List', 'Список')),
                 ),
                 ButtonSegment<_StatsMode>(
                   value: _StatsMode.visual,
-                  icon: const Icon(Icons.donut_large_rounded),
+                  icon: const Icon(AppUiIcons.dataUsage),
                   label: AppCompactSegmentLabel(
                     text: _copy('Charts', 'Диаграммы'),
                   ),

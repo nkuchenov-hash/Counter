@@ -366,9 +366,9 @@ class CategoryRule {
 
   IconData get iconOrDefault {
     if (iconCodePoint != null) {
-      return IconData(iconCodePoint!, fontFamily: 'MaterialIcons');
+      return fluentLegacyCategoryIcon(iconCodePoint);
     }
-    return Icons.folder_rounded;
+    return AppUiIcons.folder;
   }
 
   static bool _isAsciiWordCharAt(String s, int i) {

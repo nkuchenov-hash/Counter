@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/data/records/unfilled_time_gap_service.dart';
@@ -53,6 +54,7 @@ class _UnfilledTimeNotificationsSectionState
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
+              icon: const Icon(AppUiIcons.chevronDown),
               value: settings.minimumGapMinutes,
               decoration: InputDecoration(
                 labelText: t(locale, 'unfilled_time_min_gap'),
@@ -79,6 +81,7 @@ class _UnfilledTimeNotificationsSectionState
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
+              icon: const Icon(AppUiIcons.chevronDown),
               value: settings.notificationDelayMinutes,
               decoration: InputDecoration(
                 labelText: t(locale, 'unfilled_time_delay'),

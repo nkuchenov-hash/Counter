@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:ui' as ui;
 
 import 'package:counter/core/app_colors.dart';
@@ -149,7 +150,7 @@ void main() {
     // The arrow and title form one line, not a two-row breadcrumb.
     expect(tester.getCenter(backButton).dy,
         closeTo(tester.getCenter(header).dy, 1));
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(AppUiIcons.arrowLeftDirectional), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
     expect(find.text('План'), findsNothing);
 
@@ -267,10 +268,10 @@ void main() {
       expect(searchRect.height, AppControlTokens.height);
       final searchIcon = find.descendant(
         of: searchField,
-        matching: find.byIcon(Icons.search_rounded),
+        matching: find.byIcon(AppUiIcons.search),
       );
       expect(searchIcon, findsOneWidget);
-      expect(find.descendant(of: entryField, matching: find.byIcon(Icons.search_rounded)),
+      expect(find.descendant(of: entryField, matching: find.byIcon(AppUiIcons.search)),
           findsNothing);
       expect((tester.getRect(searchIcon).center.dy - searchRect.center.dy).abs(),
           lessThanOrEqualTo(1));
@@ -328,7 +329,7 @@ void main() {
                       focusNode: focus,
                       hintText: 'Добавить запись',
                       actionLabel: 'Старт',
-                      actionIcon: Icons.play_arrow_rounded,
+                      actionIcon: AppUiIcons.playFilled,
                       onAction: () {},
                     ),
                   ),
@@ -461,7 +462,7 @@ void main() {
                     focusNode: focus,
                     hintText: 'sdfdfds',
                     actionLabel: 'Старт',
-                    actionIcon: Icons.play_arrow_rounded,
+                    actionIcon: AppUiIcons.playFilled,
                     onAction: () {},
                   ),
                   const SizedBox(height: 20),
@@ -860,7 +861,7 @@ void main() {
       home: Scaffold(
         body: Center(
           child: AppIconButton(
-            icon: Icons.arrow_back_rounded,
+            icon: AppUiIcons.arrowLeftDirectional,
             tooltip: 'Back',
             onPressed: () => presses++,
             size: AppIconButtonSize.l,
@@ -888,7 +889,7 @@ void main() {
             reason: 'Frosted Back must not paint a halo beyond its circle');
       }
     }
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.tap(find.byIcon(AppUiIcons.arrowLeftDirectional));
     expect(presses, 1);
   });
 

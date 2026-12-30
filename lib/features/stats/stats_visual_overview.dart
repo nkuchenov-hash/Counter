@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:math' as math;
 
 import 'package:counter/core/shell_adaptive.dart';
@@ -186,7 +187,7 @@ class _StatsVisualData {
               ? t(currentLocale.value, 'uncategorized')
               : localizeCategoryDbSegment(root.name, currentLocale.value),
           color: root?.colorOrDefault ?? Colors.grey,
-          icon: root?.iconOrDefault ?? Icons.folder_off_rounded,
+          icon: root?.iconOrDefault ?? AppUiIcons.folderProhibited,
           startWall: startWall,
           endWall: endWall,
           seconds: seconds,
@@ -213,7 +214,7 @@ class _StatsVisualData {
           label: t(currentLocale.value, 'uncategorized'),
           seconds: uncategorizedSeconds,
           color: Colors.grey,
-          icon: Icons.folder_off_rounded,
+          icon: AppUiIcons.folderProhibited,
         ),
     ]..sort((a, b) => b.seconds.compareTo(a.seconds));
 

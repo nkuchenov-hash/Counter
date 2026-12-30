@@ -15,6 +15,8 @@
 //   stats.dart      BasicDayStats, StatsTreeNode, SessionGroup, StatsNode
 library;
 
+import 'package:counter/core/legacy_category_icon_ids.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:math' show max;

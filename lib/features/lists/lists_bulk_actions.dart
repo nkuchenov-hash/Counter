@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/global_app_header.dart';
@@ -39,7 +40,7 @@ class ListsBulkSelectModeBar extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(AppUiIcons.dismiss),
                   onPressed: onExitSelectMode,
                   tooltip: t(locale, 'plan_exit_select'),
                 ),
@@ -111,12 +112,12 @@ class ListsBulkBottomBar extends StatelessWidget {
               ),
               IconButton(
                 tooltip: t(locale, 'edit'),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppUiIcons.edit),
                 onPressed: onEdit,
               ),
               IconButton(
                 tooltip: t(locale, 'delete'),
-                icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                icon: Icon(AppUiIcons.delete, color: scheme.error),
                 onPressed: onDelete,
               ),
             ],

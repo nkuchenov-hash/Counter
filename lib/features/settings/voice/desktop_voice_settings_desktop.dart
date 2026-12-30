@@ -1,3 +1,5 @@
+import 'package:counter/core/widgets/app_expansion_tile.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:io' show File, Platform, Process;
 
@@ -192,7 +194,7 @@ class _DesktopVoiceSettingsDesktopGridState
           height: 100,
           width: double.infinity,
           child: AppSettingsGridCard(
-            leading: _HeroIconTile(icon: Icons.mic_none_outlined),
+            leading: _HeroIconTile(icon: AppUiIcons.mic),
             title: t(loc, 'desktop_voice_settings_section'),
             subtitle: t(loc, 'desktop_voice_settings_subtitle'),
             trailing: Switch(
@@ -294,7 +296,7 @@ class _DesktopVoiceSettingsDesktopGridState
           child: AppSettingsGridCard(
             title: t(loc, 'desktop_voice_card_tip'),
             trailing: Icon(
-              Icons.info_outline_rounded,
+              AppUiIcons.info,
               color: theme.colorScheme.onSurfaceVariant,
             ),
             child: Text(
@@ -328,7 +330,7 @@ class _DesktopVoiceSettingsDesktopGridState
           ),
           child: Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
+            child: AppExpansionTile(
               tilePadding: const EdgeInsets.symmetric(horizontal: 22),
               childrenPadding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
               initiallyExpanded: false,
@@ -451,7 +453,7 @@ class _HotkeyCard extends StatelessWidget {
     final loc = currentLocale.value;
     final theme = Theme.of(context);
     return AppSettingsGridCard(
-      leading: Icon(Icons.keyboard_alt_outlined,
+      leading: Icon(AppUiIcons.keyboard,
           color: theme.colorScheme.onSurface),
       title: t(loc, 'desktop_voice_card_hotkey'),
       subtitle: t(loc, 'desktop_voice_hotkey_press_keys'),
@@ -486,7 +488,7 @@ class _BehaviorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = currentLocale.value;
     return AppSettingsGridCard(
-      leading: const Icon(Icons.tune_rounded),
+      leading: const Icon(AppUiIcons.options),
       title: t(loc, 'desktop_voice_card_behavior'),
       child: Column(
         children: [
@@ -525,7 +527,7 @@ class _VoiceWidgetCard extends StatelessWidget {
     final loc = currentLocale.value;
     final s = DesktopVoiceSettings.instance;
     return AppSettingsGridCard(
-      leading: const Icon(Icons.widgets_outlined),
+      leading: const Icon(AppUiIcons.apps),
       title: t(loc, 'desktop_voice_card_widget'),
       child: Column(
         children: [
@@ -579,13 +581,15 @@ class _MicrophoneCard extends StatelessWidget {
     final loc = currentLocale.value;
     final theme = Theme.of(context);
     return AppSettingsGridCard(
-      leading: const Icon(Icons.settings_voice_outlined),
+      leading: const Icon(AppUiIcons.micSettings),
       title: t(loc, 'desktop_voice_card_microphone'),
       subtitle: t(loc, 'desktop_voice_mic_select_subtitle'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DropdownMenu<String?>(
+            trailingIcon: const Icon(AppUiIcons.chevronDown),
+            selectedTrailingIcon: const Icon(AppUiIcons.chevronUp),
             initialSelection: selectedId,
             expandedInsets: EdgeInsets.zero,
             label: Text(t(loc, 'desktop_voice_mic_select_label')),

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -372,7 +373,7 @@ class BacklogPlanCard extends StatelessWidget {
                   builder: (menuCtx) {
                     return IconButton(
                       tooltip: t(locale, 'notes_editor_more_tooltip'),
-                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                      icon: const Icon(AppUiIcons.moreHorizontal, size: 20),
                       color: scheme.onSurfaceVariant,
                       splashRadius: 18,
                       visualDensity: VisualDensity.compact,
@@ -565,7 +566,7 @@ class ListsSemicircleMenuOverlayState
                 _labeledAction(
                   index: 0,
                   offsetFromHub: _orbitOffsetLeftArc(angleForSatellite(0)),
-                  icon: Icons.edit_rounded,
+                  icon: AppUiIcons.edit,
                   label: t(loc, 'lists_menu_change'),
                   background: scheme.primaryContainer,
                   foreground: scheme.onPrimaryContainer,
@@ -574,7 +575,7 @@ class ListsSemicircleMenuOverlayState
                 _labeledAction(
                   index: 1,
                   offsetFromHub: _orbitOffsetLeftArc(angleForSatellite(1)),
-                  icon: Icons.checklist_rounded,
+                  icon: AppUiIcons.taskListLtr,
                   label: t(loc, 'lists_menu_choose'),
                   background: scheme.secondaryContainer,
                   foreground: scheme.onSecondaryContainer,
@@ -584,8 +585,8 @@ class ListsSemicircleMenuOverlayState
                   index: 2,
                   offsetFromHub: _orbitOffsetLeftArc(angleForSatellite(2)),
                   icon: widget.isPinned
-                      ? Icons.push_pin_rounded
-                      : Icons.push_pin_outlined,
+                      ? AppUiIcons.pinFilled
+                      : AppUiIcons.pin,
                   label: widget.isPinned
                       ? t(loc, 'notes_v3_editor_unpin')
                       : t(loc, 'notes_v3_editor_pin'),
@@ -597,8 +598,8 @@ class ListsSemicircleMenuOverlayState
                   index: 3,
                   offsetFromHub: _orbitOffsetLeftArc(angleForSatellite(3)),
                   icon: widget.isDone
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_unchecked_rounded,
+                      ? AppUiIcons.radioButton
+                      : AppUiIcons.circle,
                   label: widget.isDone
                       ? t(loc, 'mark_incomplete')
                       : t(loc, 'mark_done'),
@@ -609,7 +610,7 @@ class ListsSemicircleMenuOverlayState
                 _labeledAction(
                   index: 4,
                   offsetFromHub: _orbitOffsetLeftArc(angleForSatellite(4)),
-                  icon: Icons.delete_outline_rounded,
+                  icon: AppUiIcons.delete,
                   label: t(loc, 'delete'),
                   background: scheme.errorContainer,
                   foreground: scheme.onErrorContainer,
@@ -636,7 +637,7 @@ class ListsSemicircleMenuOverlayState
                               width: _hub,
                               height: _hub,
                               child: Icon(
-                                Icons.close_rounded,
+                                AppUiIcons.dismiss,
                                 color: scheme.onPrimary,
                                 size: 26,
                               ),

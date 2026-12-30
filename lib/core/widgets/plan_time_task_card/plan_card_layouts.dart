@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_progress.dart';
@@ -469,7 +470,7 @@ class _TimeViewShortStackLayout extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Icon(
-                          Icons.access_time_rounded,
+                          AppUiIcons.clock,
                           size: 13,
                           color: PlanCardTokens.timeFor(context),
                         ),

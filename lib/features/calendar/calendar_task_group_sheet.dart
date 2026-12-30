@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/plan_time_task_card.dart';
@@ -99,7 +100,7 @@ class _CalendarTaskGroupSheetState extends State<CalendarTaskGroupSheet> {
                 IconButton(
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(AppUiIcons.dismiss),
                 ),
               ],
             ),

@@ -74,7 +74,7 @@ class _ViktorTagDurationReviewDialogState
               children: [
                 Text(_range(previousStart, previousEnd),
                     style: TextStyle(fontSize: 16, color: secondary)),
-                Icon(Icons.arrow_forward, size: 16, color: secondary),
+                Icon(AppUiIcons.arrowRightDirectional, size: 16, color: secondary),
                 Text(_range(move.start, move.end),
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
@@ -178,7 +178,7 @@ class _ViktorTagDurationReviewDialogState
                       AppIconButton(
                         tooltip: 'Закрыть',
                         onPressed: () => Navigator.pop(context, false),
-                        icon: Icons.close,
+                        icon: AppUiIcons.dismiss,
                         variant: AppIconButtonVariant.subtle,
                       ),
                     ],

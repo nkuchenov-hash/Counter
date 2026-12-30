@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/data/database_service.dart';
@@ -33,7 +34,7 @@ class ProfileHydrationStatusBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                Icon(Icons.person_off_outlined, color: scheme.onErrorContainer),
+                Icon(AppUiIcons.personProhibited, color: scheme.onErrorContainer),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

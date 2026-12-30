@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/category_color_palette.dart';
@@ -563,22 +564,22 @@ class _CategoriesPageState extends State<CategoriesPage> {
               children: [
                 AppMenuActionTile(
                   title: Text(t(loc, 'edit_category')),
-                  leading: const Icon(Icons.edit_outlined),
+                  leading: const Icon(AppUiIcons.edit),
                   onTap: () => choose('edit'),
                 ),
                 AppMenuActionTile(
                   title: Text(t(loc, 'add_subcategory')),
-                  leading: const Icon(Icons.create_new_folder_outlined),
+                  leading: const Icon(AppUiIcons.folderAdd),
                   onTap: () => choose('add'),
                 ),
                 AppMenuActionTile(
                   title: Text(t(loc, 'category_move_to')),
-                  leading: const Icon(Icons.folder_open_rounded),
+                  leading: const Icon(AppUiIcons.folderOpen),
                   onTap: () => choose('move'),
                 ),
                 AppMenuActionTile(
                   title: Text(t(loc, 'delete_category')),
-                  leading: const Icon(Icons.delete_outline_rounded),
+                  leading: const Icon(AppUiIcons.delete),
                   destructive: true,
                   onTap: () => choose('delete'),
                 ),
@@ -653,14 +654,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   if (hasChildren)
                     AppIconButton(
                       icon: _expanded.contains(r.id) || _search.text.isNotEmpty
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.chevron_right_rounded,
+                          ? AppUiIcons.chevronDown
+                          : AppUiIcons.chevronRightDirectional,
                       tooltip: t(loc, 'category_expand_children'),
                       onPressed: () => _toggle(r.id),
                     ),
                   if (!wide)
                     AppIconButton(
-                      icon: Icons.more_horiz_rounded,
+                      icon: AppUiIcons.moreHorizontal,
                       tooltip: t(loc, 'category_actions'),
                       onPressed: () => _showCategoryActionSheet(r),
                     )
@@ -668,7 +669,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   PopupMenuButton<String>(
                     tooltip: t(loc, 'category_actions'),
                     icon: Icon(
-                      Icons.more_horiz_rounded,
+                      AppUiIcons.moreHorizontal,
                       color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
                     ),
                     onSelected: (action) =>
@@ -686,7 +687,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         value: 'move',
                         child: Row(
                           children: [
-                            const Icon(Icons.folder_open_rounded, size: 20),
+                            const Icon(AppUiIcons.folderOpen, size: 20),
                             const SizedBox(width: 8),
                             Text(t(loc, 'category_move_to')),
                           ],
@@ -697,7 +698,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline_rounded,
+                            Icon(AppUiIcons.delete,
                               size: 20, color: scheme.error),
                             const SizedBox(width: 8),
                             Text(t(loc, 'delete_category'),
@@ -765,7 +766,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                             alignment: Alignment.centerRight,
                             child: Padding(
                               padding: const EdgeInsets.only(right: 60),
-                              child: Icon(Icons.subdirectory_arrow_right_rounded,
+                              child: Icon(AppUiIcons.arrowTurnRight,
                                   color: tint),
                             ),
                           ),
@@ -800,7 +801,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         : IconButton(
             tooltip: t(locale, 'clear'),
             onPressed: _search.clear,
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(AppUiIcons.dismiss),
           ),
   );
 
@@ -821,8 +822,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 tooltip: t(loc, _expanded.isEmpty && _search.text.isEmpty
                     ? 'category_expand_all' : 'category_collapse_all'),
                 icon: _expanded.isEmpty && _search.text.isEmpty
-                    ? Icons.unfold_more_rounded
-                    : Icons.unfold_less_rounded,
+                    ? AppUiIcons.chevronUpDown
+                    : AppUiIcons.chevronDownUp,
                 onPressed: _toggleAllCategories,
               ),
             ]),
@@ -830,7 +831,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         Expanded(
           child: allEmpty
               ? EmptyStatePlaceholder(
-                  icon: Icons.folder_outlined,
+                  icon: AppUiIcons.folder,
                   titleL10nKey: 'empty_categories_title',
                   subtitleL10nKey: 'empty_categories_subtitle',
                   actionLabelL10nKey: 'add_category',
@@ -899,12 +900,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 tooltip: t(loc, expanded
                     ? 'category_collapse_all' : 'category_expand_all'),
                 icon: expanded
-                    ? Icons.unfold_less_rounded : Icons.unfold_more_rounded,
+                    ? AppUiIcons.chevronDownUp : AppUiIcons.chevronUpDown,
                 onPressed: _toggleAllCategories,
               ),
               AppIconButton(
                 tooltip: ru ? 'Настройки категорий' : 'Category settings',
-                icon: Icons.settings_outlined,
+                icon: AppUiIcons.settings,
                 onPressed: _openCategoryViewSettings,
               ),
             ],
@@ -932,7 +933,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   title: t(loc, 'categories_title'),
                   controls: AppIconButton(
                     tooltip: t(loc, 'add_category'),
-                    icon: Icons.add_rounded,
+                    icon: AppUiIcons.add,
                     onPressed: () => unawaited(_create()),
                   ),
                 ),
@@ -971,7 +972,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 bottom: 152 + MediaQuery.viewPaddingOf(context).bottom,
                 child: AppIconButton(
                   tooltip: t(loc, 'add_category'),
-                  icon: Icons.add_rounded,
+                  icon: AppUiIcons.add,
                   size: AppIconButtonSize.l,
                   shape: AppIconButtonShape.circular,
                   variant: AppIconButtonVariant.filled,

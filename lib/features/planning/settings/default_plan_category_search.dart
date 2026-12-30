@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/data/database_service.dart';
@@ -41,13 +42,13 @@ class DefaultPlanCategorySearchDelegate
     return [
       if (categoryCreateFromPickerAllowed())
         IconButton(
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(AppUiIcons.add),
           tooltip: t(loc, 'category_picker_add_root'),
           onPressed: () => unawaited(_createCategory(context)),
         ),
       if (query.isNotEmpty)
         IconButton(
-          icon: const Icon(Icons.clear_rounded),
+          icon: const Icon(AppUiIcons.dismiss),
           onPressed: () => query = '',
         ),
     ];
@@ -56,7 +57,7 @@ class DefaultPlanCategorySearchDelegate
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.arrow_back_rounded),
+      icon: const Icon(AppUiIcons.arrowLeftDirectional),
       onPressed: () => close(context, null),
     );
   }
@@ -84,7 +85,7 @@ class DefaultPlanCategorySearchDelegate
       return ListView(
         children: [
           ListTile(
-            leading: const Icon(Icons.add_rounded),
+            leading: const Icon(AppUiIcons.add),
             title: Text(t(loc, 'category_picker_add_root')),
             subtitle: offlineHint != null ? Text(offlineHint) : null,
             enabled: canCreate,
@@ -92,7 +93,7 @@ class DefaultPlanCategorySearchDelegate
           ),
           if (q.isNotEmpty)
             ListTile(
-              leading: const Icon(Icons.add_rounded),
+              leading: const Icon(AppUiIcons.add),
               title: Text(
                 t(loc, 'category_picker_create_named')
                     .replaceFirst('%s', query.trim()),
@@ -122,7 +123,7 @@ class DefaultPlanCategorySearchDelegate
       itemBuilder: (context, index) {
         if (index == 0) {
           return ListTile(
-            leading: const Icon(Icons.add_rounded),
+            leading: const Icon(AppUiIcons.add),
             title: Text(t(loc, 'category_picker_add_root')),
             subtitle: offlineHint != null ? Text(offlineHint) : null,
             enabled: canCreate,

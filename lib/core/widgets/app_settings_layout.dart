@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/app_colors.dart';
@@ -811,7 +812,7 @@ class AppSettingsThemeModePicker extends StatelessWidget {
         const SizedBox(height: 12),
         AppSettingsNavigationRow(
           title: systemLabel,
-          leading: const AppSettingsMenuIcon(icon: Icons.settings_suggest_rounded),
+          leading: const AppSettingsMenuIcon(icon: AppUiIcons.settingsCogMultiple),
           value: value == 'system' ? '✓' : null,
           onTap: onSelect == null ? null : () => onSelect('system'),
         ),
@@ -927,8 +928,8 @@ class _AppSettingsThemeChoice extends StatelessWidget {
                 const SizedBox(height: 6),
                 Icon(
                   selected
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_unchecked_rounded,
+                      ? AppUiIcons.radioButton
+                      : AppUiIcons.circle,
                   size: 23,
                   color: selected ? selectedColor : scheme.outline,
                 ),
@@ -985,8 +986,8 @@ class AppSettingsSelectionRow extends StatelessWidget {
               ),
         trailing: Icon(
           selected
-              ? Icons.radio_button_checked_rounded
-              : Icons.radio_button_unchecked_rounded,
+              ? AppUiIcons.radioButton
+              : AppUiIcons.circle,
           color: selected
               ? theme.colorScheme.onSurface
               : theme.colorScheme.outline,

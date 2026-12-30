@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/features/timeline/timeline_helpers.dart';
@@ -72,10 +73,10 @@ class TimelineHeaderControls extends StatelessWidget {
       ],
     );
     final actionIcon = visibleIsFuture
-        ? Icons.event_rounded
+        ? AppUiIcons.calendar
         : isToday
-        ? Icons.play_arrow_rounded
-        : Icons.add_task_rounded;
+        ? AppUiIcons.playFilled
+        : AppUiIcons.taskListAdd;
     final actionLabel = visibleIsFuture
         ? t(loc, 'plan')
         : isToday

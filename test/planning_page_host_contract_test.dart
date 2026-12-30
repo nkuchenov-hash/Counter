@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_layout_state.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -141,7 +142,7 @@ void main() {
       expect(find.byType(PlanningSortModeBar), findsOneWidget);
       expect(find.descendant(
         of: find.byType(PlanningSortModeBar),
-        matching: find.byIcon(Icons.auto_awesome_rounded),
+        matching: find.byIcon(AppUiIcons.sparkle),
       ), findsNothing);
     });
 
@@ -158,7 +159,7 @@ void main() {
 
       final gear = find.descendant(
         of: find.byType(PlanningSortModeBar),
-        matching: find.byIcon(Icons.settings_rounded),
+        matching: find.byIcon(AppUiIcons.settings),
       );
       expect(gear, findsOneWidget);
       await tester.tap(gear);

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/global_app_header.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -35,7 +36,7 @@ class PlanningSelectModeHeader extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(AppUiIcons.dismiss),
                   onPressed: onExit,
                   tooltip: t(currentLocale.value, 'plan_exit_select'),
                 ),

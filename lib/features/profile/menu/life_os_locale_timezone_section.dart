@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -264,6 +265,8 @@ class _LifeOsLocaleTimezoneControlsState
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: DropdownMenu<String>(
+                trailingIcon: const Icon(AppUiIcons.chevronDown),
+                selectedTrailingIcon: const Icon(AppUiIcons.chevronUp),
                 key: ValueKey('inline-language-$language'),
                 initialSelection: language,
                 expandedInsets: EdgeInsets.zero,
@@ -320,6 +323,8 @@ class _LifeOsLocaleTimezoneControlsState
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
                         child: DropdownMenu<String>(
+                      trailingIcon: const Icon(AppUiIcons.chevronDown),
+                      selectedTrailingIcon: const Icon(AppUiIcons.chevronUp),
                       key: ValueKey('inline-timezone-$selectedOption'),
                       initialSelection: selectedOption,
                       expandedInsets: EdgeInsets.zero,

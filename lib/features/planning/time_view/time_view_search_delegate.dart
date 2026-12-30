@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
@@ -73,7 +74,7 @@ extension PlanningTimeViewTimeViewSearchDelegate on PlanningTimeViewCoordinator 
                       contentPadding: EdgeInsets.zero,
                       title: Text(t(loc, 'plan_default_time_field_time')),
                       subtitle: Text(timeLabel),
-                      trailing: const Icon(Icons.schedule_rounded),
+                      trailing: const Icon(AppUiIcons.clock),
                       onTap: saveInFlight
                           ? null
                           : () async {
@@ -128,7 +129,7 @@ extension PlanningTimeViewTimeViewSearchDelegate on PlanningTimeViewCoordinator 
                                 if (picked == null || !context.mounted) return;
                                 setSheetState(() => fixedIana = picked);
                               },
-                        icon: const Icon(Icons.public_rounded),
+                        icon: const Icon(AppUiIcons.earth),
                         label: Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Text(

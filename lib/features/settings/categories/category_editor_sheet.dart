@@ -1,3 +1,5 @@
+import 'package:counter/core/widgets/app_expansion_tile.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/life_color_compat.dart';
 import 'dart:async';
 
@@ -376,7 +378,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
   }
 
   Widget _advancedFields(List<String> langs, String locale) {
-    return ExpansionTile(
+    return AppExpansionTile(
       initiallyExpanded: false,
       tilePadding: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(side: BorderSide.none),
@@ -436,7 +438,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
                   widget.category.id
               ? t(locale, 'default_category')
               : t(locale, 'set_as_default'),
-          icon: Icons.check_circle_outline,
+          icon: AppUiIcons.checkmarkCircle,
           onPressed: _setAsDefault,
         ),
       ],
@@ -516,7 +518,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
                   IconButton(
                     tooltip: t(locale, 'close'),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(AppUiIcons.dismiss),
                   ),
               ],
             ),
@@ -662,7 +664,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   onPressed: _saving ? null : () => unawaited(_confirmDelete()),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  icon: const Icon(AppUiIcons.delete, size: 18),
                   label: Text(t(locale, 'delete')),
                 ),
                 const Spacer(),

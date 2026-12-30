@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:counter/core/app_snackbar.dart';
@@ -644,7 +645,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
               children: [
                 if (mobileDated) ...[
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(AppUiIcons.dismiss),
                     onPressed: () =>
                         Navigator.of(context).pop<PlanningTask?>(null),
                   ),
@@ -676,7 +677,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                 ),
                 if (!mobileDated)
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(AppUiIcons.dismiss),
                     onPressed: () =>
                         Navigator.of(context).pop<PlanningTask?>(null),
                   ),
@@ -766,7 +767,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                     ? t(currentLocale.value, 'scheduled')
                                     : '${_date.day} ${_shortMonth(_date.month)} ${_date.year}, ${_scheduledTime!.hour.toString().padLeft(2, '0')}:${_scheduledTime!.minute.toString().padLeft(2, '0')}',
                               ),
-                              trailing: const Icon(Icons.schedule_rounded),
+                              trailing: const Icon(AppUiIcons.clock),
                               onTap: () => _pickPlanPoint(start: true),
                             ),
                             const SizedBox(height: 8),
@@ -777,11 +778,12 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                     ? t(currentLocale.value, 'no_end_time')
                                     : '${_endTime!.hour.toString().padLeft(2, '0')}:${_endTime!.minute.toString().padLeft(2, '0')}',
                               ),
-                              trailing: const Icon(Icons.schedule_rounded),
+                              trailing: const Icon(AppUiIcons.clock),
                               onTap: () => _pickPlanPoint(start: false),
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<int?>(
+                              icon: const Icon(AppUiIcons.chevronDown),
                               initialValue: _reminderMinutes,
                               isExpanded: true,
                               decoration: InputDecoration(
@@ -832,6 +834,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<PlanRepeatUi>(
+                              icon: const Icon(AppUiIcons.chevronDown),
                               initialValue: _repeatUi,
                               isExpanded: true,
                               decoration: InputDecoration(
@@ -1029,6 +1032,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                 ),
                                 children: [
                                   DropdownButtonFormField<int?>(
+                                    icon: const Icon(AppUiIcons.chevronDown),
                                     initialValue: _reminderMinutes,
                                     isExpanded: true,
                                     decoration: InputDecoration(
@@ -1091,6 +1095,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
                                   ),
                                   const SizedBox(height: 12),
                                   DropdownButtonFormField<PlanRepeatUi>(
+                                    icon: const Icon(AppUiIcons.chevronDown),
                                     initialValue: _repeatUi,
                                     isExpanded: true,
                                     decoration: InputDecoration(

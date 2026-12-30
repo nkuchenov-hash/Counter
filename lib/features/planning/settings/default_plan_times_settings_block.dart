@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
 
@@ -178,7 +179,7 @@ class _DefaultPlanTimesSettingsBlockState
                   style: Theme.of(context).textTheme.titleMedium),
                 AppButton.primary(
                   label: _ru ? 'Добавить правило' : 'Add rule',
-                  icon: Icons.add_rounded,
+                  icon: AppUiIcons.add,
                   onPressed: _saving || pairs.isEmpty || _selectedCategoryId != null
                     ? null : () => unawaited(_chooseCategory()),
                 ),
@@ -209,7 +210,7 @@ class _DefaultPlanTimesSettingsBlockState
                         value: _hasOwnTime ? _hhmm(_draftTime)
                             : t(_loc, 'plan_default_time_none'),
                         onTap: _saving ? null : () => unawaited(_chooseTime()),
-                        leading: const Icon(Icons.access_time_rounded),
+                        leading: const Icon(AppUiIcons.clock),
                       ),
                     ]),
                     if (_hasOwnTime)
@@ -252,7 +253,7 @@ class _DefaultPlanTimesSettingsBlockState
                               .shortLabelForCategoryDefaultTimezoneIana(_fixedTimezone),
                           subtitle: _fixedTimezone.replaceAll('_', ' '),
                           onTap: _saving ? null : () => unawaited(_chooseTimezone()),
-                          leading: const Icon(Icons.public_rounded),
+                          leading: const Icon(AppUiIcons.earth),
                         ),
                       ]),
                     ],
@@ -290,7 +291,7 @@ class _DefaultPlanTimesSettingsBlockState
                       _db.effectiveTextPlanInputTimezoneForCategory(pair.id),
                     ),
                     onTap: _saving || _selectedCategoryId != null ? null : () => _selectCategory(pair.id),
-                    leading: const Icon(Icons.schedule_rounded),
+                    leading: const Icon(AppUiIcons.clock),
                   ),
               ]),
           ],

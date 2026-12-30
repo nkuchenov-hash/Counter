@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -194,7 +195,7 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
                 if (widget.showAllCategoriesRow)
                   ListTile(
                     title: Text(t(loc, 'lists_filter_all')),
-                    leading: const Icon(Icons.filter_alt_off_rounded),
+                    leading: const Icon(AppUiIcons.filterDismiss),
                     onTap: () =>
                         Navigator.of(context).pop(CategoryTreeSheetAll()),
                   ),
@@ -542,7 +543,7 @@ class CategoryTreeFormField extends StatelessWidget {
               ),
             ),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              AppUiIcons.caretDown,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ],

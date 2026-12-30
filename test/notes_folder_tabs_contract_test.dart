@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/features/notes/widgets/notes_folder_pane.dart';
 import 'package:counter/data/models.dart';
 import 'package:flutter/gestures.dart';
@@ -62,7 +63,7 @@ void main() {
                 NotesFolderTabData(
                   id: i + 1,
                   label: labels[i],
-                  icon: Icons.folder_outlined,
+                  icon: AppUiIcons.folder,
                   paper: const Color(0xFFE9EDF3),
                 ),
             ],
@@ -107,7 +108,7 @@ void main() {
         NotesFolderTabData(
           id: id,
           label: 'Category $id',
-          icon: Icons.folder_outlined,
+          icon: AppUiIcons.folder,
           paper: const Color(0xFFFFB533),
         ),
     ];
@@ -166,7 +167,7 @@ void main() {
                 NotesFolderTabData(
                   id: id,
                   label: 'Folder $id',
-                  icon: Icons.folder_outlined,
+                  icon: AppUiIcons.folder,
                   paper: const Color(0xFFFFB533),
                 ),
             ],
@@ -661,6 +662,6 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('notes-tab-all'))).width,
         68);
     expect(find.text('Все'), findsOneWidget);
-    expect(find.byIcon(Icons.format_list_bulleted_rounded), findsNothing);
+    expect(find.byIcon(AppUiIcons.textBulletListLtrDirectional), findsNothing);
   });
 }

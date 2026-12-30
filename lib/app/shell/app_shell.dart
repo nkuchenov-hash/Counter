@@ -1,5 +1,6 @@
 // Life OS dashboard — shell state + composition root.
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show exit, Platform;

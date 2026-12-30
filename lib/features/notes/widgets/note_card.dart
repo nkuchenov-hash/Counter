@@ -2,6 +2,9 @@
 // Direct visual port of LIFE_OS_Notes_MVP_v32_gapfix5.html. Mutations remain
 // owned by the existing Brain paths and are emitted only through callbacks.
 
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/core/legacy_category_icon_ids.dart';
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:ui' show FontFeature;
 
 import 'package:counter/data/models.dart';
@@ -20,6 +23,7 @@ class NoteCardData {
     required this.categoryName,
     required this.categoryColor,
     required this.categoryIconCodePoint,
+    this.category,
     required this.pinned,
   });
 
@@ -29,6 +33,7 @@ class NoteCardData {
   final String? categoryName;
   final Color categoryColor;
   final int? categoryIconCodePoint;
+  final CategoryRule? category;
   final bool pinned;
 }
 
@@ -480,12 +485,8 @@ class _CategoryBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (data.categoryIconCodePoint != null) ...[
-              Icon(
-                IconData(data.categoryIconCodePoint!, fontFamily: 'MaterialIcons'),
-                size: 13,
-                color: palette.accent,
-              ),
+            if (data.category != null || data.categoryIconCodePoint != null) ...[
+              _noteCategoryGlyph(data, size: 13, color: palette.accent),
               const SizedBox(width: 6),
             ],
             Flexible(
@@ -522,15 +523,18 @@ class _CategoryTile extends StatelessWidget {
         color: palette.badge,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: data.categoryIconCodePoint == null
+      child: data.category == null && data.categoryIconCodePoint == null
           ? null
-          : Icon(
-              IconData(data.categoryIconCodePoint!, fontFamily: 'MaterialIcons'),
-              size: 20,
-              color: palette.accent,
-            ),
+          : _noteCategoryGlyph(data, size: 20, color: palette.accent),
     );
   }
+}
+
+Widget _noteCategoryGlyph(NoteCardData data, {required double size, required Color color}) {
+  final category = data.category;
+  return category != null
+      ? CategoryGlyph(category: category, size: size, color: color)
+      : Icon(fluentLegacyCategoryIcon(data.categoryIconCodePoint), size: size, color: color);
 }
 
 class _DoneCheck extends StatelessWidget {
@@ -564,7 +568,7 @@ class _DoneCheck extends StatelessWidget {
             ),
             child: isDone
                 ? Icon(
-                    Icons.check_rounded,
+                    AppUiIcons.checkmark,
                     size: size >= 30 ? 18 : 13,
                     color: Colors.white,
                   )
@@ -594,7 +598,7 @@ class _StatusMeta extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (data.stats.hasChecklist) ...[
-          Icon(Icons.checklist_rounded, size: 13, color: color),
+          Icon(AppUiIcons.taskListLtr, size: 13, color: color),
           const SizedBox(width: 3),
           Text(
             '${data.stats.checklistChecked}/${data.stats.checklistTotal}',
@@ -680,7 +684,7 @@ class _NoteCardMenuButtonState extends State<_NoteCardMenuButton> {
               width: 28,
               height: 26,
               child: Icon(
-                Icons.more_horiz_rounded,
+                AppUiIcons.moreHorizontal,
                 size: 18,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

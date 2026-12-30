@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -170,7 +171,7 @@ class SecuritySectionState extends State<SecuritySection> {
             const SizedBox(height: 8),
             Row(children: [
               AppIconButton(
-                icon: _visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                icon: _visible ? AppUiIcons.eyeOff : AppUiIcons.eye,
                 tooltip: t(loc, _visible ? 'auth_hide_password' : 'auth_show_password'),
                 onPressed: _changing ? null : () => setState(() => _visible = !_visible),
               ),
@@ -204,7 +205,7 @@ class SecuritySectionState extends State<SecuritySection> {
         const SizedBox(height: 12),
         AppButton.secondary(
           label: t(loc, 'settings_password_recovery_send'),
-          icon: Icons.mail_outline_rounded,
+          icon: AppUiIcons.mail,
           loading: _sendingPasswordReset,
           onPressed: hasEmail && !_changing && !_sendingPasswordReset
             ? () => unawaited(_sendPasswordReset(email)) : null,
@@ -228,7 +229,7 @@ class SecuritySectionState extends State<SecuritySection> {
                   AppSettingsControlRow(
                     title: t(loc, 'biometric_lock'),
                     subtitle: t(loc, 'biometric_lock_subtitle'),
-                    leading: const Icon(Icons.fingerprint_rounded),
+                    leading: const Icon(AppUiIcons.fingerprint),
                     value: snapshot.data?.biometricEnabled ?? false,
                     onChanged: _savingLock ? null : (v) => unawaited(_setLock(v)),
                   ),

@@ -1,3 +1,4 @@
+import 'package:counter/core/legacy_category_icon_ids.dart';
 import 'dart:async';
 
 import 'package:counter/core/app_snackbar.dart';
@@ -66,7 +67,7 @@ Future<int?> createCategoryFromPickerSubmit({
     id: newIdFn?.call() ?? DateTime.now().microsecondsSinceEpoch,
     name: trimmed,
     colorValue: colorValue,
-    iconCodePoint: Icons.folder_rounded.codePoint,
+    iconCodePoint: LegacyCategoryIconIds.folderRounded,
   );
 
   final createdId = CategoryPickerActions.addNestedCategoryOverride != null

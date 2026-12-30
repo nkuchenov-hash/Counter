@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -136,7 +137,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
     final actions = <NotesToolbarAction>[
         NotesToolbarAction(
           tool: NotesToolbarTool.heading,
-          icon: Icons.title_rounded,
+          icon: AppUiIcons.textT,
           tooltip: 'Heading styles',
           selected: type == NoteBlockType.heading,
           enabled: convertible,
@@ -144,7 +145,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.text,
-          icon: Icons.text_fields_rounded,
+          icon: AppUiIcons.textFont,
           tooltip: widget.onFormatting == null
               ? 'Body text'
               : 'Text formatting',
@@ -156,7 +157,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.quote,
-          icon: Icons.format_quote_rounded,
+          icon: AppUiIcons.textQuote,
           tooltip: 'Quote',
           selected: type == NoteBlockType.quote,
           enabled: convertible,
@@ -165,9 +166,9 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         NotesToolbarAction(
           tool: NotesToolbarTool.list,
           icon: switch (type) {
-            NoteBlockType.numberedList => Icons.format_list_numbered_rounded,
-            NoteBlockType.checklist => Icons.checklist_rounded,
-            _ => Icons.format_list_bulleted_rounded,
+            NoteBlockType.numberedList => AppUiIcons.textNumberListLtr,
+            NoteBlockType.checklist => AppUiIcons.taskListLtr,
+            _ => AppUiIcons.textBulletListLtrDirectional,
           },
           tooltip: 'List',
           selected:
@@ -178,19 +179,19 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           onPressed: _noop,
           menuItems: [
             NotesToolbarMenuItem(
-              icon: Icons.format_list_bulleted_rounded,
+              icon: AppUiIcons.textBulletListLtrDirectional,
               tooltip: 'Bulleted list',
               selected: type == NoteBlockType.bulletedList,
               onPressed: _selectBulletedList,
             ),
             NotesToolbarMenuItem(
-              icon: Icons.format_list_numbered_rounded,
+              icon: AppUiIcons.textNumberListLtr,
               tooltip: 'Numbered list',
               selected: type == NoteBlockType.numberedList,
               onPressed: _selectNumberedList,
             ),
             NotesToolbarMenuItem(
-              icon: Icons.checklist_rounded,
+              icon: AppUiIcons.taskListLtr,
               tooltip: 'Checklist',
               selected: type == NoteBlockType.checklist,
               onPressed: widget.onChecklist,
@@ -199,7 +200,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         ),
         NotesToolbarAction(
             tool: NotesToolbarTool.checklist,
-            icon: Icons.check_box_outlined,
+            icon: AppUiIcons.checkboxChecked,
             tooltip: 'Checklist',
             selected: type == NoteBlockType.checklist,
             enabled: convertible,
@@ -207,14 +208,14 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
           ),
         if (widget.onTable != null) NotesToolbarAction(
           tool: NotesToolbarTool.table,
-          icon: Icons.table_chart_outlined,
+          icon: AppUiIcons.table,
           tooltip: 'Insert table',
           selected: type == NoteBlockType.table,
           onPressed: widget.onTable!,
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.drawing,
-          icon: Icons.draw_rounded,
+          icon: AppUiIcons.handDraw,
           tooltip: type == NoteBlockType.drawing
               ? 'Edit drawing'
               : 'Insert drawing',
@@ -224,7 +225,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.image,
-          icon: Icons.image_outlined,
+          icon: AppUiIcons.image,
           tooltip: type == NoteBlockType.image
               ? 'Replace image'
               : 'Insert image',
@@ -234,7 +235,7 @@ class _NotesEditorToolbarHostState extends State<NotesEditorToolbarHost> {
         ),
         NotesToolbarAction(
           tool: NotesToolbarTool.audio,
-          icon: Icons.mic_none_rounded,
+          icon: AppUiIcons.mic,
           tooltip: type == NoteBlockType.audio
               ? 'Record another audio'
               : 'Record audio',
@@ -416,65 +417,65 @@ Future<void> showNotesInsertMenu({
           actions: [
             _menuAction(
               dialogContext,
-              Icons.title_rounded,
+              AppUiIcons.textT,
               'Heading',
               onHeading,
             ),
             _menuAction(
               dialogContext,
-              Icons.text_fields_rounded,
+              AppUiIcons.textFont,
               'Text',
               onText,
             ),
             if (onDrawing != null)
               _menuAction(
                 dialogContext,
-                Icons.draw_rounded,
+                AppUiIcons.handDraw,
                 'Drawing',
                 onDrawing,
               ),
             if (onImage != null)
-              _menuAction(dialogContext, Icons.image_rounded, 'Image', onImage),
+              _menuAction(dialogContext, AppUiIcons.image, 'Image', onImage),
             _menuAction(
               dialogContext,
-              Icons.format_quote_rounded,
+              AppUiIcons.textQuote,
               'Quote',
               onQuote,
             ),
             _menuAction(
               dialogContext,
-              Icons.format_list_bulleted_rounded,
+              AppUiIcons.textBulletListLtrDirectional,
               'Bulleted list',
               onBulletedList,
             ),
             _menuAction(
               dialogContext,
-              Icons.format_list_numbered_rounded,
+              AppUiIcons.textNumberListLtr,
               'Numbered list',
               onNumberedList,
             ),
             _menuAction(
               dialogContext,
-              Icons.checklist_rounded,
+              AppUiIcons.taskListLtr,
               'Checklist',
               onChecklist,
             ),
             if (onTable != null) _menuAction(
               dialogContext,
-              Icons.table_chart_rounded,
+              AppUiIcons.table,
               'Table',
               onTable,
             ),
             if (onAudio != null)
               _menuAction(
                 dialogContext,
-                Icons.mic_rounded,
+                AppUiIcons.mic,
                 'Audio record',
                 onAudio,
               ),
             if (onDivider != null) _menuAction(
               dialogContext,
-              Icons.horizontal_rule_rounded,
+              AppUiIcons.lineHorizontal1,
               'Divider',
               onDivider,
             ),
@@ -507,8 +508,8 @@ Future<void> showNotesBlockOptionsMenu({
             _sheetAction(
               sheetContext,
               block.type == NoteBlockType.drawing
-                  ? Icons.draw_rounded
-                  : Icons.image_rounded,
+                  ? AppUiIcons.handDraw
+                  : AppUiIcons.image,
               block.type == NoteBlockType.drawing
                   ? 'Edit drawing'
                   : 'Replace image',
@@ -518,28 +519,28 @@ Future<void> showNotesBlockOptionsMenu({
             if (onCropImage != null)
               _sheetAction(
                 sheetContext,
-                Icons.crop_rounded,
+                AppUiIcons.crop,
                 'Crop',
                 onCropImage,
               ),
             if (onEditImageCaption != null)
               _sheetAction(
                 sheetContext,
-                Icons.closed_caption_outlined,
+                AppUiIcons.closedCaption,
                 'Add or edit caption',
                 onEditImageCaption,
               ),
             if (onCopyImage != null)
               _sheetAction(
                 sheetContext,
-                Icons.copy_rounded,
+                AppUiIcons.copy,
                 'Copy image',
                 onCopyImage,
               ),
             if (onSaveImage != null)
               _sheetAction(
                 sheetContext,
-                Icons.download_rounded,
+                AppUiIcons.arrowDownload,
                 'Save to device',
                 onSaveImage,
               ),
@@ -547,37 +548,37 @@ Future<void> showNotesBlockOptionsMenu({
           if (block.type == NoteBlockType.table && onTableCommand != null) ...[
             _sheetAction(
               sheetContext,
-              Icons.vertical_align_top_rounded,
+              AppUiIcons.alignTop,
               'Add row above',
               () => onTableCommand(NotesTableEditCommand.addRowAbove),
             ),
             _sheetAction(
               sheetContext,
-              Icons.vertical_align_bottom_rounded,
+              AppUiIcons.alignBottom,
               'Add row below',
               () => onTableCommand(NotesTableEditCommand.addRowBelow),
             ),
             _sheetAction(
               sheetContext,
-              Icons.align_horizontal_left_rounded,
+              AppUiIcons.alignLeft,
               'Add column left',
               () => onTableCommand(NotesTableEditCommand.addColumnLeft),
             ),
             _sheetAction(
               sheetContext,
-              Icons.align_horizontal_right_rounded,
+              AppUiIcons.alignRight,
               'Add column right',
               () => onTableCommand(NotesTableEditCommand.addColumnRight),
             ),
             _sheetAction(
               sheetContext,
-              Icons.remove_rounded,
+              AppUiIcons.subtract,
               'Delete row',
               () => onTableCommand(NotesTableEditCommand.deleteRow),
             ),
             _sheetAction(
               sheetContext,
-              Icons.view_column_outlined,
+              AppUiIcons.layoutColumnTwo,
               'Delete column',
               () => onTableCommand(NotesTableEditCommand.deleteColumn),
             ),
@@ -585,7 +586,7 @@ Future<void> showNotesBlockOptionsMenu({
           ],
           ListTile(
             leading: Icon(
-              Icons.delete_outline_rounded,
+              AppUiIcons.delete,
               color: Theme.of(sheetContext).colorScheme.error,
             ),
             title: Text(
@@ -691,8 +692,8 @@ Positioned(
   child: _NotesBlockRadialAction(
     tooltip: selected ? 'Deselect' : 'Select',
     icon: selected
-        ? Icons.remove_done_rounded
-        : Icons.check_circle_outline_rounded,
+        ? AppUiIcons.checkboxUnchecked
+        : AppUiIcons.checkmarkCircle,
     onPressed: onSelect,
   ),
 ),
@@ -701,7 +702,7 @@ Positioned(
   top: _top(deleteCenter.dy, size.height),
   child: _NotesBlockRadialAction(
     tooltip: 'Delete',
-    icon: Icons.delete_outline_rounded,
+    icon: AppUiIcons.delete,
     destructive: true,
     onPressed: onDelete,
   ),

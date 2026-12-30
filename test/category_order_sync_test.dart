@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:convert';
 
 import 'package:counter/core/theme.dart';
@@ -67,11 +68,11 @@ void main() {
           final header = find.byType(AppSettingsBackHeader);
           expect(header, findsOneWidget);
           final back = find.descendant(of: header,
-              matching: find.byIcon(Icons.arrow_back_rounded));
+              matching: find.byIcon(AppUiIcons.arrowLeftDirectional));
           final settings = find.descendant(of: header,
-              matching: find.byIcon(Icons.settings_outlined));
+              matching: find.byIcon(AppUiIcons.settings));
           final expand = find.descendant(of: header,
-              matching: find.byIcon(Icons.unfold_more_rounded));
+              matching: find.byIcon(AppUiIcons.chevronUpDown));
           expect(back, findsOneWidget);
           expect(settings, findsOneWidget);
           expect(expand, findsOneWidget);
@@ -171,7 +172,7 @@ void main() {
           );
           await gesture.moveTo(tester.getCenter(target));
           await tester.pump(const Duration(milliseconds: 30));
-          expect(find.byIcon(Icons.subdirectory_arrow_right_rounded),
+          expect(find.byIcon(AppUiIcons.arrowTurnRight),
               findsOneWidget);
           // Hover previews must not move either real row. Only the dragged
           // floating feedback moves.
@@ -375,9 +376,9 @@ void secondaryHeaderTests() {
               parentLabel: 'Организация', title: title,
               onBack: () => backs++,
               actions: [
-                AppIconButton(icon: Icons.unfold_more_rounded,
+                AppIconButton(icon: AppUiIcons.chevronUpDown,
                   tooltip: 'Развернуть', onPressed: () => expansions++),
-                AppIconButton(icon: Icons.settings_outlined,
+                AppIconButton(icon: AppUiIcons.settings,
                   tooltip: 'Настройки', onPressed: () => settings++),
               ],
             )),

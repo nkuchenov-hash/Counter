@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/l10n/dictionary.dart';
@@ -48,8 +49,8 @@ class _TimelineWorkspaceDayArrowsState
       shape: CircleBorder(side: BorderSide(color: scheme.outlineVariant)),
       child: AppIconButton(
         icon: previous
-            ? Icons.chevron_left_rounded
-            : Icons.chevron_right_rounded,
+            ? AppUiIcons.chevronLeftDirectional
+            : AppUiIcons.chevronRightDirectional,
         tooltip: t(
           currentLocale.value,
           previous ? 'date_previous_day' : 'date_next_day',

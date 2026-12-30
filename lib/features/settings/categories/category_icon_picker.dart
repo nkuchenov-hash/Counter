@@ -1,10 +1,10 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 Future<CategoryIconSelection?> showCategoryIconPicker(
   BuildContext context, {
@@ -123,7 +123,7 @@ class _IconPickerState extends State<_IconPicker> {
                   style: Theme.of(context).textTheme.titleLarge,
                 )),
                 IconButton(onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded)),
+                    icon: const Icon(AppUiIcons.dismiss)),
               ]),
             ),
             Padding(
@@ -142,7 +142,7 @@ class _IconPickerState extends State<_IconPicker> {
                       : (favorite ? 'Remove from favorites' : 'Add to favorites'),
                   onPressed: _changingFavorites || favoriteKey == null
                       ? null : _toggleFavorite,
-                  icon: Icon(favorite ? FluentIcons.star_24_filled : FluentIcons.star_24_regular,
+                  icon: Icon(favorite ? AppUiIcons.starFilled : AppUiIcons.star,
                       color: favorite ? cs.primary : cs.onSurfaceVariant),
                 ),
                 const SizedBox(width: 6),
@@ -191,7 +191,7 @@ class _IconPickerState extends State<_IconPicker> {
                     : 'Search all icons: dog, car, sports…',
                 suffixIcon: query.isEmpty ? null : IconButton(
                   onPressed: _search.clear,
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(AppUiIcons.dismiss),
                 ),
               ),
             ),

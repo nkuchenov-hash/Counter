@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/shared/time/profile_timezone_catalog.dart';
 import 'package:counter/core/widgets/app_timezone_icon.dart';
 import 'package:counter/core/widgets/timezone_quick_picker.dart';
@@ -44,7 +45,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(AppUiIcons.checkmark), findsOneWidget);
     expect(find.byType(AppTimezoneIcon), findsOneWidget);
   });
 

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -61,7 +62,7 @@ class UnfilledTimeGapSidebarCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.schedule_rounded,
+                        AppUiIcons.clock,
                         size: 20,
                         color: scheme.onSurfaceVariant,
                       ),

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/shared/voice/ui/app_mic_level_bars.dart';
 import 'package:flutter/material.dart';
 
@@ -128,7 +129,7 @@ class DesktopVoiceCapsule extends StatelessWidget {
                       tooltip: 'Retry',
                       visualDensity: VisualDensity.compact,
                       onPressed: onRetry,
-                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                      icon: const Icon(AppUiIcons.arrowClockwise, size: 20),
                     ),
                   ],
                   if (onCancel != null) ...[
@@ -138,7 +139,7 @@ class DesktopVoiceCapsule extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       onPressed: onCancel,
                       icon: Icon(
-                        Icons.close_rounded,
+                        AppUiIcons.dismiss,
                         size: 20,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -219,7 +220,7 @@ class _LeadingIcon extends StatelessWidget {
       );
     }
     return Icon(
-      isError ? Icons.error_outline_rounded : Icons.mic_rounded,
+      isError ? AppUiIcons.errorCircle : AppUiIcons.mic,
       size: 24,
       color: isError ? scheme.error : accent.withValues(alpha: 0.9),
     );

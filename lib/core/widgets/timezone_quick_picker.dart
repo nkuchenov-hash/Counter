@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -143,7 +144,7 @@ class TimezonePickerField extends StatelessWidget {
               labelText: label,
               border: const OutlineInputBorder(),
               enabled: enabled,
-              suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
+              suffixIcon: const Icon(AppUiIcons.caretDown),
             ),
             isFocused: false,
             isEmpty: false,
@@ -232,7 +233,7 @@ Future<String?> showTimezoneQuickPicker({
               return Row(children: [
                 Expanded(child: Text(id)),
                 if (!automatic && currentTimezone == id)
-                  const Icon(Icons.check_rounded),
+                  const Icon(AppUiIcons.checkmark),
               ]);
             }
             return TimezonePickerOptionRow(
@@ -317,7 +318,7 @@ class _TimezoneQuickPickerSheetState extends State<_TimezoneQuickPickerSheet> {
                       entry: currentEntry, selected: true)
                   else
                     ListTile(title: Text(widget.currentTimezone),
-                        trailing: const Icon(Icons.check_rounded)),
+                        trailing: const Icon(AppUiIcons.checkmark)),
                   const Divider(height: 1),
                 ],
                 for (final entry in entries)
@@ -343,7 +344,7 @@ class _TimezoneQuickPickerSheetState extends State<_TimezoneQuickPickerSheet> {
                         title: Text(id),
                         trailing: !widget.automatic &&
                                 widget.currentTimezone == id
-                            ? const Icon(Icons.check_rounded) : null,
+                            ? const Icon(AppUiIcons.checkmark) : null,
                         onTap: () => Navigator.of(context).pop(id),
                       ),
               ],
@@ -386,7 +387,7 @@ class TimezonePickerOptionRow extends StatelessWidget {
               child: _TimezoneOptionText(entry: entry, selected: selected),
             ),
             if (selected)
-              Icon(Icons.check_rounded, size: 20, color: scheme.primary),
+              Icon(AppUiIcons.checkmark, size: 20, color: scheme.primary),
           ],
         ),
       ),

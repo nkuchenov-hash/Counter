@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:intl/intl.dart';
 // Full-screen structured Notes editor.
 //
@@ -1513,7 +1514,7 @@ _editor.insertAfter(
                   filterQuality: FilterQuality.medium,
                   errorBuilder: (_, __, ___) => Center(
                     child: Icon(
-                      Icons.broken_image_outlined,
+                      AppUiIcons.imageOff,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -1649,7 +1650,7 @@ Positioned(
       shape: BoxShape.circle,
     ),
     child: Icon(
-      Icons.check_rounded,
+      AppUiIcons.checkmark,
       size: 12,
       color: Theme.of(context).colorScheme.onPrimary,
     ),

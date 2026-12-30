@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:counter/core/app_snackbar.dart';
@@ -463,7 +464,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
     final displayLabel = initial.isEmpty ? '' :
         _plansForLink.where((p) => p.pocketRecordId == initial).firstOrNull?.title ?? '—';
     return EditorV45MetadataRow(
-      icon: Icons.link_rounded,
+      icon: AppUiIcons.link,
       label: loc == 'ru' ? 'Связь с планом' : 'Linked plan',
       value: initial.isEmpty ? (loc == 'ru' ? 'Без связи' : 'Not linked') : displayLabel,
       onTap: () => unawaited(_openPlanLinkPicker(context)),

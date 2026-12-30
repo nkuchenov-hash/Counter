@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/shared/voice/ui/app_mic_level_bars.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -14,7 +15,7 @@ class _TestMicrophoneCard extends StatelessWidget {
     final loc = currentLocale.value;
     final theme = Theme.of(context);
     return AppSettingsGridCard(
-      leading: const Icon(Icons.settings_voice_outlined),
+      leading: const Icon(AppUiIcons.micSettings),
       title: t(loc, 'desktop_voice_card_microphone'),
       subtitle: t(loc, 'desktop_voice_mic_select_subtitle'),
       child: Column(

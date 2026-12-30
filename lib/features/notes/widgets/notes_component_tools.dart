@@ -693,7 +693,7 @@ class _NotesMenuRow extends StatelessWidget {
             children: [
               Expanded(child: Text(label, style: previewStyle)),
               if (selected)
-                Icon(Icons.check_rounded, size: 18, color: selectedColor),
+                Icon(AppUiIcons.checkmark, size: 18, color: selectedColor),
             ],
           ),
         ),

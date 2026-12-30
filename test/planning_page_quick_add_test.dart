@@ -1,3 +1,4 @@
+import 'package:counter/core/app_ui_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -70,7 +71,7 @@ Finder get _quickAddField => find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.hintText == 'Add a new plan',
     );
 
-Finder get _quickAddButton => find.widgetWithIcon(FilledButton, Icons.add_rounded);
+Finder get _quickAddButton => find.widgetWithIcon(FilledButton, AppUiIcons.add);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

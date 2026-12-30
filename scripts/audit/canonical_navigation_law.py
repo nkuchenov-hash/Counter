@@ -105,7 +105,7 @@ for relative, primitive in secondary_headers.items():
 header = read("lib/core/widgets/app_settings_breadcrumb_bar.dart")
 require(header.count("class AppSettingsBackHeader ") == 1 and
         "final header = AppSettingsBackHeader(" in header and
-        header.count("icon: Icons.arrow_back_rounded,") == 1 and
+        header.count("icon: AppUiIcons.arrowLeftDirectional,") == 1 and
         "variant: AppIconButtonVariant.frosted" in header and
         "shape: AppIconButtonShape.circular" in header and
         "size: AppIconButtonSize.l" in header and
@@ -136,7 +136,7 @@ for file in (root / "lib/features").rglob("*.dart"):
         require(owner is not None and len(direct_bars) == 1 and
                 content.find(owner) >= 0 and
                 content.find(owner) < direct_bars[0].start() and
-                "Icons.close_rounded" in content[direct_bars[0].start():],
+                "AppUiIcons.dismiss" in content[direct_bars[0].start():],
                 "RAW_SECONDARY_APPBAR: " + relative)
     require(len(raw_arrow.findall(content)) <= raw_arrow_allowance.get(relative, 0),
             "AD_HOC_SECONDARY_BACK_ARROW: " + relative)

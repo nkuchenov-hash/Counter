@@ -3,6 +3,7 @@
 // Used by Planning screens and Component Lab (same widget, no fake clones).
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_ui_icons.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/plan_time_task_card.dart';
 import 'package:counter/shared/diagnostics/performance/rebuild_metrics.dart';
@@ -24,9 +25,9 @@ List<Widget> planningTaskMetaIcons(BuildContext context, PlanningTask task) {
     out.add(Icon(icon, size: 15, color: color));
   }
 
-  if (task.hasNotes) add(Icons.sticky_note_2_outlined);
-  if (task.hasChecklist) add(Icons.checklist_rounded);
-  if (task.hasParentPlan) add(Icons.account_tree_outlined);
+  if (task.hasNotes) add(AppUiIcons.note);
+  if (task.hasChecklist) add(AppUiIcons.taskListLtr);
+  if (task.hasParentPlan) add(AppUiIcons.organization);
   return out;
 }
 
