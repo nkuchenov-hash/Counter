@@ -1,4 +1,4 @@
-LIFE OS category icon supplement — pinned original artwork and licenses
+LIFE OS category icon supplement — pinned artwork and licenses
 
 ======================================================================
 Microsoft Fluent UI System Icons
@@ -449,6 +449,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Material Symbols Rounded adaptation (eight owner-approved concepts):
+Variable font: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf
+SHA256 upstream font: 7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c
+Codepoints: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints
+SHA256 upstream codepoints: a7404d9e5a1b63f496cf05ace45d386075886b5a7f123fba9f29527cb6006fde
+Modified: glyph extraction with FontTools 4.61.1, official FILL=0/1, GRAD=0, opsz=24; weight adjusted in seven iterations and artwork centered in an 85% optical art box. No synthetic strokes.
+
 Artwork sources:
 fluent__toilet: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Toilet/SVG/ic_fluent_toilet_20_regular.svg
 SHA256 upstream source: 8a191b33940004c04936ddff49223a488e582237b0019931644503785cc4c929
@@ -502,37 +509,37 @@ health__exercise_yoga: https://raw.githubusercontent.com/resolvetosavelives/heal
 SHA256 upstream source: 48f1853e415c0a2a4cde92332f82c15811416a173ddc8b4d141d22950ebf3b11
 health__exercise_yoga: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/filled/people/exercise-yoga.svg
 SHA256 upstream source: db1426d1d02f101c905960d23bef9332fa977ff588135aaf60fbef0f192097d8
-material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/faucet/materialsymbolsoutlined/faucet_24px.svg
-SHA256 upstream source: 59aeee139fc0542654c717f67814ad74d2bae111ddbbb38211add31e6db3e20e
-material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/faucet/materialsymbolsoutlined/faucet_fill1_24px.svg
-SHA256 upstream source: 6a9af1bc40fa75230a38e7806a6a8a1188427279f8e406990ffbf0464b7144b1
-material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/vacuum/materialsymbolsoutlined/vacuum_24px.svg
-SHA256 upstream source: af69cf774b6cfc34ad5f1a5ef6f8829d2176c8ad612136fed30baaf6b88a0af5
-material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/vacuum/materialsymbolsoutlined/vacuum_fill1_24px.svg
-SHA256 upstream source: 281804164698b400e5a01de05c7bf6875e7b5dc7b3d73b9022b0daca94063bbb
-material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/mop/materialsymbolsoutlined/mop_24px.svg
-SHA256 upstream source: 6baf7ba6ce7168387fc13c131170fece7749f8c9c5c74ddb70d7e1cc00c68009
-material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/mop/materialsymbolsoutlined/mop_fill1_24px.svg
-SHA256 upstream source: 4d612806835ae54f2071b870f9f7a218f0b9048fd797bd861c70b4141f29de67
-material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/iron/materialsymbolsoutlined/iron_24px.svg
-SHA256 upstream source: 06bf8ff17288a069974ec11fe5464ba10599ba4277a02ee1a435d8313ca9a702
-material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/iron/materialsymbolsoutlined/iron_fill1_24px.svg
-SHA256 upstream source: acccab39f6cf052f40e76edf08b75604b57b1f8e29779d8290ab0cb2a27d7816
-material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/kettle/materialsymbolsoutlined/kettle_24px.svg
-SHA256 upstream source: 0c0e8e1c49fa4bcbeb52d27e0ed15107d02d52f0aef814cf16cf2ab9cb128feb
-material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/kettle/materialsymbolsoutlined/kettle_fill1_24px.svg
-SHA256 upstream source: ea9b43e9507c49c2ad3e194fadb2490664b142eae85709d97ce5572359d6b1aa
-material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/blender/materialsymbolsoutlined/blender_24px.svg
-SHA256 upstream source: cd918515770e32a6f831cdab0da206f9e14cd216f89858fcc8d82d4f22090791
-material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/blender/materialsymbolsoutlined/blender_fill1_24px.svg
-SHA256 upstream source: a33f6f720965bb541f61d05d70896833255f69a106c99c9e0c20a2b47b9f3b5b
-material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/skillet/materialsymbolsoutlined/skillet_24px.svg
-SHA256 upstream source: 49682f4837536e02d84895ba3a7292d1486802cb052871ae50809f1637b63a66
-material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/skillet/materialsymbolsoutlined/skillet_fill1_24px.svg
-SHA256 upstream source: 62a2981811ba13123da470bbe833a0daa7a164f1befe678bec5901662306c0b8
-material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/coffee_maker/materialsymbolsoutlined/coffee_maker_24px.svg
-SHA256 upstream source: 962abccda360abfa36f3de97c7b72478dfb8c390fcfa1859454d88d0d88089b3
-material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/coffee_maker/materialsymbolsoutlined/coffee_maker_fill1_24px.svg
-SHA256 upstream source: 8726f46a60a4ba3c92fd04be2c1716389a7b5bad2956f97f1fed6ed9cc303e1d
+material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=faucet&FILL=0
+SHA256 converted SVG: 6084719ade829abba1c42668177aee92735ef782fee0e6e9d5288d933fcfcec3
+material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=faucet&FILL=1
+SHA256 converted SVG: eeba24ecea6d3083fae57a3700246f21a063706101937840060290a1d45df4cc
+material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=vacuum&FILL=0
+SHA256 converted SVG: de99d350211e04ee36d9fb92022d8d933bf030a5f11670ae3d72e80b76cc5311
+material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=vacuum&FILL=1
+SHA256 converted SVG: 1d9a86c676546b807c9bcf115b458d9cbf50a4d6268bcf9376fb77bc2ed0ec9b
+material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=mop&FILL=0
+SHA256 converted SVG: d70c857b385379f15e95e445564efedec3fb3f9c488f20b40b9fe893703061f5
+material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=mop&FILL=1
+SHA256 converted SVG: 3d8164620c23e68372445fc9edadef214dd43d491a80d86ba08b409c993850dc
+material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=iron&FILL=0
+SHA256 converted SVG: 46bafdbbcc162bb01e1ad4644b6e7ef0164f50bcce6b0ae3d9c1b73d3dccb318
+material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=iron&FILL=1
+SHA256 converted SVG: ebf2379516bbea3c51861c9926de53f4c61c720554caddb3bc2f890c2d46a40c
+material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=kettle&FILL=0
+SHA256 converted SVG: 0638841014d9ab7e403eab370b4a314a63266fb333fa260be7e33dad1bedfc0c
+material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=kettle&FILL=1
+SHA256 converted SVG: 70d76943c5cb10ff57dbdb0efb9efef04f5d6f8f6c069e3d46b497f41b3b8127
+material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=blender&FILL=0
+SHA256 converted SVG: 06ba7847505ae73b75390220f96b21a385572afc052c81881c62ebcbbae407e1
+material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=blender&FILL=1
+SHA256 converted SVG: c7eaeb500d5a59d41da81b8c8019dd3dbd3b8ce90ffb31bffb9b7799741b89d0
+material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=skillet&FILL=0
+SHA256 converted SVG: fcfcc90a0d542f8b2e22a86f53df772671f87560bba1ed41ffd469594676063d
+material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=skillet&FILL=1
+SHA256 converted SVG: 20ac8b470d191e6c619c35ee732400b5d9f38597528bf2205aedc90ca6df08f0
+material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=coffee_maker&FILL=0
+SHA256 converted SVG: 66e7c717f2d4b3e8297c51c89aba967c1d19a6b75bd62c108ebe04052b08ce35
+material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=coffee_maker&FILL=1
+SHA256 converted SVG: ea82ee4972bbc20ad12cd0da312b762c59986729e3a7d4ad9b81e520969b76fb
 hugeicons__sink_01: https://registry.npmjs.org/@hugeicons/core-free-icons/-/core-free-icons-4.5.2.tgz#package/dist/esm/Sink01Icon.js
 SHA256 converted SVG: 7615131380bc6442e6843ce0b6ce55ed5445086ddac08304cc59619f07cba5f9

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 Future<CategoryIconSelection?> showCategoryIconPicker(
   BuildContext context, {
@@ -141,7 +142,7 @@ class _IconPickerState extends State<_IconPicker> {
                       : (favorite ? 'Remove from favorites' : 'Add to favorites'),
                   onPressed: _changingFavorites || favoriteKey == null
                       ? null : _toggleFavorite,
-                  icon: Icon(favorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  icon: Icon(favorite ? FluentIcons.star_24_filled : FluentIcons.star_24_regular,
                       color: favorite ? cs.primary : cs.onSurfaceVariant),
                 ),
                 const SizedBox(width: 6),

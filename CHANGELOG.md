@@ -1,6 +1,6 @@
 ## [2026-12-30] — Durable category icon choices and favorites
 
-- Web category icon and favorite saves no longer depend on localStorage capacity. Preserve legacy choices and device favorites through additive IndexedDB migration. Sync stable icon keys and fill across current Web and Android clients with owner-scoped durable replay, idempotent revisions and archived stale conflicts; keep the legacy codepoint. The picker opens on All with an everyday-first catalog and a Favorites star.
+- Web category icon and favorite saves no longer depend on localStorage capacity. Preserve legacy choices and device favorites through additive IndexedDB migration. Sync stable icon keys and fill across current Web and Android clients with owner-scoped durable replay, idempotent revisions and archived stale conflicts; keep the legacy codepoint. The picker opens on All with an everyday-first catalog and a Fluent Favorites star. Exactly eight approved Material subjects (faucet, vacuum, mop, iron, kettle, blender, skillet, coffee maker) now use optical-normalized Rounded artwork from the pinned original variable font, retaining their keys and true filled variants.
 
 ## [2026-12-30] — Bilingual category icon chooser
 

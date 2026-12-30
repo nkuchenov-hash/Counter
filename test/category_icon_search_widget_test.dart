@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:counter/data/local_sync/category_local_journal.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/theme.dart';
@@ -167,6 +170,28 @@ void main() {
     }
   });
 
+  test('eight approved Material Rounded pairs preserve exact reviewed artwork', () {
+    const expected = <String, (String, String)>{
+      'material__faucet': ('6084719ade829abba1c42668177aee92735ef782fee0e6e9d5288d933fcfcec3', 'eeba24ecea6d3083fae57a3700246f21a063706101937840060290a1d45df4cc'),
+      'material__vacuum': ('de99d350211e04ee36d9fb92022d8d933bf030a5f11670ae3d72e80b76cc5311', '1d9a86c676546b807c9bcf115b458d9cbf50a4d6268bcf9376fb77bc2ed0ec9b'),
+      'material__mop': ('d70c857b385379f15e95e445564efedec3fb3f9c488f20b40b9fe893703061f5', '3d8164620c23e68372445fc9edadef214dd43d491a80d86ba08b409c993850dc'),
+      'material__iron': ('46bafdbbcc162bb01e1ad4644b6e7ef0164f50bcce6b0ae3d9c1b73d3dccb318', 'ebf2379516bbea3c51861c9926de53f4c61c720554caddb3bc2f890c2d46a40c'),
+      'material__kettle': ('0638841014d9ab7e403eab370b4a314a63266fb333fa260be7e33dad1bedfc0c', '70d76943c5cb10ff57dbdb0efb9efef04f5d6f8f6c069e3d46b497f41b3b8127'),
+      'material__blender': ('06ba7847505ae73b75390220f96b21a385572afc052c81881c62ebcbbae407e1', 'c7eaeb500d5a59d41da81b8c8019dd3dbd3b8ce90ffb31bffb9b7799741b89d0'),
+      'material__skillet': ('fcfcc90a0d542f8b2e22a86f53df772671f87560bba1ed41ffd469594676063d', '20ac8b470d191e6c619c35ee732400b5d9f38597528bf2205aedc90ca6df08f0'),
+      'material__coffee_maker': ('66e7c717f2d4b3e8297c51c89aba967c1d19a6b75bd62c108ebe04052b08ce35', 'ea82ee4972bbc20ad12cd0da312b762c59986729e3a7d4ad9b81e520969b76fb'),
+    };
+    for (final entry in expected.entries) {
+      final icon = kCategorySupplementalIcons[entry.key]!;
+      expect(icon.supportsFill, isTrue);
+      expect(sha256.convert(utf8.encode(icon.outlineSvg)).toString(), entry.value.$1);
+      expect(sha256.convert(utf8.encode(icon.filledSvg!)).toString(), entry.value.$2);
+      expect(icon.outlineSource, contains('MaterialSymbolsRounded'));
+      expect(icon.outlineSource, endsWith('FILL=0'));
+      expect(icon.filledSource, endsWith('FILL=1'));
+    }
+  });
+
   test('every supplemental SVG style compiles to vector graphics offline', () async {
     var count = 0;
     for (final entry in kCategorySupplementalIcons.entries) {
@@ -314,7 +339,7 @@ void main() {
     expect(tester.widget<ChoiceChip>(all).selected, isTrue);
     expect(find.text('Favorites'), findsOneWidget);
     expect(find.byKey(const ValueKey('category-icon-everyday')), findsNothing);
-    expect(find.descendant(of: star, matching: find.byIcon(Icons.star_border_rounded)), findsOneWidget);
+    expect(find.descendant(of: star, matching: find.byIcon(FluentIcons.star_24_regular)), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(star);
       for (var i = 0; i < 50; i++) {
@@ -325,7 +350,7 @@ void main() {
       fail('The picker star did not persist the favorite.');
     });
     await tester.pumpAndSettle();
-    expect(find.descendant(of: star, matching: find.byIcon(Icons.star_rounded)), findsOneWidget);
+    expect(find.descendant(of: star, matching: find.byIcon(FluentIcons.star_24_filled)), findsOneWidget);
     await tester.tap(favorites);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('category-icon-fluent__toilet')), findsOneWidget);

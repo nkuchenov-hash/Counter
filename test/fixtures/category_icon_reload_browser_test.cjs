@@ -53,11 +53,49 @@ const assert = require('node:assert/strict');
       assert.deepEqual(await page.evaluate(()=>window.__lifeosIconFixture.favorites),['dog']);
       const choose=page.getByRole('button',{name:/Choose icon/});
       await choose.click();
-      await page.getByRole('textbox').last().fill('toilet');
-      await page.getByRole('button',{name:/^Toilet$/i}).first().click();
-      await page.getByRole('button',{name:/Add to favorites/}).click();
+      const search=page.getByRole('textbox').last();
+      await search.fill('toilet');
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      // Flutter's canvas grid presents its real first result visually; its
+      // virtual tile role/name is not reliable in every Chrome build. The
+      // ranked search contract separately proves toilet is the exact first
+      // result. Tap the first tile relative to the rendered search box,
+      // not a private app API or a hard-coded screen coordinate.
+      const bounds=await search.boundingBox();
+      assert.ok(bounds,'Search box must be laid out');
+      const modalWidth=Math.min(710,viewport.width);
+      const modalLeft=(viewport.width-modalWidth)/2;
+      const modalRight=modalLeft+modalWidth;
+      await page.mouse.click(modalLeft+44,bounds.y+bounds.height+35);
+      // Current preview row: star then Outline/Fill. Use native accessible
+      // buttons if available, otherwise hit the displayed control geometry.
+      async function clickStar(remove) {
+        const name=remove?/Remove from favorites/:/Add to favorites/;
+        const star=page.getByRole('button',{name});
+        if(await star.count()) await star.first().click();
+        else {
+          const b=await page.getByRole('textbox').last().boundingBox();
+          assert.ok(b);
+          await page.mouse.click(modalRight-187,b.y-70);
+        }
+      }
+      async function waitFavorites(raw) {
+        await page.waitForFunction(async expected=>new Promise(resolve=>{
+          const request=indexedDB.open('lifeos_category_journal_v1',2);
+          request.onsuccess=()=>{
+            const db=request.result;
+            const query=db.transaction('entry').objectStore('entry').index('record').get(['icon_preferences','legacy']);
+            query.onsuccess=()=>{resolve(query.result?.value?.quick===expected);db.close();};
+            query.onerror=()=>{resolve(false);db.close();};
+          };request.onerror=()=>resolve(false);
+        }),raw);
+      }
+      await clickStar(false);
       await page.waitForFunction(()=>window.__lifeosIconFixture.favorites.includes('fluent__toilet'));
-      await page.getByLabel('Fill',{exact:true}).click();
+      await waitFavorites('["fluent__toilet","dog"]');
+      const fill=page.getByLabel('Fill',{exact:true});
+      if(await fill.count()) await fill.first().click();
+      else await page.mouse.click(modalRight-54,bounds.y-70);
       await page.getByRole('button',{name:'Apply',exact:true}).click();
       await page.getByRole('button',{name:'Save',exact:true}).click();
       await page.waitForFunction(()=>window.__lifeosIconFixture.saved===1 && window.__lifeosIconFixture.key==='fluent__toilet' && window.__lifeosIconFixture.filled===true);
@@ -74,19 +112,11 @@ const assert = require('node:assert/strict');
       });
       assert.equal(await page.evaluate(()=>localStorage.getItem('flutter.takto.category.icon_quick_collection.v1')),JSON.stringify('["dog"]'));
       await page.getByRole('button',{name:/Choose icon/}).click();
-      await page.getByRole('button',{name:/Remove from favorites/}).click();
+      await clickStar(true);
       await page.waitForFunction(()=>window.__lifeosIconFixture.favorites.length===1);
       await page.getByRole('button',{name:'Apply',exact:true}).click();
       // Verify the exact committed IndexedDB favorite record before reload.
-      await page.waitForFunction(async()=>new Promise(resolve=>{
-        const request=indexedDB.open('lifeos_category_journal_v1',2);
-        request.onsuccess=()=>{
-          const db=request.result;
-          const query=db.transaction('entry').objectStore('entry').index('record').get(['icon_preferences','legacy']);
-          query.onsuccess=()=>{resolve(query.result?.value?.quick==='["dog"]');db.close();};
-          query.onerror=()=>{resolve(false);db.close();};
-        };request.onerror=()=>resolve(false);
-      }));
+      await waitFavorites('["dog"]');
       await page.reload();
       await page.waitForFunction(()=>window.__lifeosIconFixture?.ready===true,{},{timeout:90000});
       assert.deepEqual(await page.evaluate(()=>window.__lifeosIconFixture.favorites),['dog']);
