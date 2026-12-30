@@ -1,9 +1,9 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
-import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/data/auth_bridge.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -526,7 +526,7 @@ class _LifeOsMenuPageState extends State<LifeOsMenuPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSettingsBackHeader(
+        AppHeader.page(
           parentLabel: _ru ? 'Настройки' : 'Settings',
           title: section.title(_ru),
           onBack: _back,

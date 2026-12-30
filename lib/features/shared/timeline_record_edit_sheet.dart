@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:counter/core/app_snackbar.dart';
@@ -786,7 +787,7 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
                     );
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min, children: [
-        EditorV45Title(
+        AppHeader.editor(
             controller: _titleController,
             onChanged: (raw) {
               if (!_isPersistedRecord && widget.record.endTime != null) {

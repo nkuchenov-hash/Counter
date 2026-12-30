@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/widgets/app_header.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/models.dart';
@@ -162,15 +163,7 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(
-              t(loc, 'category_label'),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          AppHeader.sheet(title: t(loc, 'category_label')),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: AppTextField(
@@ -362,15 +355,7 @@ class _CategoryTreeMultiPickerSheetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(
-              t(loc, 'category_label'),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          AppHeader.sheet(title: t(loc, 'category_label')),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: AppTextField(

@@ -3,7 +3,7 @@ import 'package:counter/data/models.dart';
 import 'dart:ui' as ui;
 import 'package:counter/core/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/core/widgets/app_header.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
@@ -11,82 +11,8 @@ import 'package:intl/intl.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:counter/shared/categories/picker/category_tree_picker.dart';
 
-/// Shared native editor chrome derived from the approved B1 prototype.
-/// Domain mutations and persistence remain in the host edit sheets.
-class EditorV45Title extends StatefulWidget {
-  const EditorV45Title({super.key, required this.controller, required this.onChanged,
-    required this.onClose, required this.creating, required this.writing,
-    this.contextLabel, this.contextTime, this.onSubmitted});
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String>? onSubmitted;
-  final VoidCallback onClose;
-  final bool creating, writing;
-  final String? contextLabel, contextTime;
-  @override
-  State<EditorV45Title> createState() => _EditorV45TitleState();
-}
-class _EditorV45TitleState extends State<EditorV45Title> {
-  final FocusNode _focus = FocusNode();
-  bool _editing = false;
-  @override
-  void dispose() { _focus.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final editing = widget.creating || _editing;
-    final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28, height: 1.22,
-      fontWeight: FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);
-    // The title and pencil are one group, not two opposite-edge actions.
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ConstrainedBox(constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40), child: Row(children: [
-          Expanded(child: Row(children: [
-          Flexible(fit: FlexFit.loose, child: editing || widget.writing
-            ? AppTextField(
-            surface: AppTextFieldSurface.inlineTitle,
-            hintText: t(currentLocale.value, 'title_label'),
-            textInputAction: TextInputAction.done,
-            controller: widget.controller, focusNode: _focus,
-            readOnly: !editing || widget.writing,
-            minLines: 1, maxLines: 2,
-            textCapitalization: TextCapitalization.sentences,
-            inlineTitleStyle: titleStyle,
-            onChanged: widget.onChanged,
-            onSubmitted: (raw) { widget.onSubmitted?.call(raw); if (!widget.creating) setState(() => _editing = false); _focus.unfocus(); },
-            onTap: () { if (!widget.creating && !widget.writing && !_editing) {
-              setState(() => _editing = true); _focus.requestFocus();
-            }},
-          ) : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () { setState(() => _editing = true); WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); },
-            child: ValueListenableBuilder<TextEditingValue>(valueListenable: widget.controller,
-              builder: (context, value, _) => Text(value.text.isEmpty ? t(currentLocale.value, 'title_label') : value.text,
-                style: titleStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
-          )),
-          if (!widget.creating && !widget.writing)
-            AppIconButton(tooltip: _editing ? t(currentLocale.value, 'save') : t(currentLocale.value, 'title_label'),
-              size: AppIconButtonSize.s, onPressed: () { setState(() => _editing = !_editing);
-                if (_editing) { WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); }); } else { _focus.unfocus(); }
-              }, icon: _editing ? Icons.check_rounded : Icons.edit_outlined),
-          ])),
-          if (widget.writing)
-            AppButton.ghost(onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
-              label: currentLocale.value == 'ru' ? 'Готово' : 'Done')
-          else AppIconButton(size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_rounded),
-        ])),
-        if (widget.writing) Padding(
-          padding: const EdgeInsets.only(top: 5, bottom: 4),
-          child: Row(children: [
-            Expanded(child: Text(widget.contextLabel ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant))),
-            Text(widget.contextTime ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
+/// Compatibility name only; the implementation belongs to AppHeader.editor.
+typedef EditorV45Title = AppHeaderEditor;
 
 /// Use the current app locale when available; the widget remains safe before
 /// the international date-symbol tables have finished initializing.

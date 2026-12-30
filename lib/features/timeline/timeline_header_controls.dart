@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/features/timeline/timeline_helpers.dart';
@@ -86,7 +87,7 @@ class TimelineHeaderControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (desktopShell)
-          AppDesktopSectionControlRow(
+          AppHeader.section(
             title: t(loc, 'tab_timeline'),
             controls: selector,
           )

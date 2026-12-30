@@ -1,9 +1,9 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'dart:async';
 
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
-import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_loading.dart';
@@ -623,7 +623,7 @@ class _PathsPageState extends State<PathsPage> {
       ),
     ];
     if (desktopShell) {
-      return AppDesktopSectionControlRow(
+      return AppHeader.section(
         title: _ru ? 'Пути' : 'Paths',
         controls: Row(mainAxisSize: MainAxisSize.min, children: actions),
       );
@@ -633,7 +633,7 @@ class _PathsPageState extends State<PathsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppSettingsBackHeader(
+          AppHeader.page(
             parentLabel: _ru ? 'Настройки' : 'Settings',
             title: _ru ? 'Пути' : 'Paths',
             onBack: widget.onBackToMenu ??
