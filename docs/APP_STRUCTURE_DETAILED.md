@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `e208373` on 2026-12-30.**
+**Generated from input HEAD `f3c9e60` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1105 — each appears **exactly once** below.
+**Tracked files:** 1107 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,10 +27,10 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 216 |
-| `test` | 164 |
+| `test` | 165 |
 | `Brain/data` | 135 |
 | `platform build` | 86 |
-| `shared foundation` | 77 |
+| `shared foundation` | 78 |
 | `developer tool` | 70 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 607 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 304 |
+| `PROVEN_REQUIRED` | 608 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 305 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 1014 |
+| `HIGH` | 1016 |
 | `MEDIUM` | 91 |
 
 ---
@@ -12442,7 +12442,7 @@ EN:
 - **Contents:** Primary symbols: `AppControlTokens`.
 - **Key code names:** `AppControlTokens`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`, `lib/core/widgets/compact_nav_controls.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -12459,7 +12459,7 @@ RU:
 - **Зачем:** Общий код вне одного экрана: тема, время, voice, diagnostics.
 - **Содержимое:** Dart-модуль `app_control_tokens.dart` — классы и helpers в исходнике.
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`, `lib/core/widgets/compact_nav_controls.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/core/theme.dart`, `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_icon_button.dart`, `lib/core/widgets/app_text_field.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -13566,7 +13566,7 @@ EN:
 - **Contents:** Canonical Flutter widget (`AppButtonVariant`, `AppButtonSize`, `AppButton`, `AppFormDialogField`).
 - **Key code names:** `AppButtonVariant`, `AppButtonSize`, `AppButton`, `AppFormDialogField`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`, `lib/features/calendar/calendar_view.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -13583,7 +13583,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `app_button`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`, `lib/features/calendar/calendar_view.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_header.dart`, `lib/core/widgets/app_state_views.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/confirm_dialog.dart`, `lib/features/calendar/calendar_day_panel.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -13632,6 +13632,44 @@ RU:
 - **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
 
 
+### `lib/core/widgets/app_header.dart`
+
+EN:
+
+- **Human purpose:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
+- **What this is:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants.
+- **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
+- **Contents:** Canonical Flutter widget (`AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`).
+- **Key code names:** `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`
+- **Repository role:** shared foundation
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** shared design system
+- **Responsibilities:** One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence
+- **When to open:** When behavior tied to `app_header.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** APP_STRUCTURE role: One semantic header role: page, desktop section, ordinary sheet and editor variants
+
+RU:
+
+- **Зачем файл человеку:** Общий виджет design system — One semantic header role: page, desktop section, ordinary sheet and editor variants. Один стиль кнопок и карточек на Plans, Timeline и Lists.
+- **Что это:** Общий виджет design system — One semantic header role: page, desktop section, ordinary sheet and editor variants.
+- **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
+- **Содержимое:** Канонический Flutter-виджет (logic in `app_header`).
+- **Роль в репозитории:** shared foundation
+- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** общий design system
+- **Обязанности:** Реализует в UI: One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence.
+- **Когда открывать:** Когда ломается поведение, связанное с `app_header.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
+
+
 ### `lib/core/widgets/app_icon_button.dart`
 
 EN:
@@ -13642,7 +13680,7 @@ EN:
 - **Contents:** Canonical Flutter widget (`AppIconButtonVariant`, `AppIconButtonShape`, `AppIconButtonSize`, `AppIconButton`).
 - **Key code names:** `AppIconButtonVariant`, `AppIconButtonShape`, `AppIconButtonSize`, `AppIconButton`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_header.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -13659,7 +13697,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `app_icon_button`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/core/widgets/app_header.dart`, `lib/features/calendar/calendar_chrome_header.dart`, `lib/features/calendar/calendar_view.dart`, `lib/features/dev/component_lab_view.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -13750,35 +13788,35 @@ RU:
 
 EN:
 
-- **Human purpose:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
-- **What this is:** Shared design-system widget — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
+- **Human purpose:** Shared design-system widget — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
+- **What this is:** Shared design-system widget — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
 - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
 - **Contents:** Canonical Flutter widget (`AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`).
 - **Key code names:** `AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** shared design system
-- **Responsibilities:** `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes
+- **Responsibilities:** `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope
 - **When to open:** When behavior tied to `app_settings_breadcrumb_bar.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** APP_STRUCTURE role: `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome
+- **Connected to:** APP_STRUCTURE role: `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope
 
 RU:
 
-- **Зачем файл человеку:** Общий виджет design system — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes. Один стиль кнопок и карточек на Plans, Timeline и Lists.
-- **Что это:** Общий виджет design system — `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
+- **Зачем файл человеку:** Общий виджет design system — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope. Один стиль кнопок и карточек на Plans, Timeline и Lists.
+- **Что это:** Общий виджет design system — `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `app_settings_breadcrumb_bar`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
 - **Владелец / слой:** общий design system
-- **Обязанности:** Реализует в UI: `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes.
+- **Обязанности:** Реализует в UI: `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope.
 - **Когда открывать:** Когда ломается поведение, связанное с `app_settings_breadcrumb_bar.dart`.
 - **Можно удалить?** Нет — нужен для работы приложения.
 - **Связано с:** `lib/core/widgets/`, `docs/APP_STRUCTURE.md`
@@ -13870,7 +13908,7 @@ EN:
 - **Contents:** Canonical Flutter widget (`AppTextFieldVariant`, `AppTextFieldSurface`, `AppTextField`).
 - **Key code names:** `AppTextFieldVariant`, `AppTextFieldSurface`, `AppTextField`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`, `lib/core/widgets/timezone_quick_picker.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -13887,7 +13925,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `app_text_field`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`, `lib/core/widgets/timezone_quick_picker.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/core/widgets/app_button.dart`, `lib/core/widgets/app_header.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/core/widgets/global_app_header.dart`, `lib/core/widgets/omni_date_time_picker_dialog.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -13984,7 +14022,7 @@ EN:
 - **Contents:** Canonical Flutter widget (`AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`).
 - **Key code names:** `AppCompactSegmentLabel`, `AppCompactTextTab`, `AppTextModeTab`, `_AppTextModeTabState`, `AppDesktopSectionControlRow`, `AppQuickEntryRow`
 - **Repository role:** shared foundation
-- **Evidence of use:** Imported/exported by production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/paths/paths_page.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/settings/categories/category_list_view.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -14001,7 +14039,7 @@ RU:
 - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
 - **Содержимое:** Канонический Flutter-виджет (logic in `compact_nav_controls`).
 - **Роль в репозитории:** shared foundation
-- **Доказательства использования:** Импортируется production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/paths/paths_page.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/settings/categories/category_list_view.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/features/calendar/calendar_day_panel.dart`, `lib/features/dev/component_lab_view.dart`, `lib/features/planning/widgets/planning_filter_controls.dart`, `lib/features/shared/edit_sheet/parallel_record_panels.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -26109,8 +26147,8 @@ EN:
 - **Human purpose:** `editor_v45_chrome.dart` on edit sheets and voice UI on every tab — editor v45 chrome. Users see `editor_v45_chrome.dart` when using edit sheets and voice UI on every tab.
 - **What this is:** `editor_v45_chrome.dart` on edit sheets and voice UI on every tab — editor v45 chrome.
 - **Why needed:** Users see `editor_v45_chrome.dart` when using edit sheets and voice UI on every tab.
-- **Contents:** Primary symbols: `EditorV45Title`, `_EditorV45TitleState`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`.
-- **Key code names:** `EditorV45Title`, `_EditorV45TitleState`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`, `EditorV45Actions`
+- **Contents:** Primary symbols: `EditorV45Title`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`.
+- **Key code names:** `EditorV45Title`, `EditorV45TimeCard`, `_DurationLine`, `_EditorTimePoint`, `EditorV45MetadataRow`, `EditorV45CategoryRow`, `EditorV45Actions`, `EditorV45Collapsible`, `EditorV45ActionOverlay`, `EditorV45TagS`
 - **Repository role:** production UI
 - **Evidence of use:** Imported/exported by production Dart: `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -37386,6 +37424,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `app_control_consistency`.
 - **Когда открывать:** Падение CI или правка кода рядом с `app_control_consistency`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/app_header_contract_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `app_header_contract_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `app_header_contract_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/app_header_contract_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `app_header_contract_test` scenario.
+- **When to open:** CI failure or changing code near `app_header_contract`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `app_header_contract`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `app_header_contract` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `app_header_contract` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `app_header_contract`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/app_header_contract_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `app_header_contract`.
+- **Когда открывать:** Падение CI или правка кода рядом с `app_header_contract`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 

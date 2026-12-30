@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'dart:async';
 
 import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
@@ -10,7 +11,6 @@ import 'package:counter/core/life_color_compat.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_menu_icons.dart';
 import 'package:counter/core/app_build_info.dart';
-import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/features/profile/settings/account_settings_section.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
 import 'package:counter/data/auth_bridge.dart';
@@ -734,7 +734,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
         padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
         child: Row(children: [
           if (_mobileDetailOpen)
-            Expanded(child: AppSettingsBackHeader(
+            Expanded(child: AppHeader.page(
               parentLabel: _planningDefaultTimesOpen
                 ? tr('Назад к планированию', 'Back to Planning')
                 : tr('Назад к настройкам', 'Back to settings'),
@@ -821,7 +821,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
       child: Builder(builder: (context) => desktop
           ? AppSettingsPageBody(children: [
               if (_planningDefaultTimesOpen)
-                AppSettingsBackHeader(
+                AppHeader.page(
                   parentLabel: tr('Назад к планированию', 'Back to Planning'),
                   title: t(currentLocale.value, 'plan_default_times_title'),
                   onBack: () => setState(() => _planningDefaultTimesOpen = false),

@@ -81,10 +81,10 @@ for file in (root / "lib/app/shell").rglob("*.dart"):
 # Fullscreen task editors with explicit Cancel/Close, SearchDelegate query
 # navigation, the Notes editing toolbar and day pagination are not page titles.
 secondary_headers = {
-    "settings/categories/category_list_view.dart": "AppSettingsBackHeader(",
-    "paths/paths_page.dart": "AppSettingsBackHeader(",
-    "profile/menu/life_os_menu_page.dart": "AppSettingsBackHeader(",
-    "profile/menu/life_os_settings_tabs_page.dart": "AppSettingsBackHeader(",
+    "settings/categories/category_list_view.dart": "AppHeader.page(",
+    "paths/paths_page.dart": "AppHeader.page(",
+    "profile/menu/life_os_menu_page.dart": "AppHeader.page(",
+    "profile/menu/life_os_settings_tabs_page.dart": "AppHeader.page(",
     "settings/people/people_settings_page_impl.dart": "AppSettingsBreadcrumbBar(",
     "profile/profile_view.dart": "AppSettingsBreadcrumbBar(",
     "profile/tag_settings_hub.dart": "AppSettingsBreadcrumbBar(",
@@ -103,14 +103,37 @@ for relative, primitive in secondary_headers.items():
             "SECONDARY_HEADER_MUST_DELEGATE: " + relative)
 
 header = read("lib/core/widgets/app_settings_breadcrumb_bar.dart")
-require(header.count("class AppSettingsBackHeader ") == 1 and
-        "final header = AppSettingsBackHeader(" in header and
-        header.count("icon: Icons.arrow_back_rounded,") == 1 and
-        "variant: AppIconButtonVariant.frosted" in header and
-        "shape: AppIconButtonShape.circular" in header and
-        "size: AppIconButtonSize.l" in header and
-        "overflow: TextOverflow.ellipsis" in header,
+header_role = read("lib/core/widgets/app_header.dart")
+require("final header = AppHeader.page(" in header and
+        "typedef AppSettingsBackHeader = AppHeaderPage;" in header and
+        header_role.count("class AppHeaderPage ") == 1 and
+        header_role.count("icon: Icons.arrow_back_rounded,") == 1 and
+        "variant: AppIconButtonVariant.frosted" in header_role and
+        "shape: AppIconButtonShape.circular" in header_role and
+        "size: AppIconButtonSize.l" in header_role and
+        "overflow: TextOverflow.ellipsis" in header_role,
         "ONE_CANONICAL_BACK_TITLE_PRIMITIVE")
+require(all(("factory AppHeader." + name + "(") in header_role
+            for name in ("page", "section", "sheet", "editor")),
+        "HEADER_ROLE_VARIANTS")
+header_consumers = {
+    "features/paths/paths_page.dart": "AppHeader.section(",
+    "features/timeline/timeline_header_controls.dart": "AppHeader.section(",
+    "features/settings/categories/category_list_view.dart": "AppHeader.section(",
+    "features/shared/planning_task_edit_sheet.dart": "AppHeader.editor(",
+    "features/shared/timeline_record_edit_sheet.dart": "AppHeader.editor(",
+    "shared/categories/picker/category_tree_picker.dart": "AppHeader.sheet(",
+}
+for relative, primitive in header_consumers.items():
+    require(primitive in read("lib/" + relative),
+            "HEADER_VARIANT_MUST_DELEGATE: " + relative)
+for file in (root / "lib").rglob("*.dart"):
+    content = file.read_text(encoding="utf-8")
+    require(not re.search(r"\b(?:AppSettingsBackHeader|AppDesktopSectionControlRow|EditorV45Title)\s*\(", content),
+            "LEGACY_HEADER_CONSTRUCTOR: " + str(file.relative_to(root)))
+    if file.relative_to(root).as_posix() != "lib/core/widgets/app_header.dart":
+        require(not re.search(r"\bAppHeader(?:Page|Section|Sheet|Editor)\s*\(", content),
+                "HEADER_MUST_USE_NAMED_VARIANT: " + str(file.relative_to(root)))
 # Only two feature AppBars have modal-editor Close/Cancel semantics. Match
 # their owning editor classes as well as the exact count, so a new raw
 # secondary AppBar in the same file cannot inherit a blanket exemption.

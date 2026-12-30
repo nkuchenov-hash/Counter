@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:counter/core/app_snackbar.dart';
@@ -15,7 +16,6 @@ import 'package:counter/features/notes/notes_figma_tokens.dart';
 import 'package:counter/features/profile/tag_settings_hub.dart';
 import 'package:counter/l10n/dictionary.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
 import 'package:counter/features/shared/edit_sheet/plan_repeat_helpers.dart';
@@ -622,7 +622,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
       child: Column(
         children: [
           if (!_startedAsUndatedBacklog)
-            EditorV45Title(
+            AppHeader.editor(
               controller: _titleController,
               onChanged: _onTitleChanged,
               onClose: () => Navigator.of(context).pop<PlanningTask?>(null),

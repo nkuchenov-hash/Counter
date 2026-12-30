@@ -326,7 +326,8 @@ Desktop window/tray infrastructure only. Voice/STT production modules live under
 | `app_button.dart` | `AppButton` |
 | `app_text_field.dart` | Canonical app text-field input component |
 | `app_settings_layout.dart` | `AppSettingsPageBody`, `AppSettingsSectionCard`, settings row helpers |
-| `app_settings_breadcrumb_bar.dart` | `AppSettingsBreadcrumbBar` and `AppSettingsBackHeader`: shared parent-labelled back action and canonical frosted chrome for secondary Settings routes |
+| `app_header.dart` | One semantic header role: page, desktop section, ordinary sheet and editor variants; shared typography/geometry ownership without host persistence |
+| `app_settings_breadcrumb_bar.dart` | `AppSettingsBreadcrumbBar`: canonical frosted AppBar adapter around `AppHeader.page`, and shell back scope |
 | `app_icon_button.dart` | `AppIconButton` |
 | `app_timezone_icon.dart` | Canonical solid timezone icon family |
 | `app_loading.dart` | `AppLoading` |

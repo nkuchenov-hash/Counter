@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/app_header.dart';
 import 'dart:async';
 
 import 'package:counter/core/category_color_palette.dart';
@@ -9,7 +10,6 @@ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
 import 'package:counter/core/widgets/app_glass_edge_fade.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
-import 'package:counter/core/widgets/compact_nav_controls.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/settings/categories/category_editor_sheet.dart';
@@ -890,7 +890,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
-          child: AppSettingsBackHeader(
+          child: AppHeader.page(
             parentLabel: ru ? 'Организация' : 'Organization',
             title: t(loc, 'categories_title'),
             onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
@@ -928,7 +928,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
           ? SafeArea(
               bottom: true,
               child: Column(children: [
-                AppDesktopSectionControlRow(
+                AppHeader.section(
                   title: t(loc, 'categories_title'),
                   controls: AppIconButton(
                     tooltip: t(loc, 'add_category'),
