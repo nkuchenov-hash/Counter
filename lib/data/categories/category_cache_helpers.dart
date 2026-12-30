@@ -103,28 +103,70 @@ extension CategoryCacheExtension on DatabaseService {
   Future<void> _restoreCategoryPendingEdits({bool Function()? stillCurrent}) async {
     final owner = _verifiedCategoryMutationOwner();
     final authId = _pocketBase?.authStore.record?.id;
+    final session = _recordsSessionGeneration;
     bool sameOwner() =>
-        (stillCurrent?.call() ?? true) &&
+        (stillCurrent?.call() ?? true) && session == _recordsSessionGeneration &&
         _pocketBase?.authStore.record?.id == authId &&
         _verifiedCategoryMutationOwner() == owner;
+    if (!sameOwner()) return;
     if (_optimisticCategoryOwner != owner) {
       _optimisticCategoryEdits.clear();
+      _categoryIconCaptureInFlight.clear();
       _optimisticCategoryOwner = owner;
     }
     if (owner == null) return;
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
+        try {
+          final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
+          if (!sameOwner()) return;
+          for (final entry in confirmed.entries) {
+            final category = getCategoryRuleByBackendRowId(entry.key);
+            if (category != null && entry.value is Map) {
+              final state = Map<String, dynamic>.from(entry.value as Map);
+              if ((state['revision'] as num).toInt() > category.iconRevision) {
+                _applyConfirmedCategoryIcon(category, state);
+              }
+            }
+          }
+        } catch (error) {
+          // A separate confirmed-cache error must not block pending recovery.
+          DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
+        }
+        if (!sameOwner()) return;
         await flushCategoryOrderSyncNow();
+        if (!sameOwner()) return;
         final pending = await CategoryMutationOutbox.load(prefs, owner);
         if (!sameOwner()) return;
+        final pendingIconIds = <int>{};
+        const iconFields = ['icon_key', 'icon_filled',
+          CategoryMutationOutbox.iconMutationField];
         for (final row in pending) {
           final id = (row['categoryId'] as num).toInt();
           final delta = Map<String, dynamic>.from(row['fields'] as Map);
-          _optimisticCategoryEdits[id] = {
+          final merged = {
             ...delta,
             ...?_optimisticCategoryEdits[id],
           };
+          if (delta.containsKey(CategoryMutationOutbox.iconMutationField)) {
+            pendingIconIds.add(id);
+            if (!_categoryIconCaptureInFlight.containsKey(id)) {
+              for (final key in iconFields) {
+                merged[key] = delta[key];
+              }
+            }
+          }
+          _optimisticCategoryEdits[id] = merged;
+        }
+        for (final id in _optimisticCategoryEdits.keys.toList()) {
+          if (pendingIconIds.contains(id) ||
+              _categoryIconCaptureInFlight.containsKey(id)) continue;
+          final overlay = _optimisticCategoryEdits[id]!;
+          for (final field in iconFields) {
+            overlay.remove(field);
+          }
+          if (overlay.isEmpty) _optimisticCategoryEdits.remove(id);
         }
       } catch (e) {
         // A corrupt journal must not erase or falsify the current UI state.
@@ -174,10 +216,34 @@ extension CategoryCacheExtension on DatabaseService {
     final aliases = _categoryCacheOwnerAliases();
     final session = _recordsSessionGeneration;
     if (aliases.isEmpty) return null;
+    bool current() => session == _recordsSessionGeneration &&
+        setEquals(aliases, _categoryCacheOwnerAliases());
+    if (kIsWeb) {
+      // The Web cache uses the same verified owner aliases as native. A
+      // journal row being in a scoped store is not ownership evidence:
+      // validate every returned row and never reuse another account's data.
+      for (final owner in aliases) {
+        try {
+          final raw = await CategoryLocalJournal.readWebCatalog(owner);
+          if (!current()) return null;
+          if (raw == null) continue;
+          final decoded = jsonDecode(raw);
+          if (decoded is! List) continue;
+          final rows = [
+            for (final item in decoded)
+              if (item is Map) Map<String, dynamic>.from(item),
+          ];
+          final owned = rows.where((row) => _isOwnedCategoryCacheRow(row, aliases)).toList();
+          if (owned.isNotEmpty) return owned;
+        } catch (_) {
+          if (!current()) return null;
+          // Corrupt local state remains untouched. Read verified legacy caches.
+        }
+      }
+    }
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      if (session != _recordsSessionGeneration ||
-          !setEquals(aliases, _categoryCacheOwnerAliases())) return null;
+      if (!current()) return null;
       var hasOwnedEmptyCache = false;
       for (final key in _categoryCacheCandidateKeys(aliases)) {
         final raw = prefs.getString(key);
@@ -203,18 +269,29 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Future<void> _writeCategoryCacheMaps(
-    List<Map<String, dynamic>> rows,
+    List<Map<String, dynamic>> rows, {bool Function()? stillCurrent}
   ) async {
     if (rows.isEmpty) return;
     final aliases = _categoryCacheOwnerAliases();
     final session = _recordsSessionGeneration;
     if (aliases.isEmpty || !rows.every((row) => _isOwnedCategoryCacheRow(row, aliases))) return;
+    bool current() => (stillCurrent?.call() ?? true) &&
+        session == _recordsSessionGeneration && setEquals(aliases, _categoryCacheOwnerAliases());
+    if (!current()) return;
+    final encoded = jsonEncode(rows);
+    if (kIsWeb) {
+      final owner = _verifiedCategoryMutationOwner();
+      if (owner != null && aliases.contains(owner)) {
+        try {
+          await CategoryLocalJournal.writeWebCatalog(owner, encoded, stillCurrent: current);
+          return;
+        } catch (_) { /* Best-effort verified legacy fallback only. */ }
+      }
+    }
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      final encoded = jsonEncode(rows);
       for (final owner in aliases) {
-        if (session != _recordsSessionGeneration ||
-            !setEquals(aliases, _categoryCacheOwnerAliases())) return;
+        if (!current()) return;
         await prefs.setString('${DatabaseService._cacheCategoriesRawKey}_$owner', encoded);
       }
     } catch (_) {}
@@ -384,7 +461,8 @@ extension CategoryCacheExtension on DatabaseService {
       final rows = await _readCachedCategoryMaps();
       if (!current()) return;
       if (rows == null || rows.isEmpty) {
-        _categoryController.add(List.from(_rules));
+        await _restoreCategoryPendingEdits(stillCurrent: current);
+        if (current()) _categoryController.add(List.from(_rules));
         return;
       }
       _rebuildReservedCategorySlugsFromRows(rows);
@@ -433,7 +511,7 @@ extension CategoryCacheExtension on DatabaseService {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
         allRows = fetched;
-        await _writeCategoryCacheMaps(fetched);
+        await _writeCategoryCacheMaps(fetched, stillCurrent: current);
         if (!current()) return;
       } else {
         // CRITICAL INVARIANT: a passive protected-list read returning [] is not

@@ -1,3 +1,4 @@
+import 'package:counter/core/category_icon_system.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
@@ -113,6 +114,13 @@ void _wirePlanCategoryLookup() {
 
 void _wireCategorySharedContracts() {
   final db = DatabaseService.instance;
+  CategoryIconStore.instance.bindAccountSource(CategoryIconAccountSource(
+    owner: () => db.categoryIconOwner,
+    profile: () => db.currentProfileId,
+    roots: () => db.categoryRules,
+    changes: () => db.categoryStream,
+    stage: db.stageCategoryIcon,
+  ));
   CategoryTreeSource.getChildrenOf = db.getChildrenOf;
   CategoryTreeSource.categoryStream = () => db.categoryStream;
   CategoryTreeSource.pathFromRootToLocalId = db.categoryPathFromRootToLocalId;

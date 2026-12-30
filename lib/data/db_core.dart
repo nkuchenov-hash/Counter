@@ -381,6 +381,7 @@ extension DbCoreExtension on DatabaseService {
       _categoryOrderLocalStages.clear();
       _categoryMutationFlushRequested = false;
       _optimisticCategoryEdits.clear();
+      _categoryIconCaptureInFlight.clear();
       _optimisticCategoryOwner = null;
       _profilePbRecordId = null;
     } catch (_) {}

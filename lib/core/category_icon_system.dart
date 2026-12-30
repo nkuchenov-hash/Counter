@@ -8,7 +8,9 @@ import 'package:counter/core/category_icon_search.dart';
 import 'package:counter/core/category_icon_svg_catalog.dart';
 import 'package:counter/core/fluent_full_catalog_generated.g.dart';
 import 'package:counter/data/models.dart';
+import 'package:counter/data/local_sync/category_local_journal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -351,15 +353,61 @@ class CategoryIconSelection {
   int get hashCode => Object.hash(key, filled);
 }
 
-/// Local-first. The old icon_code_point is deliberately left intact.
-/// A separate PocketBase schema/outbox migration is required for cross-device sync.
+/// The composition root supplies the Brain; core never imports DatabaseService.
+class CategoryIconAccountSource {
+  const CategoryIconAccountSource({
+    required this.owner, required this.profile, required this.roots,
+    required this.changes, required this.stage,
+  });
+  final String? Function() owner;
+  final String? Function() profile;
+  final List<CategoryRule> Function() roots;
+  final Stream<List<CategoryRule>> Function() changes;
+  final Future<void> Function(CategoryRule category, String key, bool filled,
+      {required bool legacyImport}) stage;
+}
+
+/// Local-first stable category artwork. Old codepoints remain intact;
+/// authenticated selections use the owner-scoped durable Brain queue.
 class CategoryIconStore extends ChangeNotifier {
   CategoryIconStore._();
   static final instance = CategoryIconStore._();
-  static const _selectionKey = 'takto.category.icon_selection.v1';
-  static const _selectionItemPrefix = 'takto.category.icon_selection_item.v1.';
+  // Legacy preferences remain an archive/fallback and seed empty server
+  // slots only for their exact category. New owned edits live in the Brain.
   final Map<String, CategoryIconSelection> _values = {};
   Future<void>? _loadFuture;
+  StreamSubscription<List<CategoryRule>>? _categorySubscription;
+  CategoryIconAccountSource? _accountSource;
+  Map<String, CategoryRule> _visibleRules = {};
+  bool _preferencesLoaded = false;
+
+  /// Bound once per authenticated composition root. Never scans the Brain
+  /// from an icon widget build; the subscription keeps an exact-key index.
+  void bindAccountSource(CategoryIconAccountSource? source) {
+    final old = _categorySubscription;
+    _categorySubscription = null;
+    if (old != null) unawaited(old.cancel());
+    _accountSource = source;
+    _visibleRules = {};
+    _visibleSignature = {};
+    _visibleOwner = null;
+    if (source != null && _preferencesLoaded) _subscribeAccount();
+  }
+
+  void _subscribeAccount() {
+    final source = _accountSource;
+    if (source == null || _categorySubscription != null) return;
+    _onCategoriesChanged(source.roots());
+    _categorySubscription = source.changes().listen((roots) {
+      if (identical(source, _accountSource)) _onCategoriesChanged(roots);
+    }, onError: (Object error) {
+      debugPrint('Category icon catalog subscription: $error');
+    });
+  }
+  final Set<String> _legacyAttempted = {};
+  Map<String, String> _visibleSignature = {};
+  String? _visibleOwner;
+  bool _legacyImportRunning = false, _legacyImportRequested = false;
   static final List<CategoryIconChoice> _selectableCatalog =
       _buildSharedCatalog();
 
@@ -440,7 +488,6 @@ class CategoryIconStore extends ChangeNotifier {
   static String? canonicalKey(String key) => isValidKey(key)
       ? key : kPreviousIconAliases[key];
 
-  static const _quickKey = 'takto.category.icon_quick_collection.v1';
   List<String> _quickKeys = List<String>.from(kDefaultCategoryIconKeys);
   List<String> get quickKeys => List<String>.unmodifiable(_quickKeys);
   List<CategoryIconChoice> get quickCatalog {
@@ -467,10 +514,8 @@ class CategoryIconStore extends ChangeNotifier {
     _quickKeys = next;
     notifyListeners();
     try {
-      if (!await (await SharedPreferences.getInstance())
-          .setString(_quickKey, jsonEncode(next))) {
-        throw StateError('Could not save quick icon collection');
-      }
+      await CategoryLocalJournal.writeQuick(
+          await SharedPreferences.getInstance(), jsonEncode(next));
     } catch (_) {
       _quickKeys = previous;
       notifyListeners();
@@ -495,52 +540,95 @@ class CategoryIconStore extends ChangeNotifier {
   }
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedQuick = prefs.getString(_quickKey);
+    final saved = await CategoryLocalJournal.readIconPreferences(prefs);
+    final savedQuick = saved.quick;
     if (savedQuick != null) {
       try {
         final raw = jsonDecode(savedQuick);
         if (raw is List) {
           final keys = raw.whereType<String>().where(isValidKey).toSet().toList();
-          _quickKeys = isLegacyAutoSelectedCollection(keys)
-              ? List<String>.from(kDefaultCategoryIconKeys)
-              : _uniqueFavoriteKeys(keys);
+          // A persisted favorites list is a user choice, including an empty
+          // list. Starter icons apply only where no list has been saved.
+          _quickKeys = _uniqueFavoriteKeys(keys);
         }
-      } on FormatException {
-        // Keep the sensible defaults when local data is malformed.
-      }
+      } on FormatException { /* Keep the established defaults. */ }
     }
-    // Read the legacy aggregate once for backwards compatibility. Modern
-    // changes are saved per category, avoiding a growing all-icons JSON write.
-    final json = prefs.getString(_selectionKey);
-    if (json != null) {
+    for (final entry in saved.selections.entries) {
       try {
-        final decoded = jsonDecode(json);
-        if (decoded is Map) {
-          for (final entry in decoded.entries) {
-            if (entry.key is String) {
-              final parsed = CategoryIconSelection.fromJson(entry.value);
-              if (parsed != null) _values[entry.key as String] = parsed;
-            }
-          }
-        }
-      } on FormatException {
-        // Ignore malformed legacy preferences without changing category data.
-      }
+        final parsed = CategoryIconSelection.fromJson(jsonDecode(entry.value));
+        if (parsed != null) _values[entry.key] = parsed;
+      } on FormatException { /* Original preference bytes remain untouched. */ }
     }
-    for (final prefKey in prefs.getKeys()) {
-      if (!prefKey.startsWith(_selectionItemPrefix)) continue;
-      final value = prefs.getString(prefKey);
-      if (value == null) continue;
-      try {
-        final parsed = CategoryIconSelection.fromJson(jsonDecode(value));
-        if (parsed != null) {
-          _values[prefKey.substring(_selectionItemPrefix.length)] = parsed;
-        }
-      } on FormatException {
-        // One damaged entry must not hide the remaining category icons.
-      }
-    }
+    _preferencesLoaded = true;
+    _subscribeAccount();
     notifyListeners();
+  }
+
+  Iterable<CategoryRule> _flattenCategories(List<CategoryRule> roots) sync* {
+    for (final category in roots) {
+      yield category;
+      if (category.children != null) yield* _flattenCategories(category.children!);
+    }
+  }
+
+  void _onCategoriesChanged(List<CategoryRule> roots) {
+    final owner = _accountSource?.owner();
+    _visibleRules = {
+      if (owner != null)
+        for (final rule in _flattenCategories(roots)) keyFor(rule): rule,
+    };
+    final next = <String, String>{
+      for (final entry in _visibleRules.entries)
+        entry.key: '${entry.value.iconKey}:${entry.value.iconFilled}:${entry.value.iconRevision}',
+    };
+    final changed = _visibleOwner != owner || !mapEquals(_visibleSignature, next);
+    _visibleOwner = owner;
+    _visibleSignature = next;
+    if (changed) notifyListeners();
+    if (owner == null || _values.isEmpty) return;
+    if (_legacyImportRunning) {
+      _legacyImportRequested = true;
+      return;
+    }
+    unawaited(_importLegacyChoices(owner));
+  }
+
+  Future<void> _importLegacyChoices(String owner) async {
+    if (_legacyImportRunning) return;
+    _legacyImportRunning = true;
+    final source = _accountSource;
+    try {
+      if (source == null) return;
+      final rules = _flattenCategories(source.roots()).toList();
+      for (final rule in rules) {
+        if (!identical(_accountSource, source) || source.owner() != owner) break;
+        // Only a verified server row on this exact profile. A legacy local
+        // synthetic ID must not be reinterpreted as a different user's row.
+        final backend = rule.backendRowId;
+        if (backend == null || backend.isEmpty || rule.isArchived ||
+            rule.iconRevision != 0 || (rule.iconKey?.isNotEmpty ?? false)) continue;
+        final local = _values[keyFor(rule)];
+        if (local == null || !RegExp(r'^[A-Za-z0-9_-]{1,160}$').hasMatch(local.key)) continue;
+        final marker = '$owner:$backend';
+        if (!_legacyAttempted.add(marker)) continue;
+        try {
+          await source.stage(rule, local.key, local.filled,
+              legacyImport: true);
+        } catch (error) {
+          // No deletion and no silent overwrite. A future catalog event may
+          // retry an unsuccessful durable capture.
+          _legacyAttempted.remove(marker);
+          debugPrint('Legacy category icon capture deferred: $error');
+        }
+      }
+    } finally {
+      _legacyImportRunning = false;
+      if (_legacyImportRequested) {
+        _legacyImportRequested = false;
+        final current = _accountSource?.owner();
+        if (current != null) unawaited(_importLegacyChoices(current));
+      }
+    }
   }
 
   static String keyFor(CategoryRule rule) {
@@ -552,31 +640,52 @@ class CategoryIconStore extends ChangeNotifier {
     return 'local:' + rule.id.toString() + ':' +
         (rule.normalizedId ?? rule.categoryKey);
   }
-  CategoryIconSelection? explicitFor(CategoryRule rule) => _values[keyFor(rule)];
+  CategoryIconSelection? explicitFor(CategoryRule rule) {
+    final current = _visibleRules[keyFor(rule)] ?? rule;
+    final key = current.iconKey;
+    // Confirmed or pending account selection wins over an unversioned
+    // old-device preference. The legacy data is never deleted.
+    if (key != null && key.isNotEmpty) {
+      return CategoryIconSelection(canonicalKey(key) ?? key,
+          filled: current.iconFilled);
+    }
+    return _values[keyFor(rule)];
+  }
+
   CategoryIconSelection selectionFor(CategoryRule rule) =>
       explicitFor(rule) ?? CategoryIconSelection(_legacyKey(rule));
 
   Future<void> setSelection(CategoryRule category, CategoryIconSelection choice) async {
     if (!isValidKey(choice.key)) throw ArgumentError.value(choice.key);
     await ensureLoaded();
+    final source = _accountSource;
+    if (source != null && (source.owner() != null || source.profile() != null)) {
+      // Never pretend that an authenticated edit is saved on all devices if
+      // its category/owner cannot be verified.
+      final pending = source.stage(category, choice.key, choice.filled, legacyImport: false);
+      notifyListeners();
+      try { await pending; } finally { notifyListeners(); }
+      return;
+    }
+    // A genuinely local standalone category (including offline draft/test
+    // harness) has no authenticated backend to sync to. Keep its explicit
+    // local choice with the same durable Web IndexedDB preference archive.
     final key = keyFor(category);
     final previous = _values[key];
     _values[key] = choice;
     notifyListeners();
     try {
-      // Only write the edited category. The previous aggregate was rewritten
-      // on every selection and could grow until browser storage refused it.
-      if (!await (await SharedPreferences.getInstance()).setString(
-          '$_selectionItemPrefix$key', jsonEncode(choice.toJson()))) {
-        throw StateError('Could not save category icon');
-      }
+      await CategoryLocalJournal.writeLocalSelection(
+          await SharedPreferences.getInstance(), key, jsonEncode(choice.toJson()));
     } catch (_) {
-      if (previous == null) {
-        _values.remove(key);
-      } else {
-        _values[key] = previous;
+      if (_values[key] == choice) {
+        if (previous == null) {
+          _values.remove(key);
+        } else {
+          _values[key] = previous;
+        }
+        notifyListeners();
       }
-      notifyListeners();
       rethrow;
     }
   }

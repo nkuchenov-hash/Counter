@@ -552,6 +552,7 @@ extension CategoryCrudExtension on DatabaseService {
     // when the background drain gets a fresh authenticated catalog.
     if (_optimisticCategoryOwner != owner) {
       _optimisticCategoryEdits.clear();
+      _categoryIconCaptureInFlight.clear();
       _optimisticCategoryOwner = owner;
     }
     final prior = _optimisticCategoryEdits[categoryId] ??
@@ -601,6 +602,10 @@ extension CategoryCrudExtension on DatabaseService {
     }
     if (fields.containsKey('icon_code_point')) {
       category.iconCodePoint = (fields['icon_code_point'] as num?)?.toInt();
+    }
+    if (fields['icon_key'] is String && fields['icon_filled'] is bool) {
+      category.iconKey = fields['icon_key'] as String;
+      category.iconFilled = fields['icon_filled'] as bool;
     }
     if (fields.containsKey('keywords') && fields['keywords'] is Map) {
       category.keywords = (fields['keywords'] as Map).map(

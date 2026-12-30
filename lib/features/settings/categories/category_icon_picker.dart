@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 Future<CategoryIconSelection?> showCategoryIconPicker(
   BuildContext context, {
@@ -41,8 +42,7 @@ class _IconPicker extends StatefulWidget {
 class _IconPickerState extends State<_IconPicker> {
   late CategoryIconSelection _selection;
   final TextEditingController _search = TextEditingController();
-  String _group = 'Все';
-  String _view = 'favorites';
+  String _view = 'full';
   bool _changingFavorites = false;
 
   @override
@@ -104,15 +104,10 @@ class _IconPickerState extends State<_IconPicker> {
       builder: (context, _) {
         final query = _search.text.trim();
         final searching = query.isNotEmpty;
-        final catalog = searching ? CategoryIconStore.search(query) : switch (_view) {
-          'favorites' => store.quickCatalog,
-          'full' => CategoryIconStore.catalogFor(includeFullFluent: true),
-          _ => CategoryIconStore.catalogFor(),
-        };
+        final icons = searching ? CategoryIconStore.search(query)
+            : _view == 'favorites' ? store.quickCatalog
+                : CategoryIconStore.catalogFor(includeFullFluent: true);
         final current = CategoryIconStore.choiceFor(_selection.key);
-        final icons = !searching && _view == 'everyday' && _group != 'Все'
-            ? catalog.where((item) => item.group == _group).toList()
-            : catalog;
         final favoriteKey = categoryPickerRepresentative(_selection.key);
         final favorite = store.quickKeys.contains(favoriteKey);
         final supportsFill = CategoryIconStore.supportsFill(_selection.key);
@@ -143,11 +138,11 @@ class _IconPickerState extends State<_IconPicker> {
                 IconButton(
                   key: const ValueKey('category-icon-favorite-toggle'),
                   tooltip: ru
-                      ? (favorite ? 'Убрать из моих иконок' : 'Добавить в мои иконки')
-                      : (favorite ? 'Remove from My icons' : 'Add to My icons'),
+                      ? (favorite ? 'Убрать из избранного' : 'Добавить в избранное')
+                      : (favorite ? 'Remove from favorites' : 'Add to favorites'),
                   onPressed: _changingFavorites || favoriteKey == null
                       ? null : _toggleFavorite,
-                  icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_border,
+                  icon: Icon(favorite ? FluentIcons.star_24_filled : FluentIcons.star_24_regular,
                       color: favorite ? cs.primary : cs.onSurfaceVariant),
                 ),
                 const SizedBox(width: 6),
@@ -172,25 +167,18 @@ class _IconPickerState extends State<_IconPicker> {
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 7),
               child: Wrap(spacing: 6, runSpacing: 6, children: [
                 ChoiceChip(
-                  key: const ValueKey('category-icon-everyday'),
-                  label: Text(ru ? 'Повседневные' : 'Everyday'),
-                  showCheckmark: false,
-                  selected: _view == 'everyday',
-                  onSelected: (_) => setState(() => _view = 'everyday'),
-                ),
-                ChoiceChip(
-                  key: const ValueKey('category-icon-my-icons'),
-                  label: Text(ru ? 'Мои' : 'My icons'),
-                  showCheckmark: false,
-                  selected: _view == 'favorites',
-                  onSelected: (_) => setState(() => _view = 'favorites'),
-                ),
-                ChoiceChip(
                   key: const ValueKey('category-icon-all-fluent'),
                   label: Text(ru ? 'Все' : 'All'),
                   showCheckmark: false,
                   selected: _view == 'full',
                   onSelected: (_) => setState(() => _view = 'full'),
+                ),
+                ChoiceChip(
+                  key: const ValueKey('category-icon-my-icons'),
+                  label: Text(ru ? 'Избранное' : 'Favorites'),
+                  showCheckmark: false,
+                  selected: _view == 'favorites',
+                  onSelected: (_) => setState(() => _view = 'favorites'),
                 ),
               ]),
             ),
@@ -207,21 +195,6 @@ class _IconPickerState extends State<_IconPicker> {
                 ),
               ),
             ),
-            if (!searching && _view == 'everyday')
-              SizedBox(height: 50, child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(18, 7, 18, 2),
-                itemCount: kCategorySubjectGroups.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 7),
-                itemBuilder: (_, i) => ChoiceChip(
-                  label: Text(categorySubjectGroupName(
-                      kCategorySubjectGroups[i], russian: ru)),
-                  selected: _group == kCategorySubjectGroups[i],
-                  showCheckmark: false,
-                  onSelected: (_) => setState(
-                      () => _group = kCategorySubjectGroups[i]),
-                ),
-              )),
             Expanded(child: icons.isEmpty
                 ? Center(child: Text(ru
                     ? 'Ничего не найдено'

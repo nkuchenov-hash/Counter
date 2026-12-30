@@ -18,6 +18,8 @@ import 'package:counter/data/category_fuzzy_match.dart';
 import 'package:counter/data/local_sync/offline_sync_state.dart';
 import 'package:counter/data/local_sync/web_record_journal.dart';
 import 'package:counter/data/local_sync/category_mutation_outbox.dart';
+import 'package:counter/data/local_sync/category_local_journal.dart';
+import 'package:uuid/uuid.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
@@ -87,6 +89,7 @@ part 'records/record_cache_helpers.dart';
 part 'record_service.dart';
 part 'categories/category_crud.dart';
 part 'categories/category_outbox_drain.dart';
+part 'categories/category_icon_sync.dart';
 part 'categories/category_tree.dart';
 part 'categories/category_lookup.dart';
 part 'categories/category_stats.dart';
@@ -467,6 +470,7 @@ class DatabaseService {
   /// Local category revisions are authoritative for UI until a matching
   /// server-backed refresh is available; never let a late GET erase an edit.
   final Map<int, Map<String, dynamic>> _optimisticCategoryEdits = {};
+  final Map<int, String> _categoryIconCaptureInFlight = {};
   String? _optimisticCategoryOwner;
   bool _categoryMutationFlushInFlight = false;
   bool _categoryMutationFlushRequested = false;

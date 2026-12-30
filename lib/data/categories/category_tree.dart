@@ -210,6 +210,13 @@ extension CategoryTreeExtension on DatabaseService {
         iconCodePoint: _rowInt(row['icon_code_point'], 0) == 0
             ? null
             : _rowInt(row['icon_code_point']),
+        iconKey: (row['icon_key'] ?? '').toString().isEmpty
+            ? null : row['icon_key'].toString(),
+        iconFilled: _jsonBoolFromDynamic(row['icon_filled']),
+        iconRevision: (row['icon_revision'] is num
+            ? (row['icon_revision'] as num).toInt()
+            : _rowInt(row['icon_revision'], 0)).clamp(0, 9007199254740991).toInt(),
+        iconOperationId: (row['icon_operation_id'] ?? '').toString(),
         defaultPlanTime: sanitizeDefaultPlanTime(row['default_plan_time']),
         defaultPlanTimezone: sanitizeCategoryPlanTimezoneRule(
           row['default_plan_timezone'],

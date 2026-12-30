@@ -225,6 +225,10 @@ class CategoryRule {
     this.children,
     this.colorValue,
     this.iconCodePoint,
+    this.iconKey,
+    this.iconFilled = false,
+    this.iconRevision = 0,
+    this.iconOperationId = '',
     this.defaultPlanTime,
     this.defaultPlanTimezone,
     this.keywords,
@@ -263,6 +267,13 @@ class CategoryRule {
   List<CategoryRule>? children;
   int? colorValue;
   int? iconCodePoint;
+  /// Stable semantic artwork and true fill style; the legacy Material
+  /// codepoint remains independent for old clients.
+  String? iconKey;
+  bool iconFilled;
+  /// Last confirmed server revision, never incremented by optimistic edits.
+  int iconRevision;
+  String iconOperationId;
   String? defaultPlanTime;
   String? defaultPlanTimezone;
 
@@ -286,6 +297,10 @@ class CategoryRule {
     List<CategoryRule>? children,
     int? colorValue,
     int? iconCodePoint,
+    String? iconKey,
+    bool? iconFilled,
+    int? iconRevision,
+    String? iconOperationId,
     String? defaultPlanTime,
     bool clearDefaultPlanTime = false,
     String? defaultPlanTimezone,
@@ -321,6 +336,10 @@ class CategoryRule {
       children: copiedChildren,
       colorValue: colorValue ?? this.colorValue,
       iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      iconKey: iconKey ?? this.iconKey,
+      iconFilled: iconFilled ?? this.iconFilled,
+      iconRevision: iconRevision ?? this.iconRevision,
+      iconOperationId: iconOperationId ?? this.iconOperationId,
       defaultPlanTime: clearDefaultPlanTime
           ? null
           : (defaultPlanTime ?? this.defaultPlanTime),
@@ -602,6 +621,10 @@ class CategoryRule {
       'children': children!.map((c) => c.toJson()).toList(),
     if (colorValue != null) 'colorValue': colorValue,
     if (iconCodePoint != null) 'iconCodePoint': iconCodePoint,
+    if (iconKey != null && iconKey!.isNotEmpty) 'iconKey': iconKey,
+    'iconFilled': iconFilled,
+    'iconRevision': iconRevision,
+    if (iconOperationId.isNotEmpty) 'iconOperationId': iconOperationId,
     if (keywords != null && keywords!.isNotEmpty)
       'keywords': keywords!.map((k, v) => MapEntry(k, v)),
     if (localizedNames != null && localizedNames!.isNotEmpty)
@@ -671,6 +694,10 @@ class CategoryRule {
     }
     final colorRaw = data['color_value'] ?? data['colorValue'];
     final iconRaw = data['icon_code_point'] ?? data['iconCodePoint'];
+    final iconKeyRaw = (data['icon_key'] ?? data['iconKey'])?.toString();
+    final iconRevisionRaw = data['icon_revision'] ?? data['iconRevision'];
+    final iconRevisionValue = iconRevisionRaw is num
+        ? iconRevisionRaw.toInt() : int.tryParse('$iconRevisionRaw') ?? 0;
     final orderRaw = data['order'];
     final orderVal = orderRaw is int
         ? orderRaw
@@ -697,6 +724,10 @@ class CategoryRule {
       iconCodePoint: iconRaw is int
           ? iconRaw
           : (iconRaw != null ? int.tryParse(iconRaw.toString()) : null),
+      iconKey: iconKeyRaw == null || iconKeyRaw.isEmpty ? null : iconKeyRaw,
+      iconFilled: _jsonBool(data['icon_filled'] ?? data['iconFilled'], false),
+      iconRevision: iconRevisionValue < 0 ? 0 : iconRevisionValue,
+      iconOperationId: (data['icon_operation_id'] ?? data['iconOperationId'] ?? '').toString(),
       keywords: keywords,
       localizedNames: localizedNames,
       order: orderVal,

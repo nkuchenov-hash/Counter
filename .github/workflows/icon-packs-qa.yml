@@ -10,8 +10,12 @@ on:
       - 'pubspec.yaml'
       - 'test/category_icon_pack_test.dart'
       - 'test/category_icon_search_widget_test.dart'
+      - 'test/category_icon_durable_sync_test.dart'
+      - 'test/category_icon_web_storage_test.dart'
+      - 'test/fixtures/category_icon_reload_*'
       - 'assets/licenses/category-icons.txt'
       - 'scripts/manual/generate_category_icon_supplement.py'
+      - 'scripts/manual/category_icon_*'
       - '.github/workflows/icon-packs-qa.yml'
   pull_request:
     branches: [main]
@@ -23,8 +27,12 @@ on:
       - 'pubspec.yaml'
       - 'test/category_icon_pack_test.dart'
       - 'test/category_icon_search_widget_test.dart'
+      - 'test/category_icon_durable_sync_test.dart'
+      - 'test/category_icon_web_storage_test.dart'
+      - 'test/fixtures/category_icon_reload_*'
       - 'assets/licenses/category-icons.txt'
       - 'scripts/manual/generate_category_icon_supplement.py'
+      - 'scripts/manual/category_icon_*'
       - '.github/workflows/icon-packs-qa.yml'
   workflow_dispatch:
 
@@ -45,9 +53,28 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get
       - name: Verify human category library and Outline/Fill icons
-        run: flutter test --no-pub test/category_icon_pack_test.dart test/category_icon_search_widget_test.dart
+        run: flutter test --no-pub test/category_icon_pack_test.dart test/category_icon_search_widget_test.dart test/category_icon_durable_sync_test.dart
       - name: Verify the same offline icon picker on Chrome
         run: flutter test --platform chrome --no-pub test/category_icon_search_widget_test.dart
+      - name: Verify clean Chromium origin migration and quota failure
+        run: flutter test --platform chrome --no-pub test/category_icon_web_storage_test.dart
+      - name: Verify actual Chrome editor save and hard reload under full localStorage
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          flutter build web --release --target=test/fixtures/category_icon_reload_app.dart --output="$tmp/web" --base-href=/ --no-tree-shake-icons --no-wasm-dry-run --pwa-strategy=none --no-web-resources-cdn
+          npm install --prefix "$tmp" --no-audit --no-fund playwright@1.62.1
+          mkdir -p "$RUNNER_TEMP/lifeos-icon-reload"
+          NODE_PATH="$tmp/node_modules" CHROME_BIN="$(command -v google-chrome || command -v chromium)" LIFEOS_ICON_SCREENSHOTS="$RUNNER_TEMP/lifeos-icon-reload" node test/fixtures/category_icon_reload_browser_test.cjs "$tmp/web"
+      - name: Upload browser quota and reload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: category-icon-reload-proof
+          path: ${{ runner.temp }}/lifeos-icon-reload
+          if-no-files-found: ignore
       - name: Check changed Flutter code for analyzer errors
         shell: bash
         run: |
@@ -58,6 +85,9 @@ jobs:
             lib/core/category_icon_labels.dart
             lib/core/category_icon_ru_vocabulary.dart
             lib/core/category_icon_search.dart
+            lib/data/local_sync/category_local_journal.dart
+            lib/data/local_sync/category_mutation_outbox.dart
+            lib/data/database_service.dart
             lib/core/category_icon_svg_catalog.dart
             lib/core/widgets/app_button.dart
             lib/features/settings/categories/category_icon_collection_preference.dart
