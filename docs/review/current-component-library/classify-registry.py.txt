@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Resolved Dart source audit. Type/import/test/demo references aren't runtime proof."""
+from pathlib import Path
+from collections import defaultdict,deque,Counter
+import json,re,sys
+D=Path(__file__).resolve().parent
+repo=Path('/tmp/lifeos-button-baseline-checkout')
+index=Path('/tmp/lifeos-component-library-20261230/build/web/assets/component_library_index.json')
+graph=Path(sys.argv[1]) if len(sys.argv)>1 else D/'resolved-graph.json'
+g=json.loads(graph.read_text());entries=json.loads(index.read_text())
+nodes={n['id']:n for n in g['nodes']};by_name=defaultdict(list)
+for n in nodes.values():by_name[(n['file'],n['name'])].append(n)
+incoming=defaultdict(list);outgoing=defaultdict(list)
+for edge in g['edges']:
+ if edge['from'] in nodes and edge['to'] in nodes:incoming[edge['to']].append(edge);outgoing[edge['from']].append(edge)
+type_in=defaultdict(list)
+for edge in g.get('typeEdges',[]):type_in[edge['to']].append(edge)
+def select(file,name,kind=None,line=None):
+ matches=by_name.get((file,name),[])
+ if kind:matches=[n for n in matches if kind.lower() in n['kind'].lower()]
+ if len(matches)==1:return matches[0]
+ if matches and line:return min(matches,key=lambda n:abs(n.get('line',0)-line))
+ return None
+
+routes={
+ 'Записи':('TimelineSwipeWrapper','lib/features/timeline/timeline_view.dart','lib/app/shell/shared/shell_tab_host.dart','regular','Основная вкладка'),
+ 'Планы':('PlanningSwipeWrapper','lib/features/planning/planning_page_shell.dart','lib/app/shell/shared/shell_tab_host.dart','regular','Основная вкладка'),
+ 'Календарь':('CalendarView','lib/features/calendar/calendar_view.dart','lib/app/shell/shared/shell_tab_host.dart','regular','Основная вкладка'),
+ 'Заметки':('ListsPage','lib/features/lists/lists_view.dart','lib/app/shell/shared/shell_tab_host.dart','regular','Основная вкладка'),
+ 'Категории':('CategoriesPage','lib/features/settings/categories/category_list_view.dart','lib/app/shell/shared/shell_chrome.dart','regular','Shell index 4'),
+ 'Пути':('PathsPage','lib/features/paths/paths_page.dart','lib/app/shell/shared/shell_chrome.dart','regular','Shell index 6'),
+ 'Настройки':('LifeOsSettingsTabsPage','lib/features/profile/menu/life_os_settings_tabs_page.dart','lib/app/shell/shared/shell_chrome.dart','regular','Shell index 5/7'),
+ 'Люди и связи':('PeopleSettingsPage','lib/features/settings/people/people_settings_page_impl.dart','lib/app/shell/shared/shell_chrome.dart','regular','Shell index 8'),
+ 'Профиль':('ProfilePage','lib/features/profile/profile_view.dart','lib/app/shell/shared/shell_chrome.dart','regular','Shell index 9'),
+ 'Теги':('TagSettingsHub','lib/features/profile/tag_settings_hub.dart','lib/app/shell/shared/shell_more_menu.dart','regular','Ordinary Settings route'),
+ 'Планирование · настройки':('LifeOsPlanningSettingsPage','lib/features/profile/menu/life_os_planning_settings_page.dart','lib/app/shell/shared/shell_more_menu.dart','regular','Ordinary Settings route'),
+ 'Заметки · настройки':('LifeOsNotesSettingsPage','lib/features/profile/menu/life_os_notes_settings_page.dart','lib/app/shell/shared/shell_more_menu.dart','regular','Ordinary Settings route'),
+ 'Виктор':('ViktorChatPage','lib/features/viktor/viktor_chat_layout.dart','lib/app/shell/shared/shell_more_menu.dart','regular','Ordinary user route'),
+ 'Статистика':('StatsView','lib/features/stats/stats_view.dart','lib/features/timeline/timeline_day_page.dart','conditional','widget.showStatsView && records not empty'),
+ 'Гостевая заметка':('SharedNoteGuestApp','lib/features/notes/shared_note_guest_app.dart','lib/main.dart','conditional','Explicit shared-note access boot path'),
+ 'Wear':('WearTimerScreen','lib/features/wear/wear_timer_screen.dart','lib/main.dart','conditional','Wear host boot path'),
+ 'Component Lab':('ComponentLabPage','lib/features/dev/component_lab_view.dart','lib/app/shell/shared/shell_more_menu.dart','admin','canViewVerifiedProfileAdmin gate (also inside page)'),
+ 'Диагностика синхронизации':('LifeOsSyncStatusPage','lib/features/profile/menu/life_os_sync_status_page.dart','lib/app/shell/shared/shell_more_menu.dart','admin','canViewVerifiedProfileAdmin gate'),
+}
+admin_files={'lib/features/profile/menu/life_os_sync_status_page.dart'}
+conditional_paths={'lib/features/notes/shared_note_guest_app.dart','lib/features/wear/wear_timer_screen.dart'}
+def node_admin(id):
+ n=nodes[id]
+ return '/dev/' in n['file'] or (n['file'] in admin_files and (n['name']=='LifeOsSyncStatusPage' or n.get('enclosing')=='LifeOsSyncStatusPage' or nodes.get(n.get('owner'),{}).get('name')=='LifeOsSyncStatusPage'))
+def is_admin_guard(edge):
+ return any(re.search(r'canViewVerifiedProfileAdmin|_desktopVoiceDevDiagnosticsVisible|componentLab',v,re.I) for v in edge.get('guards',[]))
+def is_feature_guard(edge):
+ return any(re.search(r'\b(kDebugMode|devToolsDefine|appWearHost|showStatsView|kApp\w*Enabled|kShell\w*Enabled|kEnable\w+|enableExperimental\w*|featureFlag\w*)\b',v,re.I) for v in edge.get('guards',[]))
+def conditional_node(id):
+ n=nodes[id]
+ return n['file'] in conditional_paths or (n['file']=='lib/features/stats/stats_view.dart' and n['name']=='StatsView')
+def blocked(e,mode):
+ if mode=='all':return False
+ if node_admin(e['to']) or node_admin(e['from']) or is_admin_guard(e):return True
+ if mode=='regular' and (conditional_node(e['to']) or is_feature_guard(e)):return True
+ return False
+def walk(seeds,mode='all'):
+ seen={};q=deque()
+ for seed in seeds:
+  if seed:
+   seen[seed]=None;q.append(seed)
+ while q:
+  v=q.popleft()
+  for edge in outgoing[v]:
+   n=edge['to']
+   if n in seen or blocked(edge,mode):continue
+   seen[n]=edge;q.append(n)
+ return seen
+def chain(reach,target):
+ if target not in reach:return []
+ out=[];v=target
+ while reach[v] is not None:
+  e=reach[v]
+  out.append(e);v=e['from']
+  if len(out)>200:raise RuntimeError('cycle')
+ return list(reversed(out))
+def fmt_node(nid):
+ n=nodes[nid];return (n.get('enclosing')+'.' if n.get('enclosing') and n['enclosing'] not in ('','counter') else '')+str(n['name'])
+def evidence(reach,target):
+ steps=chain(reach,target)
+ return {
+ 'chain':' → '.join([fmt_node(steps[0]['from'])]+[fmt_node(e['to']) for e in steps]) if steps else fmt_node(target),
+ 'depth':len(steps),
+ 'edges':[{'file':e['file'],'line':e['line'],'kind':e['kind'],'guards':e['guards'],'from':fmt_node(e['from']),'to':fmt_node(e['to'])} for e in steps],
+ }
+root=select('lib/main.dart','main')
+assert root, 'main symbol unresolved'
+main_all=walk([root['id']],'all')
+main_user=walk([root['id']],'user')
+main_regular=walk([root['id']],'regular')
+routes_meta={};routes_reaches={}
+for label,(name,file,binding,scope,note) in routes.items():
+ n=select(file,name,'class')
+ if not n:
+  routes_meta[label]={'verified':False,'reason':'declaration unresolved','file':file,'name':name};continue
+ target=n['id']
+ usages=[e for e in incoming[target] if e['file']==binding and e['kind'] in ('instantiate','constructor','constructor tear-off')]
+ if not usages:
+  routes_meta[label]={'verified':False,'reason':'no resolved invocation in exact binding','file':file,'name':name,'binding':binding};continue
+ e=min(usages,key=lambda e:e['line'])
+ root_bound=e['from'] in main_all
+ route_info={'verified':True,'mainReachableBinding':root_bound,'scope':scope,'note':note,
+             'root':target,'binding':f"{e['file']}:{e['line']}",'bindingOwner':fmt_node(e['from'])}
+ routes_meta[label]=route_info
+ mode='regular' if scope=='regular' else 'user' if scope=='conditional' else 'all'
+ routes_reaches[label]=walk([target],mode)
+regular_seeds=[v['root'] for v in routes_meta.values() if v.get('verified') and v.get('scope')=='regular']
+conditional_seeds=[v['root'] for v in routes_meta.values() if v.get('verified') and v.get('scope')=='conditional']
+admin_seeds=[v['root'] for v in routes_meta.values() if v.get('verified') and v.get('scope')=='admin']
+regular=walk([root['id']]+regular_seeds,'regular');user=walk([root['id']]+regular_seeds+conditional_seeds,'user')
+admin=walk(admin_seeds,'all')
+def direct_refs(nid):
+ result=[]
+ for e in incoming[nid]:
+  if e['kind']=='construct class':continue
+  if nodes[e['from']].get('owner')==nid:continue
+  result.append(e)
+ return result
+def ref_display(e):
+ return {'path':e['file'],'line':e['line'],'kind':e['kind'],'owner':fmt_node(e['from']),
+         'ownerId':e['from'],'ownerReachableRegular':e['from'] in regular,'ownerReachableUser':e['from'] in user,
+         'adminSource':node_admin(e['from']),'guards':e.get('guards',[])}
+test_sources={}
+for path in list((repo/'test').rglob('*.dart'))+list((repo/'integration_test').rglob('*.dart')):
+ try:test_sources[str(path.relative_to(repo))]=path.read_text()
+ except OSError:pass
+rows=[]
+for entry in entries:
+ name=entry['name'];file=entry['file'];kind=entry['kind'];line=entry.get('line',0)
+ base={'name':name,'file':file,'indexLine':line,'kind':kind,'designFamily':entry.get('designFamily'),'familyTitle':entry.get('familyTitle'),
+       'oldStoryReady':entry.get('live',False),'visualReference':entry.get('visualReference',False),'previousScreens':entry.get('screens',{}),'previousConsumers':entry.get('consumers',[])}
+ if kind=='gap':
+  rows.append({**base,'classification':'gap-no-declaration','defaultVisible':False,'reason':'Explicit design gap; no Dart declaration or runtime component.'});continue
+ lookup=name.split(' · ')[0]
+ if kind=='local-role':lookup=lookup.split('.')[0]
+ n=select(file,lookup,'class' if kind in ('widget','local-role') else None,line)
+ if not n:
+  rows.append({**base,'classification':'ambiguous-unresolved','defaultVisible':False,'reason':'Exact declaration element not resolved in stated file; do not treat as used.'});continue
+ nid=n['id'];refs=direct_refs(nid)
+ screens={}
+ for label,reach in routes_reaches.items():
+  if nid in reach:
+   route=routes_meta[label]
+   screens[label]={'scope':route['scope'],'binding':route['binding'],'mainReachableBinding':route['mainReachableBinding'],**evidence(reach,nid)}
+ actual_regular=nid in regular;actual_user=nid in user;actual_admin=nid in admin
+ if kind=='local-role':
+  classification='local-role-used' if actual_user else 'local-role-unproven'
+  reason='Source-local composition; not a separate reusable component. Owner reachability reported.'
+ elif actual_regular:
+  classification='live-app'
+  reason='Resolved production construction/API usage via regular app root or verified ordinary shell/nested route.'
+ elif actual_user:
+  classification='conditional-app'
+  reason='Resolved actual user route/feature/platform path, but no ordinary path under static guard split.'
+ elif actual_admin:
+  classification='admin-only'
+  reason='Reachable only via actual admin gate/ComponentLab/diagnostic route; not ordinary app proof.'
+ elif not refs:
+  classification='unused-no-runtime-reference'
+  reason='No resolved production runtime constructor/API references outside declaration/own members.'
+ elif all(node_admin(e['from']) for e in refs):
+  classification='admin-lab-unproven'
+  reason='Resolved references only inside developer/lab code with main path unproven.'
+ elif all(e['from'] not in main_all for e in refs):
+  classification='unreachable-static-reference'
+  reason='Resolved callers exist, but no path from actual app root or verified routes; not counted as used (may be unused wrapper or dynamic entry).'
+ else:
+  classification='ambiguous-dynamic'
+  reason='Resolved calls exist but regular/admin/conditional route attribution is not proven; inspect guards or dynamic dispatch.'
+ test_refs=[p for p,s in test_sources.items() if re.search(r'\b'+re.escape(lookup)+r'(?:\.\w+)?\s*\(',s)]
+ rows.append({**base,'declaration':n,'classification':classification,'defaultVisible':classification=='live-app' and bool(base['visualReference']),
+              'reason':reason,'runtimeRefs':[ref_display(e) for e in refs],
+              'typeOnlyRefs':[ref_display(e) for e in type_in[nid]],
+              'runtimeRefCount':len(refs),'testCallTextRefsNotRuntime':test_refs,
+              'screens':screens,'mainReachable':nid in main_all,
+              'regularProof':evidence(regular,nid) if actual_regular else None,
+              'conditionalProof':evidence(user,nid) if actual_user and not actual_regular else None,
+              'adminProof':evidence(admin,nid) if actual_admin and not actual_user else None})
+families=defaultdict(list)
+for row in rows:
+ f=row.get('designFamily') or row['name'];families[f].append(row)
+family_report={}
+for f,items in families.items():
+ regular_items=[x for x in items if x['classification']=='live-app']
+ conditional_items=[x for x in items if x['classification']=='conditional-app']
+ representative=None
+ visual_items=[x for x in regular_items if x['visualReference']]
+ if visual_items:
+  representative=next((x for x in visual_items if x['oldStoryReady']),visual_items[0])
+ for x in items:
+  x['defaultVisible']=x is representative
+  x['visibleInDefaultFamilyVariants']=x in visual_items
+ family_report[f]={'title':items[0].get('familyTitle') or items[0]['name'],
+   'defaultVisible':bool(visual_items),'representative': {'name':representative['name'],'file':representative['file']} if representative else None,
+   'regularMembers':[{'name':x['name'],'file':x['file']} for x in regular_items],
+   'conditionalMembers':[{'name':x['name'],'file':x['file']} for x in conditional_items],
+   'hiddenNonregularMembers':[{'name':x['name'],'file':x['file'],'classification':x['classification']} for x in items if x['classification']!='live-app']}
+summary={'baseline':'1ca001b7f1d83ef087ae707b36ba4a3e61e35fef','registryRows':len(rows),'classifications':dict(Counter(r['classification'] for r in rows)),
+ 'defaultVisibleFamilies':sum(f['defaultVisible'] for f in family_report.values()),'totalFamilies':len(family_report),
+ 'resolvedFiles':g['files'],'resolvedNodes':len(nodes),'resolvedEdges':len(g['edges']),'resolutionErrors':g['resolutionErrors'],'failures':g['failures'],
+ 'routes':routes_meta,'limits':'Static resolved Dart source audit: actual constructor/API references and explicit/inferred Flutter lifecycle graph; no physical user/account runtime execution, external virtual/dynamic dispatch may remain unproven. Route roots are independently source-bound, main binding reachability separately flagged. Type-only references and tests excluded from actual use.'}
+(D/'registry-usage.json').write_text(json.dumps({'summary':summary,'declarations':rows,'families':family_report},ensure_ascii=False,indent=2))
+(D/'registry-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+print(json.dumps({k:v for k,v in summary.items() if k not in ('failures','routes')},ensure_ascii=False,indent=2))
+for label,info in routes_meta.items():print(label,info.get('verified'),info.get('mainReachableBinding'),info.get('binding'),len(routes_reaches.get(label,{})))
+for row in rows:
+ if row['classification'] not in ('live-app','gap-no-declaration'):print(row['classification'],row['name'],row.get('runtimeRefCount'),row['file'])
