@@ -1,0 +1,5675 @@
+[
+  {
+    "name": "AppHoldToReorderListener",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+    "line": 32,
+    "kind": "widget",
+    "decl": "class AppHoldToReorderListener extends ReorderableDragStartListener",
+    "ctor": "const AppHoldToReorderListener({\n    super.key,\n    required super.index,\n    required super.child,\n    this.delay = kAppHoldToReorderDelay,\n  });",
+    "tokens": [
+      "kAppHoldToReorderDelay"
+    ],
+    "spec": [],
+    "consumers": [
+      "lib/features/paths/widgets/path_stage_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppReorderHandle",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+    "line": 127,
+    "kind": "widget",
+    "decl": "class AppReorderHandle extends StatelessWidget",
+    "ctor": "const AppReorderHandle({\n    super.key,\n    required this.index,\n    required this.tooltip,\n  });",
+    "tokens": [
+      "colorScheme.onSurfaceVariant"
+    ],
+    "spec": [
+      {
+        "line": 150,
+        "code": "width: 36,"
+      },
+      {
+        "line": 151,
+        "code": "height: 36,"
+      },
+      {
+        "line": 152,
+        "code": "child: Icon(Icons.drag_indicator_rounded, size: 20, color: color),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppReorderableList",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+    "line": 55,
+    "kind": "widget",
+    "decl": "class AppReorderableList extends StatelessWidget",
+    "ctor": "const AppReorderableList({\n    super.key,\n    required this.itemCount,\n    required this.itemKeyBuilder,\n    required this.itemBuilder,\n    required this.onReorder,\n    required this.dragLabelBuilder,\n    this.dragHandleBuilder,\n    this.header,\n    this.footer,\n    this.padding = EdgeInsets.zero,\n    this.spacing = 8,\n    this.physics,\n    this.primary,\n    this.shrinkWrap = false,\n    this.onReorderStart,\n    this.onReorderEnd,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 66,
+        "code": "this.padding = EdgeInsets.zero,"
+      },
+      {
+        "line": 98,
+        "code": "padding: EdgeInsets.only("
+      },
+      {
+        "line": 118,
+        "code": "padding: padding,"
+      }
+    ],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/paths/widgets/path_stage_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryGlyph",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/category_icon_system.dart",
+    "line": 765,
+    "kind": "widget",
+    "decl": "class CategoryGlyph extends StatelessWidget",
+    "ctor": "const CategoryGlyph({super.key, required this.category,\n    this.size = 24, this.color, this.selected = false});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 784,
+        "code": "size: size, color: color, semanticLabel: category.name,"
+      }
+    ],
+    "consumers": [
+      "lib/features/notes/widgets/notes_folder_pane.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/categories/category_row_widget.dart",
+      "lib/features/timeline/timeline_record_card.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ComponentLabPage",
+    "family": "Другие общие компоненты",
+    "file": "lib/features/dev/component_lab_view.dart",
+    "line": 25,
+    "kind": "widget",
+    "decl": "class ComponentLabPage extends StatelessWidget",
+    "ctor": "const ComponentLabPage({super.key});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 27,
+        "code": "static const routeName = '/internal/component-lab';"
+      },
+      {
+        "line": 46,
+        "code": "padding: const EdgeInsets.all(16),"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/shared/shell_more_menu.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Административная страница; не UI-примитив",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EagerDayContentStrip",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/widgets/day_content_strip.dart",
+    "line": 81,
+    "kind": "widget",
+    "decl": "class EagerDayContentStrip extends StatefulWidget",
+    "ctor": "const EagerDayContentStrip({\n    super.key,\n    required this.screen,\n    required this.dates,\n    required this.initialIndex,\n    required this.activeIndex,\n    required this.itemBuilder,\n    required this.onIndexChanged,\n    this.controller,\n    this.physics = const PageScrollPhysics(),\n    this.scrollLocked = false,\n    this.onUserDragStart,\n    this.onUserDragEnd,\n    this.onScrollTick,\n    this.canRevealDate,\n    this.onRevealBlocked,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 255,
+        "code": "width: width,"
+      },
+      {
+        "line": 256,
+        "code": "height: height,"
+      }
+    ],
+    "consumers": [
+      "lib/features/timeline/timeline_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "LazyIndexedStack",
+    "family": "Другие общие компоненты",
+    "file": "lib/core/widgets/lazy_indexed_stack.dart",
+    "line": 5,
+    "kind": "widget",
+    "decl": "class LazyIndexedStack extends StatefulWidget",
+    "ctor": "const LazyIndexedStack({\n    super.key,\n    required this.index,\n    required this.children,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 21,
+        "code": "static const List<String> _tabNames = ["
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/shared/diagnostics/performance/runtime_flags.dart",
+      "lib/shared/diagnostics/performance/shell_flags.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanningTimelineBoundsSheet",
+    "family": "Другие общие компоненты",
+    "file": "lib/features/planning/settings/planning_timeline_bounds_sheet.dart",
+    "line": 2,
+    "kind": "widget",
+    "decl": "class PlanningTimelineBoundsSheet extends StatefulWidget",
+    "ctor": "const PlanningTimelineBoundsSheet({\n    super.key,\n    required this.initialStart,\n    required this.initialEnd,\n    required this.onBoundsChanged,\n    required this.title,\n    required this.helper,\n    required this.valueSummaryBuilder,\n    required this.prevDayMarker,\n    required this.nextDayMarker,\n    this.header,\n    this.embedded = false,\n  });",
+    "tokens": [
+      "textTheme.bodySmall",
+      "textTheme.titleMedium",
+      "textTheme.titleSmall"
+    ],
+    "spec": [
+      {
+        "line": 75,
+        "code": "if (widget.header != null) const Divider(height: 1),"
+      },
+      {
+        "line": 80,
+        "code": "const SizedBox(height: 4),"
+      },
+      {
+        "line": 87,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 91,
+        "code": "fontWeight: FontWeight.w600,"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/menu/life_os_planning_settings_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsMenuIcon",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 742,
+    "kind": "widget",
+    "decl": "class AppSettingsMenuIcon extends StatelessWidget",
+    "ctor": "const AppSettingsMenuIcon({super.key, required this.icon});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 750,
+        "code": "width: 42,"
+      },
+      {
+        "line": 751,
+        "code": "height: 42,"
+      },
+      {
+        "line": 755,
+        "code": "borderRadius: BorderRadius.circular(12),"
+      },
+      {
+        "line": 757,
+        "code": "child: Icon(icon, size: 22, color: scheme.onSurface),"
+      }
+    ],
+    "consumers": [
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppTimezoneIcon",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/app_timezone_icon.dart",
+    "line": 6,
+    "kind": "widget",
+    "decl": "class AppTimezoneIcon extends StatelessWidget",
+    "ctor": "const AppTimezoneIcon({\n    required this.timezoneKey,\n    this.size = 32,\n    this.color,\n    super.key,\n  });",
+    "tokens": [
+      "colorScheme.onSurface"
+    ],
+    "spec": [],
+    "consumers": [
+      "lib/core/widgets/timezone_quick_picker.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryBreadcrumb",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/chip_component.dart",
+    "line": 18,
+    "kind": "widget",
+    "decl": "class CategoryBreadcrumb extends StatelessWidget",
+    "ctor": "const CategoryBreadcrumb({\n    super.key,\n    required this.breadcrumbPath,\n    required this.accentColor,\n    this.showPlate = true,\n    this.leadingIcon,\n  });",
+    "tokens": [
+      "textTheme.labelMedium",
+      "textTheme.labelSmall"
+    ],
+    "spec": [
+      {
+        "line": 54,
+        "code": "fontWeight: FontWeight.w700,"
+      },
+      {
+        "line": 55,
+        "code": "fontSize: 11,"
+      },
+      {
+        "line": 56,
+        "code": "height: 1.15,"
+      },
+      {
+        "line": 60,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 61,
+        "code": "fontSize: 12,"
+      },
+      {
+        "line": 62,
+        "code": "height: 1.15,"
+      },
+      {
+        "line": 68,
+        "code": "padding: showPlate ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4) : EdgeInsets.zero,"
+      },
+      {
+        "line": 71,
+        "code": "borderRadius: BorderRadius.circular(100),"
+      },
+      {
+        "line": 76,
+        "code": "spacing: 0,"
+      },
+      {
+        "line": 80,
+        "code": "padding: const EdgeInsetsDirectional.only(end: 5), child: leadingIcon!(fg)),"
+      },
+      {
+        "line": 84,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 3),"
+      }
+    ],
+    "consumers": [
+      "lib/features/timeline/timeline_record_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryChip",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/chip_component.dart",
+    "line": 103,
+    "kind": "widget",
+    "decl": "class CategoryChip extends StatelessWidget",
+    "ctor": "const CategoryChip({\n    super.key,\n    required this.mode,\n    required this.label,\n    required this.color,\n    required this.icon,\n    this.selected = false,\n    this.onTap,\n\n    /// When [onTap] is null (e.g. task card), use true so dot/icon/circle chips\n    /// layout at their **visual** size (not 44×44), keeping the glyph left-aligned\n    /// with adjacent title text. Tappable strips should leave this false.\n    this.compactGlyphLayout = false,\n    this.variant = CategoryChipVariant.compactCard,\n\n    /// Edit-sheet pickers keep 44px touch targets but use less tiny visuals.\n    this.prominentVisuals = false,\n\n    /// Synthetic “No Tags” strip id ([Tag.tagId] == -1): solid B/W + inverted text.\n    /// All other tags (even #000000) use translucent letter-chip styling.\n    this.syntheticNoTagsMonochrome = false,\n    this.editorInteraction = false,\n  });",
+    "tokens": [
+      "colorScheme.surfaceContainerHighest",
+      "textTheme.labelMedium",
+      "textTheme.labelSmall"
+    ],
+    "spec": [
+      {
+        "line": 141,
+        "code": "static const double _glyphTapExtent = 44;"
+      },
+      {
+        "line": 177,
+        "code": "size: large ? 34 : 26,"
+      },
+      {
+        "line": 205,
+        "code": "width: glyphSide,"
+      },
+      {
+        "line": 206,
+        "code": "height: glyphSide,"
+      },
+      {
+        "line": 218,
+        "code": "width: glyphSide,"
+      },
+      {
+        "line": 219,
+        "code": "height: glyphSide,"
+      },
+      {
+        "line": 235,
+        "code": ": SizedBox(width: glyphSide, height: glyphSide, child: inner);"
+      },
+      {
+        "line": 241,
+        "code": "borderRadius: BorderRadius.circular(tapRadius),"
+      },
+      {
+        "line": 248,
+        "code": "static const double compactChipHeight = 22;"
+      },
+      {
+        "line": 251,
+        "code": "static const double interactiveChipHeight = 31;"
+      },
+      {
+        "line": 253,
+        "code": "static const double _compactChipHeight = compactChipHeight;"
+      },
+      {
+        "line": 254,
+        "code": "static const double _interactiveChipHeight = interactiveChipHeight;"
+      },
+      {
+        "line": 256,
+        "code": "static const StrutStyle _pillLabelStrut = StrutStyle("
+      },
+      {
+        "line": 258,
+        "code": "height: 1.0,"
+      },
+      {
+        "line": 262,
+        "code": "static const TextHeightBehavior _pillLabelHeightBehavior = TextHeightBehavior("
+      },
+      {
+        "line": 273,
+        "code": "?.copyWith(fontWeight: FontWeight.w600, height: 1.0, color: color);"
+      },
+      {
+        "line": 285,
+        "code": "height: large ? _interactiveChipHeight : _compactChipHeight,"
+      },
+      {
+        "line": 286,
+        "code": "padding: EdgeInsets.symmetric(horizontal: large ? 12 : 6),"
+      },
+      {
+        "line": 310,
+        "code": "final stadium = BorderRadius.circular(100);"
+      },
+      {
+        "line": 315,
+        "code": "textColor: Colors.white,"
+      },
+      {
+        "line": 317,
+        "code": "color: Colors.black,"
+      },
+      {
+        "line": 319,
+        "code": "border: Border.all(color: Colors.black),"
+      },
+      {
+        "line": 327,
+        "code": "textColor: Colors.black,"
+      },
+      {
+        "line": 329,
+        "code": "color: Colors.white,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/profile/tag_settings_view.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategorySvgIcon",
+    "family": "Иконки и теги",
+    "file": "lib/core/category_icon_system.dart",
+    "line": 729,
+    "kind": "widget",
+    "decl": "class CategorySvgIcon extends StatelessWidget",
+    "ctor": "const CategorySvgIcon({super.key, required this.selection,\n    this.size = 24, this.color, this.semanticLabel});",
+    "tokens": [
+      "colorScheme.onSurface"
+    ],
+    "spec": [
+      {
+        "line": 747,
+        "code": "width: size, height: size, fit: BoxFit.contain,"
+      },
+      {
+        "line": 760,
+        "code": "return Icon(glyph, size: size, color: tint,"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/categories/category_appearance_sheet.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/categories/category_icon_picker.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TagDisplayModeScope",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/tag_display_mode_scope.dart",
+    "line": 5,
+    "kind": "widget",
+    "decl": "class TagDisplayModeScope extends InheritedWidget",
+    "ctor": "const TagDisplayModeScope({\n    super.key,\n    required this.mode,\n    required super.child,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/core/widgets/chip_component.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TagQuickPickStrip",
+    "family": "Иконки и теги",
+    "file": "lib/core/widgets/chip_component.dart",
+    "line": 435,
+    "kind": "widget",
+    "decl": "class TagQuickPickStrip extends StatefulWidget",
+    "ctor": "const TagQuickPickStrip({\n    super.key,\n    required this.tags,\n    required this.selected,\n    required this.onToggle,\n    this.fallbackColor,\n    this.variant = CategoryChipVariant.compactCard,\n    this.prominentVisuals = false,\n    this.externalSelectionRing = false,\n    this.editorInteraction = false,\n\n    /// When set, the strip uses a horizontal [ReorderableListView];",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 552,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 563,
+        "code": "shadowColor: Colors.black38,"
+      },
+      {
+        "line": 564,
+        "code": "borderRadius: BorderRadius.circular(12),"
+      },
+      {
+        "line": 566,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 594,
+        "code": "if (i < widget.tags.length - 1) const SizedBox(width: 8),"
+      },
+      {
+        "line": 607,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 610,
+        "code": "separatorBuilder: (context, index) => const SizedBox(width: 8),"
+      }
+    ],
+    "consumers": [
+      "lib/features/planning/widgets/planning_quick_add_strip.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "В изолированном стенде требуется ограниченная высота родителя горизонтального ListView; standalone-проверка не прошла."
+  },
+  {
+    "name": "AppPhysicalDragSurface",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/life_card.dart",
+    "line": 138,
+    "kind": "widget",
+    "decl": "class AppPhysicalDragSurface extends StatefulWidget",
+    "ctor": "const AppPhysicalDragSurface({\n    super.key,\n    required this.phase,\n    required this.child,\n    this.verticalVelocity = 0,\n    this.resizeAlignment = Alignment.center,\n    this.borderRadius = const BorderRadius.all(Radius.circular(12)),\n  });",
+    "tokens": [
+      "kAppPhysicalCardSpring"
+    ],
+    "spec": [
+      {
+        "line": 145,
+        "code": "this.borderRadius = const BorderRadius.all(Radius.circular(12)),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppPhysicalDragVisual",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/life_card.dart",
+    "line": 63,
+    "kind": "widget",
+    "decl": "class AppPhysicalDragVisual extends StatelessWidget",
+    "ctor": "const AppPhysicalDragVisual({\n    super.key,\n    required this.phase,\n    required this.progress,\n    required this.child,\n    this.verticalVelocity = 0,\n    this.resizeAlignment = Alignment.center,\n    this.borderRadius = const BorderRadius.all(Radius.circular(12)),\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 71,
+        "code": "this.borderRadius = const BorderRadius.all(Radius.circular(12)),"
+      }
+    ],
+    "consumers": [
+      "lib/features/planning/time_view/time_view_hour_grid.dart",
+      "lib/features/planning/widgets/planning_list_helpers.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppTaskCard",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/life_card.dart",
+    "line": 359,
+    "kind": "widget",
+    "decl": "class AppTaskCard extends StatelessWidget",
+    "ctor": "const AppTaskCard({\n    super.key,\n    required this.title,\n    this.subtitle,\n    this.state = LifeCardState.normal,\n    this.density = LifeCardDensity.regular,\n    this.type = AppTaskCardType.task,\n    this.categoryColor,\n    this.leadingIcon,\n    this.trailing,\n    this.tags = const [],\n    this.checklistCount,\n    this.notes,\n    this.repeats = false,\n    this.timeLabel,\n    this.activeLabel,\n    this.onTap,\n  });",
+    "tokens": [
+      "textTheme.bodySmall",
+      "textTheme.titleMedium",
+      "textTheme.titleSmall"
+    ],
+    "spec": [
+      {
+        "line": 421,
+        "code": "fontWeight: FontWeight.w700,"
+      },
+      {
+        "line": 437,
+        "code": "width: density == LifeCardDensity.compact ? 30 : 36,"
+      },
+      {
+        "line": 438,
+        "code": "height: density == LifeCardDensity.compact ? 30 : 36,"
+      },
+      {
+        "line": 441,
+        "code": "borderRadius: BorderRadius.circular(12),"
+      },
+      {
+        "line": 446,
+        "code": "size: density == LifeCardDensity.compact ? 17 : 20,"
+      },
+      {
+        "line": 449,
+        "code": "const SizedBox(width: 12),"
+      },
+      {
+        "line": 460,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 470,
+        "code": "const SizedBox(height: 3),"
+      },
+      {
+        "line": 479,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 481,
+        "code": "spacing: 6,"
+      },
+      {
+        "line": 508,
+        "code": "if (trailing != null) ...[const SizedBox(width: 8), trailing!],"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "LifeCard",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/life_card.dart",
+    "line": 239,
+    "kind": "widget",
+    "decl": "class LifeCard extends StatelessWidget",
+    "ctor": "const LifeCard({\n    super.key,\n    required this.child,\n    this.state = LifeCardState.normal,\n    this.density = LifeCardDensity.regular,\n    this.onTap,\n    this.leadingAccentColor,\n    this.semanticLabel,\n  });",
+    "tokens": [
+      "AppColors.cardSurface"
+    ],
+    "spec": [
+      {
+        "line": 263,
+        "code": "LifeCardDensity.compact => const EdgeInsets.symmetric("
+      },
+      {
+        "line": 267,
+        "code": "LifeCardDensity.regular => const EdgeInsets.all(14),"
+      },
+      {
+        "line": 280,
+        "code": ": AppColors.cardSurface;"
+      },
+      {
+        "line": 286,
+        "code": "borderRadius: BorderRadius.circular(18),"
+      },
+      {
+        "line": 289,
+        "code": "width: _isSelected || _isActive ? 1.5 : 1,"
+      },
+      {
+        "line": 303,
+        "code": "borderRadius: BorderRadius.circular(18),"
+      },
+      {
+        "line": 307,
+        "code": "borderRadius: BorderRadius.circular(18),"
+      },
+      {
+        "line": 312,
+        "code": "Container(width: 4, color: accent),"
+      },
+      {
+        "line": 315,
+        "code": "padding: _padding,"
+      },
+      {
+        "line": 347,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 349,
+        "code": "borderRadius: BorderRadius.circular(18),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCard",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_card.dart",
+    "line": 36,
+    "kind": "widget",
+    "decl": "class PlanCard extends StatelessWidget",
+    "ctor": "const PlanCard({\n    super.key,\n    required this.task,\n    required this.planTrackedSeconds,\n    required this.planEstimatedSeconds,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.highlightAsRunning,\n    required this.toggleDoneEnabled,\n    required this.onToggleDone,\n    required this.onBodyTap,\n    this.onLongPress,\n    this.onPlay,\n    required this.onOpenMenu,\n    this.timelineBlock = false,\n    this.timelineInteracting = false,\n    this.timelineScheduleConflict = false,\n    this.timelineTimeLabel,\n    this.timelineBlockHeightPx,\n  });",
+    "tokens": [
+      "kPlanTimeCardMinHeightPx",
+      "kShellDesktopContentHorizontalPadding"
+    ],
+    "spec": [
+      {
+        "line": 101,
+        "code": "splashColor: Colors.transparent,"
+      },
+      {
+        "line": 102,
+        "code": "highlightColor: Colors.transparent,"
+      },
+      {
+        "line": 103,
+        "code": "hoverColor: Colors.transparent,"
+      },
+      {
+        "line": 105,
+        "code": "overlayColor: WidgetStateProperty.all(Colors.transparent),"
+      },
+      {
+        "line": 147,
+        "code": "splashColor: Colors.transparent,"
+      },
+      {
+        "line": 148,
+        "code": "highlightColor: Colors.transparent,"
+      },
+      {
+        "line": 149,
+        "code": "hoverColor: Colors.transparent,"
+      },
+      {
+        "line": 151,
+        "code": "overlayColor: WidgetStateProperty.all(Colors.transparent),"
+      },
+      {
+        "line": 166,
+        "code": "width: double.infinity,"
+      }
+    ],
+    "consumers": [
+      "lib/features/planning/planning_page.dart",
+      "lib/features/planning/widgets/planning_frozen_day_list.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_cards_demo.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardBodyTapShell",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 444,
+    "kind": "widget",
+    "decl": "class PlanCardBodyTapShell extends StatelessWidget",
+    "ctor": "const PlanCardBodyTapShell({\n    required this.child,\n    this.onTap,\n    this.onLongPress,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 459,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 463,
+        "code": "hoverColor: Colors.transparent,"
+      },
+      {
+        "line": 464,
+        "code": "splashColor: Colors.transparent,"
+      },
+      {
+        "line": 465,
+        "code": "highlightColor: Colors.transparent,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardCheckbox",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 9,
+    "kind": "widget",
+    "decl": "class PlanCardCheckbox extends StatefulWidget",
+    "ctor": "const PlanCardCheckbox({\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.size = PlanCardGeom.controlSize,\n  });",
+    "tokens": [
+      "PlanCardGeom.controlSize"
+    ],
+    "spec": [
+      {
+        "line": 99,
+        "code": "width: widget.size,"
+      },
+      {
+        "line": 100,
+        "code": "height: widget.size,"
+      },
+      {
+        "line": 104,
+        "code": "borderRadius: BorderRadius.circular(widget.size * 0.28),"
+      },
+      {
+        "line": 108,
+        "code": "color: Color(0x38000000),"
+      },
+      {
+        "line": 125,
+        "code": "size: widget.size * 0.56,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/features/paths/widgets/path_stage_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardControlRail",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 472,
+    "kind": "widget",
+    "decl": "class PlanCardControlRail extends StatelessWidget",
+    "ctor": "const PlanCardControlRail({\n    required this.showPlay,\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.expandSpacer = false,\n    this.controlSize = PlanCardGeom.controlSize,\n  });",
+    "tokens": [
+      "PlanCardGeom.checkboxPlayGap",
+      "PlanCardGeom.controlSize"
+    ],
+    "spec": [
+      {
+        "line": 500,
+        "code": "width: controlSize,"
+      },
+      {
+        "line": 511,
+        "code": "size: controlSize,"
+      },
+      {
+        "line": 513,
+        "code": "const SizedBox(height: PlanCardGeom.checkboxPlayGap),"
+      },
+      {
+        "line": 515,
+        "code": "PlanCardPlayButton(onPlay: onPlay, size: controlSize)"
+      },
+      {
+        "line": 517,
+        "code": "SizedBox(width: controlSize, height: controlSize),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardFooterRow",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+    "line": 74,
+    "kind": "widget",
+    "decl": "class PlanCardFooterRow extends StatelessWidget",
+    "ctor": "const PlanCardFooterRow({\n    required this.categoryTrail,\n    required this.timeLabel,\n    required this.scheduleConflict,\n    required this.categoryColor,\n  });",
+    "tokens": [
+      "PlanCardGeom.footerTextHeight",
+      "PlanCardGeom.footerTimeGap",
+      "PlanCardGeom.footerTimeRightSafePad"
+    ],
+    "spec": [
+      {
+        "line": 93,
+        "code": "minHeight: PlanCardGeom.footerTextHeight,"
+      },
+      {
+        "line": 104,
+        "code": "fontSize: 11,"
+      },
+      {
+        "line": 105,
+        "code": "height: 1.2,"
+      },
+      {
+        "line": 106,
+        "code": "fontWeight: FontWeight.w400,"
+      },
+      {
+        "line": 113,
+        "code": "padding: const EdgeInsets.only("
+      },
+      {
+        "line": 123,
+        "code": "padding: const EdgeInsets.only(left: 4),"
+      },
+      {
+        "line": 126,
+        "code": "size: 12,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardInvariantBody",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+    "line": 132,
+    "kind": "widget",
+    "decl": "class PlanCardInvariantBody extends StatelessWidget",
+    "ctor": "const PlanCardInvariantBody({\n    required this.task,\n    required this.titleMaxLines,\n    required this.visibleTags,\n    required this.displayIsDone,\n    required this.hasRepeat,\n    required this.metaIcons,\n    required this.progressSlot,\n    required this.categoryTrail,\n    required this.timeLabel,\n    required this.scheduleConflict,\n    required this.categoryColor,\n    required this.spacing,\n    this.anchorFooterBottom = false,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  });",
+    "tokens": [
+      "PlanCardGeom.controlSize",
+      "PlanCardGeom.tagsToProgressGap",
+      "colorScheme.onSurfaceVariant"
+    ],
+    "spec": [
+      {
+        "line": 185,
+        "code": "height: PlanCardGeom.controlSize,"
+      },
+      {
+        "line": 205,
+        "code": "height: spacing.tagsSlotHeight(hasTags: true),"
+      },
+      {
+        "line": 209,
+        "code": "padding: EdgeInsets.only(top: spacing.titleToTagsGap),"
+      },
+      {
+        "line": 217,
+        "code": "SizedBox(height: spacing.footerBlockGap),"
+      },
+      {
+        "line": 240,
+        "code": "height: PlanCardGeom.controlSize,"
+      },
+      {
+        "line": 261,
+        "code": "padding: const EdgeInsets.only(top: 3, bottom: 5),"
+      },
+      {
+        "line": 267,
+        "code": "fontSize: 12,"
+      },
+      {
+        "line": 268,
+        "code": "height: 1.3,"
+      },
+      {
+        "line": 274,
+        "code": "height: spacing.tagsSlotHeight(hasTags: visibleTags.isNotEmpty),"
+      },
+      {
+        "line": 279,
+        "code": "padding: EdgeInsets.only(top: spacing.titleToTagsGap),"
+      },
+      {
+        "line": 285,
+        "code": "SizedBox(height: PlanCardGeom.tagsToProgressGap),"
+      },
+      {
+        "line": 287,
+        "code": "SizedBox(height: spacing.footerBlockGap),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardMenuButton",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 290,
+    "kind": "widget",
+    "decl": "class PlanCardMenuButton extends StatefulWidget",
+    "ctor": "const PlanCardMenuButton({\n    required this.onOpenMenu,\n    this.size = PlanCardGeom.menuSize,\n    this.subtleBackground = false,\n  });",
+    "tokens": [
+      "PlanCardGeom.menuSize"
+    ],
+    "spec": [
+      {
+        "line": 322,
+        "code": "width: widget.size,"
+      },
+      {
+        "line": 323,
+        "code": "height: widget.size,"
+      },
+      {
+        "line": 337,
+        "code": "size: 18,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardPlayButton",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 139,
+    "kind": "widget",
+    "decl": "class PlanCardPlayButton extends StatefulWidget",
+    "ctor": "const PlanCardPlayButton({\n    this.onPlay,\n    this.size = PlanCardGeom.controlSize,\n  });",
+    "tokens": [
+      "PlanCardGeom.controlSize",
+      "PlanCardGeom.playIconCornerRadius",
+      "PlanCardGeom.playIconHeight",
+      "PlanCardGeom.playIconWidth",
+      "colorScheme.onSurface"
+    ],
+    "spec": [
+      {
+        "line": 168,
+        "code": "width: widget.size,"
+      },
+      {
+        "line": 169,
+        "code": "height: widget.size,"
+      },
+      {
+        "line": 174,
+        "code": ": Colors.transparent,"
+      },
+      {
+        "line": 181,
+        "code": "size: const Size("
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardProgressRow",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+    "line": 359,
+    "kind": "widget",
+    "decl": "class PlanCardProgressRow extends StatelessWidget",
+    "ctor": "const PlanCardProgressRow({\n    required this.trackedSeconds,\n    required this.estimatedSeconds,\n    required this.categoryColor,\n    this.compact = false,\n    this.alwaysShowTrack = false,\n    this.trackHeight = 2,\n  });",
+    "tokens": [
+      "colorScheme.error"
+    ],
+    "spec": [
+      {
+        "line": 408,
+        "code": "final trackRadius = BorderRadius.circular(trackHeight / 2);"
+      },
+      {
+        "line": 413,
+        "code": "height: trackHeight,"
+      },
+      {
+        "line": 419,
+        "code": "color: const Color(0x61D9D9D9),"
+      },
+      {
+        "line": 441,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 447,
+        "code": "fontSize: 10,"
+      },
+      {
+        "line": 448,
+        "code": "height: 1.1,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardProgressSlot",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+    "line": 10,
+    "kind": "widget",
+    "decl": "class PlanCardProgressSlot extends StatefulWidget",
+    "ctor": "const PlanCardProgressSlot({\n    required this.planTrackedSeconds,\n    required this.categoryColor,\n    this.planEstimatedSeconds,\n    this.isRunning = false,\n    this.spacing = PlanCardVerticalSpacing.shared,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 91,
+        "code": "height: slotHeight,"
+      },
+      {
+        "line": 96,
+        "code": "height: widget.spacing.actualTimeSlotHeight,"
+      },
+      {
+        "line": 108,
+        "code": "fontSize: 10,"
+      },
+      {
+        "line": 109,
+        "code": "height: 1.2,"
+      },
+      {
+        "line": 110,
+        "code": "fontWeight: FontWeight.w500,"
+      },
+      {
+        "line": 117,
+        "code": "SizedBox(height: widget.spacing.progressAfterActualGap),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardRailShell",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+    "line": 300,
+    "kind": "widget",
+    "decl": "class PlanCardRailShell extends StatelessWidget",
+    "ctor": "const PlanCardRailShell({\n    required this.showPlay,\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    required this.spacing,\n    required this.body,\n    this.fillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n  });",
+    "tokens": [
+      "PlanCardGeom.padLeft",
+      "PlanCardGeom.padRight",
+      "PlanCardGeom.railToContentGap"
+    ],
+    "spec": [
+      {
+        "line": 330,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 351,
+        "code": "const SizedBox(width: PlanCardGeom.railToContentGap),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardRecurringGlyph",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 272,
+    "kind": "widget",
+    "decl": "class PlanCardRecurringGlyph extends StatelessWidget",
+    "ctor": "const PlanCardRecurringGlyph({this.displayIsDone = false});",
+    "tokens": [
+      "PlanCardGeom.recurringIconSize"
+    ],
+    "spec": [
+      {
+        "line": 284,
+        "code": "size: PlanCardGeom.recurringIconSize,"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardTagsRow",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+    "line": 10,
+    "kind": "widget",
+    "decl": "class PlanCardTagsRow extends StatelessWidget",
+    "ctor": "const PlanCardTagsRow({required this.tags, this.trailing});",
+    "tokens": [
+      "PlanCardGeom.tagGap",
+      "PlanCardGeom.tagRowHeight"
+    ],
+    "spec": [
+      {
+        "line": 20,
+        "code": "height: PlanCardGeom.tagRowHeight,"
+      },
+      {
+        "line": 29,
+        "code": "const SizedBox(width: PlanCardGeom.tagGap),"
+      },
+      {
+        "line": 45,
+        "code": "if (trailing != null) ...[const SizedBox(width: 8), trailing!],"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardTimeText",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+    "line": 52,
+    "kind": "widget",
+    "decl": "class PlanCardTimeText extends StatelessWidget",
+    "ctor": "const PlanCardTimeText({required this.label});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 65,
+        "code": "fontSize: 11,"
+      },
+      {
+        "line": 66,
+        "code": "height: 1.0,"
+      },
+      {
+        "line": 67,
+        "code": "fontWeight: FontWeight.w400,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardTitleRow",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+    "line": 377,
+    "kind": "widget",
+    "decl": "class PlanCardTitleRow extends StatelessWidget",
+    "ctor": "const PlanCardTitleRow({\n    required this.title,\n    required this.displayIsDone,\n    required this.hasRepeat,\n    required this.maxLines,\n    this.metaIcons = const [],\n  });",
+    "tokens": [
+      "PlanCardGeom.titleToRecurringGap"
+    ],
+    "spec": [
+      {
+        "line": 395,
+        "code": "fontSize: 16,"
+      },
+      {
+        "line": 397,
+        "code": "height: 1.2,"
+      },
+      {
+        "line": 398,
+        "code": "fontWeight: FontWeight.w400,"
+      },
+      {
+        "line": 425,
+        "code": "const SizedBox(width: PlanCardGeom.titleToRecurringGap),"
+      },
+      {
+        "line": 427,
+        "code": "padding: const EdgeInsets.only(top: 1),"
+      },
+      {
+        "line": 436,
+        "code": "padding: const EdgeInsets.only(left: 4),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanCardWatermark",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+    "line": 139,
+    "kind": "widget",
+    "decl": "class PlanCardWatermark extends StatelessWidget",
+    "ctor": "const PlanCardWatermark({\n    required this.icon,\n    required this.color,\n    required this.density,\n    required this.cardWidth,\n    required this.cardHeight,\n    this.liftForTimeView = false,\n  });",
+    "tokens": [
+      "PlanCardGeom.refHeight",
+      "PlanCardGeom.refWidth"
+    ],
+    "spec": [
+      {
+        "line": 156,
+        "code": "static const double _opacity = 0.04;"
+      },
+      {
+        "line": 166,
+        "code": "size: 102.68,"
+      },
+      {
+        "line": 168,
+        "code": "PlanTimeTaskCardDensity.medium => (left: 183.0, top: 33.40, size: 149.80),"
+      },
+      {
+        "line": 169,
+        "code": "PlanTimeTaskCardDensity.large => (left: 128.93, top: 60.01, size: 230.48),"
+      },
+      {
+        "line": 190,
+        "code": "size: size,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanTimeTaskCard",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+    "line": 26,
+    "kind": "widget",
+    "decl": "class PlanTimeTaskCard extends StatefulWidget",
+    "ctor": "const PlanTimeTaskCard({\n    super.key,\n    required this.task,\n    required this.density,\n    required this.timeLabel,\n    this.surface = PlanCardSurface.timeline,\n    this.timelineVisualDensity,\n    this.timelineBlockHeightPx,\n    this.displayIsDone = false,\n    this.selectMode = false,\n    this.isSelected = false,\n    this.highlightAsRunning = false,\n    this.interacting = false,\n    this.toggleDoneEnabled = true,\n    this.planTrackedSeconds = 0,\n    this.planEstimatedSeconds,\n    this.scheduleConflict = false,\n    this.metaIcons = const [],\n    this.showFooterBreadcrumb = true,\n    this.showProgressBar = true,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onTap,\n    this.onLongPress,\n  });",
+    "tokens": [
+      "PlanCardGeom.controlSize",
+      "PlanCardGeom.padRight",
+      "PlanCardGeom.padTopMediumLarge",
+      "PlanCardGeom.radius",
+      "PlanCardGeom.refWidth",
+      "PlanCardGeom.watermarkMinCardHeight",
+      "colorScheme.primary",
+      "kPlanTimeCardMinHeightPx"
+    ],
+    "spec": [
+      {
+        "line": 180,
+        "code": "width: 28,"
+      },
+      {
+        "line": 181,
+        "code": "height: 28,"
+      },
+      {
+        "line": 183,
+        "code": "icon: const Icon(Icons.map_outlined, size: 18),"
+      },
+      {
+        "line": 185,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 265,
+        "code": "spacing: cardSpacing,"
+      },
+      {
+        "line": 289,
+        "code": "spacing: cardSpacing,"
+      },
+      {
+        "line": 359,
+        "code": "spacing: cardSpacing,"
+      },
+      {
+        "line": 385,
+        "code": "spacing: cardSpacing,"
+      },
+      {
+        "line": 402,
+        "code": "borderRadius: BorderRadius.circular(PlanCardGeom.radius),"
+      },
+      {
+        "line": 403,
+        "code": "border: Border.all(color: borderColor, width: borderWidth),"
+      },
+      {
+        "line": 417,
+        "code": "borderRadius: BorderRadius.circular(PlanCardGeom.radius),"
+      },
+      {
+        "line": 452,
+        "code": "padding: EdgeInsets.only("
+      },
+      {
+        "line": 459,
+        "code": "height: resolvedHeight,"
+      },
+      {
+        "line": 460,
+        "code": "width: w.isFinite ? w : null,"
+      },
+      {
+        "line": 491,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 510,
+        "code": "constraints: BoxConstraints(minHeight: minH),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_card.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/calendar/calendar_task_group_sheet.dart",
+      "lib/features/planning/widgets/planning_frozen_day_list.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_cards_demo.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewCompactLayout",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 349,
+    "kind": "widget",
+    "decl": "class TimeViewCompactLayout extends StatelessWidget",
+    "ctor": "const TimeViewCompactLayout({required this.common, required this.heightPx});",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewCompactTagPill",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+    "line": 84,
+    "kind": "widget",
+    "decl": "class TimeViewCompactTagPill extends StatelessWidget",
+    "ctor": "const TimeViewCompactTagPill({required this.tag, required this.scheme});",
+    "tokens": [
+      "PlanCardGeom.tagRowHeight"
+    ],
+    "spec": [
+      {
+        "line": 99,
+        "code": "height: PlanCardGeom.tagRowHeight,"
+      },
+      {
+        "line": 100,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 5),"
+      },
+      {
+        "line": 104,
+        "code": "borderRadius: BorderRadius.circular(100),"
+      },
+      {
+        "line": 113,
+        "code": "fontSize: 10,"
+      },
+      {
+        "line": 114,
+        "code": "height: 1.0,"
+      },
+      {
+        "line": 115,
+        "code": "fontWeight: FontWeight.w600,"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewDensityBody",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 13,
+    "kind": "widget",
+    "decl": "class TimeViewDensityBody extends StatelessWidget",
+    "ctor": "const TimeViewDensityBody({\n    required this.visual,\n    required this.heightPx,\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.categoryColor,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    required this.metaIcons,\n    required this.showProgressBar,\n    required this.metricsBlock,\n    required this.spacing,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 84,
+        "code": "spacing: spacing,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewLeftControls",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 167,
+    "kind": "widget",
+    "decl": "class TimeViewLeftControls extends StatelessWidget",
+    "ctor": "const TimeViewLeftControls({required this.common, this.inlinePlay = true});",
+    "tokens": [
+      "PlanCardGeom.playAfterCheckboxGap"
+    ],
+    "spec": [
+      {
+        "line": 188,
+        "code": "const SizedBox(width: PlanCardGeom.playAfterCheckboxGap),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewMediumLayout",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 367,
+    "kind": "widget",
+    "decl": "class TimeViewMediumLayout extends StatelessWidget",
+    "ctor": "const TimeViewMediumLayout({required this.common, required this.heightPx});",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewMoreCompactLayout",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 328,
+    "kind": "widget",
+    "decl": "class TimeViewMoreCompactLayout extends StatelessWidget",
+    "ctor": "const TimeViewMoreCompactLayout({\n    required this.common,\n    required this.heightPx,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewResponsiveShell",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 208,
+    "kind": "widget",
+    "decl": "class TimeViewResponsiveShell extends StatelessWidget",
+    "ctor": "const TimeViewResponsiveShell({\n    required this.heightPx,\n    required this.leftControls,\n    required this.center,\n    this.menu,\n    this.padVertical = PlanCardGeom.padTopSmall,\n    this.horizontalPadLeft = PlanCardGeom.padLeft,\n    this.horizontalPadRight = PlanCardGeom.padRight,\n  });",
+    "tokens": [
+      "PlanCardGeom.padLeft",
+      "PlanCardGeom.padRight",
+      "PlanCardGeom.padTopSmall",
+      "PlanCardGeom.timeViewRailToContentGap"
+    ],
+    "spec": [
+      {
+        "line": 230,
+        "code": "height: heightPx,"
+      },
+      {
+        "line": 232,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 242,
+        "code": "const SizedBox(width: PlanCardGeom.timeViewRailToContentGap),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewSmallLayout",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 310,
+    "kind": "widget",
+    "decl": "class TimeViewSmallLayout extends StatelessWidget",
+    "ctor": "const TimeViewSmallLayout({required this.common, required this.heightPx});",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewTagStack",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+    "line": 55,
+    "kind": "widget",
+    "decl": "class TimeViewTagStack extends StatelessWidget",
+    "ctor": "const TimeViewTagStack({required this.tags});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 73,
+        "code": "if (i > 0) const SizedBox(height: 1),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewTagsRow",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+    "line": 8,
+    "kind": "widget",
+    "decl": "class TimeViewTagsRow extends StatelessWidget",
+    "ctor": "const TimeViewTagsRow({required this.tags, this.trailing});",
+    "tokens": [
+      "PlanCardGeom.tagGap",
+      "PlanCardGeom.tagRowHeight"
+    ],
+    "spec": [
+      {
+        "line": 19,
+        "code": "height: PlanCardGeom.tagRowHeight,"
+      },
+      {
+        "line": 29,
+        "code": "const SizedBox(width: PlanCardGeom.tagGap),"
+      },
+      {
+        "line": 47,
+        "code": "if (trailing != null) ...[const SizedBox(width: 6), trailing!],"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewVerticalShell",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 253,
+    "kind": "widget",
+    "decl": "class TimeViewVerticalShell extends StatelessWidget",
+    "ctor": "const TimeViewVerticalShell({\n    required this.heightPx,\n    required this.common,\n    required this.body,\n    this.padTop = PlanCardGeom.padTopMediumLarge,\n    this.padBottom = PlanCardGeom.footerBottomPad,\n  });",
+    "tokens": [
+      "PlanCardGeom.footerBottomPad",
+      "PlanCardGeom.padLeft",
+      "PlanCardGeom.padRight",
+      "PlanCardGeom.padTopMediumLarge",
+      "PlanCardGeom.timeViewRailToContentGap"
+    ],
+    "spec": [
+      {
+        "line": 271,
+        "code": "height: heightPx,"
+      },
+      {
+        "line": 273,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 283,
+        "code": "const SizedBox(width: PlanCardGeom.timeViewRailToContentGap),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimeViewVerySmallLayout",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 294,
+    "kind": "widget",
+    "decl": "class TimeViewVerySmallLayout extends StatelessWidget",
+    "ctor": "const TimeViewVerySmallLayout({\n    required this.common,\n    required this.heightPx,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimelinePlanCardLarge",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 887,
+    "kind": "widget",
+    "decl": "class TimelinePlanCardLarge extends StatelessWidget",
+    "ctor": "const TimelinePlanCardLarge({\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.spacing = PlanCardVerticalSpacing.shared,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 943,
+        "code": "spacing: spacing,"
+      },
+      {
+        "line": 951,
+        "code": "spacing: spacing,"
+      },
+      {
+        "line": 968,
+        "code": "spacing: spacing,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimelinePlanCardMedium",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 794,
+    "kind": "widget",
+    "decl": "class TimelinePlanCardMedium extends StatelessWidget",
+    "ctor": "const TimelinePlanCardMedium({\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    required this.titleMaxLines,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.spacing = PlanCardVerticalSpacing.shared,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 852,
+        "code": "spacing: spacing,"
+      },
+      {
+        "line": 860,
+        "code": "spacing: spacing,"
+      },
+      {
+        "line": 877,
+        "code": "spacing: spacing,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimelinePlanCardSmall",
+    "family": "Карточки и таймлайн",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+    "line": 635,
+    "kind": "widget",
+    "decl": "class TimelinePlanCardSmall extends StatelessWidget",
+    "ctor": "const TimelinePlanCardSmall({\n    required this.task,\n    required this.timeLabel,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.toggleDoneEnabled,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.timelineFillHeight = false,\n    this.categoryTrail = '',\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.scheduleConflict = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  });",
+    "tokens": [
+      "PlanCardGeom.contentXSmall",
+      "PlanCardGeom.controlSize",
+      "PlanCardGeom.footerBottomPad",
+      "PlanCardGeom.padLeft",
+      "PlanCardGeom.padRight",
+      "PlanCardGeom.padTopSmall",
+      "PlanCardGeom.playAfterCheckboxGap"
+    ],
+    "spec": [
+      {
+        "line": 686,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 710,
+        "code": "const SizedBox(width: PlanCardGeom.playAfterCheckboxGap),"
+      },
+      {
+        "line": 712,
+        "code": "const SizedBox(width: PlanCardGeom.playAfterCheckboxGap),"
+      },
+      {
+        "line": 715,
+        "code": "width:"
+      },
+      {
+        "line": 729,
+        "code": "height: PlanCardGeom.controlSize,"
+      },
+      {
+        "line": 755,
+        "code": "height: PlanCardGeom.controlSize,"
+      },
+      {
+        "line": 769,
+        "code": "padding: const EdgeInsets.only(top: 10),"
+      },
+      {
+        "line": 774,
+        "code": "padding: const EdgeInsets.only(top: 6),"
+      },
+      {
+        "line": 783,
+        "code": "padding: const EdgeInsets.only(left: 4),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppButton",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_button.dart",
+    "line": 15,
+    "kind": "widget",
+    "decl": "class AppButton extends StatelessWidget",
+    "ctor": "const AppButton({\n    super.key,\n    required this.label,\n    required this.onPressed,\n    this.variant = AppButtonVariant.primary,\n    this.size = AppButtonSize.m,\n    this.icon,\n    this.leading,\n    this.loading = false,\n    this.expand = false,\n    this.fullWidth,\n  });",
+    "tokens": [
+      "AppControlTokens.buttonHorizontalPadding",
+      "AppControlTokens.fontSize",
+      "AppControlTokens.height",
+      "AppControlTokens.largeHeight",
+      "AppControlTokens.radius",
+      "AppControlTokens.smallHeight",
+      "textTheme.labelLarge",
+      "textTheme.labelMedium",
+      "textTheme.titleSmall"
+    ],
+    "spec": [
+      {
+        "line": 113,
+        "code": "AppButtonSize.s => AppControlTokens.smallHeight,"
+      },
+      {
+        "line": 114,
+        "code": "AppButtonSize.m => AppControlTokens.height,"
+      },
+      {
+        "line": 115,
+        "code": "AppButtonSize.l => AppControlTokens.largeHeight,"
+      },
+      {
+        "line": 119,
+        "code": "AppButtonSize.s => const EdgeInsets.symmetric(horizontal: 12),"
+      },
+      {
+        "line": 120,
+        "code": "AppButtonSize.m => const EdgeInsets.symmetric(horizontal: AppControlTokens.buttonHorizontalPadding),"
+      },
+      {
+        "line": 121,
+        "code": "AppButtonSize.l => const EdgeInsets.symmetric(horizontal: 20),"
+      },
+      {
+        "line": 125,
+        "code": "AppButtonSize.s => 16,"
+      },
+      {
+        "line": 126,
+        "code": "AppButtonSize.m => 18,"
+      },
+      {
+        "line": 127,
+        "code": "AppButtonSize.l => 20,"
+      },
+      {
+        "line": 136,
+        "code": "fontWeight: FontWeight.w700,"
+      },
+      {
+        "line": 137,
+        "code": "fontSize: size == AppButtonSize.m ? AppControlTokens.fontSize : null,"
+      },
+      {
+        "line": 143,
+        "code": "padding: WidgetStatePropertyAll(_padding),"
+      },
+      {
+        "line": 146,
+        "code": "RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppControlTokens.radius)),"
+      },
+      {
+        "line": 166,
+        "code": "width: _iconSize,"
+      },
+      {
+        "line": 167,
+        "code": "height: _iconSize,"
+      },
+      {
+        "line": 169,
+        "code": "strokeWidth: 2,"
+      },
+      {
+        "line": 179,
+        "code": "SizedBox(width: _iconSize, height: _iconSize, child: leading)"
+      },
+      {
+        "line": 181,
+        "code": "Icon(icon, size: _iconSize),"
+      },
+      {
+        "line": 182,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 221,
+        "code": "width: stretch ? double.infinity : null,"
+      },
+      {
+        "line": 222,
+        "code": "height: _height,"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/app_icon_button.dart",
+      "lib/core/widgets/app_state_views.dart",
+      "lib/core/widgets/compact_nav_controls.dart",
+      "lib/core/widgets/confirm_dialog.dart",
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/notes/drawing_canvas_page.dart",
+      "lib/features/notes/notes_image_tools.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/notes/widgets/notes_share_dialog.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/paths/widgets/path_stage_card.dart",
+      "lib/features/planning/bulk_planning_edit_sheet.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/planning/time_view/time_view_search_delegate.dart",
+      "lib/features/planning/widgets/planning_bulk_bar.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/profile_view.dart",
+      "lib/features/profile/settings/account_settings_section.dart",
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/profile/settings/notification_settings_section.dart",
+      "lib/features/profile/settings/security_settings_section.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_tag_input_field.dart",
+      "lib/features/settings/health/health_connect_settings_section.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+      "lib/features/timeline/unfilled_time_gap_banner.dart",
+      "lib/features/viktor/viktor_chat_layout.dart",
+      "lib/features/viktor/viktor_chat_page.dart",
+      "lib/features/viktor/viktor_duration_conflict_dialog.dart",
+      "lib/features/viktor/viktor_duration_review_dialog.dart",
+      "lib/features/voice/desktop_voice_correction_sheet.dart",
+      "lib/shared/categories/picker/create_category_from_picker.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_inputs_demo.dart",
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppHotkeyKeycaps",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 65,
+    "kind": "widget",
+    "decl": "class AppHotkeyKeycaps extends StatelessWidget",
+    "ctor": "const AppHotkeyKeycaps({super.key, required this.label});",
+    "tokens": [
+      "textTheme.titleMedium"
+    ],
+    "spec": [
+      {
+        "line": 68,
+        "code": "static const double _keycapHeight = 48;"
+      },
+      {
+        "line": 91,
+        "code": "width: _keycapWidth(parts[i]),"
+      },
+      {
+        "line": 92,
+        "code": "height: _keycapHeight,"
+      },
+      {
+        "line": 98,
+        "code": "width: 22,"
+      },
+      {
+        "line": 99,
+        "code": "height: _keycapHeight,"
+      },
+      {
+        "line": 104,
+        "code": "fontWeight: FontWeight.w600,"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppIconButton",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_icon_button.dart",
+    "line": 40,
+    "kind": "widget",
+    "decl": "class AppIconButton extends StatelessWidget",
+    "ctor": "const AppIconButton({\n    super.key,\n    required this.icon,\n    required this.tooltip,\n    required this.onPressed,\n    this.variant = AppIconButtonVariant.standard,\n    this.size = AppIconButtonSize.m,\n    this.shape = AppIconButtonShape.rounded,\n    this.selected = false,\n    this.loading = false,\n  });",
+    "tokens": [
+      "AppControlTokens.height",
+      "AppControlTokens.largeHeight",
+      "AppControlTokens.radius",
+      "AppControlTokens.smallHeight"
+    ],
+    "spec": [
+      {
+        "line": 69,
+        "code": "AppIconButtonSize.s => 18,"
+      },
+      {
+        "line": 70,
+        "code": "AppIconButtonSize.m => 20,"
+      },
+      {
+        "line": 71,
+        "code": "AppIconButtonSize.l => 24,"
+      },
+      {
+        "line": 75,
+        "code": "AppIconButtonSize.s => AppControlTokens.smallHeight,"
+      },
+      {
+        "line": 76,
+        "code": "AppIconButtonSize.m => AppControlTokens.height,"
+      },
+      {
+        "line": 77,
+        "code": "AppIconButtonSize.l => AppControlTokens.largeHeight,"
+      },
+      {
+        "line": 81,
+        "code": "AppIconButtonSize.s => const Size.square(AppControlTokens.smallHeight),"
+      },
+      {
+        "line": 82,
+        "code": "AppIconButtonSize.m => const Size.square(AppControlTokens.height),"
+      },
+      {
+        "line": 83,
+        "code": "AppIconButtonSize.l => const Size.square(AppControlTokens.largeHeight),"
+      },
+      {
+        "line": 88,
+        "code": "final radius = BorderRadius.circular(AppControlTokens.radius);"
+      },
+      {
+        "line": 136,
+        "code": "return Colors.transparent;"
+      },
+      {
+        "line": 146,
+        "code": "padding: const WidgetStatePropertyAll(EdgeInsets.zero),"
+      },
+      {
+        "line": 164,
+        "code": "strokeWidth: 2,"
+      },
+      {
+        "line": 168,
+        "code": ": Icon(icon, size: _iconSize);"
+      },
+      {
+        "line": 195,
+        "code": "width: 1,"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+      "lib/features/calendar/calendar_chrome_header.dart",
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/drawing_canvas_page.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/planning/widgets/planning_bulk_bar.dart",
+      "lib/features/planning/widgets/planning_day_swipe_region.dart",
+      "lib/features/planning/widgets/planning_filter_controls.dart",
+      "lib/features/profile/settings/security_settings_section.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/timeline/timeline_workspace_day_arrows.dart",
+      "lib/features/viktor/viktor_chat_layout.dart",
+      "lib/features/viktor/viktor_composer.dart",
+      "lib/features/viktor/viktor_duration_review_dialog.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppMicLevelBars",
+    "family": "Контролы и поля",
+    "file": "lib/shared/voice/ui/app_mic_level_bars.dart",
+    "line": 22,
+    "kind": "widget",
+    "decl": "class AppMicLevelBars extends StatelessWidget",
+    "ctor": "const AppMicLevelBars({\n    super.key,\n    required this.level,\n    this.barCount = 12,\n    this.height = 28,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 38,
+        "code": "height: height,"
+      },
+      {
+        "line": 47,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 1.5),"
+      },
+      {
+        "line": 50,
+        "code": "height: active ? h : 6,"
+      },
+      {
+        "line": 53,
+        "code": "borderRadius: BorderRadius.circular(2),"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart",
+      "lib/features/voice/desktop_voice_capsule.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий shared contract",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppQuickEntryRow",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/compact_nav_controls.dart",
+    "line": 231,
+    "kind": "widget",
+    "decl": "class AppQuickEntryRow extends StatelessWidget",
+    "ctor": "const AppQuickEntryRow({\n    super.key,\n    required this.controller,\n    required this.focusNode,\n    required this.hintText,\n    required this.actionLabel,\n    required this.actionIcon,\n    required this.onAction,\n    this.onSubmitted,\n    this.loading = false,\n  });",
+    "tokens": [
+      "AppControlTokens.horizontalGap",
+      "AppControlTokens.radius",
+      "kAppQuickEntryControlHeight"
+    ],
+    "spec": [
+      {
+        "line": 260,
+        "code": "height: kAppQuickEntryControlHeight,"
+      },
+      {
+        "line": 271,
+        "code": "borderRadius: BorderRadius.circular(AppControlTokens.radius),"
+      },
+      {
+        "line": 282,
+        "code": "const SizedBox(width: AppControlTokens.horizontalGap),"
+      },
+      {
+        "line": 284,
+        "code": "borderRadius: BorderRadius.circular(AppControlTokens.radius),"
+      },
+      {
+        "line": 290,
+        "code": "size: AppButtonSize.m,"
+      }
+    ],
+    "consumers": [
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/planning/widgets/planning_filter_controls.dart",
+      "lib/features/timeline/timeline_header_controls.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_inputs_demo.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsControlRow",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 538,
+    "kind": "widget",
+    "decl": "class AppSettingsControlRow extends StatelessWidget",
+    "ctor": "const AppSettingsControlRow({\n    super.key,\n    required this.title,\n    required this.value,\n    required this.onChanged,\n    this.subtitle,\n    this.leading,\n  });",
+    "tokens": [
+      "colorScheme.onSurfaceVariant",
+      "textTheme.bodyLarge",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 556,
+        "code": "contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),"
+      },
+      {
+        "line": 561,
+        "code": "fontSize: 16,"
+      },
+      {
+        "line": 562,
+        "code": "fontWeight: FontWeight.w400,"
+      },
+      {
+        "line": 563,
+        "code": "letterSpacing: 0,"
+      },
+      {
+        "line": 569,
+        "code": "fontSize: 14,"
+      },
+      {
+        "line": 570,
+        "code": "fontWeight: FontWeight.w400,"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/settings/security_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsSelectionRow",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 946,
+    "kind": "widget",
+    "decl": "class AppSettingsSelectionRow extends StatelessWidget",
+    "ctor": "const AppSettingsSelectionRow({\n    super.key,\n    required this.title,\n    required this.selected,\n    required this.onTap,\n    this.leading,\n    this.subtitle,\n  });",
+    "tokens": [
+      "colorScheme.onSurface",
+      "colorScheme.onSurfaceVariant",
+      "colorScheme.outline",
+      "textTheme.bodyLarge",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 969,
+        "code": "contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),"
+      },
+      {
+        "line": 975,
+        "code": "fontWeight: selected ? FontWeight.w700 : FontWeight.w500,"
+      }
+    ],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/tag_settings_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsSwitchRow",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 254,
+    "kind": "widget",
+    "decl": "class AppSettingsSwitchRow extends StatelessWidget",
+    "ctor": "const AppSettingsSwitchRow({\n    super.key,\n    required this.title,\n    this.subtitle,\n    required this.value,\n    required this.onChanged,\n  });",
+    "tokens": [
+      "colorScheme.onSurfaceVariant",
+      "textTheme.bodyLarge",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 269,
+        "code": "contentPadding: const EdgeInsets.symmetric(vertical: 4),"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppTextField",
+    "family": "Контролы и поля",
+    "file": "lib/core/widgets/app_text_field.dart",
+    "line": 14,
+    "kind": "widget",
+    "decl": "class AppTextField extends StatelessWidget",
+    "ctor": "const AppTextField({\n    super.key,\n    required this.controller,\n    this.focusNode,\n    this.hintText = '',\n    this.labelText,\n    this.errorText,\n    this.textInputAction,\n    this.textCapitalization = TextCapitalization.none,\n    this.keyboardType,\n    this.onChanged,\n    this.onSubmitted,\n    this.onEditingComplete,\n    this.onTap,\n    this.suffixIcon,\n    this.prefixIcon,\n    this.suffixText,\n    this.enableSuggestions = true,\n    this.showSearchIcon = false,\n    this.variant = AppTextFieldVariant.text,\n    this.surface = AppTextFieldSurface.standard,\n    this.inlineTitleStyle,\n    this.obscureText,\n    this.autofocus = false,\n    this.enabled = true,\n    this.readOnly = false,\n    this.autocorrect = true,\n    this.autofillHints,\n    this.inputFormatters,\n    this.minLines,\n    this.maxLines,\n    this.validator,\n  });",
+    "tokens": [
+      "AppControlTokens.fontSize",
+      "AppControlTokens.height",
+      "AppControlTokens.horizontalPadding",
+      "AppControlTokens.radius",
+      "AppControlTokens.singleLineEditorHeight",
+      "AppControlTokens.webSingleLineInkCorrectionY",
+      "colorScheme.error",
+      "colorScheme.onSurfaceVariant",
+      "textTheme.bodySmall",
+      "textTheme.headlineSmall",
+      "textTheme.labelMedium"
+    ],
+    "spec": [
+      {
+        "line": 49,
+        "code": "static const double height = AppControlTokens.height;"
+      },
+      {
+        "line": 50,
+        "code": "static const double radius = AppControlTokens.radius;"
+      },
+      {
+        "line": 123,
+        "code": "contentPadding: EdgeInsets.zero, border: InputBorder.none,"
+      },
+      {
+        "line": 157,
+        "code": "fontSize: AppControlTokens.fontSize,"
+      },
+      {
+        "line": 159,
+        "code": "height: 1.2,"
+      },
+      {
+        "line": 167,
+        "code": "height: AppControlTokens.singleLineEditorHeight,"
+      },
+      {
+        "line": 174,
+        "code": "fontSize: AppControlTokens.fontSize,"
+      },
+      {
+        "line": 175,
+        "code": "height: 1.2,"
+      },
+      {
+        "line": 183,
+        "code": "contentPadding: EdgeInsets.zero,"
+      },
+      {
+        "line": 199,
+        "code": "height: height,"
+      },
+      {
+        "line": 208,
+        "code": "borderRadius: BorderRadius.circular(radius),"
+      },
+      {
+        "line": 215,
+        "code": "width: 40,"
+      },
+      {
+        "line": 216,
+        "code": "height: height,"
+      },
+      {
+        "line": 221,
+        "code": "size: 18,"
+      },
+      {
+        "line": 228,
+        "code": "width: AppControlTokens.horizontalPadding,"
+      },
+      {
+        "line": 233,
+        "code": "height: AppControlTokens.singleLineEditorHeight,"
+      },
+      {
+        "line": 242,
+        "code": "? AppControlTokens.webSingleLineInkCorrectionY"
+      },
+      {
+        "line": 252,
+        "code": "padding: const EdgeInsets.only(left: 8, right: 8),"
+      },
+      {
+        "line": 256,
+        "code": "fontSize: AppControlTokens.fontSize,"
+      },
+      {
+        "line": 263,
+        "code": "width: height,"
+      },
+      {
+        "line": 264,
+        "code": "height: height,"
+      },
+      {
+        "line": 269,
+        "code": "width: AppControlTokens.horizontalPadding,"
+      },
+      {
+        "line": 280,
+        "code": "borderRadius: BorderRadius.circular(radius),"
+      },
+      {
+        "line": 293,
+        "code": ": const BoxConstraints.tightFor(height: height),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/app_button.dart",
+      "lib/core/widgets/compact_nav_controls.dart",
+      "lib/core/widgets/global_app_header.dart",
+      "lib/core/widgets/omni_date_time_picker_dialog.dart",
+      "lib/core/widgets/timezone_quick_picker.dart",
+      "lib/features/auth/auth_view.dart",
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/notes/notes_glm_surface.dart",
+      "lib/features/notes/notes_image_tools.dart",
+      "lib/features/notes/widgets/notes_component_structural_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/settings/account_settings_section.dart",
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/profile/settings/security_settings_section.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/categories/category_icon_picker.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/categories/category_tag_input_field.dart",
+      "lib/features/settings/categories/create_category_dialog.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/timeline/timeline_morning_start.dart",
+      "lib/features/timeline/unfilled_time_gap_banner.dart",
+      "lib/features/viktor/viktor_chat_page.dart",
+      "lib/features/voice/desktop_voice_correction_sheet.dart",
+      "lib/shared/categories/picker/category_tree_picker.dart",
+      "lib/shared/categories/picker/create_category_from_picker.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_inputs_demo.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppBarLiveClock",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_bar_live_clock.dart",
+    "line": 11,
+    "kind": "widget",
+    "decl": "class AppBarLiveClock extends StatefulWidget",
+    "ctor": "const AppBarLiveClock({super.key, this.textStyle});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 48,
+        "code": "const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/global_app_header.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppCompactSegmentLabel",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/compact_nav_controls.dart",
+    "line": 33,
+    "kind": "widget",
+    "decl": "class AppCompactSegmentLabel extends StatelessWidget",
+    "ctor": "const AppCompactSegmentLabel({super.key, required this.text});",
+    "tokens": [
+      "kAppCompactControlFontSize",
+      "kAppCompactControlHeight"
+    ],
+    "spec": [
+      {
+        "line": 42,
+        "code": "fontSize: kAppCompactControlFontSize,"
+      },
+      {
+        "line": 43,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 44,
+        "code": "height: 1.1,"
+      },
+      {
+        "line": 47,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 50,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 6),"
+      }
+    ],
+    "consumers": [
+      "lib/features/stats/stats_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppCompactTextTab",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/compact_nav_controls.dart",
+    "line": 69,
+    "kind": "widget",
+    "decl": "class AppCompactTextTab extends StatelessWidget",
+    "ctor": "const AppCompactTextTab({super.key, required this.text, this.fontSize = kAppCompactControlFontSize, this.inheritWeight = false});",
+    "tokens": [
+      "kAppCompactControlFontSize",
+      "kAppCompactControlHeight"
+    ],
+    "spec": [
+      {
+        "line": 80,
+        "code": "fontSize: fontSize,"
+      },
+      {
+        "line": 81,
+        "code": "fontWeight: inheritWeight ? inherited.fontWeight : FontWeight.w600,"
+      },
+      {
+        "line": 82,
+        "code": "height: 1.1,"
+      },
+      {
+        "line": 85,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 88,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 4),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppDesktopSectionControlRow",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/compact_nav_controls.dart",
+    "line": 185,
+    "kind": "widget",
+    "decl": "class AppDesktopSectionControlRow extends StatelessWidget",
+    "ctor": "const AppDesktopSectionControlRow({\n    super.key,\n    required this.title,\n    required this.controls,\n  });",
+    "tokens": [
+      "kAppCompactControlHeight",
+      "kShellDesktopContentHorizontalPadding",
+      "kShellDesktopContentTopPadding",
+      "textTheme.headlineSmall"
+    ],
+    "spec": [
+      {
+        "line": 198,
+        "code": "padding: const EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 205,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 214,
+        "code": "fontWeight: FontWeight.w800,"
+      },
+      {
+        "line": 215,
+        "code": "height: 1.0,"
+      },
+      {
+        "line": 219,
+        "code": "const SizedBox(width: 20),"
+      }
+    ],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/timeline/timeline_header_controls.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppFrostedNavigationPanel",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_glass_edge_fade.dart",
+    "line": 140,
+    "kind": "widget",
+    "decl": "class AppFrostedNavigationPanel extends StatelessWidget",
+    "ctor": "const AppFrostedNavigationPanel({\n    super.key,\n    required this.surfaceColor,\n    required this.child,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 149,
+        "code": "static const double cornerRadius = 30;"
+      },
+      {
+        "line": 156,
+        "code": "borderRadius: BorderRadius.circular(cornerRadius),"
+      },
+      {
+        "line": 163,
+        "code": "borderRadius: BorderRadius.circular(cornerRadius),"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppGlassEdgeFade",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_glass_edge_fade.dart",
+    "line": 12,
+    "kind": "widget",
+    "decl": "class AppGlassEdgeFade extends StatelessWidget",
+    "ctor": "const AppGlassEdgeFade({\n    super.key,\n    required this.edge,\n    required this.surfaceColor,\n    this.blurSigma = 14,\n  });",
+    "tokens": [
+      "AppNeutralTones.black",
+      "AppNeutralTones.transparent",
+      "AppNeutralTones.white"
+    ],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/phone/phone_shell_frame.dart",
+      "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsBackHeader",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+    "line": 85,
+    "kind": "widget",
+    "decl": "class AppSettingsBackHeader extends StatelessWidget",
+    "ctor": "const AppSettingsBackHeader({\n    super.key,\n    required this.parentLabel,\n    required this.title,\n    required this.onBack,\n    this.actions = const <Widget>[],\n  });",
+    "tokens": [
+      "textTheme.titleLarge"
+    ],
+    "spec": [
+      {
+        "line": 108,
+        "code": "size: AppIconButtonSize.l,"
+      },
+      {
+        "line": 110,
+        "code": "const SizedBox(width: 12),"
+      },
+      {
+        "line": 117,
+        "code": "fontWeight: FontWeight.w700,"
+      },
+      {
+        "line": 122,
+        "code": "const SizedBox(width: 4),"
+      }
+    ],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsBreadcrumbBar",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+    "line": 10,
+    "kind": "widget",
+    "decl": "class AppSettingsBreadcrumbBar extends StatelessWidget",
+    "ctor": "const AppSettingsBreadcrumbBar({\n    super.key,\n    required this.parentLabel,\n    required this.title,\n    required this.onBack,\n    this.actions,\n    this.bottom,\n    this.alignWithSettingsBody = false,\n  });",
+    "tokens": [
+      "kShellDesktopContentHorizontalPadding"
+    ],
+    "spec": [
+      {
+        "line": 48,
+        "code": "surfaceTintColor: Colors.transparent,"
+      },
+      {
+        "line": 64,
+        "code": "width: double.infinity,"
+      },
+      {
+        "line": 66,
+        "code": "padding: EdgeInsets.symmetric("
+      }
+    ],
+    "consumers": [
+      "lib/features/notes/notes_image_tools.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/profile_view.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/profile/tag_settings_hub.dart",
+      "lib/features/profile/tag_settings_view.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/viktor/viktor_chat_layout.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsShellBackScope",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+    "line": 132,
+    "kind": "widget",
+    "decl": "class AppSettingsShellBackScope extends StatelessWidget",
+    "ctor": "const AppSettingsShellBackScope({\n    super.key,\n    required this.activeTab,\n    required this.tabIndex,\n    required this.onBack,\n    required this.child,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppTextModeTab",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/compact_nav_controls.dart",
+    "line": 109,
+    "kind": "widget",
+    "decl": "class AppTextModeTab extends StatefulWidget",
+    "ctor": "const AppTextModeTab({\n    super.key,\n    required this.label,\n    required this.selected,\n    required this.onTap,\n  });",
+    "tokens": [
+      "kAppCompactControlHeight",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 143,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 145,
+        "code": "margin: const EdgeInsets.symmetric(horizontal: 3),"
+      },
+      {
+        "line": 146,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 10),"
+      },
+      {
+        "line": 150,
+        "code": "? BorderSide(color: scheme.primary, width: 2)"
+      },
+      {
+        "line": 159,
+        "code": "fontSize: 15,"
+      },
+      {
+        "line": 160,
+        "code": "fontWeight: widget.selected"
+      }
+    ],
+    "consumers": [
+      "lib/features/planning/widgets/planning_filter_controls.dart",
+      "lib/features/timeline/timeline_header_controls.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "GlobalAppHeader",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/global_app_header.dart",
+    "line": 142,
+    "kind": "widget",
+    "decl": "class GlobalAppHeader extends StatelessWidget",
+    "ctor": "const GlobalAppHeader({\n    super.key,\n    required this.selectedDate,\n    required this.onDateSelected,\n    this.enabled = true,\n    this.compact = false,\n    this.foregroundColor,\n  });",
+    "tokens": [
+      "textTheme.titleSmall"
+    ],
+    "spec": [
+      {
+        "line": 166,
+        "code": "fontSize: 15,"
+      },
+      {
+        "line": 167,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 168,
+        "code": "height: 1.1,"
+      },
+      {
+        "line": 172,
+        "code": "fontSize: 15,"
+      },
+      {
+        "line": 173,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 174,
+        "code": "height: 1.1,"
+      },
+      {
+        "line": 177,
+        "code": "const TextStyle(fontSize: 20, fontWeight: FontWeight.w500);"
+      },
+      {
+        "line": 180,
+        "code": "fontSize: compact ? 13 : 14,"
+      },
+      {
+        "line": 181,
+        "code": "fontWeight: compact ? FontWeight.w600 : FontWeight.w400,"
+      },
+      {
+        "line": 187,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 189,
+        "code": "padding: EdgeInsets.symmetric(vertical: compact ? 2 : 4, horizontal: 2),"
+      },
+      {
+        "line": 196,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 207,
+        "code": "borderRadius: BorderRadius.circular(8),"
+      },
+      {
+        "line": 209,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 1),"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "HeaderTimezoneQuickSwitcher",
+    "family": "Навигация и оболочка",
+    "file": "lib/core/widgets/timezone_quick_picker.dart",
+    "line": 15,
+    "kind": "widget",
+    "decl": "class HeaderTimezoneQuickSwitcher extends StatelessWidget",
+    "ctor": "const HeaderTimezoneQuickSwitcher({\n    super.key,\n    required this.textStyle,\n    this.enabled = true,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 81,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 84,
+        "code": "borderRadius: BorderRadius.circular(4),"
+      },
+      {
+        "line": 86,
+        "code": "padding: const EdgeInsets.symmetric("
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/global_app_header.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PhoneShellBottomNavigation",
+    "family": "Навигация и оболочка",
+    "file": "lib/app/shell/phone/phone_shell_frame.dart",
+    "line": 62,
+    "kind": "widget",
+    "decl": "class PhoneShellBottomNavigation extends StatelessWidget",
+    "ctor": "const PhoneShellBottomNavigation({\n    super.key,\n    required this.viewportWidth,\n    required this.selectedIndex,\n    required this.onDestinationSelected,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PhoneShellFrame",
+    "family": "Навигация и оболочка",
+    "file": "lib/app/shell/phone/phone_shell_frame.dart",
+    "line": 6,
+    "kind": "widget",
+    "decl": "class PhoneShellFrame extends StatelessWidget",
+    "ctor": "const PhoneShellFrame({super.key, required this.child});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 28,
+        "code": "height: kPhoneShellDockFadeHeight,"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/app/shell/tablet/tablet_shell_frame.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ShellCompactBottomNav",
+    "family": "Навигация и оболочка",
+    "file": "lib/app/shell/phone/shell_bottom_navigation.dart",
+    "line": 13,
+    "kind": "widget",
+    "decl": "class ShellCompactBottomNav extends StatelessWidget",
+    "ctor": "const ShellCompactBottomNav({\n    super.key,\n    required this.selectedIndex,\n    required this.onDestinationSelected,\n    required this.viewportWidth,\n  });",
+    "tokens": [
+      "kShellBottomNavHeight",
+      "kShellCompactNavLabelBreakpoint"
+    ],
+    "spec": [
+      {
+        "line": 25,
+        "code": "static const double _iconSize = 24;"
+      },
+      {
+        "line": 26,
+        "code": "static const double _labelFontSize = 11;"
+      },
+      {
+        "line": 79,
+        "code": "padding: const EdgeInsets.fromLTRB(14, 5, 14, 9),"
+      },
+      {
+        "line": 83,
+        "code": "height: kShellBottomNavHeight,"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/phone/phone_shell_frame.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ShellSideNavItem",
+    "family": "Навигация и оболочка",
+    "file": "lib/app/shell/desktop/shell_side_navigation.dart",
+    "line": 109,
+    "kind": "widget",
+    "decl": "class ShellSideNavItem extends StatelessWidget",
+    "ctor": "const ShellSideNavItem({\n    required this.icon,\n    required this.selectedIcon,\n    required this.label,\n    required this.selected,\n    required this.onTap,\n  });",
+    "tokens": [
+      "AppNeutralTones.gray200",
+      "AppNeutralTones.gray800",
+      "AppNeutralTones.transparent",
+      "textTheme.labelLarge"
+    ],
+    "spec": [
+      {
+        "line": 138,
+        "code": "borderRadius: BorderRadius.circular(13),"
+      },
+      {
+        "line": 149,
+        "code": "left: BorderSide(color: indicator, width: 3),"
+      },
+      {
+        "line": 153,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),"
+      },
+      {
+        "line": 156,
+        "code": "Icon(selected ? selectedIcon : icon, size: 22, color: fg),"
+      },
+      {
+        "line": 157,
+        "code": "const SizedBox(width: 12),"
+      },
+      {
+        "line": 165,
+        "code": "fontSize: 15.5,"
+      },
+      {
+        "line": 166,
+        "code": "fontWeight: selected ? FontWeight.w500 : FontWeight.w400,"
+      },
+      {
+        "line": 167,
+        "code": "letterSpacing: 0,"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ShellSideNavigation",
+    "family": "Навигация и оболочка",
+    "file": "lib/app/shell/desktop/shell_side_navigation.dart",
+    "line": 8,
+    "kind": "widget",
+    "decl": "class ShellSideNavigation extends StatelessWidget",
+    "ctor": "const ShellSideNavigation({\n    required this.width,\n    required this.selectedIndex,\n    required this.onTabSelected,\n    super.key,\n  });",
+    "tokens": [
+      "AppNeutralTones.gray100",
+      "colorScheme.onSurfaceVariant",
+      "textTheme.labelSmall"
+    ],
+    "spec": [
+      {
+        "line": 21,
+        "code": "padding: const EdgeInsets.fromLTRB(12, 23, 8, 11),"
+      },
+      {
+        "line": 26,
+        "code": "fontWeight: FontWeight.w500,"
+      },
+      {
+        "line": 27,
+        "code": "letterSpacing: 0.65,"
+      },
+      {
+        "line": 37,
+        "code": "padding: const EdgeInsets.only(bottom: 2),"
+      },
+      {
+        "line": 64,
+        "code": "width: width,"
+      },
+      {
+        "line": 68,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),"
+      },
+      {
+        "line": 74,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 94,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 95,
+        "code": "Divider(height: 1,"
+      },
+      {
+        "line": 97,
+        "code": "const SizedBox(height: 7),"
+      }
+    ],
+    "consumers": [
+      "lib/app/shell/desktop/desktop_shell_frame.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppControlTarget",
+    "family": "Отсутствуют / дубликаты",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет общей реализации на current main",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "На production main не существует: поведение взаимодействия распределено по нескольким виджетам."
+  },
+  {
+    "name": "AppIconSelectionTile",
+    "family": "Отсутствуют / дубликаты",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет общей реализации на current main",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "На production main не существует: две самостоятельные реализации в category_icon_picker и category_icon_collection_preference."
+  },
+  {
+    "name": "AppSegmentedTabs",
+    "family": "Отсутствуют / дубликаты",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет общей реализации на current main",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "ComponentLabPage показывает название как placeholder; реализации с этим именем нет."
+  },
+  {
+    "name": "AppSettingsSelectorRow",
+    "family": "Отсутствуют / дубликаты",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет общей реализации на current main",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "На production main не существует; отдельные Dropdown/SegmentedButton в feature-коде."
+  },
+  {
+    "name": "AppSheetScaffold",
+    "family": "Отсутствуют / дубликаты",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет общей реализации на current main",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "Общее имя упоминается в старом inventory; определения на main не найдено."
+  },
+  {
+    "name": "AppSettingsThemeModePicker",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 765,
+    "kind": "widget",
+    "decl": "class AppSettingsThemeModePicker extends StatelessWidget",
+    "ctor": "const AppSettingsThemeModePicker({\n    super.key,\n    required this.value,\n    required this.lightLabel,\n    required this.darkLabel,\n    required this.systemLabel,\n    required this.onChanged,\n    this.saving = false,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 800,
+        "code": "const SizedBox(width: 12),"
+      },
+      {
+        "line": 811,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 820,
+        "code": "padding: EdgeInsets.only(top: 8),"
+      },
+      {
+        "line": 821,
+        "code": "child: LinearProgressIndicator(minHeight: 2),"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/profile_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryIconCollectionPreference",
+    "family": "Пикеры и категории",
+    "file": "lib/features/settings/categories/category_icon_collection_preference.dart",
+    "line": 10,
+    "kind": "widget",
+    "decl": "class CategoryIconCollectionPreference extends StatelessWidget",
+    "ctor": "const CategoryIconCollectionPreference({super.key, required this.isRussian});",
+    "tokens": [
+      "textTheme.bodyMedium",
+      "textTheme.bodySmall",
+      "textTheme.titleMedium"
+    ],
+    "spec": [
+      {
+        "line": 33,
+        "code": "const SizedBox(height: 5),"
+      },
+      {
+        "line": 41,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 42,
+        "code": "Wrap(spacing: 10, runSpacing: 9, children: ["
+      },
+      {
+        "line": 48,
+        "code": "width: 30, height: 30,"
+      },
+      {
+        "line": 50,
+        "code": "selection: CategoryIconSelection(key), size: 22)),"
+      },
+      {
+        "line": 55,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 7),"
+      },
+      {
+        "line": 59,
+        "code": "const SizedBox(height: 13),"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryTreeBody",
+    "family": "Пикеры и категории",
+    "file": "lib/shared/categories/tree/category_tree_body.dart",
+    "line": 23,
+    "kind": "widget",
+    "decl": "class CategoryTreeBody extends StatefulWidget",
+    "ctor": "const CategoryTreeBody({\n    super.key,\n    required this.roots,\n    required this.selectedCategoryId,\n    this.checkedCategoryIds,\n    this.onCheckedChanged,\n    this.expandSelectionPath = false,\n    this.expandAll = false,\n    required this.onSelect,\n    required this.showEditChrome,\n    this.showPickerCreateChrome = false,\n    this.onPickerAddChild,\n    this.onFullSettingsTap,\n    this.onAppearanceTap,\n    this.onAddChild,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/settings/categories/category_recursive_browse_panel.dart",
+      "lib/shared/categories/picker/category_tree_picker.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий shared contract",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "CategoryTreeFormField",
+    "family": "Пикеры и категории",
+    "file": "lib/shared/categories/picker/category_tree_picker.dart",
+    "line": 493,
+    "kind": "widget",
+    "decl": "class CategoryTreeFormField extends StatelessWidget",
+    "ctor": "const CategoryTreeFormField({\n    super.key,\n    required this.value,\n    required this.onChanged,\n    required this.decoration,\n    this.enabled = true,\n  });",
+    "tokens": [
+      "colorScheme.onSurfaceVariant",
+      "textTheme.bodyLarge"
+    ],
+    "spec": [
+      {
+        "line": 526,
+        "code": "borderRadius: BorderRadius.circular(4),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий shared contract",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimezonePickerField",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/timezone_quick_picker.dart",
+    "line": 102,
+    "kind": "widget",
+    "decl": "class TimezonePickerField extends StatelessWidget",
+    "ctor": "const TimezonePickerField({\n    super.key,\n    required this.currentTimezone,\n    required this.label,\n    required this.onSelected,\n    this.enabled = true,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 137,
+        "code": "color: Colors.transparent,"
+      },
+      {
+        "line": 140,
+        "code": "borderRadius: BorderRadius.circular(4),"
+      },
+      {
+        "line": 154,
+        "code": "size: 28,"
+      },
+      {
+        "line": 157,
+        "code": "const SizedBox(width: 12),"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/profile_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimezonePickerOptionRow",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/timezone_quick_picker.dart",
+    "line": 359,
+    "kind": "widget",
+    "decl": "class TimezonePickerOptionRow extends StatelessWidget",
+    "ctor": "const TimezonePickerOptionRow({\n    super.key,\n    required this.entry,\n    required this.selected,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 373,
+        "code": "constraints: const BoxConstraints(minHeight: 56),"
+      },
+      {
+        "line": 375,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),"
+      },
+      {
+        "line": 381,
+        "code": "size: 30,"
+      },
+      {
+        "line": 384,
+        "code": "const SizedBox(width: 12),"
+      },
+      {
+        "line": 389,
+        "code": "Icon(Icons.check_rounded, size: 20, color: scheme.primary),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "showAppDateOnlyPicker",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+    "line": 39,
+    "kind": "entry",
+    "decl": "Future<DateTime?> showAppDateOnlyPicker({",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/planning/bulk_planning_edit_sheet.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showAppTimeOnlyPicker",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+    "line": 54,
+    "kind": "entry",
+    "decl": "Future<TimeOfDay?> showAppTimeOnlyPicker({",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/planning/time_view/time_view_search_delegate.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showCategoryIconPicker",
+    "family": "Пикеры и категории",
+    "file": "lib/features/settings/categories/category_icon_picker.dart",
+    "line": 9,
+    "kind": "entry",
+    "decl": "Future<CategoryIconSelection?> showCategoryIconPicker(",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/settings/categories/category_appearance_sheet.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showCategoryTreeSheet",
+    "family": "Пикеры и категории",
+    "file": "lib/shared/categories/picker/category_tree_picker.dart",
+    "line": 38,
+    "kind": "entry",
+    "decl": "Future<CategoryTreeSheetResult?> showCategoryTreeSheet(",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/lists/category_filter_tree_field.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий shared contract",
+    "live": true,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showConfirmDialog",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/confirm_dialog.dart",
+    "line": 28,
+    "kind": "entry",
+    "decl": "Future<bool?> showConfirmDialog(",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showOmniDateTimePickerDialog",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+    "line": 14,
+    "kind": "entry",
+    "decl": "Future<DateTime?> showOmniDateTimePickerDialog(",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/core/picker_entry_modes.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/shared/edit_sheet/sheet_time_picker.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "showTimezoneQuickPicker",
+    "family": "Пикеры и категории",
+    "file": "lib/core/widgets/timezone_quick_picker.dart",
+    "line": 173,
+    "kind": "entry",
+    "decl": "Future<String?> showTimezoneQuickPicker({",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "ActivityDetailSheet",
+    "family": "Редакторы",
+    "file": "lib/features/shared/activity_detail_sheet.dart",
+    "line": 85,
+    "kind": "widget",
+    "decl": "class ActivityDetailSheet extends StatelessWidget",
+    "ctor": "const ActivityDetailSheet({\n    super.key,\n    required this.kind,\n    this.timelineRecord,\n    this.planningTask,\n    required this.scrollController,\n    required this.onSaved,\n    this.onDelete,\n    this.onStop,\n  });",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/shared/shell_edit_hosts.dart",
+      "lib/features/lists/lists_view.dart",
+      "lib/features/shared/empty_state_placeholder.dart",
+      "lib/features/timeline/timeline_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppEditSheetSurface",
+    "family": "Редакторы",
+    "file": "lib/features/shared/activity_detail_sheet.dart",
+    "line": 61,
+    "kind": "widget",
+    "decl": "class AppEditSheetSurface extends StatelessWidget",
+    "ctor": "const AppEditSheetSurface({\n    super.key,\n    required this.child,\n    this.clipBehavior = Clip.none,\n  });",
+    "tokens": [
+      "colorScheme.surface"
+    ],
+    "spec": [
+      {
+        "line": 76,
+        "code": "top: Radius.circular(AppEditSheetTokens.surfaceRadius),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppEditSheetTimeButton",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/sheet_time_picker.dart",
+    "line": 6,
+    "kind": "widget",
+    "decl": "class AppEditSheetTimeButton extends StatelessWidget",
+    "ctor": "const AppEditSheetTimeButton({\n    super.key,\n    required this.icon,\n    required this.label,\n    required this.value,\n    this.onPressed,\n  });",
+    "tokens": [
+      "textTheme.bodySmall",
+      "textTheme.labelMedium"
+    ],
+    "spec": [
+      {
+        "line": 25,
+        "code": "height: 56,"
+      },
+      {
+        "line": 32,
+        "code": "Icon(icon, size: 18),"
+      },
+      {
+        "line": 33,
+        "code": "const SizedBox(width: 6),"
+      },
+      {
+        "line": 44,
+        "code": "const SizedBox(height: 4),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "BacklogSubItemsPanel",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+    "line": 23,
+    "kind": "widget",
+    "decl": "class BacklogSubItemsPanel extends StatefulWidget",
+    "ctor": "const BacklogSubItemsPanel({\n    required this.parentTask,\n    required this.categoryId,\n  });",
+    "tokens": [
+      "textTheme.bodyMedium",
+      "textTheme.bodySmall"
+    ],
+    "spec": [
+      {
+        "line": 98,
+        "code": "padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),"
+      },
+      {
+        "line": 102,
+        "code": "padding: const EdgeInsets.only(bottom: 12),"
+      },
+      {
+        "line": 123,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 133,
+        "code": "const SizedBox(height: 16),"
+      },
+      {
+        "line": 144,
+        "code": "contentPadding: EdgeInsets.zero,"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ChildParallelEditBar",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+    "line": 446,
+    "kind": "widget",
+    "decl": "class ChildParallelEditBar extends StatefulWidget",
+    "ctor": "const ChildParallelEditBar({required this.child, required this.onSaved});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 524,
+        "code": "padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + bottom),"
+      },
+      {
+        "line": 534,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 543,
+        "code": "const SizedBox(height: 12),"
+      }
+    ],
+    "consumers": [],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45ActionOverlay",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 283,
+    "kind": "widget",
+    "decl": "class EditorV45ActionOverlay extends StatelessWidget",
+    "ctor": "const EditorV45ActionOverlay({super.key, required this.content, required this.actions, required this.visible});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 291,
+        "code": "child: NotesBottomGlassFade(height: 100,"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45Actions",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 225,
+    "kind": "widget",
+    "decl": "class EditorV45Actions extends StatelessWidget",
+    "ctor": "const EditorV45Actions({super.key, required this.primaryLabel, required this.onPrimary, this.onCancel, this.onDelete, this.onStop});",
+    "tokens": [
+      "AppColors.editorGlassDarkBottom",
+      "AppColors.editorGlassDarkTop",
+      "AppNeutralTones.white"
+    ],
+    "spec": [
+      {
+        "line": 237,
+        "code": "? [AppColors.editorGlassDarkTop.withValues(alpha: .65), AppColors.editorGlassDarkBottom.withValues(alpha: .53)]"
+      },
+      {
+        "line": 239,
+        "code": "borderRadius: BorderRadius.circular(29), border: Border.all(color: s.outlineVariant),"
+      },
+      {
+        "line": 241,
+        "code": "child: Padding(padding: const EdgeInsets.all(5), child: Row(children: ["
+      },
+      {
+        "line": 245,
+        "code": "onPressed: onDelete, icon: const Icon(Icons.delete_outline, size: 18), label: Text(t(loc, 'delete'))))"
+      },
+      {
+        "line": 247,
+        "code": "if (onDelete != null || onCancel != null) const SizedBox(width: 8),"
+      },
+      {
+        "line": 250,
+        "code": "return SafeArea(top: false, minimum: EdgeInsets.fromLTRB(24, 4, 24, _v45ActionBottomInset(context)),"
+      },
+      {
+        "line": 253,
+        "code": "child: nativePhone ? pill : ClipRRect(borderRadius: BorderRadius.circular(29),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45CategoryRow",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 213,
+    "kind": "widget",
+    "decl": "class EditorV45CategoryRow extends StatelessWidget",
+    "ctor": "const EditorV45CategoryRow({super.key, required this.value, required this.display, required this.onChanged});",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45Collapsible",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 261,
+    "kind": "widget",
+    "decl": "class EditorV45Collapsible extends StatelessWidget",
+    "ctor": "const EditorV45Collapsible({super.key, required this.collapsed, required this.child});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 267,
+        "code": "final content = collapsed ? const SizedBox(width: double.infinity) : child;"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45MetadataRow",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 192,
+    "kind": "widget",
+    "decl": "class EditorV45MetadataRow extends StatelessWidget",
+    "ctor": "const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 200,
+        "code": "return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8),"
+      },
+      {
+        "line": 201,
+        "code": "child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48),"
+      },
+      {
+        "line": 203,
+        "code": "Icon(icon, size: 20, color: s.onSurfaceVariant), const SizedBox(width: 8),"
+      },
+      {
+        "line": 204,
+        "code": "Text(label, style: TextStyle(fontSize: 16, color: s.onSurfaceVariant)),"
+      },
+      {
+        "line": 205,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 206,
+        "code": "Expanded(child: Text(value, textAlign: TextAlign.end, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: s.onSurface))),"
+      },
+      {
+        "line": 207,
+        "code": "const SizedBox(width: 4), Icon(Icons.expand_more_rounded, size: 16, color: s.onSurfaceVariant),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45TagStrip",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 301,
+    "kind": "widget",
+    "decl": "class EditorV45TagStrip extends StatelessWidget",
+    "ctor": "const EditorV45TagStrip({\n    super.key,\n    required this.tags,\n    required this.selected,\n    required this.loading,\n    required this.catalogKnown,\n    required this.onToggle,\n    required this.onRetry,\n    required this.onCreate,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 320,
+        "code": "padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),"
+      },
+      {
+        "line": 322,
+        "code": "height: 50,"
+      },
+      {
+        "line": 330,
+        "code": "child: SizedBox(width: 22, height: 22,"
+      },
+      {
+        "line": 331,
+        "code": "child: CircularProgressIndicator(strokeWidth: 2)),"
+      },
+      {
+        "line": 337,
+        "code": "icon: Icon(catalogKnown ? Icons.add_rounded : Icons.refresh, size: 20),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45TimeCard",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 106,
+    "kind": "widget",
+    "decl": "class EditorV45TimeCard extends StatelessWidget",
+    "ctor": "const EditorV45TimeCard({super.key, this.start, this.end, this.fallbackDate,\n    required this.onStart, this.onEnd, this.running = false, this.compact = false});",
+    "tokens": [
+      "AppColors.editorRuleDark",
+      "AppColors.editorRuleLight",
+      "AppColors.editorTimeCardDark",
+      "AppColors.editorTimeCardLight"
+    ],
+    "spec": [
+      {
+        "line": 126,
+        "code": "padding: EdgeInsets.fromLTRB(14, compact ? 9 : 14, 14, compact ? 8 : 12),"
+      },
+      {
+        "line": 127,
+        "code": "decoration: BoxDecoration(color: dark ? AppColors.editorTimeCardDark : AppColors.editorTimeCardLight, borderRadius: BorderRadius.circular(18),"
+      },
+      {
+        "line": 128,
+        "code": "border: Border.all(color: dark ? AppColors.editorRuleDark : AppColors.editorRuleLight)),"
+      },
+      {
+        "line": 133,
+        "code": "const SizedBox(width: 14),"
+      },
+      {
+        "line": 137,
+        "code": "if (label.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12),"
+      },
+      {
+        "line": 139,
+        "code": "const _DurationLine(), Padding(padding: const EdgeInsets.symmetric(horizontal: 10),"
+      },
+      {
+        "line": 140,
+        "code": "child: Text(label, style: TextStyle(fontSize: 13, color: s.onSurfaceVariant))),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "EditorV45Title",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+    "line": 16,
+    "kind": "widget",
+    "decl": "class EditorV45Title extends StatefulWidget",
+    "ctor": "const EditorV45Title({super.key, required this.controller, required this.onChanged,\n    required this.onClose, required this.creating, required this.writing,\n    this.contextLabel, this.contextTime, this.onSubmitted});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 38,
+        "code": "final titleStyle = TextStyle(fontSize: widget.writing ? 22 : 28, height: 1.22,"
+      },
+      {
+        "line": 39,
+        "code": "fontWeight: FontWeight.w700, letterSpacing: -.65, color: scheme.onSurface);"
+      },
+      {
+        "line": 42,
+        "code": "padding: EdgeInsets.fromLTRB(24, widget.writing ? 8 : 10, 24, widget.writing ? 4 : 12),"
+      },
+      {
+        "line": 44,
+        "code": "ConstrainedBox(constraints: BoxConstraints(minHeight: widget.writing ? 42 : 40), child: Row(children: ["
+      },
+      {
+        "line": 70,
+        "code": "size: AppIconButtonSize.s, onPressed: () { setState(() => _editing = !_editing);"
+      },
+      {
+        "line": 77,
+        "code": "else AppIconButton(size: AppIconButtonSize.s, shape: AppIconButtonShape.circular, variant: AppIconButtonVariant.filled, onPressed: widget.onClose, tooltip: currentLocale.value == 'ru' ? 'Закрыть' : 'Close', icon: Icons.close_round"
+      },
+      {
+        "line": 80,
+        "code": "padding: const EdgeInsets.only(top: 5, bottom: 4),"
+      },
+      {
+        "line": 82,
+        "code": "Expanded(child: Text(widget.contextLabel ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant))),"
+      },
+      {
+        "line": 83,
+        "code": "Text(widget.contextTime ?? '', style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "ParallelActivitiesTab",
+    "family": "Редакторы",
+    "file": "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+    "line": 182,
+    "kind": "widget",
+    "decl": "class ParallelActivitiesTab extends StatefulWidget",
+    "ctor": "const ParallelActivitiesTab({\n    required this.parentRecord,\n    required this.scrollController,\n    required this.categoryId,\n    required this.tabController,\n  });",
+    "tokens": [
+      "textTheme.bodyMedium",
+      "textTheme.bodySmall",
+      "textTheme.titleMedium"
+    ],
+    "spec": [
+      {
+        "line": 347,
+        "code": "contentPadding: const EdgeInsets.symmetric(horizontal: 0),"
+      },
+      {
+        "line": 384,
+        "code": "padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),"
+      },
+      {
+        "line": 396,
+        "code": "padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),"
+      },
+      {
+        "line": 404,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 410,
+        "code": "const SizedBox(height: 16),"
+      },
+      {
+        "line": 417,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 8),"
+      },
+      {
+        "line": 427,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 432,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 8),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "PlanningTaskEditSheet",
+    "family": "Редакторы",
+    "file": "lib/features/shared/planning_task_edit_sheet.dart",
+    "line": 28,
+    "kind": "widget",
+    "decl": "class PlanningTaskEditSheet extends StatefulWidget",
+    "ctor": "const PlanningTaskEditSheet({\n    required this.task,\n    required this.dateKey,\n    required this.scrollController,\n    this.onDelete,\n    this.onSaved,\n  });",
+    "tokens": [
+      "colorScheme.error",
+      "colorScheme.primary",
+      "colorScheme.surface",
+      "kAppCompactControlHeight",
+      "textTheme.bodyMedium",
+      "textTheme.titleLarge"
+    ],
+    "spec": [
+      {
+        "line": 621,
+        "code": "borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),"
+      },
+      {
+        "line": 636,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 651,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 658,
+        "code": "fontWeight: FontWeight.w700,"
+      },
+      {
+        "line": 659,
+        "code": "fontSize: mobileDated ? 20 : null,"
+      },
+      {
+        "line": 672,
+        "code": "contentPadding: EdgeInsets.zero,"
+      },
+      {
+        "line": 686,
+        "code": "const Divider(height: 1),"
+      },
+      {
+        "line": 689,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 701,
+        "code": "? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)"
+      },
+      {
+        "line": 720,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 16),"
+      },
+      {
+        "line": 722,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 727,
+        "code": "labelPadding: const EdgeInsets.symmetric("
+      },
+      {
+        "line": 731,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 755,
+        "code": "padding: EdgeInsets.fromLTRB("
+      },
+      {
+        "line": 763,
+        "code": "contentPadding: EdgeInsets.zero,"
+      },
+      {
+        "line": 772,
+        "code": "const SizedBox(height: 8),"
+      },
+      {
+        "line": 774,
+        "code": "contentPadding: EdgeInsets.zero,"
+      },
+      {
+        "line": 783,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 833,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 920,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 940,
+        "code": "padding: EdgeInsets.fromLTRB(24, 4, 24, _notesReading ? 12 : 18),"
+      },
+      {
+        "line": 953,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 24),"
+      },
+      {
+        "line": 975,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 24),"
+      },
+      {
+        "line": 977,
+        "code": "height: kAppCompactControlHeight,"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/activity_detail_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "TimelineRecordSheetContent",
+    "family": "Редакторы",
+    "file": "lib/features/shared/timeline_record_edit_sheet.dart",
+    "line": 34,
+    "kind": "widget",
+    "decl": "class TimelineRecordSheetContent extends StatefulWidget",
+    "ctor": "const TimelineRecordSheetContent({\n    required this.record,\n    required this.scrollController,\n    required this.onSaved,\n    required this.onDelete,\n    required this.onStop,\n  });",
+    "tokens": [
+      "kAppCompactControlHeight"
+    ],
+    "spec": [
+      {
+        "line": 809,
+        "code": "padding: EdgeInsets.fromLTRB(24, 4, 24, _notesReading ? 12 : 16),"
+      },
+      {
+        "line": 815,
+        "code": "SizedBox(height: _notesReading ? 12 : 18),"
+      },
+      {
+        "line": 825,
+        "code": "padding: const EdgeInsets.symmetric(horizontal: 24),"
+      },
+      {
+        "line": 827,
+        "code": "height: kAppCompactControlHeight,"
+      },
+      {
+        "line": 832,
+        "code": "labelPadding: const EdgeInsets.only(right: 15), labelStyle: const TextStyle(fontWeight: FontWeight.w600), unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),"
+      },
+      {
+        "line": 834,
+        "code": "padding: EdgeInsets.zero,"
+      },
+      {
+        "line": 836,
+        "code": "AppCompactTextTab(fontSize: 15, inheritWeight: true,"
+      },
+      {
+        "line": 839,
+        "code": "AppCompactTextTab(fontSize: 15, inheritWeight: true,"
+      },
+      {
+        "line": 877,
+        "code": "Padding(padding: EdgeInsets.only(bottom: notesEditing ? 0 : 100), child: ParallelActivitiesTab("
+      },
+      {
+        "line": 890,
+        "code": "borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),"
+      }
+    ],
+    "consumers": [
+      "lib/features/shared/activity_detail_sheet.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppEmptyState",
+    "family": "Состояния",
+    "file": "lib/core/widgets/app_state_views.dart",
+    "line": 76,
+    "kind": "widget",
+    "decl": "class AppEmptyState extends StatelessWidget",
+    "ctor": "const AppEmptyState({\n    super.key,\n    required this.message,\n    this.icon = Icons.inbox_outlined,\n    this.action,\n  });",
+    "tokens": [
+      "textTheme.bodyLarge"
+    ],
+    "spec": [
+      {
+        "line": 95,
+        "code": "padding: const EdgeInsets.all(24),"
+      },
+      {
+        "line": 99,
+        "code": "Icon(icon, size: 56, color: scheme.outline),"
+      },
+      {
+        "line": 100,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 108,
+        "code": "if (action != null) ...[const SizedBox(height: 16), action!],"
+      }
+    ],
+    "consumers": [
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/lists/lists_empty_state.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/profile/tag_manager_page.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла."
+  },
+  {
+    "name": "AppErrorState",
+    "family": "Состояния",
+    "file": "lib/core/widgets/app_state_views.dart",
+    "line": 18,
+    "kind": "widget",
+    "decl": "class AppErrorState extends StatelessWidget",
+    "ctor": "const AppErrorState({\n    super.key,\n    required this.message,\n    this.onRetry,\n    this.retryLabel,\n    this.icon = Icons.error_outline_rounded,\n  });",
+    "tokens": [
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 42,
+        "code": "padding: const EdgeInsets.all(24),"
+      },
+      {
+        "line": 46,
+        "code": "Icon(icon, size: 48, color: scheme.error),"
+      },
+      {
+        "line": 47,
+        "code": "const SizedBox(height: 12),"
+      },
+      {
+        "line": 54,
+        "code": "const SizedBox(height: 16),"
+      }
+    ],
+    "consumers": [
+      "lib/features/paths/paths_page.dart",
+      "lib/features/planning/planning_page.dart",
+      "lib/features/planning/widgets/planning_empty_states.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/timeline/timeline_view.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла."
+  },
+  {
+    "name": "AppLoading",
+    "family": "Состояния",
+    "file": "lib/core/widgets/app_loading.dart",
+    "line": 30,
+    "kind": "widget",
+    "decl": "class AppLoading extends StatelessWidget",
+    "ctor": "const AppLoading({\n    super.key,\n    this.size = AppLoadingSize.medium,\n    this.color,\n  });",
+    "tokens": [
+      "colorScheme.primary"
+    ],
+    "spec": [
+      {
+        "line": 43,
+        "code": "AppLoadingSize.small => 16,"
+      },
+      {
+        "line": 44,
+        "code": "AppLoadingSize.medium => 28,"
+      },
+      {
+        "line": 45,
+        "code": "AppLoadingSize.large => 44,"
+      },
+      {
+        "line": 49,
+        "code": "AppLoadingSize.small => 2,"
+      },
+      {
+        "line": 50,
+        "code": "AppLoadingSize.medium => 3,"
+      },
+      {
+        "line": 51,
+        "code": "AppLoadingSize.large => 4,"
+      },
+      {
+        "line": 59,
+        "code": "width: _box,"
+      },
+      {
+        "line": 60,
+        "code": "height: _box,"
+      },
+      {
+        "line": 62,
+        "code": "strokeWidth: _stroke,"
+      }
+    ],
+    "consumers": [
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/lists/lists_empty_state.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/planning/widgets/planning_empty_states.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/profile/profile_view.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/profile/tag_settings_view.dart",
+      "lib/features/settings/categories/category_appearance_sheet.dart",
+      "lib/features/settings/categories/create_category_dialog.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/timeline/timeline_day_page.dart",
+      "lib/features/wear/wear_timer_screen.dart",
+      "lib/main.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppMenuActionTile",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 580,
+    "kind": "widget",
+    "decl": "class AppMenuActionTile extends StatelessWidget",
+    "ctor": "const AppMenuActionTile({\n    super.key,\n    required this.title,\n    required this.onTap,\n    this.subtitle,\n    this.leading,\n    this.destructive = false,\n  });",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 600,
+        "code": "contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 3),"
+      },
+      {
+        "line": 601,
+        "code": "shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),"
+      },
+      {
+        "line": 605,
+        "code": "data: IconThemeData(color: foreground, size: 23),"
+      },
+      {
+        "line": 609,
+        "code": "style: TextStyle(color: foreground, fontWeight: FontWeight.w500),"
+      }
+    ],
+    "consumers": [
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsActionRow",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 325,
+    "kind": "widget",
+    "decl": "class AppSettingsActionRow extends StatelessWidget",
+    "ctor": "const AppSettingsActionRow({super.key, required this.children});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 330,
+        "code": "return Wrap(spacing: 8, runSpacing: 8, children: children);"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsCardGrid",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 334,
+    "kind": "widget",
+    "decl": "class AppSettingsCardGrid extends StatelessWidget",
+    "ctor": "const AppSettingsCardGrid({super.key, required this.children});",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 350,
+        "code": "spacing: 16,"
+      },
+      {
+        "line": 353,
+        "code": ".map((c) => SizedBox(width: cardWidth.clamp(280, 540), child: c))"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsGridCard",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 361,
+    "kind": "widget",
+    "decl": "class AppSettingsGridCard extends StatelessWidget",
+    "ctor": "const AppSettingsGridCard({\n    super.key,\n    this.title,\n    this.subtitle,\n    this.leading,\n    this.trailing,\n    required this.child,\n  });",
+    "tokens": [
+      "textTheme.bodyMedium",
+      "textTheme.titleMedium"
+    ],
+    "spec": [
+      {
+        "line": 381,
+        "code": "margin: EdgeInsets.zero,"
+      },
+      {
+        "line": 384,
+        "code": "borderRadius: BorderRadius.circular(12),"
+      },
+      {
+        "line": 388,
+        "code": "padding: const EdgeInsets.all(16),"
+      },
+      {
+        "line": 397,
+        "code": "if (leading != null) ...[leading!, const SizedBox(width: 12)],"
+      },
+      {
+        "line": 406,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 410,
+        "code": "const SizedBox(height: 4),"
+      },
+      {
+        "line": 415,
+        "code": "height: 1.35,"
+      },
+      {
+        "line": 425,
+        "code": "if (title != null || leading != null) const SizedBox(height: 12),"
+      }
+    ],
+    "consumers": [
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsInfoRow",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 285,
+    "kind": "widget",
+    "decl": "class AppSettingsInfoRow extends StatelessWidget",
+    "ctor": "const AppSettingsInfoRow({\n    super.key,\n    required this.label,\n    required this.value,\n  });",
+    "tokens": [
+      "colorScheme.onSurfaceVariant",
+      "textTheme.bodyLarge",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 297,
+        "code": "padding: const EdgeInsets.symmetric(vertical: 6),"
+      },
+      {
+        "line": 315,
+        "code": "fontWeight: FontWeight.w600,"
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsNavigationGroup",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 638,
+    "kind": "widget",
+    "decl": "class AppSettingsNavigationGroup extends StatefulWidget",
+    "ctor": "const AppSettingsNavigationGroup({\n    super.key,\n    required this.children,\n    this.header,\n  });",
+    "tokens": [
+      "AppColors.darkSettingsDivider",
+      "AppColors.settingsDivider"
+    ],
+    "spec": [
+      {
+        "line": 664,
+        "code": "? AppColors.darkSettingsDivider"
+      },
+      {
+        "line": 665,
+        "code": ": AppColors.settingsDivider;"
+      },
+      {
+        "line": 668,
+        "code": "padding: const EdgeInsets.only(bottom: 8),"
+      },
+      {
+        "line": 671,
+        "code": "borderRadius: BorderRadius.circular(20),"
+      },
+      {
+        "line": 677,
+        "code": "Padding(padding: const EdgeInsets.symmetric(vertical: 8),"
+      },
+      {
+        "line": 680,
+        "code": "SizedBox(width: double.infinity, height: 1,"
+      },
+      {
+        "line": 682,
+        "code": "padding: const EdgeInsets.only(left: 78, right: 20),"
+      },
+      {
+        "line": 705,
+        "code": "padding: EdgeInsets.only("
+      },
+      {
+        "line": 723,
+        "code": "width: double.infinity,"
+      },
+      {
+        "line": 724,
+        "code": "height: 1,"
+      },
+      {
+        "line": 726,
+        "code": "padding: const EdgeInsets.only(left: 78, right: 20),"
+      }
+    ],
+    "consumers": [
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/profile/tag_settings_view.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsNavigationRow",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 436,
+    "kind": "widget",
+    "decl": "class AppSettingsNavigationRow extends StatelessWidget",
+    "ctor": "const AppSettingsNavigationRow({\n    super.key,\n    required this.title,\n    required this.onTap,\n    this.subtitle,\n    this.leading,\n    this.value,\n    this.showDivider = false, this.compact = false,\n  });",
+    "tokens": [
+      "AppColors.darkSettingsChevron",
+      "AppColors.darkSettingsDivider",
+      "AppColors.settingsChevron",
+      "AppColors.settingsDivider",
+      "AppNeutralTones.gray200",
+      "AppNeutralTones.transparent",
+      "textTheme.bodyLarge",
+      "textTheme.bodyMedium"
+    ],
+    "spec": [
+      {
+        "line": 464,
+        "code": "? const EdgeInsets.symmetric(horizontal: 24)"
+      },
+      {
+        "line": 465,
+        "code": ": const EdgeInsets.fromLTRB(24, 10, 24, 10),"
+      },
+      {
+        "line": 470,
+        "code": "fontSize: 16,"
+      },
+      {
+        "line": 471,
+        "code": "fontWeight: FontWeight.w500,"
+      },
+      {
+        "line": 472,
+        "code": "letterSpacing: 0,"
+      },
+      {
+        "line": 473,
+        "code": "height: 1.38,"
+      },
+      {
+        "line": 480,
+        "code": "fontSize: 14,"
+      },
+      {
+        "line": 481,
+        "code": "fontWeight: FontWeight.w400,"
+      },
+      {
+        "line": 482,
+        "code": "height: 1.35,"
+      },
+      {
+        "line": 501,
+        "code": "const SizedBox(width: 8),"
+      },
+      {
+        "line": 505,
+        "code": "size: 20,"
+      },
+      {
+        "line": 507,
+        "code": "? AppColors.darkSettingsChevron"
+      },
+      {
+        "line": 508,
+        "code": ": AppColors.settingsChevron,"
+      },
+      {
+        "line": 525,
+        "code": "height: 1,"
+      },
+      {
+        "line": 528,
+        "code": "? AppColors.darkSettingsDivider"
+      },
+      {
+        "line": 529,
+        "code": ": AppColors.settingsDivider,"
+      }
+    ],
+    "consumers": [
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/settings/account_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsPageBody",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 156,
+    "kind": "widget",
+    "decl": "class AppSettingsPageBody extends StatelessWidget",
+    "ctor": "const AppSettingsPageBody({super.key, required this.children,\n    this.transparentBackground = false});",
+    "tokens": [
+      "AppNeutralTones.transparent",
+      "kShellDesktopContentHorizontalPadding"
+    ],
+    "spec": [
+      {
+        "line": 168,
+        "code": "padding: EdgeInsets.only("
+      },
+      {
+        "line": 180,
+        "code": "padding: EdgeInsets.symmetric("
+      }
+    ],
+    "consumers": [
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/profile_view.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppSettingsSectionCard",
+    "family": "Строки и группы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 198,
+    "kind": "widget",
+    "decl": "class AppSettingsSectionCard extends StatelessWidget",
+    "ctor": "const AppSettingsSectionCard({\n    super.key,\n    required this.title,\n    this.subtitle,\n    required this.child,\n  });",
+    "tokens": [
+      "textTheme.bodyMedium",
+      "textTheme.titleMedium"
+    ],
+    "spec": [
+      {
+        "line": 214,
+        "code": "margin: const EdgeInsets.only(bottom: 20),"
+      },
+      {
+        "line": 217,
+        "code": "borderRadius: BorderRadius.circular(22),"
+      },
+      {
+        "line": 220,
+        "code": "width: 0.7,"
+      },
+      {
+        "line": 224,
+        "code": "padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),"
+      },
+      {
+        "line": 231,
+        "code": "fontWeight: FontWeight.w600,"
+      },
+      {
+        "line": 232,
+        "code": "fontSize: 18,"
+      },
+      {
+        "line": 236,
+        "code": "const SizedBox(height: 4),"
+      },
+      {
+        "line": 241,
+        "code": "height: 1.35,"
+      },
+      {
+        "line": 245,
+        "code": "if (title.isNotEmpty || (subtitle?.isNotEmpty ?? false)) const SizedBox(height: 16),"
+      }
+    ],
+    "consumers": [
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/profile/menu/life_os_locale_timezone_section.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart",
+      "lib/features/profile/profile_view.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/settings/voice/desktop_voice_settings_section.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": true,
+    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом."
+  },
+  {
+    "name": "AppColors",
+    "family": "Токены и владельцы",
+    "file": "lib/core/app_colors.dart",
+    "line": 48,
+    "kind": "token",
+    "decl": "abstract final class AppColors {",
+    "ctor": "",
+    "tokens": [
+      "AppNeutralTones.gray100",
+      "AppNeutralTones.gray200",
+      "AppNeutralTones.gray300",
+      "AppNeutralTones.gray400",
+      "AppNeutralTones.gray75",
+      "AppNeutralTones.white"
+    ],
+    "spec": [
+      {
+        "line": 50,
+        "code": "static const Color actionPrimary = Color(0xFF111111);"
+      },
+      {
+        "line": 51,
+        "code": "static const Color onActionPrimary = AppNeutralTones.white;"
+      },
+      {
+        "line": 52,
+        "code": "static const Color actionPrimaryContainer = AppNeutralTones.gray100;"
+      },
+      {
+        "line": 53,
+        "code": "static const Color onActionPrimaryContainer = Color(0xFF111111);"
+      },
+      {
+        "line": 57,
+        "code": "static const Color appBackground = AppNeutralTones.gray75;"
+      },
+      {
+        "line": 58,
+        "code": "static const Color cardSurface = AppNeutralTones.white;"
+      },
+      {
+        "line": 59,
+        "code": "static const Color borderSubtle = AppNeutralTones.gray300;"
+      },
+      {
+        "line": 60,
+        "code": "static const Color borderMuted = AppNeutralTones.gray200;"
+      },
+      {
+        "line": 61,
+        "code": "static const Color surfaceMuted = AppNeutralTones.gray100;"
+      },
+      {
+        "line": 65,
+        "code": "static const Color editorGlassDarkTop = Color(0xFF30333B);"
+      },
+      {
+        "line": 66,
+        "code": "static const Color editorGlassDarkBottom = Color(0xFF181A1F);"
+      },
+      {
+        "line": 67,
+        "code": "static const Color editorPaperDark = editorGlassDarkBottom;"
+      },
+      {
+        "line": 68,
+        "code": "static const Color editorTimeCardLight = Color(0xFFF4F6F9);"
+      },
+      {
+        "line": 69,
+        "code": "static const Color editorTimeCardDark = Color(0xFF252830);"
+      },
+      {
+        "line": 70,
+        "code": "static const Color editorRuleLight = Color(0xFFE5E7EB);"
+      },
+      {
+        "line": 71,
+        "code": "static const Color editorRuleDark = Color(0xFF373B45);"
+      },
+      {
+        "line": 76,
+        "code": "static const Color settingsChevron = AppNeutralTones.gray400;"
+      },
+      {
+        "line": 77,
+        "code": "static const Color darkSettingsChevron = Color(0xFF9A9A9A);"
+      },
+      {
+        "line": 80,
+        "code": "static const Color settingsDivider = AppNeutralTones.gray200;"
+      },
+      {
+        "line": 81,
+        "code": "static const Color darkSettingsDivider = Color(0xFF3B3B3B);"
+      },
+      {
+        "line": 84,
+        "code": "static const Color success = Color(0xFF2E7D32);"
+      },
+      {
+        "line": 85,
+        "code": "static const Color onSuccess = AppNeutralTones.white;"
+      },
+      {
+        "line": 86,
+        "code": "static const Color warning = Color(0xFFB0700A);"
+      },
+      {
+        "line": 87,
+        "code": "static const Color onWarning = AppNeutralTones.white;"
+      }
+    ],
+    "consumers": [
+      "lib/core/app_snackbar.dart",
+      "lib/core/tag_contrast.dart",
+      "lib/core/theme.dart",
+      "lib/core/widgets/app_settings_layout.dart",
+      "lib/core/widgets/life_card.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_geometry.dart",
+      "lib/features/notes/notes_figma_tokens.dart",
+      "lib/features/notes/notes_visual_tokens.dart",
+      "lib/features/notes/widgets/notes_component_structural_blocks.dart",
+      "lib/features/notes/widgets/notes_component_tools.dart",
+      "lib/features/paths/widgets/path_stage_card.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/settings/categories/create_category_dialog.dart",
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/viktor/viktor_chat_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "AppControlTokens",
+    "family": "Токены и владельцы",
+    "file": "lib/core/app_control_tokens.dart",
+    "line": 3,
+    "kind": "token",
+    "decl": "abstract final class AppControlTokens {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 7,
+        "code": "static const double height = 44;"
+      },
+      {
+        "line": 8,
+        "code": "static const double radius = height / 2;"
+      },
+      {
+        "line": 9,
+        "code": "static const double fontSize = 16;"
+      },
+      {
+        "line": 12,
+        "code": "static const double singleLineEditorHeight = 21;"
+      },
+      {
+        "line": 17,
+        "code": "static const double webSingleLineInkCorrectionY = -8 / 3;"
+      },
+      {
+        "line": 18,
+        "code": "static const double horizontalGap = 8;"
+      },
+      {
+        "line": 19,
+        "code": "static const double horizontalPadding = 16;"
+      },
+      {
+        "line": 20,
+        "code": "static const double buttonHorizontalPadding = 14;"
+      },
+      {
+        "line": 24,
+        "code": "static const double smallHeight = 32;"
+      },
+      {
+        "line": 25,
+        "code": "static const double largeHeight = 48;"
+      }
+    ],
+    "consumers": [
+      "lib/core/theme.dart",
+      "lib/core/widgets/app_button.dart",
+      "lib/core/widgets/app_icon_button.dart",
+      "lib/core/widgets/app_text_field.dart",
+      "lib/core/widgets/compact_nav_controls.dart",
+      "lib/features/settings/categories/category_tag_input_field.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "AppMenuIcons",
+    "family": "Токены и владельцы",
+    "file": "lib/core/widgets/app_menu_icons.dart",
+    "line": 43,
+    "kind": "token",
+    "decl": "abstract final class AppMenuIcons {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/desktop/shell_side_navigation.dart",
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/app_settings_layout.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/profile/menu/life_os_menu_page.dart",
+      "lib/features/profile/menu/life_os_notes_settings_page.dart",
+      "lib/features/profile/menu/life_os_planning_settings_page.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/menu/life_os_sync_status_page.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "CategoryDisplayMode",
+    "family": "Токены и владельцы",
+    "file": "lib/data/models/_shared.dart",
+    "line": 5,
+    "kind": "token",
+    "decl": "enum CategoryDisplayMode {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/core/widgets/chip_component.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+      "lib/core/widgets/tag_display_mode_scope.dart",
+      "lib/data/models/profile.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/profile/tag_settings_view.dart"
+    ],
+    "lab": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "status": "Найдено в коде приложения",
+    "scope": "Особый feature/shell-владелец; не считать универсальным",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "CategoryIconStore",
+    "family": "Токены и владельцы",
+    "file": "lib/core/category_icon_system.dart",
+    "line": 372,
+    "kind": "token",
+    "decl": "class CategoryIconStore extends ChangeNotifier {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/features/settings/categories/category_appearance_sheet.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/categories/category_icon_picker.dart",
+      "lib/main.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "PlanCardGeom",
+    "family": "Токены и владельцы",
+    "file": "lib/core/widgets/plan_time_task_card/plan_card_geometry.dart",
+    "line": 8,
+    "kind": "token",
+    "decl": "abstract final class PlanCardGeom {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [
+      {
+        "line": 9,
+        "code": "static const double refWidth = 328;"
+      },
+      {
+        "line": 10,
+        "code": "static const double padLeft = 12;"
+      },
+      {
+        "line": 11,
+        "code": "static const double padRight = 12;"
+      },
+      {
+        "line": 12,
+        "code": "static const double padTopMediumLarge = 12;"
+      },
+      {
+        "line": 13,
+        "code": "static const double padTopSmall = 12;"
+      },
+      {
+        "line": 14,
+        "code": "static const double controlSize = 32;"
+      },
+      {
+        "line": 15,
+        "code": "static const double playInlineX = 48;"
+      },
+      {
+        "line": 16,
+        "code": "static const double contentXSmall = 84;"
+      },
+      {
+        "line": 17,
+        "code": "static const double contentXMediumLarge = 56;"
+      },
+      {
+        "line": 18,
+        "code": "static const double railWidth = 32;"
+      },
+      {
+        "line": 19,
+        "code": "static const double railToContentGap = 12;"
+      },
+      {
+        "line": 20,
+        "code": "static const double checkboxPlayGap = 8;"
+      },
+      {
+        "line": 21,
+        "code": "static const double playIconWidth = 24;"
+      },
+      {
+        "line": 22,
+        "code": "static const double playIconHeight = 26;"
+      },
+      {
+        "line": 23,
+        "code": "static const double playIconCornerRadius = 8.0;"
+      },
+      {
+        "line": 24,
+        "code": "static const double recurringIconSize = 15;"
+      },
+      {
+        "line": 25,
+        "code": "static const double titleToRecurringGap = 5;"
+      },
+      {
+        "line": 26,
+        "code": "static const double playAfterCheckboxGap = 4;"
+      },
+      {
+        "line": 27,
+        "code": "static const double menuSize = controlSize;"
+      },
+      {
+        "line": 28,
+        "code": "static const double timeViewRailToContentGap = 12;"
+      },
+      {
+        "line": 29,
+        "code": "static const double contentSpanMediumLarge = 260;"
+      },
+      {
+        "line": 30,
+        "code": "static const double radius = 12;"
+      },
+      {
+        "line": 31,
+        "code": "static const double refHeightMicro = 56;"
+      },
+      {
+        "line": 32,
+        "code": "static const double refHeightSmall = 68;"
+      }
+    ],
+    "consumers": [
+      "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_density.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Часть карточного layout, не самостоятельный канон",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "appDarkTheme",
+    "family": "Токены и владельцы",
+    "file": "lib/core/theme.dart",
+    "line": 177,
+    "kind": "token",
+    "decl": "ThemeData get appDarkTheme => _buildAppTheme(AppColors.darkColorScheme());",
+    "ctor": "",
+    "tokens": [
+      "AppColors.darkColorScheme"
+    ],
+    "spec": [
+      {
+        "line": 177,
+        "code": "ThemeData get appDarkTheme => _buildAppTheme(AppColors.darkColorScheme());"
+      }
+    ],
+    "consumers": [
+      "lib/features/auth/auth_view.dart",
+      "lib/features/notes/shared_note_guest_app.dart",
+      "lib/main.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "appLightTheme",
+    "family": "Токены и владельцы",
+    "file": "lib/core/theme.dart",
+    "line": 174,
+    "kind": "token",
+    "decl": "ThemeData get appLightTheme => _buildAppTheme(AppColors.lightColorScheme());",
+    "ctor": "",
+    "tokens": [
+      "AppColors.darkColorScheme",
+      "AppColors.lightColorScheme"
+    ],
+    "spec": [
+      {
+        "line": 174,
+        "code": "ThemeData get appLightTheme => _buildAppTheme(AppColors.lightColorScheme());"
+      },
+      {
+        "line": 177,
+        "code": "ThemeData get appDarkTheme => _buildAppTheme(AppColors.darkColorScheme());"
+      }
+    ],
+    "consumers": [
+      "lib/features/auth/auth_view.dart",
+      "lib/features/notes/shared_note_guest_app.dart",
+      "lib/main.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "settingsContentMaxWidth",
+    "family": "Токены и владельцы",
+    "file": "lib/core/widgets/app_settings_layout.dart",
+    "line": 7,
+    "kind": "token",
+    "decl": "double settingsContentMaxWidth(BuildContext context) =>",
+    "ctor": "",
+    "tokens": [
+      "AppNeutralTones.transparent",
+      "colorScheme.copyWith",
+      "colorScheme.onPrimary",
+      "colorScheme.onSurface",
+      "colorScheme.onSurfaceVariant",
+      "colorScheme.outline",
+      "colorScheme.outlineVariant",
+      "colorScheme.primary",
+      "colorScheme.surface",
+      "colorScheme.surfaceContainer",
+      "colorScheme.surfaceContainerHigh",
+      "colorScheme.surfaceContainerHighest",
+      "colorScheme.surfaceContainerLow",
+      "colorScheme.surfaceContainerLowest",
+      "textTheme.apply"
+    ],
+    "spec": [],
+    "consumers": [
+      "lib/app/shell/shared/shell_tab_host.dart",
+      "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+      "lib/features/profile/tag_settings_hub.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  },
+  {
+    "name": "shellReadableContentMaxWidth",
+    "family": "Токены и владельцы",
+    "file": "lib/core/shell_adaptive.dart",
+    "line": 19,
+    "kind": "token",
+    "decl": "double shellReadableContentMaxWidth(double viewportWidth) {",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [
+      "lib/core/widgets/app_settings_layout.dart",
+      "lib/core/widgets/plan_card.dart",
+      "lib/features/timeline/timeline_continuous_history.dart",
+      "lib/features/timeline/timeline_day_page.dart",
+      "lib/features/timeline/timeline_header_controls.dart",
+      "lib/features/timeline/timeline_workspace_day_arrows.dart"
+    ],
+    "lab": [],
+    "status": "Найдено в коде приложения",
+    "scope": "Общий core",
+    "live": false,
+    "reason": "Не виджет: см. источник и связанные визуальные компоненты."
+  }
+]
