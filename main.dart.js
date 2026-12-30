@@ -74896,7 +74896,7 @@ s=a.b
 r=s==null?null:B.b.j(s)
 return(r==null?"":r).length===0},
 cyA(a){var s=B.b.j(a)
-return"APP_BUILD commit=22e86484 builtAt=2026-12-30T18:04:58Z"+(s.length!==0?" route="+s:"")},
+return"APP_BUILD commit=1ca001b7 builtAt=2026-12-30T18:28:12Z"+(s.length!==0?" route="+s:"")},
 cwe(a){var s,r,q,p,o,n,m,l,k,j,i,h=t.s,g=A.c(a.split("_"),h),f=A.c([],h)
 h=A.ap(t.N)
 for(s=g.length,r=0;r<g.length;g.length===s||(0,A.u)(g),++r){q=g[r]
@@ -129313,7 +129313,7 @@ q=t.p
 return A.am(A.c([new A.he(n,null,m,null),B.bGC,this.oa(s,A.c([this.vn(r,B.aan,B.bGI,B.b.J(o.toLowerCase(),p)?"\u041c\u0438\u043a\u0440\u043e\u0444\u043e\u043d, \u0433\u043e\u0440\u044f\u0447\u0438\u0435 \u043a\u043b\u0430\u0432\u0438\u0448\u0438 \u0438 \u0437\u0430\u043f\u0443\u0441\u043a \u043d\u0430 Windows":"Microphone, hotkeys and Windows startup")],q))],q),B.z,null,B.f,B.h)},
 aKF(){var s=null,r=B.b.J($.G().a.toLowerCase(),"ru")?"\u0412\u0435\u0440\u0441\u0438\u044f \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f":"App version",q=this.c
 q.toString
-return A.am(A.c([new A.he(r,s,A.x("22e86484 \xb7 2026-12-30T18:04:58Z",s,s,s,s,s,s,A.p(q).ok.z,s,s,s),s),A.m4(new A.bUI(this),s,$.L().gl5(),t.ma)],t.p),B.z,s,B.f,B.h)},
+return A.am(A.c([new A.he(r,s,A.x("1ca001b7 \xb7 2026-12-30T18:28:12Z",s,s,s,s,s,s,A.p(q).ok.z,s,s,s),s),A.m4(new A.bUI(this),s,$.L().gl5(),t.ma)],t.p),B.z,s,B.f,B.h)},
 b0w(a){var s=B.b.J($.G().a.toLowerCase(),"ru")?a.b:a.c
 return A.n6(!1,this.vJ(a.d,a.e),new A.bUY(this,a),null,s,null)},
 akM(a,b,c){var s,r,q,p=null,o=B.b.J($.G().a.toLowerCase(),"ru")?a:b,n=this.c
@@ -130455,7 +130455,7 @@ r=A.p(a).ok.z
 if(r==null)r=m
 else{q=A.p(a).ax
 p=q.rx
-r=r.b0(p==null?q.k3:p)}r=A.x(s+" 22e86484 \xb7 2026-12-30T18:04:58Z",m,m,m,m,m,m,r,m,m,m)
+r=r.b0(p==null?q.k3:p)}r=A.x(s+" 1ca001b7 \xb7 2026-12-30T18:28:12Z",m,m,m,m,m,m,r,m,m,m)
 s=r
 break
 default:s=m}if(d===B.xk)r=B.b.J(b,l)?"\u041c\u043e\u0438 \u0434\u0430\u043d\u043d\u044b\u0435":"My details"
