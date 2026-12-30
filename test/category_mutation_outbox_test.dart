@@ -65,7 +65,7 @@ void main() {
     final sent = <String>[];
     Completer<void>? heldPatch;
     Completer<void>? patchStarted;
-    final fixtures = [
+    final fixtures = <Map<String, dynamic>>[
       for (var i = 1; i <= 4; i++) {
         'id': 'testcategory00$i', 'category_id': 'fixture-category-$i',
         'name': 'Category $i', 'user_id': owner,
@@ -152,6 +152,11 @@ void main() {
       }
       expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
       expect(db.getChildrenOf(null).map((r) => r.id), roots.map((r) => r.id));
+      // A restart from the local raw catalog after acknowledgements must
+      // keep the new child ordering even with no fresh network response.
+      await db.restoreCategoryRulesFromLocalCacheAtBoot();
+      expect(db.getChildrenOf(parent.id).map((r) => r.id),
+          children.reversed.map((r) => r.id));
     }, () => MockClient((request) async {
       http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
       final path = request.url.path;
@@ -167,7 +172,10 @@ void main() {
           patchStarted!.complete();
           await heldPatch!.future;
         }
-        return ok({'id': id, ...jsonDecode(request.body) as Map});
+        final patch = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
+        final row = fixtures.singleWhere((r) => r['id'] == id);
+        row.addAll(patch);
+        return ok(row);
       }
       if (path == '/api/realtime') return http.Response('{}', 404);
       if (path.endsWith('/categories/records') && request.method == 'GET') {
@@ -376,6 +384,52 @@ void _categoryCacheOwnerTests() {
         expect(db.getChildrenOf(null).map((r) => r.name), ['B category']);
         expect(prefs.getString('${base}_$b'), contains('A only'),
             reason: 'unsafe legacy data is not deleted or rewritten');
+      }, () => MockClient((_) async => okList([])));
+    });
+
+    test('parent move captures both sibling groups, restores after reboot, and rolls back rejected local capture', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final rows = [
+        row(a, 'A root'),
+        {...row(a, 'B root'), 'id': 'categoryrow0010', 'category_id': 'fixture-b', 'order': 1},
+        {...row(a, 'Existing child'), 'id': 'categoryrow0011', 'category_id': 'fixture-c',
+          'parent_id': 'categoryrow0010', 'order': 0},
+      ];
+      await prefs.setString('${base}_$a', jsonEncode(rows));
+      await http.runWithClient(() async {
+        await db.ensurePocketBaseReady(verifyReachability: false);
+        await SyncManager.instance.dispose();
+        activate(a);
+        db.offlineSync.setAuthPaused(true);
+        addTearDown(() => db.offlineSync.setAuthPaused(false));
+        await db.restoreCategoryRulesFromLocalCacheAtBoot();
+        final moving = db.getCategoryRuleByBackendRowId('categoryrow0001')!.id;
+        final destination = db.getCategoryRuleByBackendRowId('categoryrow0010')!.id;
+        final child = db.getCategoryRuleByBackendRowId('categoryrow0011')!.id;
+        final capture = db.updateCategoryParent(moving, destination, insertionIndex: 0);
+        expect(db.getChildrenOf(destination).map((r) => r.id), [moving, child]);
+        expect(await capture, isTrue);
+        final pending = await CategoryMutationOutbox.load(prefs, a);
+        final fields = {for (final e in pending) e['categoryId']: e['fields']};
+        expect(fields[moving], {'parent_id': 'categoryrow0010', 'order': 0});
+        expect(fields[destination], {'order': 0});
+        expect(fields[child], {'order': 1});
+        expect(await db.updateCategoryParent(destination, child), isFalse);
+        db.clearLocalStateOnSignOut();
+        activate(a);
+        await db.restoreCategoryRulesFromLocalCacheAtBoot();
+        expect(db.getChildrenOf(destination).map((r) => r.id), [moving, child]);
+        expect(await db.updateCategoryParent(moving, null, insertionIndex: 0), isTrue);
+        expect(db.getChildrenOf(null).map((r) => r.id), [moving, destination]);
+        final undo = await CategoryMutationOutbox.load(prefs, a);
+        expect(undo.singleWhere((e) => e['categoryId'] == moving)['fields']['parent_id'], '');
+        // A corrupt journal must neither be overwritten nor be reported as a
+        // successful move. The accepted hierarchy is restored locally.
+        final key = 'category_mutation_outbox_v1_$a';
+        await prefs.setString(key, '{broken');
+        expect(await db.updateCategoryParent(moving, destination), isFalse);
+        expect(db.getChildrenOf(null).map((r) => r.id), [moving, destination]);
+        expect(prefs.getString(key), '{broken');
       }, () => MockClient((_) async => okList([])));
     });
 

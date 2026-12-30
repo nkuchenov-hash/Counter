@@ -158,7 +158,11 @@ extension CategoryTreeExtension on DatabaseService {
       final parentIdStr = pidFlat == null || pidFlat.toString().trim().isEmpty
           ? null
           : pidFlat.toString().trim();
-      parentIdsById[nodeLocalId] = parentIdStr;
+      final pending = _optimisticCategoryEdits[nodeLocalId];
+      // Reconstruct committed local parent intents before linking the tree.
+      // Using final parent edges avoids transient cycles during replay.
+      parentIdsById[nodeLocalId] = pending != null && pending.containsKey('parent_id')
+          ? (pending['parent_id']?.toString() ?? '') : parentIdStr;
       Map<String, List<String>>? keywords;
       final rawKw = row['keywords'];
       dynamic kwDecoded = rawKw;
@@ -193,7 +197,7 @@ extension CategoryTreeExtension on DatabaseService {
           loc[e.key.toString()] = e.value?.toString() ?? '';
         }
       }
-      final orderRaw = row['order'] ?? fields['order'];
+      final orderRaw = pending?['order'] ?? row['order'] ?? fields['order'];
       final orderExplicit = _categoryOrderRawIsExplicit(orderRaw);
       orderExplicitByLocalId[nodeLocalId] = orderExplicit;
       final archRaw = row['is_archived'] ?? fields['is_archived'];
@@ -239,6 +243,24 @@ extension CategoryTreeExtension on DatabaseService {
         lookup[pbRowKey] = node;
       }
     }
+    // A malformed/cyclic server hierarchy must not disappear, nor recurse
+    // forever. Break one edge per cycle locally; never mutate the backend
+    // merely because an incoming snapshot is inconsistent.
+    final resolved = <int>{};
+    for (final node in all) {
+      var cursor = node;
+      final path = <int>{};
+      while (!resolved.contains(cursor.id)) {
+        if (!path.add(cursor.id)) {
+          parentIdsById[cursor.id] = null;
+          break;
+        }
+        final parent = lookup[parentIdsById[cursor.id]];
+        if (parent == null) break;
+        cursor = parent;
+      }
+      resolved.addAll(path);
+    }
     var linksCreated = 0;
     for (final node in all) {
       final parentIdStr = parentIdsById[node.id];
@@ -274,6 +296,13 @@ extension CategoryTreeExtension on DatabaseService {
         (n) => orderExplicitByLocalId[n.id] != true,
       );
       if (anyImplicit) {
+        bucket.sort((a, b) {
+          final aExplicit = orderExplicitByLocalId[a.id] == true;
+          final bExplicit = orderExplicitByLocalId[b.id] == true;
+          if (aExplicit != bExplicit) return aExplicit ? -1 : 1;
+          final order = a.order.compareTo(b.order);
+          return order != 0 ? order : a.id.compareTo(b.id);
+        });
         for (var i = 0; i < bucket.length; i++) {
           bucket[i].order = i;
         }

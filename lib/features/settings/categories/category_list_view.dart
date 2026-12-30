@@ -224,6 +224,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     }
     final previous = db.getParentId(rule.id);
     if (previous == destination) return;
+    final previousOrder = db.getChildrenOf(previous).map((r) => r.id).toList();
     final ok = await db.updateCategoryParent(rule.id, destination);
     if (!mounted) return;
     if (ok) {
@@ -233,7 +234,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         SnackBar(content: Text(t(currentLocale.value, 'category_moved')),
           action: SnackBarAction(
             label: t(currentLocale.value, 'undo'),
-            onPressed: () => unawaited(db.updateCategoryParent(rule.id, previous)),
+            onPressed: () => unawaited(_undoParentMove(rule.id, previous, previousOrder)),
           )),
       );
     } else {
@@ -454,19 +455,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
       _moving = true;
       if (newParent != null) _expanded.add(newParent);
     });
-    // updateCategoryParent mutates the Brain cache synchronously, before I/O.
-    final moving = db.updateCategoryParent(source, newParent);
-    if (position != CategoryDropPosition.inside) {
-      final ordered = List<CategoryRule>.from(db.getChildrenOf(newParent))
-        ..removeWhere((r) => r.id == source);
-      final index = ordered.indexWhere((r) => r.id == target);
-      if (index >= 0) {
-        ordered.insert(index + (position == CategoryDropPosition.after ? 1 : 0),
-            db.getCategoryRuleById(source)!);
-        db.applyLocalCategorySiblingOrder(newParent, ordered);
-      }
-    }
-    final ok = await moving;
+    final index = position == CategoryDropPosition.inside ? null :
+        before.indexWhere((r) => r.id == target) +
+            (position == CategoryDropPosition.after ? 1 : 0);
+    final ok = await db.updateCategoryParent(source, newParent, insertionIndex: index);
     if (!mounted) return;
     setState(() => _moving = false);
     if (!ok) {
@@ -518,18 +510,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
       return;
     }
     setState(() => _moving = true);
-    final rollback = db.updateCategoryParent(categoryId, previousParent);
-    final siblings = db.getChildrenOf(previousParent);
-    final restored = List<CategoryRule>.from(siblings)
-      ..sort((a, b) {
-        final left = originalOrder.indexOf(a.id);
-        final right = originalOrder.indexOf(b.id);
-        return (left < 0 ? originalOrder.length : left)
-            .compareTo(right < 0 ? originalOrder.length : right);
-      });
-    db.applyLocalCategorySiblingOrder(previousParent, restored);
-    _redraw();
-    final ok = await rollback;
+    final originalIndex = originalOrder.indexOf(categoryId);
+    final index = db.getChildrenOf(previousParent).where((r) {
+      final i = originalOrder.indexOf(r.id);
+      return i >= 0 && i < originalIndex;
+    }).length;
+    final ok = await db.updateCategoryParent(categoryId, previousParent,
+        insertionIndex: index);
     if (!mounted) return;
     setState(() => _moving = false);
     if (!ok) {

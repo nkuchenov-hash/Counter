@@ -1,6 +1,14 @@
 part of '../database_service.dart';
 
 int _categoryCatalogReadGeneration = 0;
+({int session, int generation, Set<String> aliases, bool verify, Future<void> read})? _categoryCatalogReadFlight;
+Future<void> _categoryCacheWriteTail = Future<void>.value();
+
+Future<T> _serializeCategoryCacheWrite<T>(Future<T> Function() work) {
+  final next = _categoryCacheWriteTail.then((_) => work());
+  _categoryCacheWriteTail = next.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+  return next;
+}
 
 extension CategoryCacheExtension on DatabaseService {
   static const String _nordicCategoryColorMigrationKey =
@@ -100,7 +108,7 @@ extension CategoryCacheExtension on DatabaseService {
       );
     }
   }
-  Future<void> _restoreCategoryPendingEdits({bool Function()? stillCurrent}) async {
+  Future<void> _readCategoryPendingEdits({bool Function()? stillCurrent}) async {
     final owner = _verifiedCategoryMutationOwner();
     final authId = _pocketBase?.authStore.record?.id;
     final session = _recordsSessionGeneration;
@@ -118,23 +126,6 @@ extension CategoryCacheExtension on DatabaseService {
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
-        try {
-          final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
-          if (!sameOwner()) return;
-          for (final entry in confirmed.entries) {
-            final category = getCategoryRuleByBackendRowId(entry.key);
-            if (category != null && entry.value is Map) {
-              final state = Map<String, dynamic>.from(entry.value as Map);
-              if ((state['revision'] as num).toInt() > category.iconRevision) {
-                _applyConfirmedCategoryIcon(category, state);
-              }
-            }
-          }
-        } catch (error) {
-          // A separate confirmed-cache error must not block pending recovery.
-          DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
-        }
-        if (!sameOwner()) return;
         await flushCategoryOrderSyncNow();
         if (!sameOwner()) return;
         final pending = await CategoryMutationOutbox.load(prefs, owner);
@@ -174,6 +165,32 @@ extension CategoryCacheExtension on DatabaseService {
       }
     }
     if (!sameOwner()) return;
+  }
+
+  // The confirmed icon revision must be applied to the newly built tree,
+  // not to discarded CategoryRule instances from the previous projection.
+  Future<void> _restoreConfirmedCategoryIcons(bool Function() current) async {
+    final owner = _verifiedCategoryMutationOwner();
+    if (owner == null || !current()) return;
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
+      if (!current() || _verifiedCategoryMutationOwner() != owner) return;
+      for (final entry in confirmed.entries) {
+        final category = getCategoryRuleByBackendRowId(entry.key);
+        if (category != null && entry.value is Map) {
+          final state = Map<String, dynamic>.from(entry.value as Map);
+          if ((state['revision'] as num).toInt() > category.iconRevision) {
+            _applyConfirmedCategoryIcon(category, state);
+          }
+        }
+      }
+    } catch (error) {
+      DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
+    }
+  }
+
+  void _applyCategoryPendingEdits() {
     var orderChanged = false;
     for (final e in _optimisticCategoryEdits.entries) {
       final category = getCategoryRuleById(e.key);
@@ -268,33 +285,62 @@ extension CategoryCacheExtension on DatabaseService {
     }
   }
 
-  Future<void> _writeCategoryCacheMaps(
-    List<Map<String, dynamic>> rows, {bool Function()? stillCurrent}
+  // Serialize full reads and confirmed row updates against the same physical
+  // Web IndexedDB/native cache; an older read cannot overwrite an accepted ACK.
+  Future<bool> _persistOwnedCategoryMaps(
+    List<Map<String, dynamic>> rows, Set<String> aliases,
+    bool Function() current,
   ) async {
-    if (rows.isEmpty) return;
-    final aliases = _categoryCacheOwnerAliases();
-    final session = _recordsSessionGeneration;
-    if (aliases.isEmpty || !rows.every((row) => _isOwnedCategoryCacheRow(row, aliases))) return;
-    bool current() => (stillCurrent?.call() ?? true) &&
-        session == _recordsSessionGeneration && setEquals(aliases, _categoryCacheOwnerAliases());
-    if (!current()) return;
-    final encoded = jsonEncode(rows);
-    if (kIsWeb) {
-      final owner = _verifiedCategoryMutationOwner();
-      if (owner != null && aliases.contains(owner)) {
-        try {
-          await CategoryLocalJournal.writeWebCatalog(owner, encoded, stillCurrent: current);
-          return;
-        } catch (_) { /* Best-effort verified legacy fallback only. */ }
-      }
-    }
+    if (rows.isEmpty || aliases.isEmpty || !current() ||
+        !rows.every((row) => _isOwnedCategoryCacheRow(row, aliases))) return false;
     try {
+      final encoded = jsonEncode(rows);
+      if (kIsWeb) {
+        final owner = _verifiedCategoryMutationOwner();
+        if (owner == null || !aliases.contains(owner)) return false;
+        await CategoryLocalJournal.writeWebCatalog(owner, encoded, stillCurrent: current);
+        return current();
+      }
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       for (final owner in aliases) {
-        if (!current()) return;
-        await prefs.setString('${DatabaseService._cacheCategoriesRawKey}_$owner', encoded);
+        if (!current()) return false;
+        if (!await prefs.setString('${DatabaseService._cacheCategoriesRawKey}_$owner', encoded)) return false;
       }
-    } catch (_) {}
+      return current();
+    } catch (_) { return false; }
+  }
+
+  Future<bool> _writeCategoryCacheMaps(
+    List<Map<String, dynamic>> rows, {required int generation,}
+  ) {
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    return _serializeCategoryCacheWrite(() =>
+        _persistOwnedCategoryMaps(rows, aliases, () =>
+            session == _recordsSessionGeneration &&
+            generation == _categoryCatalogReadGeneration &&
+            setEquals(aliases, _categoryCacheOwnerAliases())));
+  }
+
+  Future<bool> _cacheCategoryAcknowledgement(RecordModel response,
+      Map<String, dynamic> delta, bool Function() sessionCurrent) {
+    final aliases = _categoryCacheOwnerAliases();
+    _categoryCatalogReadGeneration++;
+    return _serializeCategoryCacheWrite(() async {
+      if (!sessionCurrent() || aliases.isEmpty) return false;
+      final existing = await _readCachedCategoryMaps();
+      if (!sessionCurrent()) return false;
+      // Do not turn a partial cache into the complete owner catalog.
+      if (existing == null || existing.isEmpty) return true;
+      final index = existing.indexWhere((r) =>
+          (r['_pb_record_id'] ?? r['id']).toString() == response.id);
+      if (index < 0) return true;
+      final revised = {...existing[index], ...delta, ...response.data,
+        'id': response.id, '_pb_record_id': response.id};
+      if (!_isOwnedCategoryCacheRow(revised, aliases)) return false;
+      existing[index] = revised;
+      return _persistOwnedCategoryMaps(existing, aliases, sessionCurrent);
+    });
   }
 
   String? _categoryOwnerFilterClauseForRead() {
@@ -461,10 +507,16 @@ extension CategoryCacheExtension on DatabaseService {
       final rows = await _readCachedCategoryMaps();
       if (!current()) return;
       if (rows == null || rows.isEmpty) {
-        await _restoreCategoryPendingEdits(stillCurrent: current);
+        await _readCategoryPendingEdits(stillCurrent: current);
+        if (!current()) return;
+        await _restoreConfirmedCategoryIcons(current);
+        if (!current()) return;
+        _applyCategoryPendingEdits();
         if (current()) _categoryController.add(List.from(_rules));
         return;
       }
+      await _readCategoryPendingEdits(stillCurrent: current);
+      if (!current()) return;
       _rebuildReservedCategorySlugsFromRows(rows);
       _rebuildCategoryDialogUniverse(rows);
       final flat = rows
@@ -482,7 +534,9 @@ extension CategoryCacheExtension on DatabaseService {
           _rules = built.$1;
         }
       }
-      await _restoreCategoryPendingEdits(stillCurrent: current);
+      await _restoreConfirmedCategoryIcons(current);
+      if (!current()) return;
+      _applyCategoryPendingEdits();
       if (current()) _categoryController.add(List.from(_rules));
     } catch (e) {
       if (!current()) return;
@@ -493,7 +547,33 @@ extension CategoryCacheExtension on DatabaseService {
 
   Future<void> _loadRulesFromNoco({
     bool verifyReachability = true,
-  }) async {
+    bool forceFresh = false,
+  }) {
+    // Android's optional health read may time out even when authenticated
+    // category traffic works. Do not have a foreground dependency wait on
+    // that probe or duplicate a simultaneous startup reconciliation.
+    final verify = verifyReachability && !_androidSyncDiagnostics;
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    final running = _categoryCatalogReadFlight;
+    if (!forceFresh && running != null && running.session == session &&
+        running.generation == _categoryCatalogReadGeneration &&
+        running.verify == verify && setEquals(running.aliases, aliases)) {
+      return running.read;
+    }
+    final read = _loadCategoryRulesOnce(verifyReachability: verify);
+    final generation = _categoryCatalogReadGeneration;
+    _categoryCatalogReadFlight = (session: session, generation: generation,
+        aliases: aliases, verify: verify, read: read);
+    unawaited(read.then<void>((_) {
+      if (identical(_categoryCatalogReadFlight?.read, read)) _categoryCatalogReadFlight = null;
+    }, onError: (Object _, StackTrace __) {
+      if (identical(_categoryCatalogReadFlight?.read, read)) _categoryCatalogReadFlight = null;
+    }));
+    return read;
+  }
+
+  Future<void> _loadCategoryRulesOnce({required bool verifyReachability}) async {
     final aliases = _categoryCacheOwnerAliases();
     final session = _recordsSessionGeneration;
     final generation = ++_categoryCatalogReadGeneration;
@@ -511,7 +591,7 @@ extension CategoryCacheExtension on DatabaseService {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
         allRows = fetched;
-        await _writeCategoryCacheMaps(fetched, stillCurrent: current);
+        await _writeCategoryCacheMaps(fetched, generation: generation);
         if (!current()) return;
       } else {
         // CRITICAL INVARIANT: a passive protected-list read returning [] is not
@@ -556,6 +636,8 @@ extension CategoryCacheExtension on DatabaseService {
       return;
     }
     try {
+      await _readCategoryPendingEdits(stillCurrent: current);
+      if (!current()) return;
       _rebuildReservedCategorySlugsFromRows(allRows);
       _rebuildCategoryDialogUniverse(allRows);
       final flat = allRows
@@ -579,16 +661,16 @@ extension CategoryCacheExtension on DatabaseService {
           : _buildCategoryTreeFromFlat(flat);
       _rules = built.$1;
       // Pending and confirmed local optimistic edits must beat stale GETs.
-      await _restoreCategoryPendingEdits(stillCurrent: current);
+      await _restoreConfirmedCategoryIcons(current);
+      if (!current()) return;
+      _applyCategoryPendingEdits();
       if (!current()) return;
       _categoryController.add(List.from(_rules));
       // Never auto-recolor a user's existing category hierarchy on refresh.
       // The old Nordic mass migration violated explicit user overrides.
-      for (final g in built.$2) {
-        unawaited(
-          _persistCategoryOrdersBulkForce(g, contextLabel: 'nullOrderInit'),
-        );
-      }
+      // Legacy missing orders are assigned locally by the tree builder.
+      // Do not write a passive GET back to the server: a remote edit or a
+      // locally staged hierarchy may already have superseded the response.
       DatabaseService._log('Successfully loaded ${_rules.length} categories');
     } catch (e, s) {
       if (!current()) return;

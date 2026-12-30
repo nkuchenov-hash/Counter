@@ -21,7 +21,7 @@ extension CatalogRealtimeExtension on DatabaseService {
     _categoryRealtimeRefreshDebounce?.cancel();
     _categoryRealtimeRefreshDebounce = Timer(
       const Duration(milliseconds: 40),
-      () => unawaited(_loadRulesFromNoco()),
+      () => unawaited(_loadRulesFromNoco(forceFresh: true)),
     );
   }
 

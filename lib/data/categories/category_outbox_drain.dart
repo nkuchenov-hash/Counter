@@ -25,7 +25,9 @@ extension CategoryOutboxDrainExtension on DatabaseService {
       if (owner == null || !_isInitialized || !_pb.authStore.isValid) return;
       final authId = _pb.authStore.record!.id;
       final token = _pb.authStore.token;
+      final session = _recordsSessionGeneration;
       bool sameSession() =>
+          session == _recordsSessionGeneration &&
           _pb.authStore.isValid &&
           _pb.authStore.token == token &&
           _pb.authStore.record?.id == authId &&
@@ -116,9 +118,22 @@ extension CategoryOutboxDrainExtension on DatabaseService {
               if (biz != null && biz.isNotEmpty) 'category_id': biz,
               ...ordinary,
             });
-            await _pb.collection(PbCollections.categories)
+            final response = await _pb.collection(PbCollections.categories)
                 .update(pbId, body: _nocoFieldsForPatch(fields))
                 .timeout(const Duration(seconds: 10));
+            if (!sameSession()) break;
+            if (response.id != pbId || !_isOwnedCategoryCacheRow(response.data, _categoryCacheOwnerAliases()) ||
+                (ordinary.containsKey('parent_id') &&
+                  (normalizeLinkScalar(response.data['parent_id'])?.toString() ?? '') !=
+                  (ordinary['parent_id']?.toString() ?? '')) ||
+                (ordinary.containsKey('order') && response.data['order'] != ordinary['order'])) {
+              reportFailure('category_ack_identity_or_order_mismatch');
+              continue;
+            }
+            if (!await _cacheCategoryAcknowledgement(response, ordinary, sameSession)) {
+              reportFailure('category_ack_cache_unavailable');
+              break;
+            }
           }
           if (!sameSession()) break;
           final acknowledged = await CategoryMutationOutbox.acknowledge(
