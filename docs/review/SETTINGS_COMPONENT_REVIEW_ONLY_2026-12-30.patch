@@ -1,8 +1,8 @@
 diff --git a/lib/core/widgets/app_settings_layout.dart b/lib/core/widgets/app_settings_layout.dart
-index 392c6c5..43ca996 100644
+index 392c6c5..d2abab0 100644
 --- a/lib/core/widgets/app_settings_layout.dart
 +++ b/lib/core/widgets/app_settings_layout.dart
-@@ -2,6 +2,8 @@ import 'package:counter/core/shell_adaptive.dart';
+@@ -2,10 +2,27 @@ import 'package:counter/core/shell_adaptive.dart';
  import 'package:counter/core/widgets/app_menu_icons.dart';
  import 'package:counter/core/app_colors.dart';
  import 'package:flutter/material.dart';
@@ -10,8 +10,29 @@ index 392c6c5..43ca996 100644
 +import 'package:counter/core/app_control_tokens.dart';
  
  /// Max content width for settings screens by form factor.
- double settingsContentMaxWidth(BuildContext context) =>
-@@ -59,6 +61,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
+-double settingsContentMaxWidth(BuildContext context) =>
+-    shellReadableContentMaxWidth(MediaQuery.sizeOf(context).width);
++enum AppSettingsColumnWidth { standard, preferences }
++
++double settingsContentMaxWidth(
++  BuildContext context, {
++  AppSettingsColumnWidth width = AppSettingsColumnWidth.standard,
++}) {
++  final view = MediaQuery.sizeOf(context).width;
++  final normal = shellReadableContentMaxWidth(view);
++  if (width == AppSettingsColumnWidth.preferences &&
++      shellUsesSideNavigation(view)) {
++    // Preserve the established 720px preference-card content width. The
++    // envelope includes the existing canonical desktop gutters once.
++    final preferenceEnvelope = 720 + 2 * kShellDesktopContentHorizontalPadding;
++    return normal < preferenceEnvelope ? normal : preferenceEnvelope;
++  }
++  return normal;
++}
+ 
+ bool settingsIsWideDesktop(BuildContext context) =>
+     MediaQuery.sizeOf(context).width >= 960;
+@@ -59,6 +76,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
      ),
    );
  }
@@ -19,7 +40,7 @@ index 392c6c5..43ca996 100644
  /// Visual keycap row for hotkey display (Ctrl + Shift + Space).
  ///
  /// Desktop: single [Row] with fixed keycap widths — no [Wrap], no [Expanded].
-@@ -74,6 +77,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+@@ -74,6 +92,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
      if (text.trim().length == 1) return 52;
      return 72;
    }
@@ -27,7 +48,7 @@ index 392c6c5..43ca996 100644
    @override
    Widget build(BuildContext context) {
      final theme = Theme.of(context);
-@@ -116,6 +120,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+@@ -116,6 +135,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
      );
    }
  }
@@ -35,7 +56,7 @@ index 392c6c5..43ca996 100644
  class _Keycap extends StatelessWidget {
    const _Keycap({
      required this.text,
-@@ -152,10 +157,14 @@ class _Keycap extends StatelessWidget {
+@@ -152,18 +172,26 @@ class _Keycap extends StatelessWidget {
      );
    }
  }
@@ -48,11 +69,13 @@ index 392c6c5..43ca996 100644
 +    super.key,
 +    required this.children,
 +    this.transparentBackground = false,
++    this.columnWidth = AppSettingsColumnWidth.standard,
 +  });
    final List<Widget> children;
    final bool transparentBackground;
++  final AppSettingsColumnWidth columnWidth;
    @override
-@@ -163,7 +172,9 @@ class AppSettingsPageBody extends StatelessWidget {
+   Widget build(BuildContext context) {
      final scheme = Theme.of(context).colorScheme;
      final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
      return ColoredBox(
@@ -63,11 +86,75 @@ index 392c6c5..43ca996 100644
        child: ListView(
          padding: EdgeInsets.only(
            top: desktop ? 16 : 20,
-@@ -194,7 +205,27 @@ class AppSettingsPageBody extends StatelessWidget {
+@@ -174,7 +202,7 @@ class AppSettingsPageBody extends StatelessWidget {
+             alignment: Alignment.topCenter,
+             child: ConstrainedBox(
+               constraints: BoxConstraints(
+-                maxWidth: settingsContentMaxWidth(context),
++                maxWidth: settingsContentMaxWidth(context, width: columnWidth),
+               ),
+               child: Padding(
+                 padding: EdgeInsets.symmetric(
+@@ -194,7 +222,82 @@ class AppSettingsPageBody extends StatelessWidget {
      );
    }
  }
 -/// White card section for settings groups.
++
++/// Preferences tabs: the existing color family and selected state, one wrap.
++class AppSettingsTabItem {
++  const AppSettingsTabItem({
++    required this.label,
++    required this.icon,
++    required this.family,
++    required this.onSelected,
++    required this.selected,
++  });
++  final String label;
++  final IconData icon;
++  final MaterialColor family;
++  final VoidCallback onSelected;
++  final bool selected;
++}
++
++class AppSettingsTabBar extends StatelessWidget {
++  const AppSettingsTabBar({super.key, required this.items});
++  final List<AppSettingsTabItem> items;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context), dark = theme.brightness == Brightness.dark;
++    return Wrap(
++      spacing: 8,
++      runSpacing: 8,
++      children: [
++        for (final tab in items)
++          ChoiceChip(
++            label: Text(tab.label),
++            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
++            avatar: Icon(
++              tab.icon,
++              size: 18,
++              color: dark ? tab.family[200] : tab.family[700],
++            ),
++            selected: tab.selected,
++            showCheckmark: false,
++            selectedColor: dark
++                ? Color.alphaBlend(
++                    tab.family[500]!.withValues(alpha: .18),
++                    theme.colorScheme.surfaceContainerHigh,
++                  )
++                : tab.family[100],
++            side: BorderSide(
++              color: tab.selected
++                  ? (dark ? tab.family[400]! : tab.family[500]!)
++                  : theme.colorScheme.outlineVariant,
++            ),
++            onSelected: (_) => tab.onSelected(),
++          ),
++      ],
++    );
++  }
++}
 +
 +/// A Settings group's single heading; same role for forms and navigation.
 +class AppSettingsGroupHeading extends StatelessWidget {
@@ -92,7 +179,7 @@ index 392c6c5..43ca996 100644
  class AppSettingsSectionCard extends StatelessWidget {
    const AppSettingsSectionCard({
      super.key,
-@@ -208,48 +239,128 @@ class AppSettingsSectionCard extends StatelessWidget {
+@@ -208,48 +311,128 @@ class AppSettingsSectionCard extends StatelessWidget {
    @override
    Widget build(BuildContext context) {
      final theme = Theme.of(context);
@@ -251,7 +338,7 @@ index 392c6c5..43ca996 100644
  /// Standard settings switch row (min 48px tap target).
  class AppSettingsSwitchRow extends StatelessWidget {
    const AppSettingsSwitchRow({
-@@ -281,6 +392,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
+@@ -281,6 +464,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
      );
    }
  }
@@ -259,7 +346,7 @@ index 392c6c5..43ca996 100644
  /// Label + value info row.
  class AppSettingsInfoRow extends StatelessWidget {
    const AppSettingsInfoRow({
-@@ -321,6 +433,7 @@ class AppSettingsInfoRow extends StatelessWidget {
+@@ -321,6 +505,7 @@ class AppSettingsInfoRow extends StatelessWidget {
      );
    }
  }
@@ -267,7 +354,7 @@ index 392c6c5..43ca996 100644
  /// Inline action buttons — content width, not full-width bars.
  class AppSettingsActionRow extends StatelessWidget {
    const AppSettingsActionRow({super.key, required this.children});
-@@ -330,6 +443,7 @@ class AppSettingsActionRow extends StatelessWidget {
+@@ -330,6 +515,7 @@ class AppSettingsActionRow extends StatelessWidget {
      return Wrap(spacing: 8, runSpacing: 8, children: children);
    }
  }
@@ -275,7 +362,7 @@ index 392c6c5..43ca996 100644
  /// Two-column card grid on wide desktop; single column otherwise.
  class AppSettingsCardGrid extends StatelessWidget {
    const AppSettingsCardGrid({super.key, required this.children});
-@@ -357,6 +471,7 @@ class AppSettingsCardGrid extends StatelessWidget {
+@@ -357,6 +543,7 @@ class AppSettingsCardGrid extends StatelessWidget {
      );
    }
  }
@@ -283,7 +370,7 @@ index 392c6c5..43ca996 100644
  /// Compact card shell (title optional) for desktop grid cells.
  class AppSettingsGridCard extends StatelessWidget {
    const AppSettingsGridCard({
-@@ -441,100 +556,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
+@@ -441,100 +628,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
      this.subtitle,
      this.leading,
      this.value,
@@ -419,7 +506,7 @@ index 392c6c5..43ca996 100644
  class AppSettingsControlRow extends StatelessWidget {
    const AppSettingsControlRow({
      super.key,
-@@ -550,32 +621,191 @@ class AppSettingsControlRow extends StatelessWidget {
+@@ -550,32 +693,191 @@ class AppSettingsControlRow extends StatelessWidget {
    final bool value;
    final ValueChanged<bool>? onChanged;
    @override
@@ -631,7 +718,7 @@ index 392c6c5..43ca996 100644
  /// Shared action row for overflow menus and modal sheets.
  class AppMenuActionTile extends StatelessWidget {
    const AppMenuActionTile({
-@@ -631,109 +861,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
+@@ -631,109 +933,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
    bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
        first != oldWidget.first || last != oldWidget.last;
  }
@@ -857,7 +944,7 @@ index 392c6c5..43ca996 100644
      );
    }
  }
-@@ -811,7 +1078,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
+@@ -811,7 +1150,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
          const SizedBox(height: 12),
          AppSettingsNavigationRow(
            title: systemLabel,
@@ -868,7 +955,7 @@ index 392c6c5..43ca996 100644
            value: value == 'system' ? '✓' : null,
            onTap: onSelect == null ? null : () => onSelect('system'),
          ),
-@@ -842,8 +1111,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -842,8 +1183,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
    Widget build(BuildContext context) {
      final scheme = Theme.of(context).colorScheme;
      // Preview the actual active palette rather than an unrelated gray ramp.
@@ -880,7 +967,7 @@ index 392c6c5..43ca996 100644
      final previewBg = previewScheme.surface;
      final previewPanel = previewScheme.surfaceContainerHigh;
      final previewStroke = previewScheme.outlineVariant;
-@@ -904,9 +1174,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -904,9 +1246,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
                              child: Column(
                                crossAxisAlignment: CrossAxisAlignment.start,
                                children: [
@@ -900,7 +987,7 @@ index 392c6c5..43ca996 100644
                                ],
                              ),
                            ),
-@@ -941,7 +1219,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+@@ -941,7 +1291,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
    }
  }
  
@@ -1003,7 +1090,7 @@ index 15853e9..634da59 100644
      return widget.embedded ? content : SingleChildScrollView(child: content);
    }
 diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
-index cbe8f52..44f8ace 100644
+index cbe8f52..c218a38 100644
 --- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
 +++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
 @@ -13,6 +13,7 @@ import 'package:counter/core/app_build_info.dart';
@@ -1457,6 +1544,14 @@ index cbe8f52..44f8ace 100644
 +            title: t(currentLocale.value, 'plan_default_times_title'),
 +            leading: _symbol(AppMenuIconRole.defaultTime, selected.family),
 +            onTap: () => setState(() => _planningDefaultTimesOpen = true),
++          ),
++          _link(
++            tr(
++              'Фиксированное время и связь записей',
++              'Fixed time and record links',
++            ),
++            AppMenuIconRole.link,
++            LifeOsMenuAction.planningSettings,
            ),
 -          const Divider(height: 28),
 -          ValueListenableBuilder<bool>(
@@ -1467,14 +1562,6 @@ index cbe8f52..44f8ace 100644
 -              value: checked,
 -              onChanged: (v) =>
 -                unawaited(NotesLibraryPreferences.setCheckboxMode(v)),
-+          _link(
-+            tr(
-+              'Фиксированное время и связь записей',
-+              'Fixed time and record links',
-             ),
-+            AppMenuIconRole.link,
-+            LifeOsMenuAction.planningSettings,
-           ),
 +        ]),
 +        _section(tr('Местоположение и активность', 'Location & activity'), [
 +          _link(
@@ -1484,8 +1571,8 @@ index cbe8f52..44f8ace 100644
 +            subtitle: tr(
 +              'Фоновая геолокация и физическая активность · разрешения Android',
 +              'Background location and physical activity · Android permissions',
-+            ),
-+          ),
+             ),
+           ),
 +        ]),
 +      ],
 +    );
@@ -2430,52 +2517,41 @@ index cbe8f52..44f8ace 100644
          child: child,
        ),
      ),
-@@ -789,24 +1153,34 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -788,26 +1152,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+ 
    Widget _tabNavigation(bool desktop) {
      if (!desktop) return const SizedBox.shrink();
-     return Wrap(
+-    return Wrap(
 -      spacing: 8, runSpacing: 8,
-+      spacing: 8,
-+      runSpacing: 8,
-       children: [
+-      children: [
++    return AppSettingsTabBar(
++      items: [
          for (final tab in _tabs)
-           ChoiceChip(
-             label: Text(_ru ? tab.ru : tab.en),
+-          ChoiceChip(
+-            label: Text(_ru ? tab.ru : tab.en),
 -            avatar: Icon(AppMenuIcons.icon(tab.icon), size: 18,
 -                color: Theme.of(context).brightness == Brightness.dark
 -                    ? tab.family[200] : tab.family[700]),
-+            avatar: Icon(
-+              AppMenuIcons.icon(tab.icon),
-+              size: 18,
-+              color: Theme.of(context).brightness == Brightness.dark
-+                  ? tab.family[200]
-+                  : tab.family[700],
-+            ),
++          AppSettingsTabItem(
++            label: _ru ? tab.ru : tab.en,
++            icon: AppMenuIcons.icon(tab.icon),
++            family: tab.family,
              selected: _tab == tab.id,
-             showCheckmark: false,
-             selectedColor: Theme.of(context).brightness == Brightness.dark
+-            showCheckmark: false,
+-            selectedColor: Theme.of(context).brightness == Brightness.dark
 -                ? Color.alphaBlend(tab.family[500]!.withValues(alpha: 0.18),
 -                    Theme.of(context).colorScheme.surfaceContainerHigh)
-+                ? Color.alphaBlend(
-+                    tab.family[500]!.withValues(alpha: 0.18),
-+                    Theme.of(context).colorScheme.surfaceContainerHigh,
-+                  )
-                 : tab.family[100],
+-                : tab.family[100],
 -            side: BorderSide(color: _tab == tab.id
 -                ? (Theme.of(context).brightness == Brightness.dark
 -                    ? tab.family[400]! : tab.family[500]!)
 -                : Theme.of(context).colorScheme.outlineVariant),
-+            side: BorderSide(
-+              color: _tab == tab.id
-+                  ? (Theme.of(context).brightness == Brightness.dark
-+                        ? tab.family[400]!
-+                        : tab.family[500]!)
-+                  : Theme.of(context).colorScheme.outlineVariant,
-+            ),
-             onSelected: (_) => _choose(tab.id),
+-            onSelected: (_) => _choose(tab.id),
++            onSelected: () => _choose(tab.id),
            ),
        ],
-@@ -818,44 +1192,61 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     );
+@@ -818,44 +1171,56 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
      final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
      final content = Theme(
        data: settingsNeutralTheme(context),
@@ -2502,6 +2578,7 @@ index cbe8f52..44f8ace 100644
 +      child: Builder(
 +        builder: (context) => desktop
 +            ? AppSettingsPageBody(
++                columnWidth: AppSettingsColumnWidth.preferences,
 +                children: [
 +                  if (_planningDefaultTimesOpen)
 +                    AppSettingsBackHeader(
@@ -2522,13 +2599,7 @@ index cbe8f52..44f8ace 100644
 +                    _tabNavigation(desktop),
 +                  ],
 +                  const SizedBox(height: 24),
-+                  Align(
-+                    alignment: Alignment.topLeft,
-+                    child: ConstrainedBox(
-+                      constraints: const BoxConstraints(maxWidth: 720),
-+                      child: _tabContent(),
-+                    ),
-+                  ),
++                  _tabContent(),
 +                ],
 +              )
 +            : _MobileSettingsMotion(
@@ -2544,7 +2615,7 @@ index cbe8f52..44f8ace 100644
 +                      // and pinned heading live in a separate overlay above this
 +                      // scrolling content; neither needs any visual adjustment.
 +                      SizedBox(
-+                        height: 76 + MediaQuery.viewPaddingOf(context).top,
++                        height: 56 + MediaQuery.viewPaddingOf(context).top,
 +                      ),
 +                      _mobileSettings(),
 +                      // Scroll the final item above the floating glass navigation.
@@ -2573,7 +2644,7 @@ index cbe8f52..44f8ace 100644
      );
      final activeTab = widget.activeTab;
      if (activeTab == null || desktop) return content;
-@@ -883,17 +1274,24 @@ class _MobileSettingsMotion extends StatelessWidget {
+@@ -883,17 +1248,24 @@ class _MobileSettingsMotion extends StatelessWidget {
    final Widget header;
  
    @override
