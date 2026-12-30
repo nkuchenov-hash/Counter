@@ -200,9 +200,9 @@ final class _PlanningDayStreamHub {
     final scoped = _readScopedView(db);
     final verified = _hasVerifiedFullCatalog(db);
     final restored = db.plansDayBodyCache.peek(dayKey);
-    final base = planningBrowserDayDisplay(
+    final base = planningBrowserDayDisplay<PlanningTask>(
       scoped: scoped,
-      canonical: scoped == null ? db._canonicalPlansForWallDay(wallDay) : const [],
+      canonical: scoped == null ? db._canonicalPlansForWallDay(wallDay) : const <PlanningTask>[],
       warm: restored?.bodyReady == true ? restored!.tasks : const <PlanningTask>[],
       fullVerified: verified,
     );
