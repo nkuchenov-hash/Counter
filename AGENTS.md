@@ -137,7 +137,7 @@ These rules are mandatory after the 2026-08-25 Plans > Time View CPU regression:
 
 - Feature screens should compose canonical components from `lib/core/widgets/` and approved shared widgets instead of recreating local copies.
 - New app action buttons should use `AppButton` when it covers the action.
-- New icon-only app actions should use `AppIconButton` when it covers the action, with tooltip/semantic label where practical.
+- New icon-only app actions should use `AppIconButton` when it covers the action, with tooltip/semantic label where practical. Mandatory visual icon consistency and QC are defined in `docs/DESIGN_SYSTEM.md` (Mandatory icon style consistency); apply that rule to icon additions and replacements.
 - Use `AppLoading`, `AppEmptyState`, and `AppErrorState` for canonical loading/empty/error surfaces where applicable.
 - `LifeCard` / `AppTaskCard` are card foundations; production card migration is scoped work, not a mass replacement.
 - `CategoryChip`, `TagChip`, and `TagQuickPickStrip` currently live in the canonical shared widget file `lib/core/widgets/chip_component.dart`; future API renaming still follows `docs/DESIGN_SYSTEM.md`.

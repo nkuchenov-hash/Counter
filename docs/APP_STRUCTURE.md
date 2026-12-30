@@ -209,6 +209,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `paths/path_repository.dart` | Durable Path revision orchestration; reads active revision pointer and publishes append-only revisions through Brain persistence |
 | `paths/path_service.dart` | PocketBase `paths` / `path_revisions` persistence *(part of DatabaseService)* |
 | `category_service.dart` | Category coordinator: flatten/PB bridge statics, stats duration helpers, local task prefs helpers *(part)* |
+| `categories/category_icon_sync.dart` | Owner-verified semantic icon capture, optimistic overlay and confirmed revisions *(part)* |
 | `categories/category_cache_helpers.dart` | Category fetch, slug reservation, `_loadRulesFromNoco` *(part)* |
 | `categories/category_order_helpers.dart` | Category sibling optimistic reorder, atomic local journal capture, revision-safe background synchronization, local lifecycle flush *(part)* |
 | `categories/category_tree.dart` | Category hierarchy build/sort, parent/child, subtree record ids *(part)* |
@@ -250,7 +251,9 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `cache/day_snapshot_window.dart` | Rolling warm day snapshots for date paging |
 | `cache/rendered_day_body_cache.dart` | Rendered day-body LRU cache |
 | `cache/render_snapshot.dart` | Render snapshot helpers for day strips |
-| `local_sync/category_mutation_outbox.dart` | Owner-scoped durable category edit journal; coalesced optimistic changes and revision-safe replay |\n| `local_sync/record_mutation_outbox.dart` | Offline queue: record start/stop/update/delete |
+| `local_sync/category_local_journal.dart` | Browser IndexedDB migration of category mutation queues, catalog, icon preferences and confirmed/conflict receipts |
+| `local_sync/category_mutation_outbox.dart` | Owner-scoped durable category edit journal; coalesced optimistic changes and revision-safe replay |
+| `local_sync/record_mutation_outbox.dart` | Offline queue: record start/stop/update/delete |
 | `local_sync/web_record_journal.dart` | Browser record/plan mutation journal, recovery drafts and independent owner-scoped display cache; transactional migration from localStorage |
 | `local_sync/indexed_journal_web.dart` / `indexed_journal_stub.dart` | Native exact-key JDB v2 adapter with revision CAS and coexistence with earlier Sembast clients; no full journal materialization or data deletion; unsupported on native clients |
 | `local_sync/plan_mutation_outbox.dart` | Offline queue: plan/list create/update/delete |
@@ -870,7 +873,7 @@ One-off Pass 3/Pass 2 extraction scripts (`scripts/pass3_*`, `scripts/extract_*`
 - `lib/core/category_icon_catalog_generated.g.dart` maps **103 reviewed concepts** to native paired variants in both icon libraries. All unmatched icons are excluded from the app's selectable catalog. Previously saved unsupported identifiers remain stored but display as a neutral folder, not a misleading substitute. See `test/category_icon_pack_test.dart`. Copyright/license notices remain in `assets/licenses/FLUENT_HEROICONS_LICENSES.txt`.
 
 - `lib/features/settings/categories/category_icon_collection_preference.dart` opens on the user's small quick collection (26 icons initially). The full audited matched library is only accessible after explicitly selecting **Add icons**; search and groups are inside that optional browser. Removing or adding icons and resetting defaults persist locally. Categories and Notes editors offer only the quick collection, plus an existing category icon when compatible.
-- `lib/features/settings/categories/category_icon_picker.dart` is the responsive shared selector used by `category_appearance_sheet.dart` and `category_editor_sheet.dart`, with bilingual search, groups, preview, Outline/Fill switch, and confirmation/cancel.
+- `lib/features/settings/categories/category_icon_picker.dart` is the responsive shared selector used by `category_appearance_sheet.dart` and `category_editor_sheet.dart`, with the full everyday-first catalog selected by default, Favorites with a star, global bilingual search, preview, Outline/Fill switch, and confirmation/cancel. Saved favorites remain device-local; stable category icons sync via the owner-verified revisioned endpoint.
 - Existing `icon_code_point` data is not modified by icon picker choices. **Current SVG key/style storage is device-local SharedPreferences**. This is intentionally not marked as fully released: migration of PocketBase category schema, offline outbox and cross-device synchronization is still required; likewise full-app icon renderer adoption beyond the category tree, and catalog expansion beyond the verified starter 14 keys.
 - Dedicated GitHub Actions `.github/workflows/icon-packs-qa.yml` uses the **same Flutter 3.41.6 as production** to gate Flutter tests, analyzer errors and a web build. All new native icon registries must compile and their independent catalogs pass tests before publication.
 

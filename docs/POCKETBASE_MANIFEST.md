@@ -98,6 +98,10 @@ Password reset is app-owned through `POST /api/auth/request-password-reset`; do 
 | `user_id` | relation | → `profiles.id`. |
 | `category_id` | text | Business slug / UUID (`life`, …). |
 | `name`, `normalized_id` | text | Display / search. |
+| `icon_key`, `icon_filled` | text, bool | Stable semantic artwork and fill; old icon_code_point retained. |
+| `icon_revision`, `icon_operation_id` | integer, text | Server-managed monotonic revision and idempotent operation identifier. |
+
+`POST /api/lifeos/category-icon/{id}` requires the exact owner. It atomically applies an explicit mutation only at the observed revision (or its own pending ancestor); stale conflicts return the authoritative icon and are archived locally before queue acknowledgement. Legacy local choices may initialize only revision 0 with an empty key. Normal category REST writes remain compatible and cannot overwrite these protected fields.
 | `default_plan_time` | text | Optional `HH:mm` 24-hour default start time for new scheduled plans in this category; empty = inherit nearest parent / no default. |
 | `default_plan_timezone` | text | Independent category planning clock. IANA id = fixed; empty/null = inherit (profile at root); `profile` = explicitly use profile instead of inherited fixed zone. Applies to default hours and unqualified explicit text/voice times. |
 

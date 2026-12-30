@@ -106,22 +106,60 @@ extension CategoryCacheExtension on DatabaseService {
         _verifiedCategoryMutationOwner() == owner;
     if (_optimisticCategoryOwner != owner) {
       _optimisticCategoryEdits.clear();
+      _categoryIconCaptureInFlight.clear();
       _optimisticCategoryOwner = owner;
     }
     if (owner == null) return;
     if (owner.isNotEmpty) {
       try {
         final prefs = _prefs ?? await SharedPreferences.getInstance();
+        try {
+          final confirmed = await CategoryLocalJournal.readConfirmed(prefs, owner);
+          if (!sameOwner()) return;
+          for (final entry in confirmed.entries) {
+            final category = getCategoryRuleByBackendRowId(entry.key);
+            if (category != null && entry.value is Map) {
+              final state = Map<String, dynamic>.from(entry.value as Map);
+              if ((state['revision'] as num).toInt() > category.iconRevision) {
+                _applyConfirmedCategoryIcon(category, state);
+              }
+            }
+          }
+        } catch (error) {
+          // A separate confirmed-cache error must not block pending recovery.
+          DatabaseService._log('CATEGORY_ICON_CONFIRMED_RESTORE: $error');
+        }
         await flushCategoryOrderSyncNow();
         final pending = await CategoryMutationOutbox.load(prefs, owner);
         if (!sameOwner()) return;
+        final pendingIconIds = <int>{};
+        const iconFields = ['icon_key', 'icon_filled',
+          CategoryMutationOutbox.iconMutationField];
         for (final row in pending) {
           final id = (row['categoryId'] as num).toInt();
           final delta = Map<String, dynamic>.from(row['fields'] as Map);
-          _optimisticCategoryEdits[id] = {
+          final merged = {
             ...delta,
             ...?_optimisticCategoryEdits[id],
           };
+          if (delta.containsKey(CategoryMutationOutbox.iconMutationField)) {
+            pendingIconIds.add(id);
+            if (!_categoryIconCaptureInFlight.containsKey(id)) {
+              for (final key in iconFields) {
+                merged[key] = delta[key];
+              }
+            }
+          }
+          _optimisticCategoryEdits[id] = merged;
+        }
+        for (final id in _optimisticCategoryEdits.keys.toList()) {
+          if (pendingIconIds.contains(id) ||
+              _categoryIconCaptureInFlight.containsKey(id)) continue;
+          final overlay = _optimisticCategoryEdits[id]!;
+          for (final field in iconFields) {
+            overlay.remove(field);
+          }
+          if (overlay.isEmpty) _optimisticCategoryEdits.remove(id);
         }
       } catch (e) {
         // A corrupt journal must not erase or falsify the current UI state.
@@ -173,6 +211,21 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>?> _readCachedCategoryMaps() async {
+    if (kIsWeb) {
+      final owner = _verifiedCategoryMutationOwner();
+      if (owner != null) {
+        try {
+          final raw = await CategoryLocalJournal.readWebCatalog(owner);
+          if (_verifiedCategoryMutationOwner() != owner) return null;
+          if (raw != null) {
+            final rows = jsonDecode(raw);
+            if (rows is List && rows.isNotEmpty && rows.every((row) => row is Map)) {
+              return [for (final row in rows) Map<String, dynamic>.from(row as Map)];
+            }
+          }
+        } catch (_) { /* Preserve legacy cache fallback. */ }
+      }
+    }
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       for (final key in _categoryCacheCandidateKeys()) {
@@ -212,6 +265,15 @@ extension CategoryCacheExtension on DatabaseService {
     List<Map<String, dynamic>> rows,
   ) async {
     if (rows.isEmpty) return;
+    if (kIsWeb) {
+      final owner = _verifiedCategoryMutationOwner();
+      if (owner != null) {
+        try {
+          await CategoryLocalJournal.writeWebCatalog(owner, jsonEncode(rows));
+          return;
+        } catch (_) { /* Preserve best-effort legacy cache fallback. */ }
+      }
+    }
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final encoded = jsonEncode(rows);
@@ -233,6 +295,10 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>> fetchCategories() async {
+    final authAtStart = _pocketBase?.authStore.record?.id;
+    final ownerAtStart = _verifiedCategoryMutationOwner();
+    bool sameOwner() => _pocketBase?.authStore.record?.id == authAtStart &&
+        _verifiedCategoryMutationOwner() == ownerAtStart;
     try {
       await ensurePocketBaseReady(verifyReachability: false);
       final ownerFilter = _categoryOwnerFilterClauseForRead();
@@ -259,6 +325,7 @@ extension CategoryCacheExtension on DatabaseService {
         m['_pb_record_id'] = r.id;
         return m;
       }).toList();
+      if (!sameOwner()) return [];
       if (out.isNotEmpty) {
         await _writeCategoryCacheMaps(out);
       } else {
@@ -404,6 +471,7 @@ extension CategoryCacheExtension on DatabaseService {
     try {
       final rows = await _readCachedCategoryMaps();
       if (rows == null || rows.isEmpty) {
+        await _restoreCategoryPendingEdits();
         _categoryController.add(List.from(_rules));
         return;
       }
@@ -435,11 +503,16 @@ extension CategoryCacheExtension on DatabaseService {
   Future<void> _loadRulesFromNoco({
     bool verifyReachability = true,
   }) async {
+    final authAtStart = _pocketBase?.authStore.record?.id;
+    final ownerAtStart = _verifiedCategoryMutationOwner();
+    bool sameOwner() => _pocketBase?.authStore.record?.id == authAtStart &&
+        _verifiedCategoryMutationOwner() == ownerAtStart;
     List<Map<String, dynamic>>? allRows;
     try {
       final fetched = await _fetchAllCategoryMapsForUser(
         verifyReachability: verifyReachability,
       );
+      if (!sameOwner()) return;
       if (fetched == null) {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
@@ -467,6 +540,7 @@ extension CategoryCacheExtension on DatabaseService {
       allRows = await _readCachedCategoryMaps();
     }
 
+    if (!sameOwner()) return;
     if (allRows == null) {
       // Unknown network state is not evidence that categories were deleted.
       // Preserve the last in-memory catalog and keep pickers usable.

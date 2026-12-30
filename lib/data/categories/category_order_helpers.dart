@@ -105,6 +105,7 @@ extension CategoryOrderSyncExtension on DatabaseService {
         if (_verifiedCategoryMutationOwner() == owner) {
           if (_optimisticCategoryOwner != owner) {
             _optimisticCategoryEdits.clear();
+            _categoryIconCaptureInFlight.clear();
             _optimisticCategoryOwner = owner;
           }
           for (final change in changes) {

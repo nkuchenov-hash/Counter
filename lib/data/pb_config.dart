@@ -45,6 +45,10 @@ bool isPocketBaseSessionRejected(int statusCode) => statusCode == 401;
 /// Non-collection HTTP routes served by the same app backend (reverse proxy / edge).
 /// Client code must stay **vendor-neutral** — no LLM provider names in Flutter.
 abstract class PbAppApiRoutes {
+  /// Owner-scoped, revision-checked stable category icon mutation.
+  static String categoryIcon(String rowId) =>
+      '/api/lifeos/category-icon/${Uri.encodeComponent(rowId)}';
+
   /// POST: natural-language task utterance → structured hints (title, optional clock).
   /// Body and schema are defined server-side; see POCKETBASE_MANIFEST / deployment docs.
   static const String aiParseTask = '/api/ai/parse-task';

@@ -283,11 +283,10 @@ void main() {
     ));
     await tester.tap(find.text('Open icon picker'));
     await tester.pumpAndSettle();
-    // An existing user can have only three chosen favorites. Dogs and cars
-    // still exist one tap away in the Everyday library.
-    expect(find.byKey(const ValueKey('category-icon-all-fluent')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('category-icon-everyday')));
-    await tester.pumpAndSettle();
+    // Full library is the default, with everyday subjects first.
+    final all = find.byKey(const ValueKey('category-icon-all-fluent'));
+    expect(tester.widget<ChoiceChip>(all).selected, isTrue);
+    expect(find.byKey(const ValueKey('category-icon-everyday')), findsNothing);
     expect(find.byKey(const ValueKey('category-icon-dog')), findsOneWidget);
     expect(find.byKey(const ValueKey('category-icon-car')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('category-icon-all-fluent')));

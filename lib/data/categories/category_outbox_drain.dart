@@ -79,32 +79,81 @@ extension CategoryOutboxDrainExtension on DatabaseService {
           await ensurePocketBaseReady(verifyReachability: false);
           if (!sameSession() || offlineSync.authPaused || _recordOutboxBackoffActive)
             break;
-          final fields = _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
-            'user_id': _pidForPbFilter,
-            if (biz != null && biz.isNotEmpty) 'category_id': biz,
-            ...delta,
-          });
-          await _pb
-              .collection(PbCollections.categories)
-              .update(pbId, body: _nocoFieldsForPatch(fields))
-              .timeout(const Duration(seconds: 10));
+          final ordinary = Map<String, dynamic>.from(delta);
+          final iconMutation = ordinary.remove(CategoryMutationOutbox.iconMutationField);
+          Map<String, dynamic>? remoteIcon;
+          String? iconId;
+          if (iconMutation != null) {
+            if (iconMutation is! Map || ordinary['icon_key'] is! String ||
+                ordinary['icon_filled'] is! bool || iconMutation['id'] is! String) {
+              throw const FormatException('Invalid category icon mutation');
+            }
+            iconId = iconMutation['id'] as String;
+            final payload = <String, dynamic>{
+              'key': ordinary.remove('icon_key'),
+              'filled': ordinary.remove('icon_filled'),
+              'baseRevision': iconMutation['baseRevision'],
+              'operationId': iconId,
+              'ancestors': iconMutation['ancestors'],
+              'legacy': iconMutation['legacy'],
+            };
+            final reply = await _pb.send<Map<String, dynamic>>(
+              PbAppApiRoutes.categoryIcon(pbId), method: 'POST', body: payload,
+            ).timeout(const Duration(seconds: 10));
+            if (!sameSession()) break;
+            remoteIcon = _validateRemoteCategoryIcon(reply);
+            if (reply['conflict'] == true) {
+              // Preserve the displaced intent before acknowledging it.
+              await CategoryLocalJournal.archiveConflict(prefs, owner, iconId,
+                  payload, remoteIcon);
+            }
+            await CategoryLocalJournal.putConfirmed(prefs, owner, pbId, remoteIcon);
+            if (!sameSession()) break;
+          }
+          if (ordinary.isNotEmpty) {
+            final fields = _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
+              'user_id': _pidForPbFilter,
+              if (biz != null && biz.isNotEmpty) 'category_id': biz,
+              ...ordinary,
+            });
+            await _pb.collection(PbCollections.categories)
+                .update(pbId, body: _nocoFieldsForPatch(fields))
+                .timeout(const Duration(seconds: 10));
+          }
           if (!sameSession()) break;
           final acknowledged = await CategoryMutationOutbox.acknowledge(
             prefs,
             owner,
             categoryId: categoryId,
             revision: (entry['revision'] as num).toInt(),
+            captureToken: entry['captureToken'] as String?,
+            requireCaptureToken: true,
           );
           if (!sameSession()) break;
-          if (acknowledged) {
-            final optimistic = _optimisticCategoryEdits[categoryId];
-            // Never clear a local overlay if another color/name change
-            // occurred while this exact revision was in flight.
-            if (optimistic != null &&
-                optimistic.length == delta.length &&
-                delta.entries.every((e) => optimistic[e.key] == e.value)) {
-              _optimisticCategoryEdits.remove(categoryId);
+          final optimistic = _optimisticCategoryEdits[categoryId];
+          if (remoteIcon != null) {
+            final pending = optimistic?[CategoryMutationOutbox.iconMutationField];
+            final stillSameIcon = pending is Map && pending['id'] == iconId;
+            final current = getCategoryRuleByBackendRowId(pbId);
+            if (current != null) {
+              _applyConfirmedCategoryIcon(current, remoteIcon,
+                  keepOptimistic: !acknowledged || (pending != null && !stillSameIcon));
             }
+            if (acknowledged && stillSameIcon && optimistic != null) {
+              optimistic.remove(CategoryMutationOutbox.iconMutationField);
+              optimistic.remove('icon_key');
+              optimistic.remove('icon_filled');
+            }
+          }
+          if (acknowledged && optimistic != null &&
+              optimistic.length == ordinary.length &&
+              ordinary.entries.every((e) => optimistic[e.key] == e.value)) {
+            _optimisticCategoryEdits.remove(categoryId);
+          } else if (optimistic?.isEmpty == true) {
+            _optimisticCategoryEdits.remove(categoryId);
+          }
+          if (remoteIcon != null) {
+            _categoryController.add(List<CategoryRule>.from(_rules));
           }
         } on ClientException catch (e) {
           if (!sameSession()) break;

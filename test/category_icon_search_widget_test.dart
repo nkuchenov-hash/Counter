@@ -1,3 +1,4 @@
+import 'package:counter/data/local_sync/category_local_journal.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/core/theme.dart';
 import 'package:counter/core/category_icon_catalog_generated.g.dart';
@@ -144,10 +145,9 @@ void main() {
       expect(store.explicitFor(oldCategory), old);
       expect(store.explicitFor(newCategory), chosen);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('takto.category.icon_selection_item.v1.pb:legacytest00001'),
-          contains('"key":"fridge"'));
-      expect(prefs.getString('takto.category.icon_selection_item.v1.pb:newicon00000001'),
-          contains('"filled":true'));
+      final restored = await CategoryLocalJournal.readIconPreferences(prefs);
+      expect(restored.selections['pb:legacytest00001'], contains('"key":"fridge"'));
+      expect(restored.selections['pb:newicon00000001'], contains('"filled":true'));
       await store.setQuickKeys(oldFavorites);
     });
   });
@@ -284,6 +284,65 @@ void main() {
       expect(rect.left, greaterThanOrEqualTo(0));
       expect(rect.right, lessThanOrEqualTo(width));
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('all is default, star adds/removes favorite, search remains global',
+      (tester) async {
+    final store = CategoryIconStore.instance;
+    await tester.runAsync(() async {
+      await store.ensureLoaded();
+      await store.setQuickKeys(['dog']);
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: appLightTheme,
+      home: Scaffold(body: Builder(builder: (context) => TextButton(
+        onPressed: () => showCategoryIconPicker(context,
+            initial: const CategoryIconSelection('fluent__toilet')),
+        child: const Text('Open picker'),
+      ))),
+    ));
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    final all = find.byKey(const ValueKey('category-icon-all-fluent'));
+    final favorites = find.byKey(const ValueKey('category-icon-my-icons'));
+    final star = find.byKey(const ValueKey('category-icon-favorite-toggle'));
+    expect(tester.widget<ChoiceChip>(all).selected, isTrue);
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(find.byKey(const ValueKey('category-icon-everyday')), findsNothing);
+    expect(find.descendant(of: star, matching: find.byIcon(Icons.star_border_rounded)), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(star);
+      for (var i = 0; i < 50; i++) {
+        final saved = await CategoryLocalJournal.readIconPreferences(await SharedPreferences.getInstance());
+        if (saved.quick?.contains('fluent__toilet') == true) return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      fail('The picker star did not persist the favorite.');
+    });
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: star, matching: find.byIcon(Icons.star_rounded)), findsOneWidget);
+    await tester.tap(favorites);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-icon-fluent__toilet')), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(star);
+      for (var i = 0; i < 50; i++) {
+        final saved = await CategoryLocalJournal.readIconPreferences(await SharedPreferences.getInstance());
+        if (saved.quick?.contains('fluent__toilet') == false) return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      fail('The picker star did not remove the favorite.');
+    });
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-icon-fluent__toilet')), findsNothing);
+    await tester.enterText(find.byType(TextField).last, 'туалет');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-icon-fluent__toilet')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

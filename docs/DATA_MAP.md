@@ -87,7 +87,9 @@ description: Revisions and corrections for DATA_MAP.md.
 | **color** | String | UI | NO | Optional human-readable color label. |
 | **color_value** | Number | UI | NO | Flutter-compatible color integer (AARRGGBB). |
 | **icon** | String | UI | NO | Optional icon name identifier. |
-| **icon_code_point**| Number | UI | NO | Flutter IconData glyph code (e.g., 63358). |
+| **icon_code_point**| Number | UI | NO | Legacy Flutter IconData glyph code (e.g., 63358). |
+| **icon_key**, **icon_filled** | Text, Bool | UI | NO | Semantic artwork and fill from the current catalog. |
+| **icon_revision**, **icon_operation_id** | Number, Text | Sync | NO | Monotonic server version and idempotent operation identifier. |
 | **default_plan_time** | String | Planning | NO | Optional `HH:mm` 24-hour default start time for new scheduled plans in this category when input has no explicit time. Empty/null = no own default; children inherit nearest parent value. |
 | **default_plan_timezone** | String | Planning | NO | Independent planning clock for automatic defaults and unqualified explicit text/voice times. IANA identifier = fixed zone; empty/null = inherit nearest parent (profile if none); `profile` = explicit profile override. Independent of `default_plan_time`. |
 | **order** | Number | UI | NO | Sibling sort index within the same `parent_id` (default `0`). Persisted via concurrent PATCH. |
@@ -95,9 +97,9 @@ description: Revisions and corrections for DATA_MAP.md.
 
 ### 🛠 Operational Rules for `categories`:
 1. **Relationship:** `categories.category_id` is the **business slug/key** (e.g. `life`). `records.category_id` and `records.category_link` both store **relation ids** → `categories.id` (15-char). Client code maps business slug → `categories.id` before records POST/PATCH. **`parent_id`** is a **Relation** to another row’s system `id` in this collection (self-parent).
-2. **UI Rendering (The Centering Law):** Prioritize `color_value` and `icon_code_point` for the Flutter UI. Icon and Text MUST be a tight vertical cluster, aligned to the **Absolute Center** of the square. No spacers.
+2. **UI Rendering (The Centering Law):** Prioritize `color_value` and `icon_key`/`icon_filled` (fallback: `icon_code_point`) for the Flutter UI. Icon and Text MUST be a tight vertical cluster, aligned to the **Absolute Center** of the square. No spacers.
 3. **Data Parsing:** Ensure PocketBase number fields are safely cast to integers in Dart.
-4. **THE REST MANDATE:** **PATCH** = `PATCH /api/collections/categories/records/{id}`. **DELETE** = `DELETE /api/collections/categories/records/{id}`.
+4. **THE REST MANDATE:** **PATCH** = `PATCH /api/collections/categories/records/{id}`. **DELETE** = `DELETE /api/collections/categories/records/{id}`. Stable icon choices alone use the owner-verified `POST /api/lifeos/category-icon/{id}` CAS route; old clients retain normal PATCH behavior.
 5. **ID duality:** Use **`id`** to identify the row to PocketBase; use **`category_id`** in the payload.
 6. **POST (create):** `POST /api/collections/categories/records` including a client-generated **`category_id`**. Set **`order`** to the next free integer.
 7. **The Persistence Anchor (Order):** Whenever a category is patched, the `order` field MUST be included to prevent losing position data.

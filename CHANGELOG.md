@@ -1,3 +1,7 @@
+## [2026-12-30] — Durable category icon choices and favorites
+
+- Web category icon and favorite saves no longer depend on localStorage capacity. Preserve legacy choices and device favorites through additive IndexedDB migration. Sync stable icon keys and fill across current Web and Android clients with owner-scoped durable replay, idempotent revisions and archived stale conflicts; keep the legacy codepoint. The picker opens on All with an everyday-first catalog and a Favorites star.
+
 ## [2026-12-30] — Bilingual category icon chooser
 
 - Show the chosen category glyph, saved fill and tint directly in the existing editor button. Search the entire icon catalog offline from both the icon chooser and My icons settings in Russian and English, including cases, whole-word aliases, ё/е and multiword concepts; exact everyday subjects take priority. Add 22 verified missing everyday SVG concepts (21 real outline/filled pairs and one honest outline-only sink), preserve all previous font artwork and stable keys, and remove technical counts/build text from the picker. No database or synchronization change.

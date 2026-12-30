@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `f614670c` on 2026-12-30.**
+**Generated from input HEAD `8d266d5` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1093 — each appears **exactly once** below.
+**Tracked files:** 1100 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -27,17 +27,17 @@ python scripts/manual/generate_app_structure_detailed.py
 | Role | Count |
 | :--- | ---: |
 | `production UI` | 216 |
-| `test` | 161 |
-| `Brain/data` | 133 |
+| `test` | 163 |
+| `Brain/data` | 135 |
 | `platform build` | 86 |
 | `shared foundation` | 77 |
 | `developer tool` | 68 |
 | `governing documentation` | 45 |
 | `platform resource` | 44 |
+| `test fixture` | 37 |
 | `Desktop Voice runtime` | 36 |
-| `test fixture` | 36 |
-| `PocketBase migration` | 31 |
-| `PocketBase backend` | 28 |
+| `PocketBase migration` | 32 |
+| `PocketBase backend` | 29 |
 | `CI/deployment` | 20 |
 | `shared Voice system` | 20 |
 | `historical engineering record` | 18 |
@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 602 |
-| `REQUIRED_FOR_TEST_OR_TOOLING` | 297 |
+| `PROVEN_REQUIRED` | 606 |
+| `REQUIRED_FOR_TEST_OR_TOOLING` | 300 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
 | `HISTORICAL_RECORD` | 18 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 1002 |
+| `HIGH` | 1009 |
 | `MEDIUM` | 91 |
 
 ---
@@ -16058,6 +16058,44 @@ RU:
 - **Связано с:** Создание/редактирование планов, Time View.
 
 
+### `lib/data/categories/category_icon_sync.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for categories: owner-verified semantic icon capture, optimistic overlay and confirmed revisions. Maintains categories consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for categories: owner-verified semantic icon capture, optimistic overlay and confirmed revisions.
+- **Why needed:** Maintains categories consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`CategoryIconSyncExtension`).
+- **Key code names:** `CategoryIconSyncExtension`
+- **Repository role:** Brain/data
+- **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain Categories
+- **Responsibilities:** Owner-verified semantic icon capture, optimistic overlay and confirmed revisions
+- **When to open:** Category data wrong: missing list, bad match, save/archive/reorder, default plan time.
+- **Can it be deleted?** Brain/library compile failure in `lib/data/database_service.dart` and broken related UI/data ops.
+- **Connected to:** UI calls via `DatabaseService.instance`; Categories screen, record start, plan cards; APP_STRUCTURE role: Owner-verified semantic icon capture, optimistic overlay and confirmed revisions
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для categories — файл `category_icon_sync`. Держит categories согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для categories — файл `category_icon_sync`.
+- **Зачем:** Держит categories согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`CategoryIconSyncExtension`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается компиляция `lib/data/database_service.dart` и связанные экраны/данные.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain — категории
+- **Обязанности:** Реализует назначение `category_icon_sync.dart` для области `lib/data/categories`.
+- **Когда открывать:** Проблемы с категориями: список, match, сохранение, время по умолчанию.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Экран Categories, старт записи, карточки планов
+
+
 ### `lib/data/categories/category_lookup.dart`
 
 EN:
@@ -16447,7 +16485,7 @@ EN:
 - **Contents:** Shared streams, caches, and `part` declarations for records, plans, categories, profile.
 - **Key code names:** `_BuildNode`, `_OptimisticEndPatch`, `LegacyIdResolutionException`, `AuthenticatedUserIdRequiredException`, `AiBackendException`, `_DatabaseServiceLifecycleObserver`, `_HighlanderRollbackToken`, `DatabaseService`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/app/shell/shared/offline_sync_status_bar.dart`, `lib/app/shell/shared/shell_shared.dart`, `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/app/shell/app_shell.dart`, `lib/app/shell/shared/offline_sync_status_bar.dart`, `lib/app/shell/shared/shell_shared.dart`, `lib/core/category_icon_system.dart`, `lib/data/ai/viktor_atomic_bulk_gateway.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16464,7 +16502,7 @@ RU:
 - **Зачем:** Один singleton держит правила PocketBase для всех вкладок.
 - **Содержимое:** Потоки, кэш, объявления `part` для records/plans/categories/profile.
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/app/shell/shared/offline_sync_status_bar.dart`, `lib/app/shell/shared/shell_shared.dart`, `lib/data/ai/viktor_atomic_bulk_gateway.dart`, `lib/data/ai/viktor_atomic_create_gateway.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/app/shell/app_shell.dart`, `lib/app/shell/shared/offline_sync_status_bar.dart`, `lib/app/shell/shared/shell_shared.dart`, `lib/core/category_icon_system.dart`, `lib/data/ai/viktor_atomic_bulk_gateway.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -16703,6 +16741,44 @@ RU:
 - **Связано с:** UI вызывает `DatabaseService.instance`
 
 
+### `lib/data/local_sync/category_local_journal.dart`
+
+EN:
+
+- **Human purpose:** Focused brain module for offline sync: browser indexeddb migration of category mutation queues, catalog, icon preferences and confirmed/conflict receipts. Maintains offline sync consistency between PocketBase and the UI cache.
+- **What this is:** Focused brain module for offline sync: browser indexeddb migration of category mutation queues, catalog, icon preferences and confirmed/conflict receipts.
+- **Why needed:** Maintains offline sync consistency between PocketBase and the UI cache.
+- **Contents:** Dart helpers and extensions (`CategoryLocalJournal`).
+- **Key code names:** `CategoryLocalJournal`
+- **Repository role:** Brain/data
+- **Evidence of use:** Imported/exported by production Dart: `lib/core/category_icon_system.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/category_mutation_outbox.dart`.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+- **Confidence:** HIGH
+- **Owner / layer:** Brain/data
+- **Responsibilities:** Browser IndexedDB migration of category mutation queues, catalog, icon preferences and confirmed/conflict receipts
+- **When to open:** When behavior tied to `category_local_journal.dart` breaks or you need to change its documented role.
+- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
+- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: Browser IndexedDB migration of category mutation queues, catalog, icon preferences and confirmed/conflict receipts
+
+RU:
+
+- **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `category_local_journal`. Держит offline sync согласованным с PocketBase и экранами.
+- **Что это:** Сфокусированный модуль данных для offline sync — файл `category_local_journal`.
+- **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
+- **Содержимое:** Dart-код (`CategoryLocalJournal`).
+- **Роль в репозитории:** Brain/data
+- **Доказательства использования:** Импортируется production Dart: `lib/core/category_icon_system.dart`, `lib/data/database_service.dart`, `lib/data/local_sync/category_mutation_outbox.dart`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+- **Уверенность:** HIGH
+- **Владелец / слой:** Brain/data
+- **Обязанности:** Реализует назначение `category_local_journal.dart` для области `lib/data/local_sync`.
+- **Когда открывать:** Когда ломается поведение, связанное с `category_local_journal.dart`.
+- **Можно удалить?** Нет — нужен для работы приложения.
+- **Связано с:** UI вызывает `DatabaseService.instance`; Offline banner в shell, flush при reconnect
+
+
 ### `lib/data/local_sync/category_mutation_outbox.dart`
 
 EN:
@@ -16751,7 +16827,7 @@ EN:
 - **Contents:** Dart helpers and extensions (`JournalValue`, `IndexedJournal`).
 - **Key code names:** `JournalValue`, `IndexedJournal`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/category_local_journal.dart`, `lib/data/local_sync/web_record_journal.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16768,7 +16844,7 @@ RU:
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
 - **Содержимое:** Dart-код (`JournalValue`, `IndexedJournal`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/category_local_journal.dart`, `lib/data/local_sync/web_record_journal.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -16789,7 +16865,7 @@ EN:
 - **Contents:** Dart helpers and extensions (`JournalValue`, `_Snapshot`, `IndexedJournal`).
 - **Key code names:** `JournalValue`, `_Snapshot`, `IndexedJournal`
 - **Repository role:** Brain/data
-- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Evidence of use:** Imported/exported by production Dart: `lib/data/local_sync/category_local_journal.dart`, `lib/data/local_sync/web_record_journal.dart`.
 - **Necessity status:** PROVEN_REQUIRED
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
@@ -16806,7 +16882,7 @@ RU:
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
 - **Содержимое:** Dart-код (`JournalValue`, `_Snapshot`, `IndexedJournal`).
 - **Роль в репозитории:** Brain/data
-- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/web_record_journal.dart`.
+- **Доказательства использования:** Импортируется production Dart: `lib/data/local_sync/category_local_journal.dart`, `lib/data/local_sync/web_record_journal.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
 - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
 - **Уверенность:** HIGH
@@ -16908,10 +16984,10 @@ EN:
 - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
 - **Confidence:** HIGH
 - **Owner / layer:** Brain/data
-- **Responsibilities:** record mutation outbox
+- **Responsibilities:** Offline queue: record start/stop/update/delete
 - **When to open:** When behavior tied to `record_mutation_outbox.dart` breaks or you need to change its documented role.
 - **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
-- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: record mutation outbox
+- **Connected to:** UI calls via `DatabaseService.instance`; Offline banner in shell, reconnect flush; APP_STRUCTURE role: Offline queue: record start/stop/update/delete
 
 RU:
 
@@ -33241,6 +33317,43 @@ RU:
 - **Связано с:** PocketBase Admin, Flutter auth/records client.
 
 
+### `pb_hooks/categories.stable_icons.pb.js`
+
+EN:
+
+- **Human purpose:** PocketBase server hook `categories.stable_icons` — runs on VPS when specific API events fire. Some rules (password reset email, overlapping records) must be enforced server-side.
+- **What this is:** PocketBase server hook `categories.stable_icons` — runs on VPS when specific API events fire.
+- **Why needed:** Some rules (password reset email, overlapping records) must be enforced server-side.
+- **Contents:** JavaScript hook handler copied to PocketBase `pb_hooks/` on server.
+- **Repository role:** PocketBase backend
+- **Evidence of use:** Server-side PocketBase hook; deployed with the PB instance (see `docs/POCKETBASE_MANIFEST.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken server-side validation/automation for PB collections.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase backend
+- **Responsibilities:** Server-side logic for `categories.stable_icons` (see `docs/POCKETBASE_MANIFEST.md`).
+- **When to open:** Server behavior differs from app expectations for auth/records.
+- **Can it be deleted?** No — production PocketBase deployment.
+- **Connected to:** PocketBase Admin, Flutter auth/records client.
+
+RU:
+
+- **Зачем файл человеку:** PocketBase hook `categories.stable_icons` — серверная логика при API-событиях на VPS. Часть правил (reset пароля, overlap записей) должна выполняться на сервере, не в APK.
+- **Что это:** PocketBase hook `categories.stable_icons` — серверная логика при API-событиях на VPS.
+- **Зачем:** Часть правил (reset пароля, overlap записей) должна выполняться на сервере, не в APK.
+- **Содержимое:** JavaScript handler `categories.stable_icons.pb.js` — копируется в PocketBase `pb_hooks/` на VPS.
+- **Роль в репозитории:** PocketBase backend
+- **Доказательства использования:** Серверный hook PocketBase; деплоится вместе с PB (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается серверная логика PocketBase.
+- **Уверенность:** HIGH
+- **Владелец / слой:** PocketBase backend
+- **Обязанности:** Серверная логика для `categories.stable_icons` (см. `docs/POCKETBASE_MANIFEST.md`).
+- **Когда открывать:** Поведение auth/records на сервере не совпадает с ожиданиями приложения.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** PocketBase Admin, Flutter auth/records client.
+
+
 ### `pb_hooks/google_fit_history_maintenance.pb.js`
 
 EN:
@@ -35272,6 +35385,43 @@ RU:
 - **Владелец / слой:** миграции PocketBase
 - **Обязанности:** Реализует JavaScript-часть сценария `1798100000_shared_notes.js` в своём каталоге.
 - **Когда открывать:** When результат сборки or maintenance cites `1798100000_shared_notes.js`.
+- **Можно удалить?** Нет — конфигурация/инструмент репозитория.
+- **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+
+### `pb_migrations/1798620000_category_stable_icons.js`
+
+EN:
+
+- **Human purpose:** JavaScript source `1798620000_category_stable_icons.js` in `pb_migrations` — repo tooling or config. Tracked because `pb_migrations` needs `1798620000_category_stable_icons.js` for build, CI, or maintenance.
+- **What this is:** JavaScript source `1798620000_category_stable_icons.js` in `pb_migrations` — repo tooling or config.
+- **Why needed:** Tracked because `pb_migrations` needs `1798620000_category_stable_icons.js` for build, CI, or maintenance.
+- **Contents:** Open `1798620000_category_stable_icons.js` when working on `pb_migrations` (see folder section above).
+- **Repository role:** PocketBase migration
+- **Evidence of use:** Versioned PocketBase schema/data migration; applied by PocketBase before client code that depends on the schema (see `docs/DEPLOY.md`).
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Production schema history becomes incomplete or a required data migration is lost.
+- **Confidence:** HIGH
+- **Owner / layer:** PocketBase migrations
+- **Responsibilities:** Supports `pb_migrations` workflow for `1798620000_category_stable_icons.js`.
+- **When to open:** When build output or maintenance cites `1798620000_category_stable_icons.js`.
+- **Can it be deleted?** No — part of repository tooling or config.
+- **Connected to:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
+
+RU:
+
+- **Зачем файл человеку:** `1798620000_category_stable_icons.js` — JavaScript-модуль для области `pb_migrations`. Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1798620000_category_stable_icons.js`.
+- **Что это:** `1798620000_category_stable_icons.js` — JavaScript-модуль для области `pb_migrations`.
+- **Зачем:** Обеспечивает автоматизацию или web-логику области `pb_migrations` для сценария `1798620000_category_stable_icons.js`.
+- **Содержимое:** JavaScript-код и настройки, относящиеся к задаче `1798620000_category_stable_icons.js`.
+- **Роль в репозитории:** PocketBase migration
+- **Доказательства использования:** Версионированная миграция схемы/данных PocketBase; применяется до клиента, который зависит от этой схемы (см. `docs/DEPLOY.md`).
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** История production-схемы станет неполной или пропадёт нужная миграция данных.
+- **Уверенность:** HIGH
+- **Владелец / слой:** миграции PocketBase
+- **Обязанности:** Реализует JavaScript-часть сценария `1798620000_category_stable_icons.js` в своём каталоге.
+- **Когда открывать:** When результат сборки or maintenance cites `1798620000_category_stable_icons.js`.
 - **Можно удалить?** Нет — конфигурация/инструмент репозитория.
 - **Связано с:** `pb_migrations/`, `docs/APP_STRUCTURE.md`.
 
@@ -37509,6 +37659,44 @@ RU:
 - **Связано с:** Production files под `lib/` с похожим именем.
 
 
+### `test/category_icon_durable_sync_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `category_icon_durable_sync_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icon_durable_sync_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/category_icon_durable_sync_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icon_durable_sync_test` scenario.
+- **When to open:** CI failure or changing code near `category_icon_durable_sync`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `category_icon_durable_sync`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icon_durable_sync` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `category_icon_durable_sync` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `category_icon_durable_sync`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/category_icon_durable_sync_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `category_icon_durable_sync`.
+- **Когда открывать:** Падение CI или правка кода рядом с `category_icon_durable_sync`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
 ### `test/category_icon_pack_test.dart`
 
 EN:
@@ -37581,6 +37769,44 @@ RU:
 - **Владелец / слой:** тесты
 - **Обязанности:** Assert ожидаемого поведения `category_icon_search_widget`.
 - **Когда открывать:** Падение CI или правка кода рядом с `category_icon_search_widget`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/category_icon_web_storage_test.dart`
+
+EN:
+
+- **Human purpose:** Automated test `category_icon_web_storage_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icon_web_storage_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: main).
+- **Key code names:** `main`
+- **Repository role:** test
+- **Evidence of use:** Flutter test file; exercised via `flutter test test/category_icon_web_storage_test.dart` / CI when enabled.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Lost automated coverage for its contract.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icon_web_storage_test` scenario.
+- **When to open:** CI failure or changing code near `category_icon_web_storage`.
+- **Can it be deleted?** Lost automated coverage for its contract.
+- **Connected to:** `test/` suite; production subject near `category_icon_web_storage`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icon_web_storage` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
+- **Что это:** Автотест `category_icon_web_storage` — проверяет поведение без ручного UI.
+- **Зачем:** Ловит регрессии при изменении связанного production-кода.
+- **Содержимое:** Test cases для сценария `category_icon_web_storage`.
+- **Роль в репозитории:** test
+- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/category_icon_web_storage_test.dart`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Assert ожидаемого поведения `category_icon_web_storage`.
+- **Когда открывать:** Падение CI или правка кода рядом с `category_icon_web_storage`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
 
@@ -42159,6 +42385,43 @@ RU:
 - **Когда открывать:** Падение CI или правка кода рядом с `plans_time_performance_contract`.
 - **Можно удалить?** Нет — нужен для тестов.
 - **Связано с:** Production files под `lib/` с похожим именем.
+
+
+### `test/pocketbase/category_icons_test.py`
+
+EN:
+
+- **Human purpose:** Automated test `category_icons_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
+- **What this is:** Automated test `category_icons_test` — verifies behavior without manual tapping.
+- **Why needed:** Prevents regressions when related production code changes.
+- **Contents:** Test cases (symbols: test groups).
+- **Repository role:** test fixture
+- **Evidence of use:** Read/referenced by: `.github/workflows/deploy-pocketbase.yml`.
+- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Deletion consequence:** Broken fixture-backed test or missing diagnostic sample.
+- **Confidence:** HIGH
+- **Owner / layer:** tests
+- **Responsibilities:** Assert expected behavior for `category_icons_test` scenario.
+- **When to open:** CI failure or changing code near `category_icons`.
+- **Can it be deleted?** Broken fixture-backed test or missing diagnostic sample.
+- **Connected to:** `test/` suite; production subject near `category_icons`.
+
+RU:
+
+- **Зачем файл человеку:** Автотест `category_icons_test` — проверяет поведение без ручных нажатий. Ловит регрессии при правках связанного production-кода.
+- **Что это:** Автотест `category_icons_test` — проверяет поведение без ручных нажатий.
+- **Зачем:** Ловит регрессии при правках связанного production-кода.
+- **Содержимое:** Тест-кейсы (символы: test groups).
+- **Роль в репозитории:** test fixture
+- **Доказательства использования:** Читается/упоминается: `.github/workflows/deploy-pocketbase.yml`.
+- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
+- **Что будет, если удалить:** Сломается тест на fixture или пропадёт диагностический образец.
+- **Уверенность:** HIGH
+- **Владелец / слой:** тесты
+- **Обязанности:** Проверяет ожидаемое поведение сценария `category_icons_test`.
+- **Когда открывать:** Падение CI или правка кода около `category_icons`.
+- **Можно удалить?** Нет — нужен для тестов.
+- **Связано с:** Набор `test/`; production-субъект около `category_icons`.
 
 
 ### `test/pocketbase/client_handoff_batch_test.py`
