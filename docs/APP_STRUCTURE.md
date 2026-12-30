@@ -209,7 +209,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `paths/path_repository.dart` | Durable Path revision orchestration; reads active revision pointer and publishes append-only revisions through Brain persistence |
 | `paths/path_service.dart` | PocketBase `paths` / `path_revisions` persistence *(part of DatabaseService)* |
 | `category_service.dart` | Category coordinator: flatten/PB bridge statics, stats duration helpers, local task prefs helpers *(part)* |
-| `categories/category_cache_helpers.dart` | Category fetch, slug reservation, `_loadRulesFromNoco` *(part)* |
+| `categories/category_cache_helpers.dart` | Owner-verified category disk/network catalog, stale read generation guard, slug reservation, `_loadRulesFromNoco` *(part)* |
 | `categories/category_order_helpers.dart` | Category sibling optimistic reorder, atomic local journal capture, revision-safe background synchronization, local lifecycle flush *(part)* |
 | `categories/category_tree.dart` | Category hierarchy build/sort, parent/child, subtree record ids *(part)* |
 | `categories/category_lookup.dart` | Fuzzy/smart match, path resolution, business id ↔ PB id *(part)* |

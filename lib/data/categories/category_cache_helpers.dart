@@ -1,5 +1,7 @@
 part of '../database_service.dart';
 
+int _categoryCatalogReadGeneration = 0;
+
 extension CategoryCacheExtension on DatabaseService {
   static const String _nordicCategoryColorMigrationKey =
       'life_os_nordic_category_colors_v1';
@@ -98,10 +100,11 @@ extension CategoryCacheExtension on DatabaseService {
       );
     }
   }
-  Future<void> _restoreCategoryPendingEdits() async {
+  Future<void> _restoreCategoryPendingEdits({bool Function()? stillCurrent}) async {
     final owner = _verifiedCategoryMutationOwner();
     final authId = _pocketBase?.authStore.record?.id;
     bool sameOwner() =>
+        (stillCurrent?.call() ?? true) &&
         _pocketBase?.authStore.record?.id == authId &&
         _verifiedCategoryMutationOwner() == owner;
     if (_optimisticCategoryOwner != owner) {
@@ -141,68 +144,59 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Set<String> _categoryCacheOwnerAliases() {
-    final aliases = <String>{};
-
-    void add(dynamic value) {
-      final s = (value ?? '').toString().trim();
-      if (s.isNotEmpty) aliases.add(s);
-    }
-
-    add(currentProfileId);
-    add(_userIdForWhere);
-    try {
-      final rec = _pocketBase?.authStore.record;
-      add(rec?.id);
-      add(rec?.data['user_id']);
-    } catch (_) {}
-    return aliases;
+    final auth = _pocketBase?.authStore.record;
+    final owner = _verifiedCategoryMutationOwner();
+    if (auth == null || owner == null) return {};
+    return {
+      owner, auth.id,
+      if ((auth.data['user_id']?.toString().trim() ?? '').isNotEmpty)
+        auth.data['user_id'].toString().trim(),
+    };
   }
 
-  Iterable<String> _categoryCacheCandidateKeys() sync* {
+  bool _isOwnedCategoryCacheRow(Map<String, dynamic> row, Set<String> aliases) {
+    final raw = row['user_id'] ?? (row['fields'] is Map
+        ? (row['fields'] as Map)['user_id'] : null);
+    final owner = (normalizeLinkScalar(raw) ?? raw)?.toString().trim() ?? '';
+    return owner.isNotEmpty && aliases.contains(owner);
+  }
+
+  Iterable<String> _categoryCacheCandidateKeys(Set<String> aliases) sync* {
     final base = DatabaseService._cacheCategoriesRawKey;
-    final seen = <String>{};
-    for (final owner in _categoryCacheOwnerAliases()) {
-      final key = '${base}_$owner';
-      if (seen.add(key)) yield key;
-    }
-    final scoped = _scopedDataCacheKey(base);
-    if (seen.add(scoped)) yield scoped;
-    final anon = '${base}_anon';
-    if (seen.add(anon)) yield anon;
-    if (seen.add(base)) yield base;
+    for (final owner in aliases) yield '${base}_$owner';
+    // Legacy files are read-only fallbacks; individual rows must still prove
+    // ownership. Never migrate unowned data or delete it.
+    yield '${base}_anon';
+    yield base;
   }
 
   Future<List<Map<String, dynamic>>?> _readCachedCategoryMaps() async {
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    if (aliases.isEmpty) return null;
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
-      for (final key in _categoryCacheCandidateKeys()) {
+      if (session != _recordsSessionGeneration ||
+          !setEquals(aliases, _categoryCacheOwnerAliases())) return null;
+      var hasOwnedEmptyCache = false;
+      for (final key in _categoryCacheCandidateKeys(aliases)) {
         final raw = prefs.getString(key);
         if (raw == null || raw.trim().isEmpty) continue;
-        final decoded = jsonDecode(raw);
+        dynamic decoded;
+        try { decoded = jsonDecode(raw); } catch (_) { continue; }
         if (decoded is! List) continue;
         final rows = [
           for (final e in decoded)
             if (e is Map) Map<String, dynamic>.from(e),
         ];
-        // Prefer a known non-empty catalog. An empty cache from a transient
-        // auth/owner mismatch must never mask another valid owner alias cache.
-        if (rows.isNotEmpty) return rows;
-      }
-
-      // Return an actual cached empty list only when no compatible owner alias
-      // contains a non-empty catalog.
-      for (final key in _categoryCacheCandidateKeys()) {
-        final raw = prefs.getString(key);
-        if (raw == null || raw.trim().isEmpty) continue;
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          return [
-            for (final e in decoded)
-              if (e is Map) Map<String, dynamic>.from(e),
-          ];
+        final owned = rows.where((row) => _isOwnedCategoryCacheRow(row, aliases)).toList();
+        if (owned.isNotEmpty) return owned;
+        if (decoded.isEmpty && aliases.any((owner) =>
+            key == '${DatabaseService._cacheCategoriesRawKey}_$owner')) {
+          hasOwnedEmptyCache = true;
         }
       }
-      return null;
+      return hasOwnedEmptyCache ? [] : null;
     } catch (_) {
       return null;
     }
@@ -212,15 +206,16 @@ extension CategoryCacheExtension on DatabaseService {
     List<Map<String, dynamic>> rows,
   ) async {
     if (rows.isEmpty) return;
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    if (aliases.isEmpty || !rows.every((row) => _isOwnedCategoryCacheRow(row, aliases))) return;
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final encoded = jsonEncode(rows);
-      for (final key in _categoryCacheCandidateKeys()) {
-        if (key.endsWith('_anon') ||
-            key == DatabaseService._cacheCategoriesRawKey) {
-          continue;
-        }
-        await prefs.setString(key, encoded);
+      for (final owner in aliases) {
+        if (session != _recordsSessionGeneration ||
+            !setEquals(aliases, _categoryCacheOwnerAliases())) return;
+        await prefs.setString('${DatabaseService._cacheCategoriesRawKey}_$owner', encoded);
       }
     } catch (_) {}
   }
@@ -233,86 +228,51 @@ extension CategoryCacheExtension on DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>> fetchCategories() async {
+    final session = _recordsSessionGeneration;
+    final profile = currentProfileId;
+    var aliases = <String>{};
+    bool current() => session == _recordsSessionGeneration &&
+        profile == currentProfileId && setEquals(aliases, _categoryCacheOwnerAliases());
+    Future<List<Map<String, dynamic>>> activeCache() async {
+      if (!current()) return [];
+      final cached = await _readCachedCategoryMaps();
+      if (!current() || cached == null) return [];
+      return [
+        for (final row in cached)
+          if (_categoryFlatRowIsActive(CategoryServiceExtension._flattenNocoRecord(
+            row, allowCategoryIdAsRowPk: true,
+          ))) row,
+      ];
+    }
     try {
       await ensurePocketBaseReady(verifyReachability: false);
+      if (session != _recordsSessionGeneration || profile != currentProfileId) return [];
+      aliases = _categoryCacheOwnerAliases();
+      if (aliases.isEmpty) return [];
       final ownerFilter = _categoryOwnerFilterClauseForRead();
       if (_pbHttpBackoffActive || ownerFilter == null || ownerFilter.isEmpty) {
-        final cached = await _readCachedCategoryMaps();
-        if (cached == null) return [];
-        return [
-          for (final row in cached)
-            if (_categoryFlatRowIsActive(
-              CategoryServiceExtension._flattenNocoRecord(
-                row,
-                allowCategoryIdAsRowPk: true,
-              ),
-            ))
-              row,
-        ];
+        return activeCache();
       }
-      final list = await _pb
-          .collection(PbCollections.categories)
+      final list = await _pb.collection(PbCollections.categories)
           .getFullList(filter: '$ownerFilter && is_archived = false');
+      if (!current()) return [];
       final out = list.map((r) {
         final m = Map<String, dynamic>.from(r.data);
         m['id'] = r.id;
         m['_pb_record_id'] = r.id;
         return m;
       }).toList();
-      if (out.isNotEmpty) {
-        await _writeCategoryCacheMaps(out);
-      } else {
-        // PocketBase list rules can return HTTP 200 + [] during a transient
-        // auth/owner mismatch. A passive read is not deletion evidence.
-        final cached = await _readCachedCategoryMaps();
-        if (cached != null && cached.isNotEmpty) {
-          return [
-            for (final row in cached)
-              if (_categoryFlatRowIsActive(
-                CategoryServiceExtension._flattenNocoRecord(
-                  row,
-                  allowCategoryIdAsRowPk: true,
-                ),
-              ))
-                row,
-          ];
-        }
-      }
-      if (kDebugMode) {
-        debugPrint(
-          '[PB] fetchCategories: ${out.length} rows (owner compatibility filter) @ $kPocketBaseUrl',
-        );
+      // A passive read is not deletion evidence.
+      // An active-only query must not replace the complete archived+active
+      // boot catalog. The complete owner-scoped refresh owns that cache.
+      if (out.isEmpty || out.any((row) => !_isOwnedCategoryCacheRow(row, aliases))) {
+        return activeCache();
       }
       return out;
-    } on ClientException catch (e) {
-      debugPrint('PB_ERROR_RESPONSE: ${e.response}');
-      _maybeOpenPbCircuitFromListFailure(e, 'fetchCategories');
-      final cached = await _readCachedCategoryMaps();
-      if (cached == null) return [];
-      return [
-        for (final row in cached)
-          if (_categoryFlatRowIsActive(
-            CategoryServiceExtension._flattenNocoRecord(
-              row,
-              allowCategoryIdAsRowPk: true,
-            ),
-          ))
-            row,
-      ];
     } catch (e) {
+      if (!current()) return [];
       _maybeOpenPbCircuitFromListFailure(e, 'fetchCategories');
-      final cached = await _readCachedCategoryMaps();
-      if (cached == null) return [];
-      return [
-        for (final row in cached)
-          if (_categoryFlatRowIsActive(
-            CategoryServiceExtension._flattenNocoRecord(
-              row,
-              allowCategoryIdAsRowPk: true,
-            ),
-          ))
-            row,
-      ];
+      return activeCache();
     }
   }
 
@@ -327,27 +287,39 @@ extension CategoryCacheExtension on DatabaseService {
   Future<List<Map<String, dynamic>>?> _fetchAllCategoryMapsForUser({
     bool verifyReachability = true,
   }) async {
+    final sessionAtStart = _recordsSessionGeneration;
+    final profileAtStart = currentProfileId;
+    bool sameSession() => sessionAtStart == _recordsSessionGeneration &&
+        profileAtStart == currentProfileId;
     try {
       await ensurePocketBaseReady(verifyReachability: verifyReachability);
+      if (!sameSession()) return null;
       if (verifyReachability ? _pbHttpBackoffActive : _recordOutboxBackoffActive) {
         return null;
       }
+      final aliases = _categoryCacheOwnerAliases();
+      final session = _recordsSessionGeneration;
+      if (aliases.isEmpty) return null;
       final ownerFilter = _categoryOwnerFilterClauseForRead();
       if (ownerFilter == null || ownerFilter.isEmpty) return null;
       final list = await _pb
           .collection(PbCollections.categories)
           .getFullList(filter: ownerFilter);
-      return list.map((r) {
+      if (session != _recordsSessionGeneration ||
+          !setEquals(aliases, _categoryCacheOwnerAliases())) return null;
+      final rows = list.map((r) {
         final m = Map<String, dynamic>.from(r.data);
         m['id'] = r.id;
         m['_pb_record_id'] = r.id;
         return m;
       }).toList();
+      return rows.every((row) => _isOwnedCategoryCacheRow(row, aliases)) ? rows : null;
     } on ClientException catch (e) {
-      debugPrint('PB_ERROR_RESPONSE: ${e.response}');
+      if (!sameSession()) return null;
       _maybeOpenPbCircuitFromListFailure(e, 'fetchAllCategories');
       return null;
     } catch (e) {
+      if (!sameSession()) return null;
       _maybeOpenPbCircuitFromListFailure(e, 'fetchAllCategories');
       return null;
     }
@@ -401,8 +373,16 @@ extension CategoryCacheExtension on DatabaseService {
   /// network call. The background category refresh reconciles afterward.
   /// An absent/invalid disk cache must never erase a valid in-memory tree.
   Future<void> restoreCategoryRulesFromLocalCacheAtBoot() async {
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    final generation = ++_categoryCatalogReadGeneration;
+    bool current() => session == _recordsSessionGeneration &&
+        generation == _categoryCatalogReadGeneration &&
+        setEquals(aliases, _categoryCacheOwnerAliases());
+    if (aliases.isEmpty) return;
     try {
       final rows = await _readCachedCategoryMaps();
+      if (!current()) return;
       if (rows == null || rows.isEmpty) {
         _categoryController.add(List.from(_rules));
         return;
@@ -424,9 +404,10 @@ extension CategoryCacheExtension on DatabaseService {
           _rules = built.$1;
         }
       }
-      await _restoreCategoryPendingEdits();
-      _categoryController.add(List.from(_rules));
+      await _restoreCategoryPendingEdits(stillCurrent: current);
+      if (current()) _categoryController.add(List.from(_rules));
     } catch (e) {
+      if (!current()) return;
       DatabaseService._log('CATEGORY_LOCAL_BOOT: $e');
       _categoryController.add(List.from(_rules));
     }
@@ -435,22 +416,32 @@ extension CategoryCacheExtension on DatabaseService {
   Future<void> _loadRulesFromNoco({
     bool verifyReachability = true,
   }) async {
+    final aliases = _categoryCacheOwnerAliases();
+    final session = _recordsSessionGeneration;
+    final generation = ++_categoryCatalogReadGeneration;
+    bool current() => session == _recordsSessionGeneration &&
+        generation == _categoryCatalogReadGeneration &&
+        setEquals(aliases, _categoryCacheOwnerAliases());
+    if (aliases.isEmpty) return;
     List<Map<String, dynamic>>? allRows;
     try {
       final fetched = await _fetchAllCategoryMapsForUser(
         verifyReachability: verifyReachability,
       );
+      if (!current()) return;
       if (fetched == null) {
         allRows = await _readCachedCategoryMaps();
       } else if (fetched.isNotEmpty) {
         allRows = fetched;
         await _writeCategoryCacheMaps(fetched);
+        if (!current()) return;
       } else {
         // CRITICAL INVARIANT: a passive protected-list read returning [] is not
         // proof that the user deleted every category. PocketBase may return a
         // successful empty list while auth/owner visibility is temporarily
         // unresolved. Never overwrite a known-good catalog with that response.
         final cached = await _readCachedCategoryMaps();
+        if (!current()) return;
         if (cached != null && cached.isNotEmpty) {
           allRows = cached;
           _scheduleAppOpenSyncRetry();
@@ -467,6 +458,7 @@ extension CategoryCacheExtension on DatabaseService {
       allRows = await _readCachedCategoryMaps();
     }
 
+    if (!current()) return;
     if (allRows == null) {
       // Unknown network state is not evidence that categories were deleted.
       // Preserve the last in-memory catalog and keep pickers usable.
@@ -509,7 +501,8 @@ extension CategoryCacheExtension on DatabaseService {
           : _buildCategoryTreeFromFlat(flat);
       _rules = built.$1;
       // Pending and confirmed local optimistic edits must beat stale GETs.
-      await _restoreCategoryPendingEdits();
+      await _restoreCategoryPendingEdits(stillCurrent: current);
+      if (!current()) return;
       _categoryController.add(List.from(_rules));
       // Never auto-recolor a user's existing category hierarchy on refresh.
       // The old Nordic mass migration violated explicit user overrides.
@@ -520,6 +513,7 @@ extension CategoryCacheExtension on DatabaseService {
       }
       DatabaseService._log('Successfully loaded ${_rules.length} categories');
     } catch (e, s) {
+      if (!current()) return;
       DatabaseService._log('CATEGORY_CRASH: $e');
       DatabaseService._log(s);
       // Parsing failure is not evidence of a legitimately empty catalog.
