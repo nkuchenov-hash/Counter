@@ -59,6 +59,12 @@ await t.pump();await t.pump(const Duration(milliseconds:400));
   final other=data.where((e)=>e['atomic']=='Молекулы'&&(e['screens'] as Map).containsKey('Настройки')).toList();
   expect(find.text('${other.length} элементов · ${other.where((e)=>e['live']==true).length} живых примеров'),findsOneWidget);
   expect(t.takeException(),isNull);
+  await t.tap(find.byTooltip('Фильтры').first);await t.pump();await t.pump(const Duration(milliseconds:400));
+  await t.enterText(find.byType(EditableText).last,'AppSettingsControlRow');await t.pump();
+  await t.ensureVisible(find.text('Применить'));await t.pump();await t.tap(find.text('Применить'));await t.pump();await t.pump(const Duration(milliseconds:400));
+  expect(find.text('1 элементов · 1 живых примеров'),findsOneWidget);
+  expect(find.text('Настройка с переключателем'),findsOneWidget);
+  expect(t.takeException(),isNull);
   await t.pumpWidget(const SizedBox.shrink());await t.pump();
  }
  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
