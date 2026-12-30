@@ -297,6 +297,7 @@ void _stoppedEditorTests() {
             expect(close, findsOneWidget);
             await tester.ensureVisible(close);
             if (corrupt) {
+              final corruptPrefs = prefs!;
               expect(requests, isEmpty);
               expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], target['start_time']);
               await tester.tap(close);
@@ -305,8 +306,8 @@ void _stoppedEditorTests() {
               expect(find.byType(ActivityDetailSheet), findsOneWidget);
               expect(saved, isEmpty);
               expect(requests, isEmpty);
-              expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
-              await prefs.remove('record_mutation_outbox_v1');
+              expect(corruptPrefs.getString('record_mutation_outbox_v1'), '{broken');
+              await corruptPrefs.remove('record_mutation_outbox_v1');
             }
             await tester.tap(close);
             await tester.pump();
