@@ -324,12 +324,11 @@ jobs:
             cp -R /tmp/counter-gh-pages/igropoisk build/web/igropoisk
           fi
 
-          # Design review prototypes are published independently of the app.
-          # Preserve the current catalogue exactly, including intentional deletions.
-          if [ -d /tmp/counter-gh-pages/design-ideas ]; then
-            rm -rf build/web/design-ideas
-            cp -R /tmp/counter-gh-pages/design-ideas build/web/design-ideas
-          fi
+          # Review prototypes are owned exclusively by independent gh-pages
+          # publications. Never copy a snapshot into a production build: it
+          # could overwrite a later edit or resurrect an intentional deletion.
+          # The deploy action protects this entire directory from cleanup.
+          rm -rf build/web/design-ideas
 
           if [ -d /tmp/counter-gh-pages/.github/workflows ]; then
             mkdir -p build/web/.github
@@ -352,9 +351,10 @@ jobs:
 
           git worktree remove --force /tmp/counter-gh-pages
 
-      # JamesIves deliberately excludes .github from its rsync. GitHub Actions
-      # schedules must instead be committed to the repository default branch.
-      - name: Sync scheduled PocketBase monitor to default branch
+      # JamesIves deliberately excludes .github from rsync. The workflow_run
+      # listener and scheduled monitor must exist on the actual default branch.
+      # Both files are exact, reviewed copies from the validated main checkout.
+      - name: Sync canonical Web workflow and PocketBase monitor to default branch
         if: steps.freshness.outputs.fresh == 'true'
         shell: bash
         run: |
@@ -365,24 +365,41 @@ jobs:
           git worktree add --detach "$tmpdir" refs/remotes/origin/gh-pages
           trap 'git worktree remove --force "$tmpdir" || true' EXIT
           mkdir -p "$tmpdir/.github/workflows"
+          cp .github/workflows/deploy.yml "$tmpdir/.github/workflows/deploy.yml"
           cp .github/workflows/pocketbase-health-watch.yml "$tmpdir/.github/workflows/pocketbase-health-watch.yml"
           git -C "$tmpdir" config user.name "github-actions[bot]"
           git -C "$tmpdir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C "$tmpdir" add .github/workflows/pocketbase-health-watch.yml
+          git -C "$tmpdir" add .github/workflows/deploy.yml .github/workflows/pocketbase-health-watch.yml
           if ! git -C "$tmpdir" diff --cached --quiet; then
-            git -C "$tmpdir" commit -m "Sync PocketBase health watch from validated main"
-            git -C "$tmpdir" push origin HEAD:gh-pages
+            git -C "$tmpdir" commit -m "Sync canonical Web workflow and PocketBase health watch from validated main"
+            # Keep unrelated commits (including concurrent review prototypes).
+            # Non-fast-forward updates retry against the current branch; a
+            # genuine workflow merge conflict fails closed instead of forcing.
+            for attempt in 1 2 3; do
+              if git -C "$tmpdir" push origin HEAD:gh-pages; then
+                break
+              fi
+              if [[ "$attempt" == 3 ]]; then
+                echo "::error::Could not sync canonical workflows without overwriting gh-pages"
+                exit 1
+              fi
+              git -C "$tmpdir" fetch origin gh-pages
+              git -C "$tmpdir" rebase FETCH_HEAD
+            done
           fi
           git worktree remove --force "$tmpdir"
           trap - EXIT
 
       - name: Deploy to gh-pages
         if: steps.freshness.outputs.fresh == 'true'
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
         with:
           folder: build/web
           branch: gh-pages
+          # Protect independent commits written after checkout or during rsync.
+          force: false
           clean-exclude: |
+            /design-ideas/***
             /mouser/
             /mouser-mvp/
 
