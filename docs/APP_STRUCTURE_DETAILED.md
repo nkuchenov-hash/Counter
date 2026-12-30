@@ -2,11 +2,11 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `6942ff0b` on 2026-12-30.**
+**Generated from input HEAD `e208373` on 2026-12-30.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
-**Tracked files:** 1104 — each appears **exactly once** below.
+**Tracked files:** 1105 — each appears **exactly once** below.
 
 Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
 Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
@@ -38,7 +38,7 @@ python scripts/manual/generate_app_structure_detailed.py
 | `Desktop Voice runtime` | 36 |
 | `PocketBase migration` | 32 |
 | `PocketBase backend` | 29 |
-| `CI/deployment` | 20 |
+| `CI/deployment` | 21 |
 | `shared Voice system` | 20 |
 | `historical engineering record` | 18 |
 | `localization` | 14 |
@@ -57,7 +57,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Necessity | Count |
 | :--- | ---: |
-| `PROVEN_REQUIRED` | 606 |
+| `PROVEN_REQUIRED` | 607 |
 | `REQUIRED_FOR_TEST_OR_TOOLING` | 304 |
 | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
 | `GOVERNING_DOCUMENTATION` | 45 |
@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
 
 | Confidence | Count |
 | :--- | ---: |
-| `HIGH` | 1013 |
+| `HIGH` | 1014 |
 | `MEDIUM` | 91 |
 
 ---
@@ -5339,6 +5339,43 @@ RU:
 - **Владелец / слой:** CI
 - **Обязанности:** Управляет CI-сценарием `refresh-onest-structure.yml` и его границами выполнения.
 - **Когда открывать:** Когда ломается поведение, связанное с `refresh-onest-structure.yml`.
+- **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
+- **Связано с:** `.github/`, Flutter tooling.
+
+
+### `.github/workflows/timezone-preference-regression.yml`
+
+EN:
+
+- **Human purpose:** GitHub Actions workflow `.github/workflows/timezone-preference-regression.yml` defines the repository automation named by this workflow file. The CI system loads `.github/workflows/timezone-preference-regression.yml` to run its declared triggers, permissions, jobs, and checks.
+- **What this is:** GitHub Actions workflow `.github/workflows/timezone-preference-regression.yml` defines the repository automation named by this workflow file.
+- **Why needed:** The CI system loads `.github/workflows/timezone-preference-regression.yml` to run its declared triggers, permissions, jobs, and checks.
+- **Contents:** YAML workflow definition specific to `timezone-preference-regression.yml`.
+- **Repository role:** CI/deployment
+- **Evidence of use:** GitHub Actions discovers workflows under `.github/workflows/`; see `docs/DEPLOY.md` for publish/build intent.
+- **Necessity status:** PROVEN_REQUIRED
+- **Deletion consequence:** Broken CI deploy or Windows installer pipeline.
+- **Confidence:** HIGH
+- **Owner / layer:** CI
+- **Responsibilities:** Own the GitHub Actions behavior declared by `timezone-preference-regression.yml`.
+- **When to open:** When behavior tied to `timezone-preference-regression.yml` breaks or you need to change its documented role.
+- **Can it be deleted?** Broken CI deploy or Windows installer pipeline.
+- **Connected to:** Flutter `.github` tooling.
+
+RU:
+
+- **Зачем файл человеку:** Автоматизация GitHub Actions `timezone-preference-regression.yml` для CI и операций репозитория. GitHub Actions читает `timezone-preference-regression.yml` и запускает описанные в нём события, проверки и служебные шаги.
+- **Что это:** Автоматизация GitHub Actions `timezone-preference-regression.yml` для CI и операций репозитория.
+- **Зачем:** GitHub Actions читает `timezone-preference-regression.yml` и запускает описанные в нём события, проверки и служебные шаги.
+- **Содержимое:** YAML-триггеры, permissions и шаги CI, относящиеся к workflow `timezone-preference-regression.yml`.
+- **Роль в репозитории:** CI/deployment
+- **Доказательства использования:** GitHub Actions подхватывает workflow из `.github/workflows/`; см. `docs/DEPLOY.md`.
+- **Статус необходимости:** PROVEN_REQUIRED
+- **Что будет, если удалить:** Сломается CI deploy или сборка Windows installer.
+- **Уверенность:** HIGH
+- **Владелец / слой:** CI
+- **Обязанности:** Управляет CI-сценарием `timezone-preference-regression.yml` и его границами выполнения.
+- **Когда открывать:** Когда ломается поведение, связанное с `timezone-preference-regression.yml`.
 - **Можно удалить?** Нет — нужен для сборки/деплоя/аудита.
 - **Связано с:** `.github/`, Flutter tooling.
 
