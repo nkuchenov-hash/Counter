@@ -1,0 +1,130 @@
+[
+  {
+    "file": "categories-1440-dark.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "categories-1440-light.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "categories-390-dark.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "categories-390-light.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "multisheet-1440-dark.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "multisheet-1440-light.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "multisheet-390-dark.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "multisheet-390-light.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "record-1440-dark.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "record-1440-light.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "record-390-dark.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "record-390-light.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "sheet-1440-dark.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "sheet-1440-light.png",
+    "width": 1440,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "sheet-390-dark.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  },
+  {
+    "file": "sheet-390-light.png",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "maxChannelDifference": 0,
+    "bbox": null
+  }
+]
