@@ -272,9 +272,14 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final ownerId = _pb.authStore.record?.id ?? '';
       if (ownerId.isEmpty || !_pb.authStore.isValid) return;
       if (pending.isNotEmpty && offlineSync.pendingCount == 0) {
-        // Count refresh also reads other journals. An unavailable or busy
-        // unrelated lane must not hold up an accepted record mutation.
-        unawaited(offlineSync.refreshPendingCount());
+        // Preserve the established start/stop recovery scheduling. Scalar
+        // edits already durably accepted by their local stage must not wait
+        // for independent journals merely to refresh the aggregate banner.
+        if (pending.every((entry) => entry['kind'] == RecordMutationOutbox.kindRecordUpdate)) {
+          unawaited(offlineSync.refreshPendingCount());
+        } else {
+          await offlineSync.refreshPendingCount();
+        }
       }
       final barriers = _RecordReplayBarriers();
       final deferredKeys = barriers.keys;
