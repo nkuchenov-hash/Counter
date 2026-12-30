@@ -5,7 +5,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
   /// Cache + optimistic overlay for one wall day (no network).
   List<PlanningTask> planningDayTasksSnapshot(DateTime wallDay) {
     final key = '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}';
-    final base = _filterPlansForWallDay(_allPlansUserCache, wallDay);
+    final base = _canonicalPlansForWallDay(wallDay);
     return _mergePlanningOptimistic(key, base);
   }
 
@@ -203,7 +203,7 @@ extension PlanSnapshotCacheExtension on DatabaseService {
     }
     final lookupSw = Stopwatch()..start();
     final key = '${wallDay.year}-${_two(wallDay.month)}-${_two(wallDay.day)}';
-    final sig = _allPlansUserCache.length;
+    final sig = plansProjectionCacheSignature();
     final existing = _plansWarm.peek(key);
     if (existing != null && existing.cacheSignature == sig) {
       lookupSw.stop();
