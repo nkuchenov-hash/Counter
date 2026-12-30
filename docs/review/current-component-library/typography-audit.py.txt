@@ -1,0 +1,34 @@
+import re,json,collections,subprocess
+from pathlib import Path
+base='1ca001b7f1d83ef087ae707b36ba4a3e61e35fef';files=subprocess.check_output(['git','ls-tree','-r','--name-only',base,'lib'],text=True).splitlines();roles=collections.defaultdict(list);literals=[];dynamic=[]
+lex=re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+for f in files:
+ if not f.endswith('.dart'):continue
+ # tracked exact baseline source, candidate modifies only AppButton/token files;
+ # use git show for those two where necessary.
+ text=subprocess.check_output(['git','show',f'{base}:{f}'],text=True) if f in ['lib/core/widgets/app_button.dart','lib/core/app_control_tokens.dart'] else Path(f).read_text(errors='replace');clean=lex.sub(lambda m:''.join('\n' if c=='\n' else ' ' for c in m.group()),text);lines=text.splitlines()
+ for m in re.finditer(r'\btextTheme\?*\.\s*(displayLarge|displayMedium|displaySmall|headlineLarge|headlineMedium|headlineSmall|titleLarge|titleMedium|titleSmall|bodyLarge|bodyMedium|bodySmall|labelLarge|labelMedium|labelSmall)\b',clean):
+  i=clean.count('\n',0,m.start())+1;roles[m[1]].append({'file':f,'line':i,'code':lines[i-1].strip()})
+ for m in re.finditer(r'\bfontSize\s*:\s*([^,\n)]+)',clean):
+  val=m[1].strip();i=clean.count('\n',0,m.start())+1;record={'file':f,'line':i,'code':lines[i-1].strip(),'value':val}
+  if re.fullmatch(r'\d+(?:\.\d+)?',val):literals.append(record|{'size':float(val)})
+  else:dynamic.append(record)
+print('roles',sum(map(len,roles.values())),{k:len(v) for k,v in roles.items()});print('literal',len(literals),'below16',sum(r['size']<16 for r in literals),'dynamic',len(dynamic))
+roleDefaults={'displayLarge':57,'displayMedium':45,'displaySmall':36,'headlineLarge':32,'headlineMedium':28,'headlineSmall':24,'titleLarge':22,'titleMedium':16,'titleSmall':14,'bodyLarge':16,'bodyMedium':14,'bodySmall':12,'labelLarge':14,'labelMedium':12,'labelSmall':11}
+current={k:{'size':roleDefaults[k],'uses':v} for k,v in roles.items()};prop={'H1':{'title':'Заголовок 1','source':'EditorV45Title, 28/w700/1.22','candidates':['headlineMedium','displaySmall']},'H2':{'title':'Заголовок 2','source':'AppDesktopSectionControlRow, 24/w800/1.0','candidates':['headlineSmall']},'H3':{'title':'Заголовок 3','source':'AppSettingsBackHeader, titleLarge 22/w700','candidates':['titleLarge']},'H4':{'title':'Заголовок 4','source':'AppSettingsSectionCard, titleMedium override 18/w600','candidates':['titleMedium']},'Body':{'title':'Основной текст','source':'ThemeData bodyLarge 16/w400; AppControlTokens.fontSize=16','candidates':['bodyLarge','titleMedium']}}
+result={'baseline':base,'roles':current,'literalSizes':literals,'dynamicSizes':dynamic,'proposedRoles':prop,'explicitSmallUses':[r for r in literals if r['size']<16], 'inheritedSmallRoles':{k:v for k,v in current.items() if v['size']<16}}
+Path('review-evidence/typography-audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));Path('build/web/assets/typography_audit.json').write_text(json.dumps(result,ensure_ascii=False))
+# Full exact-source appendix, never permission to use small text.
+lines=['# Semantic typography baseline and proposed hierarchy','',f'Baseline `{base}`. Onest 2.001 variable wght 100–900; theme fallback Roboto → Arial. Proposed hierarchy is for visual consent, not production change.','', '## Proposal (based on existing values)','', '| Role | Example existing owner | Current source roles to inspect (no automatic mapping) |','|---|---|---|']
+for k,v in prop.items():lines.append(f'| {k} · {v["title"]} | {v["source"]} | {", ".join(v["candidates"])} |')
+lines+=['','App-wide rule: screen/feature/organism must use semantic role tokens only (Body ≥16; several headings); typography not owned by individual component. No universal caption/label role exposed as design system. Explicit exception to <16 must name approved scenario, owner, size, weight, contrast, screen width, accessibility. Existing small text is evidence, not consent. Raw TextTheme roles and direct TextStyle sizes are migration inventory. More exact dynamic sizes need code/visual review; do not infer safety from static regex.','','## Current TextTheme call inventory','']
+for k,v in current.items():
+ lines+=['',f'### {k} ({v["size"]} dp default, {len(v["uses"])} references)','']
+ for r in v['uses']:lines.append(f'- [{r["file"]}:{r["line"]}](https://github.com/nkuchenov-hash/Counter/blob/{base}/{r["file"]}#L{r["line"]}) — `{r["code"]}`')
+lines+=['','## Explicit fontSize <16 (current; NOT approved exceptions)','']
+for r in result['explicitSmallUses']:lines.append(f'- {r["size"]:g} dp — [{r["file"]}:{r["line"]}](https://github.com/nkuchenov-hash/Counter/blob/{base}/{r["file"]}#L{r["line"]}) — `{r["code"]}`')
+lines+=['','## Other literal sizes and dynamic expressions','']
+for r in literals+dynamic:
+ if 'size' in r and r['size']<16:continue
+ lines.append(f'- [{r["file"]}:{r["line"]}](https://github.com/nkuchenov-hash/Counter/blob/{base}/{r["file"]}#L{r["line"]}) — `{r["code"]}`')
+Path('review-evidence/typography-audit.md').write_text('\n'.join(lines)+'\n')
