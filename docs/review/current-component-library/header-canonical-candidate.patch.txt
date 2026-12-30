@@ -13,7 +13,7 @@ index 5c445e1..f1dde00 100644
  | `app_timezone_icon.dart` | Canonical solid timezone icon family |
  | `app_loading.dart` | `AppLoading` |
 diff --git a/docs/APP_STRUCTURE_DETAILED.md b/docs/APP_STRUCTURE_DETAILED.md
-index ec1b324..8b617cb 100644
+index ec1b324..787440e 100644
 --- a/docs/APP_STRUCTURE_DETAILED.md
 +++ b/docs/APP_STRUCTURE_DETAILED.md
 @@ -2,11 +2,11 @@
@@ -21,7 +21,7 @@ index ec1b324..8b617cb 100644
  Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
  
 -**Generated from input HEAD `e208373` on 2026-12-30.**
-+**Generated from input HEAD `1ca001b` on 2026-12-30.**
++**Generated from input HEAD `f3c9e60` on 2026-12-30.**
  
  The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
  
@@ -110,8 +110,8 @@ index ec1b324..8b617cb 100644
 +- **Human purpose:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants. Plans, Timeline, and Lists reuse this instead of copying button/card styles.
 +- **What this is:** Shared design-system widget — One semantic header role: page, desktop section, ordinary sheet and editor variants.
 +- **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
-+- **Contents:** Canonical Flutter widget (`AppHeader`, `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`).
-+- **Key code names:** `AppHeader`, `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`
++- **Contents:** Canonical Flutter widget (`AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`).
++- **Key code names:** `AppHeaderSheet`, `AppHeaderPage`, `AppHeaderSection`, `AppHeaderEditor`, `_AppHeaderEditorState`
 +- **Repository role:** shared foundation
 +- **Evidence of use:** Imported/exported by production Dart: `lib/core/widgets/app_settings_breadcrumb_bar.dart`, `lib/core/widgets/compact_nav_controls.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_settings_tabs_page.dart`.
 +- **Necessity status:** PROVEN_REQUIRED
@@ -162,7 +162,7 @@ index ec1b324..8b617cb 100644
  - **Статус необходимости:** PROVEN_REQUIRED
  - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
  - **Уверенность:** HIGH
-@@ -13750,8 +13788,8 @@ RU:
+@@ -13750,35 +13788,35 @@ RU:
  
  EN:
  
@@ -173,7 +173,10 @@ index ec1b324..8b617cb 100644
  - **Why needed:** Plans, Timeline, and Lists reuse this instead of copying button/card styles.
  - **Contents:** Canonical Flutter widget (`AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`).
  - **Key code names:** `AppSettingsBreadcrumbBar`, `AppSettingsBackHeader`, `AppSettingsShellBackScope`
-@@ -13761,15 +13799,15 @@ EN:
+ - **Repository role:** shared foundation
+-- **Evidence of use:** Imported/exported by production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
  - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
  - **Confidence:** HIGH
  - **Owner / layer:** shared design system
@@ -193,7 +196,9 @@ index ec1b324..8b617cb 100644
  - **Зачем:** Один стиль кнопок и карточек на Plans, Timeline и Lists.
  - **Содержимое:** Канонический Flutter-виджет (logic in `app_settings_breadcrumb_bar`).
  - **Роль в репозитории:** shared foundation
-@@ -13778,7 +13816,7 @@ RU:
+-- **Доказательства использования:** Импортируется production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_menu_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/features/dev/component_lab_view.dart`, `lib/features/notes/notes_image_tools.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/life_os_notes_settings_page.dart`, `lib/features/profile/menu/life_os_planning_settings_page.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
  - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
  - **Уверенность:** HIGH
  - **Владелец / слой:** общий design system
@@ -854,15 +859,21 @@ index f7ef593..76f5dad 100644
              title: _ru ? 'Пути' : 'Paths',
              onBack: widget.onBackToMenu ??
 diff --git a/lib/features/profile/menu/life_os_menu_page.dart b/lib/features/profile/menu/life_os_menu_page.dart
-index a2eb4c1..ac1eb2b 100644
+index a2eb4c1..b33f3d6 100644
 --- a/lib/features/profile/menu/life_os_menu_page.dart
 +++ b/lib/features/profile/menu/life_os_menu_page.dart
-@@ -1,3 +1,4 @@
+@@ -1,9 +1,9 @@
 +import 'package:counter/core/widgets/app_header.dart';
  import 'package:counter/core/app_colors.dart';
  import 'package:counter/core/shell_adaptive.dart';
  import 'package:counter/core/widgets/app_text_field.dart';
-@@ -526,7 +527,7 @@ class _LifeOsMenuPageState extends State<LifeOsMenuPage> {
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+-import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/data/auth_bridge.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+@@ -526,7 +526,7 @@ class _LifeOsMenuPageState extends State<LifeOsMenuPage> {
      return Column(
        crossAxisAlignment: CrossAxisAlignment.stretch,
        children: [
@@ -872,7 +883,7 @@ index a2eb4c1..ac1eb2b 100644
            title: section.title(_ru),
            onBack: _back,
 diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
-index cbe8f52..2127927 100644
+index cbe8f52..dfe7b50 100644
 --- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
 +++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
 @@ -1,3 +1,4 @@
@@ -880,7 +891,15 @@ index cbe8f52..2127927 100644
  import 'dart:async';
  
  import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
-@@ -734,7 +735,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -10,7 +11,6 @@ import 'package:counter/core/life_color_compat.dart';
+ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/core/app_build_info.dart';
+-import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/features/profile/settings/account_settings_section.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/data/auth_bridge.dart';
+@@ -734,7 +734,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
          padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
          child: Row(children: [
            if (_mobileDetailOpen)
@@ -889,7 +908,7 @@ index cbe8f52..2127927 100644
                parentLabel: _planningDefaultTimesOpen
                  ? tr('Назад к планированию', 'Back to Planning')
                  : tr('Назад к настройкам', 'Back to settings'),
-@@ -821,7 +822,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -821,7 +821,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
        child: Builder(builder: (context) => desktop
            ? AppSettingsPageBody(children: [
                if (_planningDefaultTimesOpen)
@@ -1032,7 +1051,7 @@ index 397c310..55cc332 100644
  /// Use the current app locale when available; the widget remains safe before
  /// the international date-symbol tables have finished initializing.
 diff --git a/lib/features/shared/planning_task_edit_sheet.dart b/lib/features/shared/planning_task_edit_sheet.dart
-index 0b9253d..eaeb4c7 100644
+index 0b9253d..c485a77 100644
 --- a/lib/features/shared/planning_task_edit_sheet.dart
 +++ b/lib/features/shared/planning_task_edit_sheet.dart
 @@ -1,3 +1,4 @@
@@ -1040,7 +1059,15 @@ index 0b9253d..eaeb4c7 100644
  import 'dart:async';
  import 'dart:convert';
  import 'package:counter/core/app_snackbar.dart';
-@@ -622,7 +623,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
+@@ -15,7 +16,6 @@ import 'package:counter/features/notes/notes_figma_tokens.dart';
+ import 'package:counter/features/profile/tag_settings_hub.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+-import 'package:intl/intl.dart';
+ 
+ import 'package:counter/features/shared/edit_sheet/parallel_record_panels.dart';
+ import 'package:counter/features/shared/edit_sheet/plan_repeat_helpers.dart';
+@@ -622,7 +622,7 @@ class PlanningTaskEditSheetState extends State<PlanningTaskEditSheet>
        child: Column(
          children: [
            if (!_startedAsUndatedBacklog)
