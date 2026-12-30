@@ -146,7 +146,7 @@ jobs:
 
       - name: Record edit durable acceptance and replay contracts
         if: matrix.lane == 'regression'
-        run: flutter test test/outbox_coalesce_regression_test.dart test/record_category_edit_brain_test.dart
+        run: flutter test test/outbox_coalesce_regression_test.dart test/record_category_edit_brain_test.dart test/timeline_record_edit_save_test.dart
 
       - name: Planner local acceptance and performance contracts
         if: matrix.lane == 'regression'

@@ -172,7 +172,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `records/record_optimistic.dart` | Optimistic stop overlay, sacred handoff, pending-start map *(part)* |
 | `records/record_realtime.dart` | PocketBase records realtime subscribe/unsubscribe *(part)* |
 | `realtime/catalog_realtime.dart` | PocketBase realtime subscribe/reconnect for categories, tags, and profile rows *(part)* |
-| `records/record_timeline_vm.dart` | Timeline day index, warm window, row VM builders *(part)* |
+| `records/record_timeline_vm.dart` | Timeline day index, revision-scoped warm/body/render projections, deferred large-history warmup, row VM builders *(part)* |
 | `records/record_outbox_helpers.dart` | Record mutation outbox enqueue/flush/replay, Highlander server phase *(part)* |
 | `records/record_replay_barriers.dart` | Replay ordering for deferred record identities and parents; validates same-account child metadata edits *(part)* |
 | `records/record_overlap_helpers.dart` | Local handoff projection, running cache, overlap probes *(part)* |

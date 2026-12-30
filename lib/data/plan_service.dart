@@ -28,7 +28,6 @@ extension PlanServiceExtension on DatabaseService {
 
   void _notifyTimelineAfterRecordCacheMutation() {
     if (_recordCacheTimelineNotifyBatchDepth > 0) return;
-    _refreshTimelineWarmSnapshotsAfterCacheMutation();
     _emitTimelineRefreshRaw();
   }
 

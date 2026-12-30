@@ -637,7 +637,7 @@ FOLDERS: dict[str, dict[str, str]] = {
         "what": "Performance caches for fast date paging — warm day snapshots and rendered list bodies.",
         "why": "Swiping Timeline/Plans days must stay smooth with large record/plan histories.",
         "inside": "`day_snapshot_window.dart`, `rendered_day_body_cache.dart`, `render_snapshot.dart`.",
-        "affects": "Day swipe smoothness on Timeline and Planning; not user-visible data correctness.",
+        "affects": "Day swipe smoothness and current Timeline projection correctness; derived cache, never authoritative user data.",
         "when": "Jank swiping days, stale day content after edit, perf regression.",
         "delete": "No — paging becomes slow or glitchy.",
         "related": "`lib/data/records/record_timeline_vm.dart`, `lib/shared/diagnostics/performance/runtime_flags.dart`.",

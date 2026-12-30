@@ -292,6 +292,15 @@ extension RecordBrainTestBridge on DatabaseService {
   @visibleForTesting
   void debugResetRecordBrainTestHarness() {
     _resetRecordEditProjection();
+    _timelineWarmRequestGeneration++;
+    _timelineWarmDataRevision++;
+    _timelineAdjVmWarmGeneration++;
+    _timelineBodyPrebuildGeneration++;
+    _timelineWindowBodyPrebuildInFlight = false;
+    _timelineDayVmCache.clear();
+    _timelineWarmWindow?.invalidateAll();
+    _timelineBodyCache?.invalidateAll();
+    P0tRenderSnapshotCache.instance.clearTimeline();
     DatabaseService.debugAuthUserIdForTests = null;
     _cachedFlatRecords = [];
     _optimisticPendingStartRecordMap = null;
