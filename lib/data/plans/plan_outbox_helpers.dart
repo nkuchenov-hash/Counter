@@ -1,4 +1,5 @@
 part of '../database_service.dart';
+const String _planCreateAtomicTagsKey = '__create_tags_atomic';
 bool _planMutationRetriableHttpCode(int code) {
   if (code == 401 || code == 403 || code == 404) return false;
   if (code == 400 || code == 422) return false;
@@ -257,6 +258,11 @@ extension PlanOutboxSyncExtension on DatabaseService {
     return row;
   }
 
+  bool _isExactPlanCreateReceipt(RecordModel row, String owner, String businessId) =>
+      DatabaseService._isLikelyPocketBaseRowId(row.id) &&
+      row.getStringValue('user_id') == owner &&
+      row.getStringValue('plan_id') == businessId;
+
   void _rememberPendingPlanMutation(PlanMutationReceipt? receipt) {
     if (receipt == null || !_ownsPlanReceipt(receipt)) return;
     _pendingPlanMutationRevisionByBusinessId[receipt.businessId] =
@@ -349,6 +355,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final normalized = jsonDecode(jsonEncode(body)) as Map<String, dynamic>;
       if (tags != null) {
+        normalized[_planCreateAtomicTagsKey] = true;
         normalized[PlanMutationOutbox.payloadTagsSnapshotKey] =
             _planTagSnapshot(tags);
       }
@@ -496,23 +503,25 @@ extension PlanOutboxSyncExtension on DatabaseService {
       final tagsSnapshot = body.remove(
         PlanMutationOutbox.payloadTagsSnapshotKey,
       );
+      final atomicTags = body.remove(_planCreateAtomicTagsKey) == true;
+      if (body['plan_id'] != businessId) {
+        fail('invalid_plan_create_identity');
+        return false;
+      }
       body['user_id'] = owner;
+      final token = _pb.authStore.token;
+      bool sameCreateSession() => active() && _pb.authStore.token == token;
       try {
-        String? existingId;
-        try {
-          final biz = _escapeForPbFilter(businessId);
-          final uid = _escapeForPbFilter(owner);
-          final existing = await _pb.collection(PbCollections.plans)
-              .getFirstListItem('plan_id = "$biz" && user_id = "$uid"');
-          existingId = existing.id;
-        } on ClientException catch (e) {
-          if (e.statusCode != 404) rethrow;
-        }
-        if (!active()) return false;
-        if (existingId == null || existingId.isEmpty) {
+        final existing = await _ownedPlanMutationTarget(
+          owner: owner, token: token, businessId: businessId,
+          originalInput: '', active: sameCreateSession,
+        );
+        if (!sameCreateSession()) return false;
+        if (existing == null) {
           final category = await resolveQueuedPlanCreateCategory(
             body['category_id'],
-          );
+          ).timeout(const Duration(seconds: 12));
+          if (!sameCreateSession()) return false;
           if (category == null) {
             fail('План пока не сохранён. Повторю автоматически.');
             return false;
@@ -520,26 +529,39 @@ extension PlanOutboxSyncExtension on DatabaseService {
           body['category_id'] = category;
         }
         final replayTags = _planTagsFromSnapshot(tagsSnapshot);
-        final recoveringExisting = existingId != null && existingId.isNotEmpty;
-        if (!recoveringExisting && tagsSnapshot is List) {
-          body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(replayTags);
+        if (existing == null && tagsSnapshot is List) {
+          body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(replayTags)
+              .timeout(const Duration(seconds: 12));
         }
-        if (!active()) return false;
-        var record = recoveringExisting
-            ? await _pb.collection(PbCollections.plans).getOne(existingId, expand: kPbPlanTagsExpand)
-            : await _pb.collection(PbCollections.plans).create(body: body, expand: kPbPlanTagsExpand);
-        if (!active()) return false;
-        // Legacy creates may have materialized without tags before journal
-        // acknowledgement. New creates send tags in the same request.
-        if (recoveringExisting && (replayTags.isNotEmpty || tagsSnapshot is List)) {
-          if (!active()) return false;
-          await _syncPlanTagsPocket(record.id, replayTags, canContinue: active);
-          if (!active()) return false;
-          record = await _pb
-              .collection(PbCollections.plans)
-              .getOne(record.id, expand: kPbPlanTagsExpand);
+        if (!sameCreateSession()) return false;
+        var record = existing != null
+            ? await _pb.collection(PbCollections.plans).getOne(existing.id,
+                expand: kPbPlanTagsExpand, headers: {'Authorization': token})
+                .timeout(const Duration(seconds: 12))
+            : await _pb.collection(PbCollections.plans).create(body: body,
+                expand: kPbPlanTagsExpand, headers: {'Authorization': token})
+                .timeout(const Duration(seconds: 12));
+        if (!sameCreateSession()) return false;
+        if (!_isExactPlanCreateReceipt(record, owner, businessId) ||
+            (existing != null && record.id != existing.id)) {
+          throw ClientException(statusCode: 503);
         }
-        if (!active()) return false;
+        // A legacy create can have committed before its separate tag write.
+        // Never patch tags onto a row that has not proved its exact identity.
+        final currentTags = record.data[kPbPlanTagsExpand];
+        if (!atomicTags && existing != null && replayTags.isNotEmpty &&
+            currentTags is List && currentTags.isEmpty) {
+          final ids = await _pbTagRecordIdsFromTags(replayTags)
+              .timeout(const Duration(seconds: 12));
+          if (!sameCreateSession()) return false;
+          record = await _pb.collection(PbCollections.plans).update(
+                record.id, body: {kPbPlanTagsExpand: ids},
+                expand: kPbPlanTagsExpand, headers: {'Authorization': token})
+              .timeout(const Duration(seconds: 12));
+          if (!sameCreateSession()) return false;
+          if (!_isExactPlanCreateReceipt(record, owner, businessId) ||
+              record.id != existing.id) throw ClientException(statusCode: 503);
+        }
         // The confirmed POST/lookup is the receipt. A passive catalog
         // refresh cannot prevent acknowledging this already persisted row.
         final tagCatalog = cachedUserTagsCatalog;
@@ -548,14 +570,15 @@ extension PlanOutboxSyncExtension on DatabaseService {
           merged,
           pocketTagCatalog: tagCatalog,
         );
-        if (!active()) return false;
+        if (!sameCreateSession()) return false;
         _upsertPlanInUserCache(fromServer);
+        _rememberVerifiedPlanUntilListed(fromServer);
         _allPlansUserCacheFetchedAt = DateTime.now();
         // The journal receipt is still pending here. The caller clears
         // display-only state after acknowledgement, without canceling updates.
         return true;
       } on ClientException catch (e) {
-        if (!active()) return false;
+        if (!sameCreateSession()) return false;
         report(SyncDiagnosticOperation.planCreate, e.statusCode);
         final code = e.statusCode;
         _debugPrintPocketBaseClientException(
@@ -580,7 +603,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         );
         return false;
       } catch (e) {
-        if (!active()) return false;
+        if (!sameCreateSession()) return false;
         report(SyncDiagnosticOperation.planCreate);
           fail('$e');
           DatabaseService.logSyncFlushFailure(

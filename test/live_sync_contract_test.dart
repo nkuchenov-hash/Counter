@@ -319,7 +319,7 @@ void main() {
       'await _enqueuePlanCreateMutation(',
       createStart,
     );
-    final createPost = service.indexOf('.create(body: body)', createStart);
+    final createPost = service.indexOf('.create(body: body,', createStart);
     expect(createStage, greaterThan(createStart));
     expect(createStage, lessThan(createPost));
 
@@ -685,7 +685,7 @@ void main() {
     );
     final stage = create.indexOf('final writeAheadReceipt =');
     final guard = create.indexOf('if (writeAheadReceipt == null)');
-    final post = create.indexOf('.create(body: body)');
+    final post = create.indexOf('.create(body: body,');
     expect(stage, greaterThanOrEqualTo(0));
     expect(guard, greaterThan(stage));
     expect(post, greaterThan(guard));
@@ -908,7 +908,7 @@ void main() {
         plans.indexOf('Future<bool> addPlanningTask('));
     final enqueue = create.indexOf('_enqueuePlanCreateMutation(');
     final staged = create.indexOf('if (!categoryRelationReady) return true;');
-    final post = create.indexOf('.create(body: body)');
+    final post = create.indexOf('.create(body: body,');
     expect(enqueue, greaterThanOrEqualTo(0));
     expect(staged, greaterThan(enqueue));
     expect(post, greaterThan(staged),

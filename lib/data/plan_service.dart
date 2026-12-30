@@ -658,19 +658,16 @@ extension PlanServiceExtension on DatabaseService {
     if (!sameOwner() || !(_pocketBase?.authStore.isValid ?? false)) return true;
     if (!categoryRelationReady) return true; // queued for relation repair
     try {
-      if (task.tags.isNotEmpty) body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(task.tags);
+      if (task.tags.isNotEmpty) body[kPbPlanTagsExpand] = await _pbTagRecordIdsFromTags(task.tags).timeout(const Duration(seconds: 12));
       if (!sameOwner()) return true;
-      final record = await _pb
-          .collection(PbCollections.plans)
-          .create(body: body);
+      final merged = await _pb.collection(PbCollections.plans).create(body: body,
+          expand: kPbPlanTagsExpand, headers: {'Authorization': sessionToken!})
+          .timeout(const Duration(seconds: 12));
       if (!sameOwner()) return true;
+      if (!_isExactPlanCreateReceipt(merged, owner!, clientPlanId)) {
+        throw ClientException(statusCode: 503);
+      }
       final tagCatalog = cachedUserTagsCatalog;
-      if (!sameOwner()) return true;
-      final merged = task.tags.isNotEmpty
-          ? await _pb
-                .collection(PbCollections.plans)
-                .getOne(record.id, expand: kPbPlanTagsExpand)
-          : record;
       final fromServer = _planningTaskFromPocketRecord(
         merged,
         pocketTagCatalog: tagCatalog,
