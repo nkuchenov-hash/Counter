@@ -17,8 +17,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Удержание для перетаскивания",
     "atomic": "Шаблоны",
     "screens": {
@@ -106,8 +106,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Перетаскиваемый список",
     "atomic": "Организмы",
     "screens": {
@@ -395,6 +395,12 @@
         "source": "lib/features/paths/paths_page.dart:828",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Ведущие значки меню разделов → AppSettingsMenuIcon",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -821,8 +827,8 @@
     ],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "В изолированном стенде требуется ограниченная высота родителя горизонтального ListView; standalone-проверка не прошла.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Быстрый выбор тегов",
     "atomic": "Молекулы",
     "screens": {
@@ -857,8 +863,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Область перетаскивания",
     "atomic": "Шаблоны",
     "screens": {},
@@ -887,8 +893,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Вид перетаскивания",
     "atomic": "Атомы",
     "screens": {},
@@ -1351,8 +1357,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Нижняя строка карточки",
     "atomic": "Молекулы",
     "screens": {
@@ -1622,8 +1628,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Строка прогресса",
     "atomic": "Молекулы",
     "screens": {
@@ -1685,8 +1691,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Область прогресса",
     "atomic": "Молекулы",
     "screens": {
@@ -1831,8 +1837,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Строка тегов плана",
     "atomic": "Молекулы",
     "screens": {
@@ -1881,8 +1887,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Время плана",
     "atomic": "Атомы",
     "screens": {
@@ -2224,8 +2230,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Часть карточного layout, не самостоятельный канон",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Компактный тег",
     "atomic": "Атомы",
     "screens": {},
@@ -2793,7 +2799,7 @@
     "line": 15,
     "kind": "widget",
     "decl": "class AppButton extends StatelessWidget",
-    "ctor": "const AppButton({\n    super.key,\n    required this.label,\n    required this.onPressed,\n    this.variant = AppButtonVariant.primary,\n    this.size = AppButtonSize.m,\n    this.icon,\n    this.leading,\n    this.loading = false,\n    this.expand = false,\n    this.fullWidth,\n  });",
+    "ctor": "const AppButton({\n    super.key,\n    required this.label,\n    required this.onPressed,\n    this.variant = AppButtonVariant.primary,\n    this.size = AppButtonSize.m,\n    this.icon,\n    this.leading,\n    this.trailingIcon,\n    this.trailing,\n    this.loading = false,\n    this.expand = false,\n    this.fullWidth,\n  });",
     "tokens": [
       "AppControlTokens.buttonHorizontalPadding",
       "AppControlTokens.fontSize",
@@ -2803,7 +2809,11 @@
       "AppControlTokens.smallHeight",
       "textTheme.labelLarge",
       "textTheme.labelMedium",
-      "textTheme.titleSmall"
+      "textTheme.titleSmall",
+      "AppControlTokens.buttonIconOpticalCompensation",
+      "AppControlTokens.buttonIconGap",
+      "AppControlTokens.buttonTouchPressedOpacity",
+      "AppControlTokens.buttonTouchCancelDistance"
     ],
     "spec": [
       {
@@ -2889,6 +2899,10 @@
       {
         "line": 222,
         "code": "height: _height,"
+      },
+      {
+        "line": 0,
+        "code": "Candidate: shared optical ±2 dp; touch-down opacity 0.18; cancel tolerance 8 dp."
       }
     ],
     "consumers": [
@@ -2942,7 +2956,7 @@
       "lib/features/dev/component_lab_notes_demo.dart",
       "lib/features/dev/component_lab_view.dart"
     ],
-    "status": "Найдено в коде приложения",
+    "status": "Кандидат общего AppButton · review branch",
     "scope": "Общий core",
     "live": true,
     "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
@@ -2996,6 +3010,12 @@
         "source": "lib/features/settings/people/people_settings_page_impl.dart:471",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Фильтры / применить / сброс / свойства кнопок → AppButton",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -3005,7 +3025,8 @@
       "Disabled",
       "Loading",
       "Варианты",
-      "Размеры"
+      "Размеры",
+      "Иконка справа"
     ],
     "classStatus": "Общий"
   },
@@ -3223,6 +3244,12 @@
         "source": "lib/core/widgets/app_settings_breadcrumb_bar.dart:102",
         "depth": 3,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Действия заголовка; открытие параметров в карточках → AppIconButton",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -3520,6 +3547,12 @@
         "source": "lib/features/settings/voice/desktop_voice_settings_section.dart:185",
         "depth": 2,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Интерактивные свойства и состояния → AppSettingsSwitchRow",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -3745,6 +3778,12 @@
         "source": "lib/features/settings/people/people_settings_page_impl.dart:441",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → SearchField (основной поиск и filter sheet), входы свойств и icon search → AppTextField",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -4227,6 +4266,12 @@
         "source": "lib/core/widgets/app_settings_breadcrumb_bar.dart:37",
         "depth": 2,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → AppSettingsBreadcrumbBar → общий back/title → AppSettingsBackHeader",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -4297,6 +4342,12 @@
         "source": "lib/features/settings/people/people_settings_page_impl.dart:145",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Вторичные заголовки всех разделов → AppSettingsBreadcrumbBar",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -4401,6 +4452,12 @@
         "source": "lib/features/planning/widgets/planning_filter_controls.dart:42",
         "depth": 3,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Выбор коллекции/Regular/Filled значков → AppTextModeTab",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -4987,8 +5044,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой canonical desktop navigation item; используется и в постоянном sidebar самой библиотеки.",
     "title": "Пункт боковой навигации",
     "atomic": "Молекулы",
     "screens": {
@@ -5051,9 +5108,19 @@
         "source": "lib/app/shell/desktop/shell_side_navigation.dart (конструктор в ShellSideNavigation)",
         "depth": 2,
         "kind": "shell"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Постоянный desktop sidebar → ShellSideNavItem",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
-    "states": [],
+    "states": [
+      "Нажатие",
+      "Выбор",
+      "Hover"
+    ],
     "classStatus": "Локальный"
   },
   {
@@ -5270,7 +5337,14 @@
     "reason": "На production main не существует; отдельные Dropdown/SegmentedButton в feature-коде.",
     "title": "Строка настройки со списком",
     "atomic": "Молекулы",
-    "screens": {},
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Отсутствующее единое поле выбора; используется Material DropdownButtonFormField → AppSettingsSelectorRow",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
     "states": [],
     "classStatus": "Нет / дубликат"
   },
@@ -6025,8 +6099,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Строка категории редактора",
     "atomic": "Молекулы",
     "screens": {},
@@ -6153,8 +6227,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Теги редактора",
     "atomic": "Молекулы",
     "screens": {},
@@ -6212,8 +6286,8 @@
     "lab": [],
     "status": "Найдено в коде приложения",
     "scope": "Особый feature/shell-владелец; не считать универсальным",
-    "live": false,
-    "reason": "Отдельный preview требует feature state/callback/router; не подменяем макетом.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Карточка времени редактора",
     "atomic": "Молекулы",
     "screens": {},
@@ -6578,8 +6652,8 @@
     ],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Пустое состояние",
     "atomic": "Организмы",
     "screens": {
@@ -6646,8 +6720,8 @@
     ],
     "status": "Найдено в коде приложения",
     "scope": "Общий core",
-    "live": false,
-    "reason": "Изолированная область 180 px недостаточна при ширине 390 px; standalone-проверка не прошла.",
+    "live": true,
+    "reason": "Живой компонент с синтетическим содержимым и локальными действиями.",
     "title": "Ошибка",
     "atomic": "Организмы",
     "screens": {
@@ -6884,6 +6958,12 @@
         "source": "lib/features/settings/voice/desktop_voice_settings_section.dart:211",
         "depth": 2,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Применённые фильтры и действия → AppSettingsActionRow",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -6936,6 +7016,12 @@
         "source": "lib/features/settings/people/people_sources_section.dart:308",
         "depth": 2,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Адаптивная сетка карточек → AppSettingsCardGrid",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -7016,6 +7102,12 @@
         "source": "lib/features/settings/people/people_sources_section.dart:348",
         "depth": 2,
         "kind": "transitive"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Карточки визуальных specimen и foundations → AppSettingsGridCard",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -7161,6 +7253,12 @@
         "source": "lib/features/profile/menu/life_os_settings_tabs_page.dart:578",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Группы разделов, экранный индекс, связанные владельцы → AppSettingsNavigationGroup",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -7292,6 +7390,12 @@
         "source": "lib/features/profile/menu/life_os_settings_tabs_page.dart:564",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Переходы по разделам и экранам → AppSettingsNavigationRow",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [
@@ -7357,6 +7461,12 @@
         "source": "lib/features/settings/people/people_settings_page_impl.dart:159",
         "depth": 1,
         "kind": "direct"
+      },
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Главная библиотека и По экранам → AppSettingsPageBody",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
       }
     },
     "states": [],
@@ -7591,7 +7701,14 @@
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Цветовые токены",
     "atomic": "Цвета",
-    "screens": {},
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → Global ThemeData и текущая palette → AppColors",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
     "states": [],
     "classStatus": "Общий"
   },
@@ -7644,6 +7761,22 @@
       {
         "line": 25,
         "code": "static const double largeHeight = 48;"
+      },
+      {
+        "line": 0,
+        "code": "buttonIconOpticalCompensation = 2"
+      },
+      {
+        "line": 0,
+        "code": "buttonIconGap = 8"
+      },
+      {
+        "line": 0,
+        "code": "buttonTouchPressedOpacity = 0.18"
+      },
+      {
+        "line": 0,
+        "code": "buttonTouchCancelDistance = 8"
       }
     ],
     "consumers": [
@@ -7655,13 +7788,20 @@
       "lib/features/settings/categories/category_tag_input_field.dart"
     ],
     "lab": [],
-    "status": "Найдено в коде приложения",
+    "status": "Кандидат токенов AppButton · review branch",
     "scope": "Общий core",
     "live": false,
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Геометрия контролов",
     "atomic": "Отступы",
-    "screens": {},
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → AppTextField/AppButton геометрия; foundations read-only → AppControlTokens",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
     "states": [],
     "classStatus": "Общий"
   },
@@ -7913,10 +8053,18 @@
     "live": false,
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Тёмная тема",
-    "atomic": "Типографика",
-    "screens": {},
+    "atomic": "Шрифты и типографика",
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → MaterialApp.darkTheme → appDarkTheme",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "aliases": "шрифты font типографика Onest"
   },
   {
     "name": "appLightTheme",
@@ -7951,10 +8099,18 @@
     "live": false,
     "reason": "Не виджет: см. источник и связанные визуальные компоненты.",
     "title": "Светлая тема",
-    "atomic": "Типографика",
-    "screens": {},
+    "atomic": "Шрифты и типографика",
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone каталог → MaterialApp.theme → appLightTheme",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt и component_library_foundations.dart.txt (review-only)",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
     "states": [],
-    "classStatus": "Общий"
+    "classStatus": "Общий",
+    "aliases": "шрифты font типографика Onest"
   },
   {
     "name": "settingsContentMaxWidth",
@@ -18773,5 +18929,63 @@
     },
     "states": [],
     "classStatus": "Локальный"
+  },
+  {
+    "name": "Единый корневой заголовок",
+    "title": "Корневой заголовок без возврата",
+    "family": "Отсутствуют / дубликаты",
+    "atomic": "Молекулы",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет отдельного общего root title без back для разных shell-сценариев",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "Вторичные страницы используют AppSettingsBreadcrumbBar; корневая страница библиотеки использует Material AppBar с фактической app ThemeData. Не вводим выдуманный компонент.",
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone корневая страница → Material AppBar (нет общего root title)",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
+    "states": [],
+    "classStatus": "Нет / дубликат"
+  },
+  {
+    "name": "Единый заголовок группы",
+    "title": "Заголовок группы вне карточки",
+    "family": "Отсутствуют / дубликаты",
+    "atomic": "Молекулы",
+    "file": "",
+    "line": 0,
+    "kind": "gap",
+    "decl": "",
+    "ctor": "",
+    "tokens": [],
+    "spec": [],
+    "consumers": [],
+    "lab": [],
+    "status": "Нет отдельного общего widget для заголовка группы снаружи",
+    "scope": "Отсутствующее единое определение",
+    "live": false,
+    "reason": "AppSettingsNavigationGroup принимает children/header, но общего title role для внешней подписи группы нет. В текущих экранах и каталоге используется обычный TextTheme, без новой стилистики. Контракт нужно отдельно согласовать.",
+    "screens": {
+      "Каталог дизайн-системы": {
+        "chain": "Standalone список → обычный TextTheme titleMedium (нет общего group title)",
+        "source": "docs/review/current-component-library/component_library_main.dart.txt",
+        "depth": 1,
+        "kind": "review-only"
+      }
+    },
+    "states": [],
+    "classStatus": "Нет / дубликат"
   }
 ]

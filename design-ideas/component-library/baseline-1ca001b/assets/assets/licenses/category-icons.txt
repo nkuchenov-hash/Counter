@@ -1,0 +1,586 @@
+LIFE OS category icon supplement — pinned artwork and licenses
+
+======================================================================
+Microsoft Fluent UI System Icons
+https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/LICENSE
+
+MIT License
+
+Copyright (c) 2020 Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+======================================================================
+Phosphor Icons
+https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/LICENSE
+
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+======================================================================
+Health Icons
+https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/LICENSE
+
+Health Icons is made of two parts with different licenses:
+
+- The icons (the SVG and PNG files in public/icons) and the npm packages
+  (healthicons, and @healthicons/core, react, vue and svelte in packages/) are
+  in the public domain under CC0 1.0 Universal, below.
+- The code for the healthicons.org website is under the MIT License, below.
+
+
+================================================================================
+Icons: CC0 1.0 Universal
+================================================================================
+
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
+    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
+    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
+    INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
+    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
+    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
+    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
+    HEREUNDER.
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator
+and subsequent owner(s) (each and all, an "owner") of an original work of
+authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for
+the purpose of contributing to a commons of creative, cultural and
+scientific works ("Commons") that the public can reliably and without fear
+of later claims of infringement build upon, modify, incorporate in other
+works, reuse and redistribute as freely as possible in any form whatsoever
+and for any purposes, including without limitation commercial purposes.
+These owners may contribute to the Commons to promote the ideal of a free
+culture and the further production of creative, cultural and scientific
+works, or to gain reputation or greater distribution for their Work in
+part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any
+expectation of additional consideration or compensation, the person
+associating CC0 with a Work (the "Affirmer"), to the extent that he or she
+is an owner of Copyright and Related Rights in the Work, voluntarily
+elects to apply CC0 to the Work and publicly distribute the Work under its
+terms, with knowledge of his or her Copyright and Related Rights in the
+Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights ("Copyright and
+Related Rights"). Copyright and Related Rights include, but are not
+limited to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display,
+     communicate, and translate a Work;
+ ii. moral rights retained by the original author(s) and/or performer(s);
+iii. publicity and privacy rights pertaining to a person's image or
+     likeness depicted in a Work;
+ iv. rights protecting against unfair competition in regards to a Work,
+     subject to the limitations in paragraph 4(a), below;
+  v. rights protecting the extraction, dissemination, use and reuse of data
+     in a Work;
+ vi. database rights (such as those arising under Directive 96/9/EC of the
+     European Parliament and of the Council of 11 March 1996 on the legal
+     protection of databases, and under any national implementation
+     thereof, including any amended or successor version of such
+     directive); and
+vii. other similar, equivalent or corresponding rights throughout the
+     world based on applicable law or treaty, and any national
+     implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention
+of, applicable law, Affirmer hereby overtly, fully, permanently,
+irrevocably and unconditionally waives, abandons, and surrenders all of
+Affirmer's Copyright and Related Rights and associated claims and causes
+of action, whether now known or unknown (including existing as well as
+future claims and causes of action), in the Work (i) in all territories
+worldwide, (ii) for the maximum duration provided by applicable law or
+treaty (including future time extensions), (iii) in any current or future
+medium and for any number of copies, and (iv) for any purpose whatsoever,
+including without limitation commercial, advertising or promotional
+purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each
+member of the public at large and to the detriment of Affirmer's heirs and
+successors, fully intending that such Waiver shall not be subject to
+revocation, rescission, cancellation, termination, or any other legal or
+equitable action to disrupt the quiet enjoyment of the Work by the public
+as contemplated by Affirmer's express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason
+be judged legally invalid or ineffective under applicable law, then the
+Waiver shall be preserved to the maximum extent permitted taking into
+account Affirmer's express Statement of Purpose. In addition, to the
+extent the Waiver is so judged Affirmer hereby grants to each affected
+person a royalty-free, non transferable, non sublicensable, non exclusive,
+irrevocable and unconditional license to exercise Affirmer's Copyright and
+Related Rights in the Work (i) in all territories worldwide, (ii) for the
+maximum duration provided by applicable law or treaty (including future
+time extensions), (iii) in any current or future medium and for any number
+of copies, and (iv) for any purpose whatsoever, including without
+limitation commercial, advertising or promotional purposes (the
+"License"). The License shall be deemed effective as of the date CC0 was
+applied by Affirmer to the Work. Should any part of the License for any
+reason be judged legally invalid or ineffective under applicable law, such
+partial invalidity or ineffectiveness shall not invalidate the remainder
+of the License, and in such case Affirmer hereby affirms that he or she
+will not (i) exercise any of his or her remaining Copyright and Related
+Rights in the Work or (ii) assert any associated claims and causes of
+action with respect to the Work, in either case contrary to Affirmer's
+express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+ a. No trademark or patent rights held by Affirmer are waived, abandoned,
+    surrendered, licensed or otherwise affected by this document.
+ b. Affirmer offers the Work as-is and makes no representations or
+    warranties of any kind concerning the Work, express, implied,
+    statutory or otherwise, including without limitation warranties of
+    title, merchantability, fitness for a particular purpose, non
+    infringement, or the absence of latent or other defects, accuracy, or
+    the present or absence of errors, whether or not discoverable, all to
+    the greatest extent permissible under applicable law.
+ c. Affirmer disclaims responsibility for clearing rights of other persons
+    that may apply to the Work or any use thereof, including without
+    limitation any person's Copyright and Related Rights in the Work.
+    Further, Affirmer disclaims responsibility for obtaining any necessary
+    consents, permissions or other rights required for any use of the
+    Work.
+ d. Affirmer understands and acknowledges that Creative Commons is not a
+    party to this document and has no duty or obligation with respect to
+    this CC0 or use of the Work.
+
+
+================================================================================
+Website code: MIT License
+================================================================================
+
+MIT License
+
+Copyright (c) 2021 Resolve to Save Lives
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+======================================================================
+Google Material Symbols
+https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/LICENSE
+
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+======================================================================
+Hugeicons Free (Stroke Rounded)
+https://registry.npmjs.org/@hugeicons/core-free-icons/-/core-free-icons-4.5.2.tgz
+
+MIT License
+
+Copyright (c) 2025 Hugeicons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Material Symbols Rounded adaptation (eight owner-approved concepts):
+Variable font: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf
+SHA256 upstream font: 7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c
+Codepoints: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints
+SHA256 upstream codepoints: a7404d9e5a1b63f496cf05ace45d386075886b5a7f123fba9f29527cb6006fde
+Modified: glyph extraction with FontTools 4.61.1, official FILL=0/1, GRAD=0, opsz=24; weight adjusted in seven iterations and artwork centered in an 85% optical art box. No synthetic strokes.
+
+Remaining ten owner-approved optical adaptations:
+Phosphor Light and Health Icons outline topology sampled and offset as one normalized filled vector with Shapely; genuine filled source normalized without layers. Hugeicons sink retains its authored stroke, optically adjusted to 1.2dp. Reviewed geometry and source/preview/runtime SHA256 are pinned in scripts/manual/category_icon_remaining_optics.json. Nested reviewed viewports become equivalent affine groups for Flutter SVG compatibility.
+
+Artwork sources:
+fluent__toilet: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Toilet/SVG/ic_fluent_toilet_20_regular.svg
+SHA256 upstream source: 8a191b33940004c04936ddff49223a488e582237b0019931644503785cc4c929
+fluent__toilet: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Toilet/SVG/ic_fluent_toilet_20_filled.svg
+SHA256 upstream source: 84f9a87038c496a89a7e4eebcc028525abbf316e990b7c4015f16c0ca6fde012
+fluent__refrigerator: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Refrigerator/SVG/ic_fluent_refrigerator_20_regular.svg
+SHA256 upstream source: 532d8e78fbcca8a6de6aa79747e756eb4a2d9511213afd0e6d644b45b293a33c
+fluent__refrigerator: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Refrigerator/SVG/ic_fluent_refrigerator_20_filled.svg
+SHA256 upstream source: 968e002e69b4c4d38b2fd551abfb18b5b85507db492551880dfd8410cbf4b094
+fluent__microwave: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Microwave/SVG/ic_fluent_microwave_20_regular.svg
+SHA256 upstream source: 4673ba858b76c911e59395db9890ff89954ff50d0709869dd7c9a06a1b54fdb6
+fluent__microwave: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Microwave/SVG/ic_fluent_microwave_20_filled.svg
+SHA256 upstream source: 739d67ccafd3bfc910c66206517a9246d2ba364575b2a63b2102ce2775763aae
+fluent__person_running: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Person%20Running/SVG/ic_fluent_person_running_20_regular.svg
+SHA256 upstream source: 3db3d1437a01f0979890c2f143d14003139579066f2ae9af9396001e6ec08178
+fluent__person_running: https://raw.githubusercontent.com/microsoft/fluentui-system-icons/acc9fdaa5aa29883ff9acf9b5c944c18d2eb7331/assets/Person%20Running/SVG/ic_fluent_person_running_20_filled.svg
+SHA256 upstream source: d480a7fb1b55570152234b660951f6a33c3f8481ab45684d84a64a1725d4f11e
+phosphor__toilet_paper: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/toilet-paper-light.svg
+SHA256 converted SVG: 2d7a1edb61a9150c64b96a0e1bf314a5c2f709d59f3cbd293b2c209a17bd439b
+SHA256 original source: d892bec14a76009d76267b4f913e0c0ebcabe97fcb3220a9cd6ebf869ee9f819
+SHA256 reviewed preview SVG: 2d7a1edb61a9150c64b96a0e1bf314a5c2f709d59f3cbd293b2c209a17bd439b
+phosphor__toilet_paper: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/toilet-paper-fill.svg
+SHA256 converted SVG: 34f6d3c841c4a954764b34d039602c5518bfd7884efc0277353f5fa1404e60b4
+SHA256 original source: 507d27eb97e200f6190e0f4b5dc98487c03a13a8013ed16ccb8a4164d5b3b3c7
+SHA256 reviewed preview SVG: ecba175f6a99a77a9deb6af4c7086d91a9d3e64ef19b4596191c956914698370
+phosphor__bathtub: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/bathtub-light.svg
+SHA256 converted SVG: 2463179d32c8ae227fb4a5aaf35ad51997829941d4e94eb6f71cf593386cf577
+SHA256 original source: 2464653d5438c22404730011e953bb8a5e4a1fde68e1de83cb163c74a642e944
+SHA256 reviewed preview SVG: 2463179d32c8ae227fb4a5aaf35ad51997829941d4e94eb6f71cf593386cf577
+phosphor__bathtub: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/bathtub-fill.svg
+SHA256 converted SVG: bb91e8b06f955748e1ab6911b989e3fc300b7c5eb3d8a036c2d32d1e28e56e4b
+SHA256 original source: b8c842db1c4bebb1517af5b2cc9d95d3dec43d8987d1871fc621b36079edc1e4
+SHA256 reviewed preview SVG: 1a8fd6e74be165b90c587fad0d4090f2ccd1d758e3f384bb84f78f7741da543c
+phosphor__hand_soap: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/hand-soap-light.svg
+SHA256 converted SVG: 39518d4a944278dc225f02bd374517325a112b9c3e914f01d3e3865444e4be2f
+SHA256 original source: a0d2e05ae27cd8b715064a121121cd7c7e40de6237e6706923e153f0316b0788
+SHA256 reviewed preview SVG: 39518d4a944278dc225f02bd374517325a112b9c3e914f01d3e3865444e4be2f
+phosphor__hand_soap: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/hand-soap-fill.svg
+SHA256 converted SVG: 4c63142dbfda241ff2296d1011be4adb46a41082996a4134a52c35134f9237f6
+SHA256 original source: c06e027622d3b0bbbba046ece790cc7bcf6b8f4c8517368c7cf75bcdbc5011a6
+SHA256 reviewed preview SVG: 3671a2aea34e2c8ce9a0eb8033061e790324f965637c928901f8519edda385a0
+phosphor__cooking_pot: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/cooking-pot-light.svg
+SHA256 converted SVG: 22f8cf7bb85abe7686821553f8c6377229670bac7ab0516f40cd5160be7d0b48
+SHA256 original source: d1bd39005cb037f889901e6007227b08d0b7dad16006f604a0be85c58b46863e
+SHA256 reviewed preview SVG: 22f8cf7bb85abe7686821553f8c6377229670bac7ab0516f40cd5160be7d0b48
+phosphor__cooking_pot: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/cooking-pot-fill.svg
+SHA256 converted SVG: e8ac0e44aed745667f8771499f7a6c5420d7faca8ace15d2d48feefccd152262
+SHA256 original source: ed6abd535472dbbc41f4d8ba682ad8b6f9948f75bda609df4a1bd47ca0efc391
+SHA256 reviewed preview SVG: ca4cd7fe44617a75bb60f07a5ac2220a79855503bc213e53a5686a4df7e0d0e0
+phosphor__towel: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/towel-light.svg
+SHA256 converted SVG: 849efdfe8fb3d884aa0c46ad3168954961ec830e154ddd78d0479339ecacbc75
+SHA256 original source: f39399a2c764893421f56eceae49368feacf8e309ec0dab41a44c61c6ed47fcf
+SHA256 reviewed preview SVG: 849efdfe8fb3d884aa0c46ad3168954961ec830e154ddd78d0479339ecacbc75
+phosphor__towel: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/towel-fill.svg
+SHA256 converted SVG: fc9683a8dbf70ad279206d7466cc45cbcff829cbb393cad083889e1e1e4aa2a6
+SHA256 original source: 4402c1ebfcfffb16e2b506e9d9889f8884e639569cf6458550029c047a0cc78e
+SHA256 reviewed preview SVG: 4bc260e9d9974951dbbf88fb16eb459222bfe9caf7942aee76b3a77c8b0cf6b7
+phosphor__hair_dryer: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/light/hair-dryer-light.svg
+SHA256 converted SVG: 80d560411c150f2cb3d27c95f8ff68a7fc855ea42fb8590be462f18b84920330
+SHA256 original source: 5ce7238e6c65b3634082a46d1c3a3e9868847c767263f2edaeaaf789693ae542
+SHA256 reviewed preview SVG: 80d560411c150f2cb3d27c95f8ff68a7fc855ea42fb8590be462f18b84920330
+phosphor__hair_dryer: https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/fill/hair-dryer-fill.svg
+SHA256 converted SVG: 047adb14824c3fae766bf2048d9b39035bfd4b91cb40296df9ee0cce9104e86c
+SHA256 original source: 0f0c414cc6358667d121e7a3b0ae3d5fd71bde38581a76cf8b668edc8480065a
+SHA256 reviewed preview SVG: 04b4f83e9486982ca92a6066101e5515525f810637fa8fd0054e1c89f9498904
+health__dental_hygiene: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/outline/devices/dental-hygiene.svg
+SHA256 converted SVG: d5159d72506c2c514e96d44d6d5cdeabed868dc68a143f4806da4dfb4f7e63c5
+SHA256 original source: fbca8044da08ec850defe966d8df11a924f6834aa44168c3e671fba00b3a561d
+SHA256 reviewed preview SVG: d5159d72506c2c514e96d44d6d5cdeabed868dc68a143f4806da4dfb4f7e63c5
+health__dental_hygiene: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/filled/devices/dental-hygiene.svg
+SHA256 converted SVG: 1bb139c165f80f13e44b4fe4d7d5160ed42247bf4562cb3ebcc6dd7c4c85d70f
+SHA256 original source: deb93d004bd499f0113dcb8c4a0ae97d4f930b210978ff487e5458dc6f405b87
+SHA256 reviewed preview SVG: bee943f92971c27ede64a2e2af10f7441d34be3db420304badf134fa84c92b2d
+health__wash_hands: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/outline/people/wash-hands.svg
+SHA256 converted SVG: dc74fd8deaa96bc227c002e6b6c71b7d8fd6d8ae8b255615a47960268df5874d
+SHA256 original source: f60d6380666369c78553fd03c98a3957e280977028e62ff39b0da2eef240fa42
+SHA256 reviewed preview SVG: dc74fd8deaa96bc227c002e6b6c71b7d8fd6d8ae8b255615a47960268df5874d
+health__wash_hands: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/filled/people/wash-hands.svg
+SHA256 converted SVG: 462c4837ade9ab79cbb8ef49107be876e627a5fbb5e33e7b62df3417a702f45e
+SHA256 original source: 021dc189bdffc0e20e0afcdfa4b27e700492c81fb1e79c8f114e5acf4beec8c6
+SHA256 reviewed preview SVG: 5e3080186daf0abbb9eaee9ebf3c93a96a2049db03333dda500d46fcf21c21f4
+health__exercise_yoga: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/outline/people/exercise-yoga.svg
+SHA256 converted SVG: c27607380ae8366de4a2075e8357ccc7da959dccce78a6b573bc111b7228fd25
+SHA256 original source: 48f1853e415c0a2a4cde92332f82c15811416a173ddc8b4d141d22950ebf3b11
+SHA256 reviewed preview SVG: c27607380ae8366de4a2075e8357ccc7da959dccce78a6b573bc111b7228fd25
+health__exercise_yoga: https://raw.githubusercontent.com/resolvetosavelives/healthicons/df98bb14d121d5584aa8ea325785fe5fd3f213d9/public/icons/svg/filled/people/exercise-yoga.svg
+SHA256 converted SVG: 4312ee433bcc63c6172c597620f276105e1b9e3f7b43f3bfd74397706850c298
+SHA256 original source: db1426d1d02f101c905960d23bef9332fa977ff588135aaf60fbef0f192097d8
+SHA256 reviewed preview SVG: b5b58c367d9f280778df6c3372a0549445287d1191ee3d20908affaed1342eae
+material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=faucet&FILL=0
+SHA256 converted SVG: 6084719ade829abba1c42668177aee92735ef782fee0e6e9d5288d933fcfcec3
+material__faucet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=faucet&FILL=1
+SHA256 converted SVG: eeba24ecea6d3083fae57a3700246f21a063706101937840060290a1d45df4cc
+material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=vacuum&FILL=0
+SHA256 converted SVG: de99d350211e04ee36d9fb92022d8d933bf030a5f11670ae3d72e80b76cc5311
+material__vacuum: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=vacuum&FILL=1
+SHA256 converted SVG: 1d9a86c676546b807c9bcf115b458d9cbf50a4d6268bcf9376fb77bc2ed0ec9b
+material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=mop&FILL=0
+SHA256 converted SVG: d70c857b385379f15e95e445564efedec3fb3f9c488f20b40b9fe893703061f5
+material__mop: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=mop&FILL=1
+SHA256 converted SVG: 3d8164620c23e68372445fc9edadef214dd43d491a80d86ba08b409c993850dc
+material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=iron&FILL=0
+SHA256 converted SVG: 46bafdbbcc162bb01e1ad4644b6e7ef0164f50bcce6b0ae3d9c1b73d3dccb318
+material__iron: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=iron&FILL=1
+SHA256 converted SVG: ebf2379516bbea3c51861c9926de53f4c61c720554caddb3bc2f890c2d46a40c
+material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=kettle&FILL=0
+SHA256 converted SVG: 0638841014d9ab7e403eab370b4a314a63266fb333fa260be7e33dad1bedfc0c
+material__kettle: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=kettle&FILL=1
+SHA256 converted SVG: 70d76943c5cb10ff57dbdb0efb9efef04f5d6f8f6c069e3d46b497f41b3b8127
+material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=blender&FILL=0
+SHA256 converted SVG: 06ba7847505ae73b75390220f96b21a385572afc052c81881c62ebcbbae407e1
+material__blender: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=blender&FILL=1
+SHA256 converted SVG: c7eaeb500d5a59d41da81b8c8019dd3dbd3b8ce90ffb31bffb9b7799741b89d0
+material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=skillet&FILL=0
+SHA256 converted SVG: fcfcc90a0d542f8b2e22a86f53df772671f87560bba1ed41ffd469594676063d
+material__skillet: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=skillet&FILL=1
+SHA256 converted SVG: 20ac8b470d191e6c619c35ee732400b5d9f38597528bf2205aedc90ca6df08f0
+material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=coffee_maker&FILL=0
+SHA256 converted SVG: 66e7c717f2d4b3e8297c51c89aba967c1d19a6b75bd62c108ebe04052b08ce35
+material__coffee_maker: https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf#glyph=coffee_maker&FILL=1
+SHA256 converted SVG: ea82ee4972bbc20ad12cd0da312b762c59986729e3a7d4ad9b81e520969b76fb
+hugeicons__sink_01: https://registry.npmjs.org/@hugeicons/core-free-icons/-/core-free-icons-4.5.2.tgz#package/dist/esm/Sink01Icon.js
+SHA256 converted SVG: e21871eedc2bdf906a50e32f4dc43091d4421f536123d9970608151fe237f2f6
+SHA256 original source: 7615131380bc6442e6843ce0b6ce55ed5445086ddac08304cc59619f07cba5f9
+SHA256 reviewed preview SVG: 737a3be1e0d6753618b8531e5565aedfe57535224e34dded05a2aec3117ef845
