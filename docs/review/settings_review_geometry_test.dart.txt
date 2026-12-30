@@ -1,0 +1,97 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_control_target.dart';
+import 'settings_review_evidence_test.dart' as fixture;
+
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(() async {
+  await fixture.loadFont('Onest','assets/fonts/Onest-Variable.ttf');
+  await fixture.loadFont('MaterialIcons','${Platform.environment['FLUTTER_ROOT']!}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+ });
+ for(final width in [320.0,360.0,390.0,461.0,1024.0,1440.0]) for(final dark in [false,true]) testWidgets('review row semantics ${width.toInt()} $dark',(t) async{
+   fixture.suffix='${width.toInt()}-${dark?"dark":"light"}';
+   t.view.physicalSize=Size(width,width<900?844:900);t.view.devicePixelRatio=1;
+   addTearDown(t.view.resetPhysicalSize);addTearDown(t.view.resetDevicePixelRatio);
+   final group=GlobalKey();int taps=0;bool enabled=true;String slot='Ближайшее свободное время';
+   await t.pumpWidget(fixture.host(Scaffold(body:AppSettingsPageBody(children:[
+      StatefulBuilder(builder:(ctx,set)=>AppSettingsNavigationGroup(key:group,title:'Расписание',children:[
+        AppSettingsNavigationRow(title:'Фиксированное время',leading:const AppSettingsMenuIcon(icon:Icons.timer_outlined),onTap:()=>taps++),
+        AppSettingsNavigationRow(title:'Длительность',onTap:()=>taps++),
+        AppSettingsControlRow(title:'Показывать теги',leading:const AppSettingsMenuIcon(icon:Icons.label_outline_rounded),value:enabled,onChanged:(v)=>set(()=>enabled=v)),
+        AppSettingsSelectorRow(title:'Размещение новых планов',compactTitle:'Новые планы',
+          value:slot,options:const ['Ближайшее свободное время','После последнего плана'],compactValues:const {'Ближайшее свободное время':'Свободное время','После последнего плана':'После последнего'},onChanged:(v)=>set(()=>slot=v)),
+        AppSettingsNavigationRow(title:'Отслеживание перемещений',leading:const AppSettingsMenuIcon(icon:Icons.alt_route_outlined),onTap:()=>taps++),
+      ])),
+    ])),dark));await t.pumpAndSettle();
+   Finder row(int i)=>find.descendant(of:find.byKey(group),matching:find.byKey(ValueKey('settings-row-$i')));
+   Finder divider(int i)=>find.descendant(of:find.byKey(group),matching:find.byKey(ValueKey('settings-divider-line-$i')));
+   Color color(Finder f)=>t.widget<ColoredBox>(f).color;
+   final normal=color(row(0));final seams=[for(var i=0;i<4;i++)color(divider(i))];
+   final first=t.getRect(row(0)),middle=t.getRect(row(1)),last=t.getRect(row(4));
+   expect(t.getTopLeft(find.text('Фиксированное время')).dx,t.getTopLeft(find.text('Показывать теги')).dx);
+   expect(t.getTopLeft(find.text('Длительность')).dx,t.getRect(divider(0)).left);
+   expect(t.getTopLeft(find.text('Показывать теги')).dx,t.getRect(divider(1)).left);
+   expect(t.getSize(divider(0)).height,1);
+   final mouse=await t.createGesture(kind:PointerDeviceKind.mouse);await mouse.addPointer(location:Offset.zero);
+   for(final i in [0,1,4]){
+     await mouse.moveTo(t.getRect(row(i)).center);await t.pump();
+     final fill=color(row(i));expect(fill,isNot(normal));
+     if(i>0)expect(color(divider(i-1)),fill);
+     if(i<4)expect(color(divider(i)),fill);
+     for(var j=0;j<4;j++)if(j!=i&&j!=i-1)expect(color(divider(j)),seams[j]);
+     if(width==390||width==1440)await fixture.capture(t,'hover-row-$i');
+     await mouse.moveTo(Offset.zero);await t.pump();expect(color(row(i)),normal);
+     for(var j=0;j<4;j++)expect(color(divider(j)),seams[j]);
+   }
+   expect(t.getRect(row(0)),first);expect(t.getRect(row(1)),middle);expect(t.getRect(row(4)),last);
+   final pos=Offset(first.center.dx,first.top+2);
+   final touch=await t.startGesture(pos,kind:PointerDeviceKind.touch);
+   await t.pump();expect(color(row(0)),isNot(normal));await touch.cancel();await t.pump();expect(color(row(0)),normal);
+   final again=await t.startGesture(pos,kind:PointerDeviceKind.touch);await t.pump();expect(color(row(0)),isNot(normal));await again.up();await t.pump();expect(taps,1);expect(color(row(0)),normal);
+   await t.tap(find.text('Показывать теги'));await t.pump();expect(enabled,true);
+   await t.tap(find.byType(Switch));await t.pump();expect(enabled,false);
+   final label=find.text(width<600?'Новые планы':'Размещение новых планов');
+   final value=find.text(width<600?'Свободное время':'Ближайшее свободное время');
+   await mouse.moveTo(t.getCenter(label));await t.pump();expect(color(row(3)),normal);
+   await t.tap(label);await t.pumpAndSettle();expect(find.text('После последнего плана'),findsNothing);
+   final actual=t.getRect(value);
+   final selector=find.ancestor(of:value,matching:find.byType(AppControlTarget));
+   expect(t.getSize(selector.first).height,greaterThanOrEqualTo(44));
+   if(width>=360)expect((t.getCenter(label).dy-actual.center.dy).abs(),lessThan(2));
+   await mouse.moveTo(actual.center);await t.pump();expect(color(row(3)),normal);
+   if(width==390||width==1440)await fixture.capture(t,'selector-hover');
+   await t.tap(value);await t.pumpAndSettle();expect(find.text('После последнего плана'),findsOneWidget);
+   await t.tap(find.text('После последнего плана'));await t.pumpAndSettle();expect(slot,'После последнего плана');
+   await mouse.removePointer();
+   expect(t.takeException(),isNull);
+   // Test actual row at the edges and source-preserved line/no-icon geometry.
+   expect(t.getRect(row(0)).left,t.getRect(row(4)).left);
+ });
+ testWidgets('single navigation target: keyboard and pointer cover the card',(t) async{
+   fixture.suffix='keyboard';t.view.physicalSize=const Size(1024,768);t.view.devicePixelRatio=1;
+   addTearDown(t.view.resetPhysicalSize);addTearDown(t.view.resetDevicePixelRatio);
+   int called=0;
+   await t.pumpWidget(fixture.host(Scaffold(body:AppSettingsPageBody(children:[
+      AppSettingsNavigationGroup(title:'Раздел',children:[AppSettingsNavigationRow(title:'Открыть',onTap:()=>called++)])
+   ])),false));await t.pumpAndSettle();
+   final row=find.byKey(const ValueKey('settings-row-0'));
+   Color color()=>t.widget<ColoredBox>(row).color;
+   final normal=color(),rect=t.getRect(row);
+   final mouse=await t.createGesture(kind:PointerDeviceKind.mouse);await mouse.addPointer(location:Offset.zero);
+   await mouse.moveTo(Offset(rect.center.dx,rect.top+2));await t.pump();expect(color(),isNot(normal));
+   await mouse.moveTo(Offset.zero);await t.pump();expect(color(),normal);
+   await mouse.removePointer();
+   await t.sendKeyEvent(LogicalKeyboardKey.tab);await t.pump();
+   await t.sendKeyEvent(LogicalKeyboardKey.enter);await t.pumpAndSettle();expect(called,1);
+   await t.sendKeyEvent(LogicalKeyboardKey.space);await t.pumpAndSettle();expect(called,2);
+   await fixture.capture(t,'single-focus');
+   final touch=await t.startGesture(Offset(rect.center.dx,rect.bottom-2));await t.pump();expect(color(),isNot(normal));
+   await touch.cancel();await t.pump();expect(color(),normal);expect(t.takeException(),isNull);
+ });
+
+}
