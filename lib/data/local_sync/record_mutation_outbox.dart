@@ -52,14 +52,17 @@ abstract final class RecordMutationOutbox {
 
   // Serialize all read-modify-write operations. A flush acknowledgement must
   // never overwrite a create enqueued while the network request was running.
-  static Future<void> _writeBarrier = Future<void>.value();
+  static Future<void>? _writeBarrier;
 
   static Future<T> _serializeWrite<T>(Future<T> Function() action) {
-    final next = _writeBarrier.then((_) => action());
-    _writeBarrier = next.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace __) {},
-    );
+    final prior = _writeBarrier;
+    final next = prior == null ? Future<T>.sync(action) : prior.then((_) => action());
+    late final Future<void> tail;
+    void release() {
+      if (identical(_writeBarrier, tail)) _writeBarrier = null;
+    }
+    tail = next.then<void>((_) => release(), onError: (Object _, StackTrace __) => release());
+    _writeBarrier = tail;
     return next;
   }
 

@@ -201,6 +201,11 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
       alreadyAppliedOptimistically: true, optimisticApply: applied,
     );
     if (saved == null && mounted) _recordAutosaveGate.markDirty();
+    final stopped = _stoppedTime;
+    if (saved != null && stopped != null && startUtc != null && endUtc != null &&
+        stopped.startUtc == startUtc && stopped.endUtc == endUtc) {
+      stopped.markLocallyApplied();
+    }
     return saved != null;
   }
   // Commit the latest Notes draft locally before background sync.
@@ -324,6 +329,10 @@ class TimelineRecordSheetContentState extends State<TimelineRecordSheetContent>
   }
 
   Future<void> _closeRecordEditor() async {
+    if (_isPersistedRecord) {
+      await _save();
+      return;
+    }
     await _photosReady;
     try {
       await _photoJournal?.pending;

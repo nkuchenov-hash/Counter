@@ -155,11 +155,12 @@ void _stoppedEditorTests() {
           followingStart.toIso8601String());
     });
 
-    for (final (overhang, useX, moveStart) in [
-      (false, false, false), (true, false, false), (true, true, false),
-      (false, false, true), (true, false, true),
+    for (final (overhang, useX, moveStart, corrupt) in [
+      (false, false, false, false), (true, false, false, false), (true, true, false, false),
+      (false, false, true, false), (true, false, true, false),
+      if (!kIsWeb) (false, true, false, true),
     ]) {
-      testWidgets(overhang
+      testWidgets(corrupt ? 'failed record time journal keeps X editor open and exact retry works' : overhang
           ? 'real editor rejects genuine ${moveStart ? 'start' : 'end'} overlaps via ${useX ? 'X' : 'Close'}'
           : 'real editor saves exact touching ${moveStart ? 'start' : 'end'} bounds through outgoing PATCH',
         (tester) async {
@@ -280,14 +281,43 @@ void _stoppedEditorTests() {
             expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['end_time'], target['end_time']);
 
             final wanted = moveStart ? utc(19, 2) : utc(16, 9);
+            final prefs = corrupt ? await SharedPreferences.getInstance() : null;
+            if (corrupt) await prefs!.setString('record_mutation_outbox_v1', '{broken');
             await pick(moveStart ? targetStart : targetEnd, wanted: wanted);
+            // IndexedDB completion is a real browser event, not fake widget
+            // time. Allow that event to settle without bypassing the journal.
+            if (kIsWeb && !overhang) {
+              for (var i = 0; i < 80 && requests.isEmpty; i++) {
+                await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+                await tester.pump(const Duration(milliseconds: 10));
+              }
+              expect(requests, isNotEmpty, reason: 'time edit must reach the actual Web replay lane');
+            }
             final close = useX ? find.byTooltip('Close') : find.text('Close');
             expect(close, findsOneWidget);
             await tester.ensureVisible(close);
+            if (corrupt) {
+              expect(requests, isEmpty);
+              expect(db.debugFlatRecordRowForTestKey(_fixtureTarget)?['start_time'], target['start_time']);
+              await tester.tap(close);
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 400));
+              expect(find.byType(ActivityDetailSheet), findsOneWidget);
+              expect(saved, isEmpty);
+              expect(requests, isEmpty);
+              expect(prefs.getString('record_mutation_outbox_v1'), '{broken');
+              await prefs.remove('record_mutation_outbox_v1');
+            }
             await tester.tap(close);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 200));
             await tester.pump(const Duration(milliseconds: 200));
+            if (kIsWeb && !overhang) {
+              for (var i = 0; i < 80 && find.byType(ActivityDetailSheet).evaluate().isNotEmpty; i++) {
+                await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+                await tester.pump(const Duration(milliseconds: 16));
+              }
+            }
             expect(find.byType(ActivityDetailSheet), findsNothing);
             final timeWrites = requests.where((patch) =>
               patch.body.containsKey('start_time') || patch.body.containsKey('end_time'));
@@ -332,7 +362,10 @@ void _stoppedEditorTests() {
             }
             final body = req.url.path.endsWith('/health')
                 ? {'code': 200, 'message': 'ok', 'data': {}}
-                : {'page': 1, 'perPage': 100, 'totalPages': 1, 'totalItems': 0, 'items': []};
+                : req.url.path.endsWith('/records/records')
+                    ? {'page': 1, 'perPage': 100, 'totalPages': 1, 'totalItems': 2,
+                       'items': [storedTarget, neighbor]}
+                    : {'page': 1, 'perPage': 100, 'totalPages': 1, 'totalItems': 0, 'items': []};
             return http.Response(jsonEncode(body), 200);
           }));
         },

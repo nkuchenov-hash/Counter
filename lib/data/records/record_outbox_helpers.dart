@@ -272,7 +272,9 @@ extension RecordOutboxSyncExtension on DatabaseService {
       final ownerId = _pb.authStore.record?.id ?? '';
       if (ownerId.isEmpty || !_pb.authStore.isValid) return;
       if (pending.isNotEmpty && offlineSync.pendingCount == 0) {
-        await offlineSync.refreshPendingCount();
+        // Count refresh also reads other journals. An unavailable or busy
+        // unrelated lane must not hold up an accepted record mutation.
+        unawaited(offlineSync.refreshPendingCount());
       }
       final barriers = _RecordReplayBarriers();
       final deferredKeys = barriers.keys;

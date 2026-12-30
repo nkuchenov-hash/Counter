@@ -18,7 +18,8 @@ RecordAutosaveTimePatch? _resolveStoppedTime(
   return result;
 }
 
-/// A metadata-only success is not proof that the time edit was applied.
+/// Validate the optimistic interval. Only its durable journal receipt can
+/// mark the draft as applied.
 bool _acknowledgeStoppedTimePatch(
   TimelineRecordSheetContentState state,
   RecordOptimisticApplyResult applied,
@@ -33,6 +34,5 @@ bool _acknowledgeStoppedTimePatch(
     AppSnack.failed();
     return false;
   }
-  time.markLocallyApplied();
   return true;
 }
