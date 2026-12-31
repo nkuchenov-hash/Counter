@@ -1,0 +1,139 @@
+--- a/lib/features/settings/categories/category_icon_collection_preference.dart
++++ b/lib/features/settings/categories/category_icon_collection_preference.dart
+@@ -3,18 +3,20 @@
+ import 'dart:math' as math;
+ 
+ import 'package:counter/core/category_icon_system.dart';
++import 'package:counter/features/settings/categories/category_icon_picker.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:flutter/material.dart';
+ 
+ /// Preferred category subjects. All selectable icons are available in the
+ /// picker regardless of whether they belong to the quick collection.
+ class CategoryIconCollectionPreference extends StatelessWidget {
+-  const CategoryIconCollectionPreference({super.key, required this.isRussian});
++  const CategoryIconCollectionPreference({super.key, required this.isRussian, this.favorites});
+   final bool isRussian;
++  final CategoryIconPickerFavorites? favorites;
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final store = CategoryIconStore.instance;
++    final store = favorites ?? CategoryIconPickerFavorites.stored();
+     unawaited(store.ensureLoaded());
+     final cs = Theme.of(context).colorScheme;
+     return AnimatedBuilder(
+@@ -62,7 +64,7 @@
+             alignment: Alignment.centerLeft,
+             child: OutlinedButton.icon(
+               key: const ValueKey('manage-category-icons'),
+-              onPressed: () => showCategoryIconCollectionEditor(context),
++              onPressed: () => showCategoryIconCollectionEditor(context, favorites: store),
+               icon: const Icon(AppUiIcons.options),
+               label: Text(isRussian ? 'Настроить набор' : 'Customize icon set'),
+             ),
+@@ -73,7 +75,10 @@
+   }
+ }
+ 
+-Future<void> showCategoryIconCollectionEditor(BuildContext context) async {
++Future<void> showCategoryIconCollectionEditor(BuildContext context, {
++  CategoryIconPickerFavorites? favorites,
++}) async {
++  final source = favorites ?? CategoryIconPickerFavorites.stored();
+   final russian = Localizations.localeOf(context).languageCode == 'ru';
+   if (MediaQuery.sizeOf(context).width < 700) {
+     return showModalBottomSheet<void>(
+@@ -83,7 +88,7 @@
+       useSafeArea: true,
+       builder: (ctx) => SizedBox(
+         height: MediaQuery.sizeOf(ctx).height * .88,
+-        child: _IconCollectionEditor(isRussian: russian),
++        child: _IconCollectionEditor(isRussian: russian, favorites: source),
+       ),
+     );
+   }
+@@ -92,15 +97,16 @@
+     builder: (ctx) => Dialog(
+       child: SizedBox(
+         width: 740, height: math.min(760, MediaQuery.sizeOf(ctx).height - 70),
+-        child: _IconCollectionEditor(isRussian: russian),
++        child: _IconCollectionEditor(isRussian: russian, favorites: source),
+       ),
+     ),
+   );
+ }
+ 
+ class _IconCollectionEditor extends StatefulWidget {
+-  const _IconCollectionEditor({required this.isRussian});
++  const _IconCollectionEditor({required this.isRussian, required this.favorites});
+   final bool isRussian;
++  final CategoryIconPickerFavorites favorites;
+   @override
+   State<_IconCollectionEditor> createState() => _IconCollectionEditorState();
+ }
+@@ -116,14 +122,14 @@
+   @override
+   void initState() {
+     super.initState();
+-    _picked = CategoryIconStore.instance.quickKeys.toSet();
++    _picked = widget.favorites.quickKeys.toSet();
+     _search.addListener(_redraw);
+-    unawaited(CategoryIconStore.instance.ensureLoaded().then((_) {
++    unawaited(widget.favorites.ensureLoaded().then((_) {
+       if (!mounted) return;
+       setState(() {
+         _picked
+           ..clear()
+-          ..addAll(CategoryIconStore.instance.quickKeys);
++          ..addAll(widget.favorites.quickKeys);
+       });
+     }).catchError((Object error) {
+       debugPrint('Unable to read saved icon favorites: $error');
+@@ -143,7 +149,7 @@
+     if (_saving) return;
+     setState(() => _saving = true);
+     try {
+-      final existing = CategoryIconStore.instance.quickKeys;
++      final existing = widget.favorites.quickKeys;
+       final all = CategoryIconStore.catalogFor(includeFullFluent: true);
+       final order = <String>[
+         ...existing.where(_picked.contains),
+@@ -152,7 +158,7 @@
+         ..._picked.where((key) => !existing.contains(key) &&
+             !all.any((e) => e.key == key)),
+       ];
+-      await CategoryIconStore.instance.setQuickKeys(order);
++      await widget.favorites.setQuickKeys(order);
+       if (mounted) Navigator.of(context).pop();
+     } catch (error, stack) {
+       debugPrint('Could not persist chosen category icons: $error\n$stack');
+@@ -170,7 +176,6 @@
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final store = CategoryIconStore.instance;
+     final cs = Theme.of(context).colorScheme;
+     final query = _search.text.trim();
+     final searching = query.isNotEmpty;
+--- a/lib/features/settings/categories/category_icon_picker.dart
++++ b/lib/features/settings/categories/category_icon_picker.dart
+@@ -10,6 +10,9 @@
+ /// use the durable singleton; isolated hosts can give the same widget their
+ /// own favorite list without touching account or browser/device storage.
+ abstract interface class CategoryIconPickerFavorites implements Listenable {
++  static CategoryIconPickerFavorites stored() =>
++      const _StoredCategoryIconPickerFavorites();
++
+   List<String> get quickKeys;
+   List<CategoryIconChoice> get quickCatalog;
+   Future<void> ensureLoaded();
+@@ -39,7 +42,7 @@
+   Color? color,
+   CategoryIconPickerFavorites? favorites,
+ }) {
+-  final source = favorites ?? const _StoredCategoryIconPickerFavorites();
++  final source = favorites ?? CategoryIconPickerFavorites.stored();
+   if (MediaQuery.sizeOf(context).width < 700) {
+     return showModalBottomSheet<CategoryIconSelection>(
+       context: context, isScrollControlled: true, useSafeArea: true,
