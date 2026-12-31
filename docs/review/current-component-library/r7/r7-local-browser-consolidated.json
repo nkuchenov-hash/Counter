@@ -1,0 +1,401 @@
+{
+  "artifact_sha256": "1e0a7a21513e25e75efeb61aed9320e1f1b24c57725bfc000e2c0bae18aa462d",
+  "source_commit": "9c511e9f92112166f2357e416f6ef9eebd976582",
+  "local_browser_result": "PASS scoped runtime proof at 320,390,1440, with known accessibility semantics gap and pending actual app layout defects; not a production release",
+  "mobile_results": [
+    {
+      "width": 320,
+      "safe_requests": 192,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "safe_requests": 192,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    }
+  ],
+  "desktop_completed_pass": {
+    "width": 1440,
+    "safe_requests": 96,
+    "external": [],
+    "page_errors": [],
+    "bad_responses": [],
+    "ws": [],
+    "console_errors": [],
+    "safety_events": [],
+    "safety": [
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      }
+    ],
+    "result": "PASS"
+  },
+  "desktop_detail_evidence": {
+    "width": 1440,
+    "safe_requests": 132,
+    "external": [],
+    "page_errors": [],
+    "bad_responses": [],
+    "ws": [],
+    "console_errors": [],
+    "safety_events": [],
+    "safety": [
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      },
+      {
+        "storage": [],
+        "idb": [],
+        "serviceWorker": [],
+        "websocket": []
+      }
+    ],
+    "result": "FAIL",
+    "error": "- dialog:\n  - button\n  - checkbox \"Повседневные\"\n  - checkbox \"Мои\" [checked]\n  - checkbox \"Все\"\n  - 'textbox \"Поиск: собака, машина, спорт…\"'\n  - group:\n    - button \"Собака Собака\"\n    - button \"Кошка Кошка\"\n    - button \"Дерево Дерево\"\n    - button \"Автомобиль Автомобиль\"\n    - button \"Такси Такси\"\n    - button \"Велосипед Велосипед\"\n    - button \"Человек Человек\"\n    - button \"Семья Семья\"\n    - button \"Дом Дом\"\n    - button \"Диван Диван\"\n    - button \"Кровать Кровать\"\n    - button \"Телевизор Телевизор\"\n    - button \"Стиральная машина Стиральная машина\"\n    - button \"Одежда Одежда\"\n    - button \"Гантели Гантели\"\n    - button \"Футбол Футбол\"\n    - button \"Спорт Спорт\"\n    - button \"Игры Игры\"\n    - button \"Кино Кино\"\n    - button \"Кофе Кофе\"\n    - button \"Пицца Пицца\"\n    - button \"Чтение Чтение\"\n    - button \"Тетрадь Тетрадь\"\n    - button \"Фотография Фотография\"\n    - button \"Музыка Музыка\"\n    - button \"Пляж Пляж\"\n    - button \"Горы Горы\"\n    - button \"Здоровье Здоровье\"\n    - button \"Прогулка Прогулка\"\n    - button \"Сумка Сумка\"\n    - button \"Чемодан Чемодан\"\n    - button \"Календарь Календарь\"\n    - button \"Кошелёк Кошелёк\"\n    - button \"Работа Работа\"\n    - button \"Подарок Подарок\"\n    - button \"Лапа Лапа\"\n  - button \"Убрать все\"\n  - button \"Стандартные\"\n  - button \"Готово\""
+  },
+  "desktop_detail_evidence_limitation": "v3 stopped at expected visual count not exposed to desktop ARIA (actual screenshot shows it); v4 verified membership and actual count via selected grid, and completed remaining tests. v2 desktop transient search input focus failed; v3 retried actual keyboard entry only when blank and showed result. No artifact source changes during smoke.",
+  "native_overlay_test": "00:00 +0: loading /workspace/scratch/95ef00e2bb28/sdk-bootstrap/review-source-overlay/test/review_category_memory_only_test.dart\n00:00 +0: review category memory fallback and actual glyph: isolated defaults, favorites, selection and account fail closed\n00:01 +1: All tests passed!\n",
+  "sdk": {
+    "flutter": "3.41.6 db50e20168",
+    "dart": "3.11.4",
+    "engine": "425cfb54d0",
+    "release_tar_sha256": "503b3e6b7d352fca5d21b6474eca95ad544d8fc3b053782eab63a360c7fc7569",
+    "app_lock_sha256": "a5f285393676eeaaa101f40b32a710d9a0f61bdf07c8a76d8a555cf6bbb4632b",
+    "browser": "Chrome for Testing headless shell 151.0.7922.34",
+    "android_emulator": "unavailable"
+  }
+}

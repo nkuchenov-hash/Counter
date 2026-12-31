@@ -1,0 +1,17 @@
+{
+  "javascript": "main.dart.js",
+  "bytes": 5833672,
+  "sha256": "1e0a7a21513e25e75efeb61aed9320e1f1b24c57725bfc000e2c0bae18aa462d",
+  "git_blob": "28836730f4c9203a0662081b9afafe23274a532f",
+  "specific_sentinels_checked": 49,
+  "violations": [],
+  "generic_sdk_symbols_info_only": {
+    "indexedDB": 0,
+    "localStorage": 0,
+    "sessionStorage": 0,
+    "shared_preferences": 0,
+    "pocketbase": 0,
+    "authStore": 0
+  },
+  "result": "PASS"
+}

@@ -1,0 +1,120 @@
+--- a/lib/core/category_icon_system.dart
++++ b/lib/core/category_icon_system.dart
+@@ -1,6 +1,5 @@
+ import 'package:counter/core/legacy_category_icon_ids.dart';
+ import 'dart:async';
+-import 'dart:convert';
+ 
+ import 'package:counter/core/app_icon_sizes.dart';
+ import 'package:counter/core/category_color_palette.dart';
+@@ -11,11 +10,9 @@
+ import 'package:counter/core/category_icon_legacy_replacements.dart';
+ import 'package:counter/core/fluent_full_catalog_generated.g.dart';
+ import 'package:counter/data/models.dart';
+-import 'package:counter/data/local_sync/category_local_journal.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter/foundation.dart' show mapEquals;
+ import 'package:flutter_svg/flutter_svg.dart';
+-import 'package:shared_preferences/shared_preferences.dart';
+ 
+ class CategoryIconChoice {
+   const CategoryIconChoice(this.key, this.ru, this.en, this.group, this.synonyms);
+@@ -407,6 +404,7 @@
+   /// Bound once per authenticated composition root. Never scans the Brain
+   /// from an icon widget build; the subscription keeps an exact-key index.
+   void bindAccountSource(CategoryIconAccountSource? source) {
++    if (source != null) throw StateError('Review fixture cannot bind an account');
+     final old = _categorySubscription;
+     _categorySubscription = null;
+     if (old != null) unawaited(old.cancel());
+@@ -534,21 +532,10 @@
+ 
+   Future<void> setQuickKeys(Iterable<String> values) async {
+     await ensureLoaded();
+-    // Only one favorite per icon image, including older aliases.
+-    // Material fallbacks remain renderable in old categories, not in pickers.
+     final next = _uniqueFavoriteKeys(values);
+     if (_sameStrings(_quickKeys, next)) return;
+-    final previous = List<String>.from(_quickKeys);
+     _quickKeys = next;
+     notifyListeners();
+-    try {
+-      await CategoryLocalJournal.writeQuick(
+-          await SharedPreferences.getInstance(), jsonEncode(next));
+-    } catch (_) {
+-      _quickKeys = previous;
+-      notifyListeners();
+-      rethrow;
+-    }
+   }
+ 
+   static bool _sameStrings(List<String> a, List<String> b) =>
+@@ -567,28 +554,8 @@
+     return pending;
+   }
+   Future<void> _load() async {
+-    final prefs = await SharedPreferences.getInstance();
+-    final saved = await CategoryLocalJournal.readIconPreferences(prefs);
+-    final savedQuick = saved.quick;
+-    if (savedQuick != null) {
+-      try {
+-        final raw = jsonDecode(savedQuick);
+-        if (raw is List) {
+-          final keys = raw.whereType<String>().where(isValidKey).toSet().toList();
+-          // A persisted favorites list is a user choice, including an empty
+-          // list. Starter icons apply only where no list has been saved.
+-          _quickKeys = _uniqueFavoriteKeys(keys);
+-        }
+-      } on FormatException { /* Keep the established defaults. */ }
+-    }
+-    for (final entry in saved.selections.entries) {
+-      try {
+-        final parsed = CategoryIconSelection.fromJson(jsonDecode(entry.value));
+-        if (parsed != null) _values[entry.key] = parsed;
+-      } on FormatException { /* Original preference bytes remain untouched. */ }
+-    }
++    // Standalone review memory only: no origin-scoped storage or account data.
+     _preferencesLoaded = true;
+-    _subscribeAccount();
+     notifyListeners();
+   }
+ 
+@@ -686,36 +653,9 @@
+   Future<void> setSelection(CategoryRule category, CategoryIconSelection choice) async {
+     if (!isValidKey(choice.key)) throw ArgumentError.value(choice.key);
+     await ensureLoaded();
+-    final source = _accountSource;
+-    if (source != null && (source.owner() != null || source.profile() != null)) {
+-      // Never pretend that an authenticated edit is saved on all devices if
+-      // its category/owner cannot be verified.
+-      final pending = source.stage(category, choice.key, choice.filled, legacyImport: false);
+-      notifyListeners();
+-      try { await pending; } finally { notifyListeners(); }
+-      return;
+-    }
+-    // A genuinely local standalone category (including offline draft/test
+-    // harness) has no authenticated backend to sync to. Keep its explicit
+-    // local choice with the same durable Web IndexedDB preference archive.
+-    final key = keyFor(category);
+-    final previous = _values[key];
+-    _values[key] = choice;
++    if (_accountSource != null) throw StateError('Review fixture cannot bind an account');
++    _values[keyFor(category)] = choice;
+     notifyListeners();
+-    try {
+-      await CategoryLocalJournal.writeLocalSelection(
+-          await SharedPreferences.getInstance(), key, jsonEncode(choice.toJson()));
+-    } catch (_) {
+-      if (_values[key] == choice) {
+-        if (previous == null) {
+-          _values.remove(key);
+-        } else {
+-          _values[key] = previous;
+-        }
+-        notifyListeners();
+-      }
+-      rethrow;
+-    }
+   }
+ 
+   /// Best-effort initial mapping; never overwrites the original Material codepoint.

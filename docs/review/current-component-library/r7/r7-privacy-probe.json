@@ -1,0 +1,49 @@
+{
+  "result": "PASS",
+  "normal_review_guard": {
+    "ready": true,
+    "blockedCount": 0,
+    "attempts": {}
+  },
+  "explicit_probe_results": {
+    "localStorage": "SecurityError",
+    "sessionStorage": "SecurityError",
+    "indexedDB": "SecurityError",
+    "cache": "SecurityError",
+    "cookie": "SecurityError",
+    "prefixFetch": "SecurityError",
+    "prefixXHR": "SecurityError",
+    "unknownAsset": "SecurityError",
+    "websocket": "SecurityError",
+    "serviceWorker": "SecurityError",
+    "beacon": "SecurityError"
+  },
+  "explicit_probe_guard": {
+    "ready": true,
+    "blockedCount": 11,
+    "attempts": {
+      "localStorage": 1,
+      "sessionStorage": 1,
+      "indexedDB": 1,
+      "CacheStorage": 1,
+      "document.cookie": 1,
+      "fetch:outside-review": 1,
+      "xhr:outside-review": 1,
+      "fetch:unknown-asset": 1,
+      "WebSocket": 1,
+      "navigator.serviceWorker": 1,
+      "navigator.sendBeacon": 1
+    }
+  },
+  "synthetic_preexisting_storage_unchanged": true,
+  "checked_storage": [
+    "localStorage auth/profile keys",
+    "sessionStorage",
+    "IndexedDB record journal",
+    "document.cookie",
+    "CacheStorage"
+  ],
+  "unexpected_http_requests": [],
+  "page_errors": [],
+  "bad_responses": []
+}
