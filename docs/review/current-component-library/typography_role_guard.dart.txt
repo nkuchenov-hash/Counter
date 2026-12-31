@@ -52,8 +52,9 @@ class Scan extends RecursiveAstVisitor<void>{
  @override void visitInstanceCreationExpression(InstanceCreationExpression n){
   final owner=flutterOwner(n.constructorName.element);
   if(owner=='TextStyle'){
-   // Raw plain style without typographic props may be needed only for a
-   // semantic color override. Record separately; not a hard fail by itself.
+   // A raw style without typographic props can still inherit unapproved defaults.
+   // Record separately; after role acceptance a baseline ratchet blocks new
+   // raw constructors. Color-only copyWith on an approved role is permitted.
    final has=n.argumentList.arguments.whereType<NamedExpression>().any((e)=>propertyNames.contains(e.name.label.name));
    if(!has) add(n,'raw-style-no-typographic-property','TextStyle',n.constructorName.toSource(),receiver:owner);
    scanArgs(n,n.argumentList,'local-text-style',owner);
@@ -84,7 +85,7 @@ class Scan extends RecursiveAstVisitor<void>{
  }
 }
 Map<String,int> multiset(Iterable<Row> rows){final m=<String,int>{};for(final row in rows){final k=row['identity']! as String;m.update(k,(v)=>v+1,ifAbsent:()=>1);}return m;}
-bool blocked(Row row)=>row['semanticOwner']!=true&&row['kind']!='raw-style-no-typographic-property';
+bool blocked(Row row)=>row['semanticOwner']!=true;
 Future<void> main(List<String> args)async{
  if(args.length<2){stderr.writeln('usage: typography_role_guard.dart APP_ROOT REPORT_JSON [MIGRATION_BASELINE_JSON] [relative lib file ...]');exitCode=2;return;}
  final root=Directory(args[0]).resolveSymbolicLinksSync(),out=args[1];final baseline=args.length>2&&args[2]!='-'?args[2]:null;
