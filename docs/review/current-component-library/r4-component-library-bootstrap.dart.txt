@@ -1,0 +1,3 @@
+import 'dart:ui_web' as ui_web;
+import 'package:counter/component_library_main.dart' as catalog;
+Future<void> main() async {await ui_web.bootstrapEngine(runApp:catalog.main,registerPlugins:(){});}
