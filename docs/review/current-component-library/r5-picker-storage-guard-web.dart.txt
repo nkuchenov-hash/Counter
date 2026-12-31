@@ -1,0 +1,36 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+/// Test-only browser instrumentation. It replaces the existing methods only
+/// for the exact interaction window and restores their original identity.
+class ReviewPickerStorageGuard {
+  ReviewPickerStorageGuard() {
+    for (final (owner, methods) in [
+      ('Storage', ['getItem', 'setItem', 'removeItem', 'clear', 'key']),
+      ('IDBFactory', ['open', 'deleteDatabase']),
+    ]) {
+      final ctor = globalContext.getProperty<JSObject>(owner.toJS);
+      final prototype = ctor.getProperty<JSObject>('prototype'.toJS);
+      for (final method in methods) {
+        final name = method.toJS;
+        final saved = prototype.getProperty<JSAny?>(name);
+        _restore.add(() => prototype.setProperty(name, saved));
+        void block(JSAny? a, JSAny? b) {
+          calls.add('$owner.$method');
+          throw StateError(
+            'Review picker accessed browser storage: $owner.$method',
+          );
+        }
+
+        prototype.setProperty(name, block.toJS);
+      }
+    }
+  }
+  final calls = <String>[];
+  final _restore = <void Function()>[];
+  void restore() {
+    for (final undo in _restore.reversed) {
+      undo();
+    }
+  }
+}
