@@ -1,0 +1,118 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
+
+typedef Row = Map<String,Object?>;
+const propertyNames = {'fontSize','fontFamily','fontFamilyFallback','fontWeight','fontStyle','height','letterSpacing','wordSpacing','leadingDistribution','fontFeatures','fontVariations','decorationThickness','fontSizeFactor','fontSizeDelta','fontWeightDelta','letterSpacingFactor','letterSpacingDelta','wordSpacingFactor','wordSpacingDelta','heightFactor','heightDelta','decorationThicknessFactor','decorationThicknessDelta'};
+const materialRoles = {'displayLarge','displayMedium','displaySmall','headlineLarge','headlineMedium','headlineSmall','titleLarge','titleMedium','titleSmall','bodyLarge','bodyMedium','bodySmall','labelLarge','labelMedium','labelSmall'};
+// These files own current theme construction and eventual semantic roles. Any
+// other exception requires exact approved occurrence identity, not a feature
+// directory exemption. A baseline debt entry is not an accepted design role.
+const semanticOwners = {'lib/core/theme.dart','lib/core/app_typography.dart'};
+String? flutterOwner(Element? e) {
+ if(e==null)return null;
+ final normalized=e.baseElement;
+ final owner=normalized.enclosingElement?.name;
+ final library=normalized.firstFragment.libraryFragment?.source.uri.toString()??'';
+ return library.startsWith('package:flutter/')||library.startsWith('dart:ui')?owner:null;
+}
+String semanticValue(Expression e) => e.toSource().replaceAll(RegExp(r'\s+'),' ').trim();
+class Scan extends RecursiveAstVisitor<void>{
+ Scan(this.unit,this.path);
+ final ResolvedUnitResult unit;final String path;
+ final rows=<Row>[];
+ String keyOwner(AstNode n){
+  final owners=<String>[];
+  for(AstNode? p=n;p!=null;p=p.parent){
+   if(p is MethodDeclaration)owners.add(p.name.lexeme);
+   else if(p is FunctionDeclaration)owners.add(p.name.lexeme);
+   else if(p is ConstructorDeclaration)owners.add(p.name?.lexeme??'new');
+   else if(p is ClassDeclaration)owners.add(p.name.lexeme);
+   else if(p is MixinDeclaration)owners.add(p.name.lexeme);
+   else if(p is ExtensionDeclaration)owners.add(p.name?.lexeme??'extension');
+   else if(p is VariableDeclaration&&(p.parent?.parent is TopLevelVariableDeclaration||p.parent?.parent is FieldDeclaration))owners.add(p.name.lexeme);
+  }
+  return owners.reversed.join('.');
+ }
+ void add(AstNode n,String kind,String property,String expression,{String? receiver,bool unresolved=false}){
+  final owner=keyOwner(n);
+  final id='$path|$owner|$kind|$property|$expression';
+  rows.add({'identity':id,'file':path,'owner':owner,'line':unit.lineInfo.getLocation(n.offset).lineNumber,'kind':kind,'property':property,'expression':expression,'receiver':receiver,'unresolved':unresolved,'semanticOwner':semanticOwners.contains(path)});
+ }
+ void scanArgs(AstNode n,ArgumentList args,String kind,String? owner,{bool unresolved=false}){
+  for(final arg in args.arguments.whereType<NamedExpression>()){
+   final prop=arg.name.label.name;
+   if(propertyNames.contains(prop)) add(arg,kind,prop,semanticValue(arg.expression),receiver:owner,unresolved:unresolved);
+  }
+ }
+ @override void visitInstanceCreationExpression(InstanceCreationExpression n){
+  final owner=flutterOwner(n.constructorName.element);
+  if(owner=='TextStyle'){
+   // Raw plain style without typographic props may be needed only for a
+   // semantic color override. Record separately; not a hard fail by itself.
+   final has=n.argumentList.arguments.whereType<NamedExpression>().any((e)=>propertyNames.contains(e.name.label.name));
+   if(!has) add(n,'raw-style-no-typographic-property','TextStyle',n.constructorName.toSource(),receiver:owner);
+   scanArgs(n,n.argumentList,'local-text-style',owner);
+  }else if(owner=='TextTheme'){
+   for(final arg in n.argumentList.arguments.whereType<NamedExpression>()) if(materialRoles.contains(arg.name.label.name))add(arg,'raw-material-theme',arg.name.label.name,semanticValue(arg.expression),receiver:owner);
+  }else if(owner=='ThemeData'){
+   scanArgs(n,n.argumentList,'local-theme-typography',owner);
+  }else if(n.constructorName.type.name.lexeme=='TextStyle'&&owner==null){
+   scanArgs(n,n.argumentList,'unresolved-style-construction',null,unresolved:true);
+  }
+  super.visitInstanceCreationExpression(n);
+ }
+ @override void visitMethodInvocation(MethodInvocation n){
+  final owner=flutterOwner(n.methodName.element);
+  final name=n.methodName.name;
+  if(owner=='TextStyle'&&{'copyWith','apply','merge'}.contains(name))scanArgs(n,n.argumentList,'local-text-style-$name',owner);
+  else if(owner=='ThemeData'&&name=='copyWith')scanArgs(n,n.argumentList,'local-theme-typography',owner);
+  else if(owner=='TextTheme'&&name=='copyWith'){
+   for(final arg in n.argumentList.arguments.whereType<NamedExpression>())if(materialRoles.contains(arg.name.label.name))add(arg,'raw-material-theme',arg.name.label.name,semanticValue(arg.expression),receiver:owner);
+  }else if(name=='copyWith'&&n.methodName.element==null){
+   scanArgs(n,n.argumentList,'unresolved-copyWith',null,unresolved:true);
+  }
+  super.visitMethodInvocation(n);
+ }
+ @override void visitSimpleIdentifier(SimpleIdentifier n){
+  if(!n.inDeclarationContext()&&materialRoles.contains(n.name)&&flutterOwner(n.element)=='TextTheme')add(n,'material-role-reference',n.name,n.name,receiver:'TextTheme');
+  super.visitSimpleIdentifier(n);
+ }
+}
+Map<String,int> multiset(Iterable<Row> rows){final m=<String,int>{};for(final row in rows){final k=row['identity']! as String;m.update(k,(v)=>v+1,ifAbsent:()=>1);}return m;}
+bool blocked(Row row)=>row['semanticOwner']!=true&&row['kind']!='raw-style-no-typographic-property';
+Future<void> main(List<String> args)async{
+ if(args.length<2){stderr.writeln('usage: typography_role_guard.dart APP_ROOT REPORT_JSON [MIGRATION_BASELINE_JSON] [relative lib file ...]');exitCode=2;return;}
+ final root=Directory(args[0]).resolveSymbolicLinksSync(),out=args[1];final baseline=args.length>2&&args[2]!='-'?args[2]:null;
+ final only=args.length>3?args.sublist(3).toSet():<String>{};
+ final sdk=Platform.environment['DART_SDK_ROOT']??'/tmp/lifeos-flutter-sdk/bin/cache/dart-sdk';
+ final collection=AnalysisContextCollection(includedPaths:['$root/lib'],sdkPath:sdk);
+ final files=Directory('$root/lib').listSync(recursive:true).whereType<File>().where((f)=>f.path.endsWith('.dart')).where((f)=>!f.path.substring(root.length+1).startsWith('lib/component_library_')).where((f)=>only.isEmpty||only.contains(f.path.substring(root.length+1))).toList()..sort((a,b)=>a.path.compareTo(b.path));
+ final rows=<Row>[],errors=<Row>[];var count=0;
+ for(final f in files){
+  final path=f.path.substring(root.length+1);
+  try{final result=await collection.contextFor(f.path).currentSession.getResolvedUnit(f.path);
+   if(result is ResolvedUnitResult){final scan=Scan(result,path);result.unit.accept(scan);rows.addAll(scan.rows);for(final e in result.diagnostics.where((e)=>e.diagnosticCode.severity.name=='ERROR'))errors.add({'file':path,'message':e.message});}
+   else{errors.add({'file':path,'message':result.runtimeType.toString()});}
+  }catch(e){errors.add({'file':path,'message':e.toString()});}
+  if(++count%50==0)stderr.writeln('typography $count/${files.length} occurrences=${rows.length} errors=${errors.length}');
+ }
+ await collection.dispose();
+ final additional=<Row>[];
+ if(baseline!=null){final old=(jsonDecode(File(baseline).readAsStringSync())['rows'] as List).cast<Row>();final remaining=multiset(old.where(blocked));
+  for(final row in rows.where(blocked)){
+   final id=row['identity'] as String;final n=remaining[id]??0;if(n>0){remaining[id]=n-1;}else{additional.add(row);}
+  }
+ }
+ final counts=<String,int>{};for(final r in rows)counts.update(r['kind'] as String,(v)=>v+1,ifAbsent:()=>1);
+ File(out).writeAsStringSync(const JsonEncoder.withIndent('  ').convert({'root':root,'files':count,'counts':counts,'errors':errors,'rows':rows,'newDebt':additional}));
+ stdout.writeln(jsonEncode({'files':count,'counts':counts,'errors':errors.length,'newDebt':additional.length}));
+ // The optional baseline accepts no new debt; removals are always allowed.
+ // It is a migration ratchet, not visual approval. Actual approved exceptions
+ // will be explicit typed semantic role usage (separate source contract).
+ if(errors.isNotEmpty||additional.isNotEmpty)exitCode=1;
+}
