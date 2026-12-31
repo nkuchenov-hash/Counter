@@ -1,0 +1,1132 @@
+diff --git a/lib/features/planning/time_view/time_view_fixed_time_settings.dart b/lib/features/planning/time_view/time_view_fixed_time_settings.dart
+index 247ec38..f574610 100644
+--- a/lib/features/planning/time_view/time_view_fixed_time_settings.dart
++++ b/lib/features/planning/time_view/time_view_fixed_time_settings.dart
+@@ -3,9 +3,11 @@ class TimeViewFixedTagsSettingsBlock extends StatefulWidget {
+   const TimeViewFixedTagsSettingsBlock({
+     required this.initialSelectedIds,
+     required this.onSave,
++    this.showHeading = true,
+   });
+ 
+   final Set<String> initialSelectedIds;
++  final bool showHeading;
+   final Future<void> Function(Set<String> ids) onSave;
+ 
+   @override
+@@ -67,7 +69,7 @@ class TimeViewFixedTagsSettingsBlockState
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+-        ListTile(
++        if (widget.showHeading) ListTile(
+           contentPadding: EdgeInsets.zero,
+           leading: const Icon(Icons.lock_clock_outlined),
+           title: Text(title),
+@@ -76,6 +78,11 @@ class TimeViewFixedTagsSettingsBlockState
+             style: Theme.of(context).textTheme.bodySmall,
+           ),
+         ),
++        if (!widget.showHeading)
++          Padding(
++            padding: const EdgeInsets.only(bottom: 12),
++            child: Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
++          ),
+         if (_loading)
+           const Padding(
+             padding: EdgeInsets.symmetric(vertical: 8),
+diff --git a/lib/features/planning/time_view/time_view_settings_sheet.dart b/lib/features/planning/time_view/time_view_settings_sheet.dart
+index 95719de..11038fb 100644
+--- a/lib/features/planning/time_view/time_view_settings_sheet.dart
++++ b/lib/features/planning/time_view/time_view_settings_sheet.dart
+@@ -193,9 +193,12 @@ class _PlanAutoPlacementSettingsBlockState
+ 
+ /// Shared Time View opening-position preference; used from both settings UIs.
+ class PlanningTimelineOpeningSettingsBlock extends StatefulWidget {
+-  const PlanningTimelineOpeningSettingsBlock({super.key, this.onChanged});
++  const PlanningTimelineOpeningSettingsBlock({
++    super.key, this.onChanged, this.showHeading = true,
++  });
+ 
+   final ValueChanged<int>? onChanged;
++  final bool showHeading;
+ 
+   @override
+   State<PlanningTimelineOpeningSettingsBlock> createState() =>
+@@ -234,11 +237,13 @@ class _PlanningTimelineOpeningSettingsBlockState
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
++        if (widget.showHeading) ...[
+         Text(
+           ru ? 'Открывать таймлайн' : 'Open timeline at',
+           style: Theme.of(context).textTheme.titleMedium,
+         ),
+         const SizedBox(height: 4),
++        ],
+         Text(
+           ru
+               ? 'Для сегодняшнего дня показывать время от выбранной точки. '
+diff --git a/lib/features/profile/menu/life_os_planning_settings_page.dart b/lib/features/profile/menu/life_os_planning_settings_page.dart
+index 0382204..03f8fad 100644
+--- a/lib/features/profile/menu/life_os_planning_settings_page.dart
++++ b/lib/features/profile/menu/life_os_planning_settings_page.dart
+@@ -1,6 +1,8 @@
+ import 'dart:async';
+ 
+ import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/core/widgets/app_loading.dart';
++import 'package:counter/core/widgets/app_state_views.dart';
+ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/data/database_service.dart';
+@@ -18,6 +20,10 @@ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
++/// A focused leaf reached from Settings. The legacy Planning gear still opens
++/// the complete page; these values only select existing rule editors.
++enum PlanningSettingsRule { timelineOpening, fixedTags, recordLink, noTags }
++
+ /// The same persisted Planning settings as the Time View context sheet.
+ /// The app-level entry has no independent copies of preference state.
+ class LifeOsPlanningSettingsPage extends StatefulWidget {
+@@ -25,11 +31,23 @@ class LifeOsPlanningSettingsPage extends StatefulWidget {
+     super.key,
+     required this.onOpenDefaultPlanTimes,
+     this.backLabel,
+-  });
++  }) : initialRule = null, onBackToSettings = null;
++
++  const LifeOsPlanningSettingsPage.focused({
++    super.key,
++    required PlanningSettingsRule rule,
++    required VoidCallback onBack,
++    required String parentLabel,
++  }) : initialRule = rule,
++       onBackToSettings = onBack,
++       backLabel = parentLabel,
++       onOpenDefaultPlanTimes = null;
+ 
+-  final VoidCallback onOpenDefaultPlanTimes;
++  final VoidCallback? onOpenDefaultPlanTimes;
+   /// Label of the actual route opened before this page (e.g. Plans).
+   final String? backLabel;
++  final PlanningSettingsRule? initialRule;
++  final VoidCallback? onBackToSettings;
+ 
+   @override
+   State<LifeOsPlanningSettingsPage> createState() =>
+@@ -41,6 +59,7 @@ class _LifeOsPlanningSettingsPageState
+   ({int start, int end})? _bounds;
+   Set<String>? _fixedTagIds;
+   bool _loadFailed = false;
++  bool _leafReady = false;
+   bool _afterLast = false;
+   int _openingLead = PlanningSheetTimelinePrefs.openingLeadMinutes;
+   bool _savingPlacement = false;
+@@ -51,11 +70,42 @@ class _LifeOsPlanningSettingsPageState
+   @override
+   void initState() {
+     super.initState();
+-    unawaited(_load());
++    if (widget.initialRule != PlanningSettingsRule.recordLink) {
++      unawaited(_load());
++    }
+   }
+ 
+   Future<void> _load() async {
+     try {
++      // Focused leaves read only their own existing preference owner. Opening
++      // the record-link editor never loads unrelated schedule or tag data.
++      final rule = widget.initialRule;
++      if (rule != null) {
++        switch (rule) {
++          case PlanningSettingsRule.timelineOpening:
++            _openingLead = await PlanningSheetTimelinePrefs.loadOpeningLeadMinutes();
++            break;
++          case PlanningSettingsRule.fixedTags:
++            _fixedTagIds = await TimeViewFixedTagPrefs.load();
++            break;
++          case PlanningSettingsRule.noTags:
++            final prefs = await SharedPreferences.getInstance();
++            _noTagsVisible = prefs.getBool(
++              PlanningQuickAddTagsController.prefsKeyNoTagsVisible,
++            ) ?? true;
++            _noTagsColor = prefs.getString(
++              PlanningQuickAddTagsController.prefsKeyNoTagsColor,
++            ) ?? PlanningQuickAddTagsController.defaultNoTagsColorHex;
++            break;
++          case PlanningSettingsRule.recordLink:
++            break;
++        }
++        if (mounted) setState(() {
++          _leafReady = true;
++          _loadFailed = false;
++        });
++        return;
++      }
+       final prefs = await SharedPreferences.getInstance();
+       final noTagsVisible = prefs.getBool(
+             PlanningQuickAddTagsController.prefsKeyNoTagsVisible,
+@@ -224,10 +274,64 @@ class _LifeOsPlanningSettingsPageState
+     onTap: onTap,
+   );
+ 
++  Widget _focusedBody(PlanningSettingsRule rule, bool ru) {
++    final title = switch (rule) {
++      PlanningSettingsRule.timelineOpening => ru ? 'Открывать таймлайн' : 'Timeline opening position',
++      PlanningSettingsRule.fixedTags => ru ? 'Фиксированное время для тегов' : 'Fixed-time tags',
++      PlanningSettingsRule.recordLink => ru ? 'Связь планов и записей' : 'Plans and records',
++      PlanningSettingsRule.noTags => t(currentLocale.value, 'plan_filter_no_tags'),
++    };
++    final ready = rule == PlanningSettingsRule.recordLink || _leafReady;
++    final Widget body = !ready
++        ? (_loadFailed
++            ? AppErrorState(
++                message: ru ? 'Не удалось загрузить настройку' : 'Could not load setting',
++                retryLabel: t(currentLocale.value, 'try_again'),
++                onRetry: () => unawaited(_load()),
++              )
++            : const AppLoading())
++        : AppSettingsPageBody(children: [
++            AppSettingsSectionCard(
++              title: '',
++              child: switch (rule) {
++                PlanningSettingsRule.timelineOpening =>
++                  const PlanningTimelineOpeningSettingsBlock(showHeading: false),
++                PlanningSettingsRule.fixedTags => TimeViewFixedTagsSettingsBlock(
++                    showHeading: false,
++                    initialSelectedIds: _fixedTagIds ?? const <String>{},
++                    onSave: (ids) => TimeViewFixedTagPrefs.save(Set<String>.of(ids)),
++                  ),
++                PlanningSettingsRule.recordLink =>
++                  const PlanRecordLinkSuggestionSettingsBlock(),
++                PlanningSettingsRule.noTags => PlanningNoTagsSettingsBlock(
++                    initialVisible: _noTagsVisible,
++                    initialColorHex: _noTagsColor,
++                    onApply: _saveNoTagsChip,
++                  ),
++              },
++            ),
++          ]);
++    return Theme(
++      data: settingsNeutralTheme(context),
++      child: Scaffold(
++        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
++        appBar: AppSettingsBreadcrumbBar(
++          alignWithSettingsBody: true,
++          parentLabel: widget.backLabel ?? (ru ? 'Планирование' : 'Planning'),
++          title: title,
++          onBack: widget.onBackToSettings ?? () => Navigator.of(context).maybePop(),
++        ),
++        body: body,
++      ),
++    );
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final loc = currentLocale.value;
+     final ru = loc.toLowerCase().startsWith('ru');
++    final rule = widget.initialRule;
++    if (rule != null) return _focusedBody(rule, ru);
+     final range = _bounds;
+     final ids = _fixedTagIds;
+ 
+diff --git a/lib/features/profile/menu/life_os_settings_leaf_page.dart b/lib/features/profile/menu/life_os_settings_leaf_page.dart
+new file mode 100644
+index 0000000..70fd142
+--- /dev/null
++++ b/lib/features/profile/menu/life_os_settings_leaf_page.dart
+@@ -0,0 +1,104 @@
++import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/features/profile/menu/life_os_planning_settings_page.dart';
++import 'package:counter/features/profile/tag_default_duration_settings_view.dart';
++import 'package:counter/features/profile/tag_manager_page.dart';
++import 'package:counter/features/profile/tag_settings_hub.dart';
++import 'package:counter/features/profile/tag_settings_view.dart';
++import 'package:counter/features/settings/people/people_settings_page.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++
++/// Real settings destinations which belong to the Settings shell, not a
++/// workspace navigation or a root Navigator overlay.
++enum LifeOsSettingsLeaf {
++  timelineOpening,
++  fixedTimeTags,
++  recordLink,
++  noTags,
++  tagManager,
++  tagAppearance,
++  tagDurations,
++  contacts,
++}
++
++/// Presents existing preference owners directly. The containing settings state
++/// owns the leaf/back stack; no new Navigator or independent preference state.
++class LifeOsSettingsLeafPage extends StatelessWidget {
++  const LifeOsSettingsLeafPage({
++    super.key,
++    required this.leaf,
++    required this.parentLabel,
++    required this.onBack,
++  });
++
++  final LifeOsSettingsLeaf leaf;
++  final String parentLabel;
++  final VoidCallback onBack;
++
++  @override
++  Widget build(BuildContext context) {
++    final locale = currentLocale.value;
++    final ru = locale.toLowerCase().startsWith('ru');
++    final planningRule = switch (leaf) {
++      LifeOsSettingsLeaf.timelineOpening =>
++        PlanningSettingsRule.timelineOpening,
++      LifeOsSettingsLeaf.fixedTimeTags => PlanningSettingsRule.fixedTags,
++      LifeOsSettingsLeaf.recordLink => PlanningSettingsRule.recordLink,
++      LifeOsSettingsLeaf.noTags => PlanningSettingsRule.noTags,
++      _ => null,
++    };
++    if (planningRule != null) {
++      return LifeOsPlanningSettingsPage.focused(
++        rule: planningRule,
++        parentLabel: parentLabel,
++        onBack: onBack,
++      );
++    }
++    if (leaf == LifeOsSettingsLeaf.contacts) {
++      return PeopleSettingsPage(
++        sourcesOnly: true,
++        initialSection: PeopleSettingsDestination.sources,
++        onBackToMenu: onBack,
++      );
++    }
++
++    final title = switch (leaf) {
++      LifeOsSettingsLeaf.tagManager => ru ? 'Управление тегами' : 'Manage tags',
++      LifeOsSettingsLeaf.tagAppearance =>
++        ru ? 'Внешний вид тегов' : 'Tag appearance',
++      LifeOsSettingsLeaf.tagDurations => t(
++        locale,
++        'tag_default_durations_title',
++      ),
++      _ => throw StateError('Not a tag settings destination'),
++    };
++    final child = switch (leaf) {
++      LifeOsSettingsLeaf.tagManager => const TagManagerPage(
++        embeddedInHub: true,
++      ),
++      LifeOsSettingsLeaf.tagAppearance => const TagSettingsView(
++        embeddedInHub: true,
++      ),
++      LifeOsSettingsLeaf.tagDurations => const TagDefaultDurationSettingsView(
++        embeddedInHub: true,
++      ),
++      _ => throw StateError('Not a tag settings destination'),
++    };
++    return Theme(
++      data: settingsNeutralTheme(context),
++      child: Scaffold(
++        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
++        appBar: AppSettingsBreadcrumbBar(
++          title: title,
++          parentLabel: parentLabel,
++          alignWithSettingsBody: true,
++          onBack: onBack,
++        ),
++        // Actual tag pages already own their list/form scroll. Reserve the
++        // existing compact shell inset instead of nesting a second scroll.
++        body: SafeArea(top: false, child: TagSettingsTabFrame(child: child)),
++      ),
++    );
++  }
++}
+diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+index cbe8f52..b1c2098 100644
+--- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
++++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+@@ -21,6 +21,7 @@ import 'package:counter/features/lists/notes_library_preferences.dart';
+ import 'package:counter/features/planning/planning_day_start_prefs.dart';
+ import 'package:counter/features/planning/settings/default_plan_times_settings_block.dart';
+ import 'package:counter/features/profile/menu/life_os_menu_page.dart';
++import 'package:counter/features/profile/menu/life_os_settings_leaf_page.dart';
+ import 'package:counter/features/profile/menu/life_os_locale_timezone_section.dart';
+ import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
+ import 'package:counter/features/profile/profile_view.dart';
+@@ -79,6 +80,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   // Desktop retains the existing tabs and preference editors.
+   bool _mobileDetailOpen = false;
+   bool _planningDefaultTimesOpen = false;
++  LifeOsSettingsLeaf? _activeLeaf;
+   ({int start, int end})? _bounds;
+   bool _afterLast = false;
+   bool _loadingPlans = true;
+@@ -128,7 +130,7 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     FocusManager.instance.primaryFocus?.unfocus();
+     setState(() {
+       _tab = next;
+-      _mobileDetailOpen = true; _planningDefaultTimesOpen = false;
++      _mobileDetailOpen = true; _planningDefaultTimesOpen = false; _activeLeaf = null;
+     });
+     _loadSection(next);
+   }
+@@ -138,6 +140,16 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     setState(() { _mobileDetailOpen = _planningDefaultTimesOpen; _planningDefaultTimesOpen = false; });
+   }
+ 
++  void _openLeaf(LifeOsSettingsLeaf leaf) {
++    FocusManager.instance.primaryFocus?.unfocus();
++    setState(() => _activeLeaf = leaf);
++  }
++
++  void _closeLeaf() {
++    FocusManager.instance.primaryFocus?.unfocus();
++    setState(() => _activeLeaf = null);
++  }
++
+   _SettingsTab get selected => _tabs.firstWhere((e) => e.id == _tab);
+ 
+   Widget _symbol(AppMenuIconRole icon, MaterialColor family) {
+@@ -173,6 +185,13 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+         onTap: () => _open(action),
+       );
+ 
++  Widget _leafLink(String title, AppMenuIconRole icon, LifeOsSettingsLeaf leaf) =>
++      AppSettingsNavigationRow(
++        title: title, compact: true,
++        leading: _symbol(icon, selected.family),
++        onTap: () => _openLeaf(leaf),
++      );
++
+   Widget _section(String title, List<Widget> rows) => Column(
+     crossAxisAlignment: CrossAxisAlignment.stretch,
+     children: [
+@@ -300,8 +319,16 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+         AppSettingsNavigationRow(compact: true, title: t(currentLocale.value, 'plan_default_times_title'),
+           leading: _symbol(AppMenuIconRole.defaultTime, selected.family),
+           onTap: () => setState(() => _planningDefaultTimesOpen = true)),
+-        _link(tr('Фиксированное время и связь записей', 'Fixed time and record links'),
+-          AppMenuIconRole.link, LifeOsMenuAction.planningSettings),
++        _leafLink(tr('Открывать таймлайн', 'Timeline opening position'),
++          AppMenuIconRole.clock, LifeOsSettingsLeaf.timelineOpening),
++        _leafLink(tr('Фиксированное время для тегов', 'Fixed-time tags'),
++          AppMenuIconRole.shield, LifeOsSettingsLeaf.fixedTimeTags),
++        _leafLink(tr('Связь планов и записей', 'Plans and records'),
++          AppMenuIconRole.link, LifeOsSettingsLeaf.recordLink),
++        _leafLink(t(currentLocale.value, 'plan_filter_no_tags'),
++          AppMenuIconRole.tags, LifeOsSettingsLeaf.noTags),
++        _leafLink(t(currentLocale.value, 'tag_default_durations_title'),
++          AppMenuIconRole.defaultTime, LifeOsSettingsLeaf.tagDurations),
+       ]),
+       _section(tr('Местоположение и активность', 'Location & activity'), [
+         _link(tr('Отслеживание перемещений', 'Movement tracking'),
+@@ -407,12 +434,12 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+       _form(tr('Иконки категорий', 'Category icons'),
+         CategoryIconCollectionPreference(isRussian: _ru)),
+       _section(tr('Теги', 'Tags'), [
+-        _link(tr('Управление тегами', 'Manage tags'),
+-          AppMenuIconRole.tags, LifeOsMenuAction.tags),
+-        _link(tr('Внешний вид тегов', 'Tag appearance'),
+-          AppMenuIconRole.theme, LifeOsMenuAction.tagAppearance),
+-        _link(tr('Длительность по тегам', 'Duration by tag'),
+-          AppMenuIconRole.defaultTime, LifeOsMenuAction.tagDurations),
++        _leafLink(tr('Управление тегами', 'Manage tags'),
++          AppMenuIconRole.tags, LifeOsSettingsLeaf.tagManager),
++        _leafLink(tr('Внешний вид тегов', 'Tag appearance'),
++          AppMenuIconRole.theme, LifeOsSettingsLeaf.tagAppearance),
++        _leafLink(tr('Длительность по тегам', 'Duration by tag'),
++          AppMenuIconRole.defaultTime, LifeOsSettingsLeaf.tagDurations),
+       ]),
+       _section(tr('Люди и связи', 'People & relationships'), [
+         _link(tr('Список людей и круги', 'People and circles'),
+@@ -532,8 +559,8 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+         _link(tr('Календари', 'Calendars'), AppMenuIconRole.calendar,
+           LifeOsMenuAction.calendars,
+           subtitle: tr('Google и Microsoft', 'Google and Microsoft')),
+-        _link(tr('Контакты', 'Contacts'),
+-          AppMenuIconRole.people, LifeOsMenuAction.peopleSources),
++        _leafLink(tr('Контакты', 'Contacts'),
++          AppMenuIconRole.people, LifeOsSettingsLeaf.contacts),
+         _link(tr('Сон и здоровье', 'Sleep & health'),
+           AppMenuIconRole.health, LifeOsMenuAction.sleep,
+           subtitle: 'Xiaomi / Mi Fitness'),
+@@ -816,10 +843,20 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   @override
+   Widget build(BuildContext context) {
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+-    final content = Theme(
++    final leaf = _activeLeaf;
++    final content = leaf != null
++        ? LifeOsSettingsLeafPage(
++            key: ValueKey(leaf),
++            leaf: leaf,
++            parentLabel: _ru ? selected.ru : selected.en,
++            onBack: _closeLeaf,
++          )
++        : Theme(
+       data: settingsNeutralTheme(context),
+       child: Builder(builder: (context) => desktop
+-          ? AppSettingsPageBody(children: [
++          ? AppSettingsPageBody(
++              key: PageStorageKey('settings-${widget.shellTabIndex}-$_tab-$_planningDefaultTimesOpen'),
++              children: [
+               if (_planningDefaultTimesOpen)
+                 AppSettingsBackHeader(
+                   parentLabel: tr('Назад к планированию', 'Back to Planning'),
+@@ -845,7 +882,9 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+               header: _mobilePinnedHeader(),
+               child: KeyedSubtree(
+                 key: ValueKey(_mobileDetailOpen ? 'detail-$_tab' : 'settings-home'),
+-                child: AppSettingsPageBody(transparentBackground: true, children: [
++                child: AppSettingsPageBody(
++                  key: PageStorageKey('settings-${widget.shellTabIndex}-${_mobileDetailOpen ? _tab : 'home'}-$_planningDefaultTimesOpen'),
++                  transparentBackground: true, children: [
+                   // Compact first-screen spacing. The approved glass feather
+                   // and pinned heading live in a separate overlay above this
+                   // scrolling content; neither needs any visual adjustment.
+@@ -858,20 +897,29 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+             )),
+     );
+     final activeTab = widget.activeTab;
+-    if (activeTab == null || desktop) return content;
++    Widget backScope(bool active) {
++      final returnToParent = active &&
++          (_activeLeaf != null || (!desktop && _mobileDetailOpen));
++      return PopScope(
++        canPop: !returnToParent,
++        onPopInvokedWithResult: (didPop, _) {
++          if (didPop || !returnToParent) return;
++          if (_activeLeaf != null) {
++            _closeLeaf();
++          } else {
++            _backToMobileSettings();
++          }
++        },
++        child: content,
++      );
++    }
++    // Only the active settings destination may intercept platform/system Back.
++    // Standalone hosts retain their existing outer route except on a local leaf.
++    if (activeTab == null) return _activeLeaf == null ? content : backScope(true);
+     return ValueListenableBuilder<int>(
+       valueListenable: activeTab,
+-      builder: (context, currentTab, _) {
+-        final shouldReturnToIndex =
+-            currentTab == widget.shellTabIndex && _mobileDetailOpen;
+-        return PopScope(
+-          canPop: !shouldReturnToIndex,
+-          onPopInvokedWithResult: (didPop, _) {
+-            if (!didPop && shouldReturnToIndex) _backToMobileSettings();
+-          },
+-          child: content,
+-        );
+-      },
++      builder: (context, currentTab, _) =>
++          backScope(currentTab == widget.shellTabIndex),
+     );
+   }
+ }
+diff --git a/lib/features/settings/people/people_settings_page_impl.dart b/lib/features/settings/people/people_settings_page_impl.dart
+index 911e354..2d60fe1 100644
+--- a/lib/features/settings/people/people_settings_page_impl.dart
++++ b/lib/features/settings/people/people_settings_page_impl.dart
+@@ -24,11 +24,15 @@ class PeopleSettingsPage extends StatefulWidget {
+     this.initialSection = PeopleSettingsDestination.people,
+     this.onBackToMenu,
+     this.activeTab,
++    this.sourcesOnly = false,
+   });
+ 
+   final PeopleSettingsDestination initialSection;
+   final VoidCallback? onBackToMenu;
+   final ValueListenable<int>? activeTab;
++  /// The Contacts integration leaf displays only the existing source editor;
++  /// the ordinary People / Circles / Sources workspace is unchanged.
++  final bool sourcesOnly;
+ 
+   @override
+   State<PeopleSettingsPage> createState() => _PeopleSettingsPageState();
+@@ -47,7 +51,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
+   @override
+   void initState() {
+     super.initState();
+-    _section = widget.initialSection;
++    _section = widget.sourcesOnly ? PeopleSettingsDestination.sources : widget.initialSection;
+     unawaited(_loadHome());
+   }
+ 
+@@ -139,13 +143,15 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
+   Widget build(BuildContext context) {
+     final embeddedInShell = widget.onBackToMenu != null;
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
++    final ru = _locale.toLowerCase().startsWith('ru');
+     final page = Theme(
+       data: settingsNeutralTheme(context),
+       child: Scaffold(
+-        appBar: embeddedInShell && desktop ? null : AppSettingsBreadcrumbBar(
+-          parentLabel: _locale.toLowerCase().startsWith('ru')
+-              ? 'Настройки' : 'Settings',
+-          title: peopleT(_locale, 'title'),
++        appBar: embeddedInShell && desktop && !widget.sourcesOnly ? null : AppSettingsBreadcrumbBar(
++          parentLabel: widget.sourcesOnly
++              ? (ru ? 'Интеграции' : 'Integrations')
++              : (ru ? 'Настройки' : 'Settings'),
++          title: widget.sourcesOnly ? (ru ? 'Контакты' : 'Contacts') : peopleT(_locale, 'title'),
+           onBack: widget.onBackToMenu ??
+               () => Navigator.of(context).maybePop(),
+           actions: [
+@@ -158,7 +164,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
+         ),
+         body: AppSettingsPageBody(
+           children: [
+-            if (embeddedInShell && desktop) ...[
++            if (embeddedInShell && desktop && !widget.sourcesOnly) ...[
+               Row(children: [
+                 Expanded(
+                   child: Text(
+@@ -176,6 +182,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
+               ]),
+               const SizedBox(height: 12),
+             ],
++            if (!widget.sourcesOnly) ...[
+             Text(
+               peopleT(_locale, 'subtitle'),
+               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+@@ -210,6 +217,7 @@ class _PeopleSettingsPageState extends State<PeopleSettingsPage> {
+               },
+             ),
+             const SizedBox(height: 16),
++            ],
+             if (_loading)
+               const Padding(
+                 padding: EdgeInsets.symmetric(vertical: 48),
+diff --git a/test/settings_leaf_routes_test.dart b/test/settings_leaf_routes_test.dart
+new file mode 100644
+index 0000000..b9d4433
+--- /dev/null
++++ b/test/settings_leaf_routes_test.dart
+@@ -0,0 +1,521 @@
++import 'dart:convert';
++import 'dart:io';
++import 'dart:typed_data';
++import 'dart:ui' as ui;
++
++import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
++import 'package:counter/app/shell/phone/phone_shell_frame.dart';
++import 'package:counter/app/shell/phone/shell_bottom_navigation.dart';
++import 'package:counter/core/theme.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
++import 'package:counter/data/database_service.dart';
++import 'package:counter/data/local_sync/sync_manager.dart';
++import 'package:counter/data/time_view_fixed_time_policy.dart';
++import 'package:counter/features/planning/planning_day_start_prefs.dart';
++import 'package:counter/features/planning/planning_quick_add_tags_controller.dart';
++import 'package:counter/features/profile/menu/life_os_menu_page.dart';
++import 'package:counter/features/profile/menu/life_os_planning_settings_page.dart';
++import 'package:counter/features/profile/menu/life_os_settings_leaf_page.dart';
++import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
++import 'package:counter/features/profile/tag_default_duration_settings_view.dart';
++import 'package:counter/features/profile/tag_manager_page.dart';
++import 'package:counter/features/profile/tag_settings_hub.dart';
++import 'package:counter/features/profile/tag_settings_view.dart';
++import 'package:counter/features/settings/people/people_settings_page.dart';
++import 'package:counter/features/settings/people/people_sources_section.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_localizations/flutter_localizations.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:http/http.dart' as http;
++import 'package:http/testing.dart';
++import 'package:pocketbase/pocketbase.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++const _capture = bool.fromEnvironment('SETTINGS_LEAF_CAPTURE');
++const _owner = 'testaccount0001';
++const _tagId = 'testplantag0001';
++const _frameKey = ValueKey('settings-leaf-fixture-frame');
++
++Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
++  for (var i = 0; i < 80 && !condition(); i++) {
++    await tester.pump(const Duration(milliseconds: 50));
++  }
++  expect(condition(), isTrue);
++  await tester.pump(const Duration(milliseconds: 350));
++  expect(tester.takeException(), isNull);
++}
++
++Future<Object?> _tapText(
++  WidgetTester tester,
++  String label, {
++  bool collectLayoutFailure = false,
++}) async {
++  final finder = find.text(label).first;
++  await tester.ensureVisible(finder);
++  await tester.pump(const Duration(milliseconds: 300));
++  await tester.tap(finder);
++  await tester.pump(const Duration(milliseconds: 350));
++  final error = tester.takeException();
++  if (!collectLayoutFailure) expect(error, isNull);
++  return error;
++}
++
++Future<void> _captureFrame(WidgetTester tester, String label) async {
++  if (!_capture) return;
++  await tester.pump(const Duration(milliseconds: 300));
++  await tester.runAsync(() async {
++    final boundary = tester.renderObject<RenderRepaintBoundary>(
++      find.byKey(_frameKey),
++    );
++    final image = await boundary.toImage(pixelRatio: 1);
++    final data = await image.toByteData(format: ui.ImageByteFormat.png);
++    image.dispose();
++    final dir = Directory('review-evidence/batch-a-after')
++      ..createSync(recursive: true);
++    File('${dir.path}/$label.png').writeAsBytesSync(data!.buffer.asUint8List());
++  });
++}
++
++class _OfflineConnectivity extends ConnectivityPlatform {
++  @override
++  Future<List<ConnectivityResult>> checkConnectivity() async => [
++    ConnectivityResult.none,
++  ];
++
++  @override
++  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
++      const Stream<List<ConnectivityResult>>.empty();
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  setUpAll(() async {
++    if (!_capture) return;
++    for (final (family, path) in <(String, String)>[
++      ('Onest', 'assets/fonts/Onest-Variable.ttf'),
++      (
++        'MaterialIcons',
++        'build/unit_test_assets/fonts/MaterialIcons-Regular.otf',
++      ),
++      (
++        'packages/fluentui_system_icons/FluentSystemIcons-Regular',
++        'build/unit_test_assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf',
++      ),
++      (
++        'packages/fluentui_system_icons/FluentSystemIcons-Filled',
++        'build/unit_test_assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Filled.ttf',
++      ),
++    ]) {
++      final loader = FontLoader(family)
++        ..addFont(
++          Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
++        );
++      await loader.load();
++    }
++  });
++
++  testWidgets('approved Settings leaves stay inside shell and use actual owners', (
++    tester,
++  ) async {
++    final priorErrorHandler = FlutterError.onError;
++    FlutterError.onError = (details) {
++      debugPrint(details.toString());
++      priorErrorHandler?.call(details);
++    };
++    addTearDown(() => FlutterError.onError = priorErrorHandler);
++    final layoutFailures = <String>[];
++    final priorLocale = currentLocale.value;
++    currentLocale.value = 'en';
++    addTearDown(() => currentLocale.value = priorLocale);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetDevicePixelRatio);
++    addTearDown(tester.view.resetPhysicalSize);
++    SharedPreferences.setMockInitialValues({
++      'planning_time_view_opening_lead_minutes_v1': 60,
++      'plans_record_link_suggestions_enabled': true,
++      PlanningQuickAddTagsController.prefsKeyNoTagsVisible: true,
++    });
++    PlanningSheetTimelinePrefs.resetVisibleDayRangeCacheForTesting();
++    final previousConnectivity = ConnectivityPlatform.instance;
++    ConnectivityPlatform.instance = _OfflineConnectivity();
++    addTearDown(() => ConnectivityPlatform.instance = previousConnectivity);
++    final db = DatabaseService.instance;
++    final active = ValueNotifier<int>(7);
++    addTearDown(active.dispose);
++    final actions = <LifeOsMenuAction>[];
++    final requests = <String>[];
++    final token =
++        'fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})))}.unused';
++    http.Response page(List<Map<String, Object?>> items) => http.Response(
++      jsonEncode({
++        'page': 1,
++        'perPage': 500,
++        'totalPages': 1,
++        'totalItems': items.length,
++        'items': items,
++      }),
++      200,
++      headers: {'content-type': 'application/json'},
++    );
++
++    try {
++      await http.runWithClient(
++        () async {
++          await tester.runAsync(() async {
++            await db.ensurePocketBaseReady(verifyReachability: false);
++            db.pocketBase.authStore.save(
++              token,
++              RecordModel.fromJson({
++                'id': _owner,
++                'user_id': _owner,
++                'primary_language': 'en',
++                'preferred_timezone': 'UTC',
++              }),
++            );
++            db.debugActivateRecordBrainTestHarness(
++              userId: _owner,
++              categories: [],
++            );
++          });
++
++          for (final width in [390.0, 1440.0]) {
++            final compact = width < 900;
++            tester.view.physicalSize = Size(width, 900);
++            final settings = LifeOsSettingsTabsPage(
++              onAction: actions.add,
++              activeTab: active,
++            );
++            await tester.pumpWidget(
++              MaterialApp(
++                key: ValueKey(width),
++                theme: appLightTheme,
++                debugShowCheckedModeBanner: false,
++                locale: const Locale('en'),
++                supportedLocales: const [Locale('en'), Locale('ru')],
++                localizationsDelegates: GlobalMaterialLocalizations.delegates,
++                home: RepaintBoundary(
++                  key: _frameKey,
++                  child: Scaffold(
++                    extendBody: compact,
++                    body: compact
++                        ? PhoneShellFrame(child: settings)
++                        : Row(
++                            children: [
++                              const SizedBox(
++                                key: ValueKey('desktop-primary-shell'),
++                                width: 220,
++                                child: Center(child: Text('LIFE OS')),
++                              ),
++                              Expanded(child: settings),
++                            ],
++                          ),
++                    bottomNavigationBar: compact
++                        ? PhoneShellBottomNavigation(
++                            viewportWidth: width,
++                            selectedIndex: 4,
++                            onDestinationSelected: (_) {},
++                          )
++                        : null,
++                  ),
++                ),
++              ),
++            );
++            await tester.pumpAndSettle();
++            void expectShell() {
++              expect(
++                compact
++                    ? find.byType(ShellCompactBottomNav)
++                    : find.byKey(const ValueKey('desktop-primary-shell')),
++                findsOneWidget,
++              );
++              expect(active.value, 7);
++              expect(actions, isEmpty);
++            }
++
++            await _tapText(tester, 'Planning');
++            await _pumpUntil(
++              tester,
++              () =>
++                  find.text('Timeline opening position').evaluate().isNotEmpty,
++            );
++            expect(find.text('Fixed time and record links'), findsNothing);
++            await _captureFrame(tester, '${width.toInt()}-planning-parent');
++
++            const planningLeaves = <(String, PlanningSettingsRule)>[
++              (
++                'Timeline opening position',
++                PlanningSettingsRule.timelineOpening,
++              ),
++              ('Fixed-time tags', PlanningSettingsRule.fixedTags),
++              ('Plans and records', PlanningSettingsRule.recordLink),
++              ('No Tags', PlanningSettingsRule.noTags),
++            ];
++            double planningScrollOffset() => tester
++                .state<ScrollableState>(
++                  find
++                      .descendant(
++                        of: find.byKey(
++                          const PageStorageKey('settings-7-planning-false'),
++                        ),
++                        matching: find.byType(Scrollable),
++                      )
++                      .first,
++                )
++                .position
++                .pixels;
++            for (final (label, rule) in planningLeaves) {
++              await tester.ensureVisible(find.text(label));
++              await tester.pump(const Duration(milliseconds: 300));
++              final parentOffset = planningScrollOffset();
++              await _tapText(tester, label);
++              await _pumpUntil(
++                tester,
++                () => find
++                    .byType(LifeOsPlanningSettingsPage)
++                    .evaluate()
++                    .isNotEmpty,
++              );
++              expectShell();
++              final pageWidget = tester.widget<LifeOsPlanningSettingsPage>(
++                find.byType(LifeOsPlanningSettingsPage),
++              );
++              expect(pageWidget.initialRule, rule);
++              expect(find.text('Planning & time'), findsNothing);
++              expect(find.text('Visible day hours'), findsNothing);
++              expect(find.byType(AppSettingsBreadcrumbBar), findsOneWidget);
++
++              switch (rule) {
++                case PlanningSettingsRule.timelineOpening:
++                  await _pumpUntil(
++                    tester,
++                    () => find.text('Now').evaluate().isNotEmpty,
++                  );
++                  final nextOpening = PlanningSheetTimelinePrefs.openingLeadMinutes == 0 ? -1 : 0;
++                  await _tapText(tester, nextOpening == 0 ? 'Now' : 'Day start');
++                  expect(
++                    (await SharedPreferences.getInstance()).getInt(
++                      'planning_time_view_opening_lead_minutes_v1',
++                    ),
++                    nextOpening,
++                  );
++                  break;
++                case PlanningSettingsRule.fixedTags:
++                  await _pumpUntil(
++                    tester,
++                    () => find.text('Fixture tag').evaluate().isNotEmpty,
++                  );
++                  final chip = find.widgetWithText(FilterChip, 'Fixture tag');
++                  final wasSelected = tester.widget<FilterChip>(chip).selected;
++                  await tester.tap(chip);
++                  await tester.pumpAndSettle();
++                  expect(
++                    (await TimeViewFixedTagPrefs.load()).contains(_tagId),
++                    !wasSelected,
++                  );
++                  break;
++                case PlanningSettingsRule.recordLink:
++                  final row = find.widgetWithText(
++                    SwitchListTile,
++                    'Suggest linking records to plans',
++                  );
++                  await _pumpUntil(tester, () => row.evaluate().isNotEmpty);
++                  final before = tester.widget<SwitchListTile>(row).value;
++                  await tester.tap(row);
++                  await tester.pumpAndSettle();
++                  expect(
++                    (await SharedPreferences.getInstance()).getBool(
++                      'plans_record_link_suggestions_enabled',
++                    ),
++                    !before,
++                  );
++                  break;
++                case PlanningSettingsRule.noTags:
++                  final row = find.widgetWithText(SwitchListTile, 'No Tags');
++                  await _pumpUntil(tester, () => row.evaluate().isNotEmpty);
++                  final before = tester.widget<SwitchListTile>(row).value;
++                  await tester.tap(row);
++                  await tester.pumpAndSettle();
++                  expect(
++                    (await SharedPreferences.getInstance()).getBool(
++                      PlanningQuickAddTagsController.prefsKeyNoTagsVisible,
++                    ),
++                    !before,
++                  );
++                  break;
++              }
++              await _captureFrame(
++                tester,
++                '${width.toInt()}-planning-${rule.name}',
++              );
++              if (rule == PlanningSettingsRule.recordLink) {
++                final route = ModalRoute.of(
++                  tester.element(find.byType(LifeOsSettingsLeafPage)),
++                )!;
++                expect(route.popDisposition, RoutePopDisposition.doNotPop);
++                active.value = 1;
++                await tester.pump();
++                expect(
++                  route.popDisposition,
++                  isNot(RoutePopDisposition.doNotPop),
++                );
++                active.value = 7;
++                await tester.pump();
++                await tester.binding.handlePopRoute();
++              } else {
++                await tester.tap(
++                  find.descendant(
++                    of: find.byType(AppSettingsBreadcrumbBar),
++                    matching: find.byTooltip('Planning'),
++                  ),
++                );
++              }
++              await tester.pumpAndSettle();
++              expect(find.byType(LifeOsSettingsLeafPage), findsNothing);
++              expect(find.text('Timeline opening position'), findsOneWidget);
++              expect(planningScrollOffset(), closeTo(parentOffset, 1));
++              expectShell();
++            }
++            // Compact view returns to settings index before selecting Organization.
++            if (compact) {
++              await tester.tap(find.byTooltip('Back to settings'));
++              await tester.pumpAndSettle();
++            }
++            await _tapText(tester, 'Organization');
++            await _captureFrame(tester, '${width.toInt()}-organization-parent');
++            for (final (label, type) in <(String, Type)>[
++              ('Manage tags', TagManagerPage),
++              ('Tag appearance', TagSettingsView),
++              ('Duration by tag', TagDefaultDurationSettingsView),
++            ]) {
++              final error = await _tapText(
++                tester,
++                label,
++                collectLayoutFailure: type == TagSettingsView,
++              );
++              if (error != null) {
++                layoutFailures.add('$width $label: $error');
++                debugPrint('VISIBLE LAYOUT FAILURE: ${layoutFailures.last}');
++              }
++              await _pumpUntil(
++                tester,
++                () => find.byType(type).evaluate().isNotEmpty,
++              );
++              expectShell();
++              expect(find.byType(TagSettingsHub), findsNothing);
++              expect(find.byType(TabBar), findsNothing);
++              expect(find.byType(AppSettingsBreadcrumbBar), findsOneWidget);
++              if (type != TagSettingsView) {
++                await _pumpUntil(
++                  tester,
++                  () => find.text('Fixture tag').evaluate().isNotEmpty,
++                );
++              }
++              await _captureFrame(
++                tester,
++                '${width.toInt()}-tags-${type.toString()}',
++              );
++              await tester.tap(
++                find.descendant(
++                  of: find.byType(AppSettingsBreadcrumbBar),
++                  matching: find.byTooltip('Organization'),
++                ),
++              );
++              await tester.pumpAndSettle();
++              expect(find.byType(LifeOsSettingsLeafPage), findsNothing);
++              expect(find.text('Manage tags'), findsOneWidget);
++            }
++            if (compact) {
++              await tester.tap(find.byTooltip('Back to settings'));
++              await tester.pumpAndSettle();
++            }
++            await _tapText(tester, 'Integrations');
++            await _captureFrame(tester, '${width.toInt()}-integrations-parent');
++            await _tapText(tester, 'Contacts');
++            await _pumpUntil(
++              tester,
++              () => find.byType(PeopleSourcesSection).evaluate().isNotEmpty,
++            );
++            await _pumpUntil(
++              tester,
++              () => find.byType(AppSettingsGridCard).evaluate().isNotEmpty,
++            );
++            expectShell();
++            expect(
++              tester
++                  .widget<PeopleSettingsPage>(find.byType(PeopleSettingsPage))
++                  .sourcesOnly,
++              isTrue,
++            );
++            expect(
++              find.byType(SegmentedButton<PeopleSettingsDestination>),
++              findsNothing,
++            );
++            expect(find.text('Contacts'), findsWidgets);
++            await _captureFrame(tester, '${width.toInt()}-contacts');
++            await tester.tap(
++              find.descendant(
++                of: find.byType(AppSettingsBreadcrumbBar),
++                matching: find.byTooltip('Integrations'),
++              ),
++            );
++            await tester.pumpAndSettle();
++            expect(find.byType(LifeOsSettingsLeafPage), findsNothing);
++            expect(find.text('Calendars'), findsOneWidget);
++            expectShell();
++            expect(tester.takeException(), isNull);
++            await tester.pumpWidget(const SizedBox.shrink());
++            await tester.pump();
++          }
++        },
++        () => MockClient((req) async {
++          requests.add('${req.method} ${req.url.path}');
++          if (req.url.path.endsWith('/api/health')) {
++            return http.Response('{"code":200,"message":"ok"}', 200);
++          }
++          if (req.url.path.endsWith('/api/people-integrations/status')) {
++            return http.Response('{"integrations":[]}', 200);
++          }
++          if (req.url.path.endsWith('/tags/records')) {
++            return page([
++              {
++                'id': _tagId,
++                'user_id': _owner,
++                'tag_id': 42,
++                'name': 'Fixture tag',
++                'domain': 'plan',
++                'color': '#335577',
++                'icon': 'star',
++                'sort_order': 0,
++                'default_plan_duration_minutes': 30,
++              },
++            ]);
++          }
++          if (req.url.path.endsWith('/people/records') ||
++              req.url.path.endsWith('/people_circles/records') ||
++              req.url.path.endsWith('/people_source_contacts/records')) {
++            return page([]);
++          }
++          throw StateError(
++            'Unexpected fixture request: ${req.method} ${req.url.path}',
++          );
++        }),
++      );
++      expect(requests.any((r) => r.contains('people_source_contacts')), isTrue);
++      expect(requests.every((r) => r.startsWith('GET ')), isTrue);
++      // Fail at the end, not at the first pre-existing layout defect, so the
++      // independent remaining routes are still exercised and captured.
++      expect(layoutFailures, isEmpty, reason: 'Visible layout defects remain');
++    } finally {
++      await tester.runAsync(() async {
++        await SyncManager.instance.dispose();
++        db.clearLocalStateOnSignOut();
++        db.debugResetRecordBrainTestHarness();
++      });
++      PlanningSheetTimelinePrefs.resetVisibleDayRangeCacheForTesting();
++    }
++  });
++}
