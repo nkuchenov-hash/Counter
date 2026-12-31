@@ -1,0 +1,89 @@
+HOME 390 - heading "Дизайн-система · кандидат" [level=2]
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - group "Основы Компоненты · Atomic Design":
+    - textbox "Поиск компонента"
+    - button "По экранам"
+    - button "Шрифты"
+    - button "Типографика"
+    - button "Цвета"
+    - button "Отступы"
+    - button "Сетка"
+    - button "Иконки"
+    - button "Скругления и тени"
+    - button "Атомы"
+    - button "Молекулы"
+    - button "Организмы"
+    - button "Шаблоны"
+SAFETY 390 12 [] [] [] []
+HOME 1440 - heading "Дизайн-система · кандидат" [level=2]
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox "Поиск компонента"
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Основы Компоненты · Atomic Design Срезы":
+    - button "Шрифты"
+    - button "Типографика"
+    - button "Цвета"
+    - button "Отступы"
+    - button "Сетка"
+    - button "Иконки"
+    - button "Скругления и тени"
+    - button "Атомы"
+    - button "Молекулы"
+    - button "Организмы"
+    - button "Шаблоны"
+    - button "По экранам"
+SEARCH 1440 AppButton - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppButton
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Результаты поиска":
+    - button "Фильтры"
+  - 'button "Кнопка Параметры: Кнопка"':
+    - 'button "Параметры: Кнопка"'
+    - button "Пример"
+SAFETY 1440 24 [] [] [] []
