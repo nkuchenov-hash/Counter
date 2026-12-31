@@ -1,0 +1,34 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_ab_pinned_leaf_review_test.dart
+00:00 +0: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_ab_pinned_leaf_review_test.dart: (setUpAll)
+00:00 +0: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_ab_pinned_leaf_review_test.dart: A+B actual pinned route retains phone/desktop nav and local Lists menu, zero network writes
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@1703271368' has not been initialized.
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@1703271368' has not been initialized.
+#0      FlutterLocalNotificationsPlatform._instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart)
+#1      FlutterLocalNotificationsPlatform.instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart:20:60)
+#2      FlutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:56:43)
+#3      FlutterLocalNotificationsPlugin.initialize (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:132:14)
+#4      NotificationService._initInner (package:counter/services/notification_service.dart:111:32)
+<asynchronous suspension>
+
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1703271368' has not been initialized.
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1703271368' has not been initialized.
+00:14 +1: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_ab_pinned_leaf_review_test.dart: (tearDownAll)
+00:14 +1: loading /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart
+00:18 +1: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: (setUpAll)
+00:18 +1: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: existing device keys, legacy migration, order and manual filter invalidation
+00:18 +2: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: serialized rapid saves and reload retain newest order without stale overwrite
+00:18 +3: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: actual pinned editor tree Save/Cancel and parent return
+00:23 +4: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: mixed Lists menu draft retained across mode changes, save callback exact
+00:26 +5: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/notes_pinned_categories_preferences_test.dart: (tearDownAll)
+00:27 +5: loading /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart
+00:31 +5: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: private view tokens map exact PB IDs and snapshot hierarchy, including archive
+00:31 +6: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: actual category tree: expand, nested search, archived, exact string, cancel, all
+00:37 +7: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: profile date default, canonical manual input, invalid interval, cancel, clear, types invalidation
+00:43 +8: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: snapshot revoked on owner change and rejects late load/rapid re-login
+00:45 +9: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: same-owner category snapshot refresh and foreign snapshot rejection
+00:46 +10: /workspace/scratch/95ef00e2bb28/settings-abcd-review/test/settings_export_snapshot_test.dart: authoritative auth store loss closes snapshot even if profile alias is stale
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+00:46 +11: All tests passed!
