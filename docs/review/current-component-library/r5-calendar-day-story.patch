@@ -1,0 +1,66 @@
+--- a/lib/component_library_main.dart
++++ b/lib/component_library_main.dart
+@@ -46,6 +46,7 @@
+ import 'package:counter/l10n/dictionary.dart';
+ import 'component_library_index.dart';
+ import 'component_library_foundations.dart';
++import 'package:counter/component_library_calendar_day.dart';
+ import 'package:counter/features/timeline/timeline_record_card.dart';
+ import 'package:counter/features/timeline/timeline_header_controls.dart';
+ import 'package:counter/core/widgets/global_app_header.dart';
+@@ -107,7 +108,7 @@
+  void choose(Map<String,dynamic> e){setState((){detailTrail.clear();selected=e['name'];});}
+  void openRelated(String name){if(name==selected||!componentIndex.any((e)=>e['name']==name))return;setState((){if(selected.isNotEmpty)detailTrail.add(selected);selected=name;});}
+  void selectImplementation(String name)=>setState(()=>selected=name);
+- List<Map<String,dynamic>> visualGroups(List<Map<String,dynamic>> source,{bool onlyReference=false}){final groups=<String,List<Map<String,dynamic>>>{};for(final e in source){if(onlyReference&&e['visualReference']!=true)continue;groups.putIfAbsent((e['designFamily']??e['name']) as String,()=>[]).add(e);}final preferred=<String,String>{'icon':'CategorySvgIcon','icon-button':'AppIconButton','button':'AppButton','input':'AppTextField','checkbox':'PlanCardCheckbox','tab':'AppTextModeTab','badge':'CategoryChip','plan-card':'PlanCard','navigation-item':'AppSettingsNavigationRow','switch-row':'AppSettingsControlRow','header':'AppHeaderPage','back-header':'AppSettingsBreadcrumbBar','neutral-card':'AppSettingsGridCard','section-card':'AppSettingsNavigationGroup'};return [for(final entry in groups.entries)groupCard(entry.key,entry.value,preferred[entry.key])];}
++ List<Map<String,dynamic>> visualGroups(List<Map<String,dynamic>> source,{bool onlyReference=false}){final groups=<String,List<Map<String,dynamic>>>{};for(final e in source){if(onlyReference&&e['visualReference']!=true)continue;groups.putIfAbsent((e['designFamily']??e['name']) as String,()=>[]).add(e);}final preferred=<String,String>{'icon':'CategorySvgIcon','icon-button':'AppIconButton','button':'AppButton','input':'AppTextField','checkbox':'PlanCardCheckbox','tab':'AppTextModeTab','badge':'CategoryChip','day-cell':'_CalendarDayNumberBadge','plan-card':'PlanCard','navigation-item':'AppSettingsNavigationRow','switch-row':'AppSettingsControlRow','header':'AppHeaderPage','back-header':'AppSettingsBreadcrumbBar','neutral-card':'AppSettingsGridCard','section-card':'AppSettingsNavigationGroup'};return [for(final entry in groups.entries)groupCard(entry.key,entry.value,preferred[entry.key])];}
+  Map<String,dynamic> groupCard(String key,List<Map<String,dynamic>> matches,String? pref){final all=componentIndex.where((e)=>(e['designFamily']??e['name'])==key).toList();final candidates=matches.where((e)=>e['live']==true).toList();final rep=candidates.isEmpty?matches.first:candidates.firstWhere((e)=>e['name']==pref,orElse:()=>candidates.first);return {...rep,'title':rep['familyTitle']??rep['title'],'variantCount':all.length,'liveVariantCount':all.where((e)=>e['live']==true).length,'familyKey':key};}
+  void back(){setState((){if(selected.isNotEmpty){selected=detailTrail.isEmpty?'':detailTrail.removeLast();}else if(query.isNotEmpty){query='';ctrl.clear();}else if(section=='По экранам'&&screenFilter!='Все'){clearFilters();}else if(filtered){clearFilters();section='';}else{section='';}});}
+  Widget searchField()=>AppTextField(controller:ctrl,variant:AppTextFieldVariant.search,hintText:'Поиск компонента',onChanged:(v)=>setState((){query=v;selected='';}));
+@@ -147,6 +148,8 @@
+  'GlobalAppHeader':'Общий заголовок приложения с датой, живыми часами и часовым поясом. Здесь дата меняется в стенде, изменение профиля отключено.',
+  'TimelineHeaderControls':'Верхние действия экрана записей: список/статистика, быстрый ввод и запуск активности.',
+  'TimelineRecordCard':'Одна карточка записи отвечает и за завершённую, и за активную запись. В активном состоянии показывает «Стоп»; здесь действия меняют только демо-запись.',
++ '_CalendarDayNumberBadge':'Номер дня в месячной сетке календаря. Выбор выполняется нажатием всей ячейки, номер отражает текущий, сегодняшний, выбранный или соседний месяц.',
++ 'CalendarMonthDayCell':'Ячейка месячной сетки, которая содержит номер дня и список событий. На стенде показана без событий; нажатие выбирает дату.',
+  'CategoryChip':'Компактно показывает категорию или тег, включая цвет, название и значок. Режим отображения выбирается отдельно.',
+  'CategorySvgIcon':'Отрисовывает оригинальный значок категории; поддерживает Regular/Filled, цвет и размер.',
+  'AppSettingsMenuIcon':'Значок назначения в меню настроек; общий контейнер 42 dp и glyph 22 dp.',
+@@ -201,7 +204,7 @@
+  Widget code(BuildContext c,String s)=>SelectableText(s,style:Theme.of(c).textTheme.bodyMedium?.copyWith(height:1.45));
+  Widget closed(BuildContext c,{required String title,required Widget child})=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(c).textTheme.titleLarge),const SizedBox(height:8),child]));
+  String usage(Map<String,dynamic> e){final n=e['name'] as String;final known=componentUsage[n];if(known!=null)return known;if(e['kind']=='gap')return 'Общий компонент готовится.';if(e['kind']=='token')return 'Владелец параметров визуального оформления. Сам по себе не является интерактивным виджетом.';final screens=(e['screens'] as Map? ?? {}).keys.where((s)=>s!='Каталог дизайн-системы').take(3).join(', ');return screens.isNotEmpty?'${e['title']} используется в составе экранов: $screens. Не заменяет весь экран и не считается автоматически общим компонентом.':'${e['title']} — ${e['scope']}. Его назначение и фактические вызовы доступны ниже.';}
+- @override Widget build(BuildContext context){final theme=Theme.of(context),e=entry;final List<dynamic> consumers=e['consumers'],tokens=e['tokens'],spec=e['spec'];final String name=e['name'];final wide=MediaQuery.sizeOf(context).width>=820;final screens=(e['screens'] as Map? ?? {});final available=implementations.where((v)=>v['live']==true).toList();final familyControl=available.length>1?PlaygroundSelector(label:'Вариант',value:name,options:{for(final v in available)v['name']:v['title']},onChanged:onImplementation):null;return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
++ @override Widget build(BuildContext context){final theme=Theme.of(context),e=entry;final List<dynamic> consumers=e['consumers'],tokens=e['tokens'],spec=e['spec'];final String name=e['name'];final wide=MediaQuery.sizeOf(context).width>=820;final screens=(e['screens'] as Map? ?? {});final available=implementations.where((v)=>v['live']==true&&v['hostOnly']!=true).toList();final familyControl=available.length>1?PlaygroundSelector(label:'Вариант',value:name,options:{for(final v in available)v['name']:v['title']},onChanged:onImplementation):null;return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
+    if(wide)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(e['familyTitle']??e['title']??name,style:theme.textTheme.titleLarge)),
+    if(e['live']==true)Story(name:name,familyControl:familyControl)else ...[AppSettingsGridCard(child:Text(e['kind']=='token'?'Параметры':'Стенд готовится',style:theme.textTheme.bodyLarge)),if(familyControl!=null)familyControl],
+    const SizedBox(height:16),
+@@ -285,6 +288,7 @@
+  final orderItems=['Первая строка','Вторая строка','Третья строка'];
+  String iconKey='dog';double iconSize=24;String tzIcon='moscow';String phase='idle';String menuGlyph='add';_GlyphChoice startGlyph=const _GlyphChoice('Добавить',icon:AppUiIcons.add),endGlyph=const _GlyphChoice('Нет');bool wideButton=false;
+  DateTime date=DateTime(2026,12,30);
++ int calendarDayNumber=15;bool calendarInMonth=true,calendarToday=false,calendarSelected=false;
+  final tagList=const [Tag(tagId:1,name:'Работа',color:'#205DBA',icon:'work'),Tag(tagId:2,name:'Спорт',color:'#388E3C',icon:'dumbbell')];
+  final picked=<Tag>[];
+  String get name=>widget.name;
+@@ -297,6 +301,12 @@
+  Widget flag(String title,bool v,ValueChanged<bool> fn)=>PlaygroundRow(label:propLabel(title),child:Align(alignment:Alignment.centerRight,child:Switch(value:v,onChanged:(x)=>setState(()=>fn(x)))));
+  List<Widget> props(){
+    final n=name,common=<Widget>[];
++   if(n=='_CalendarDayNumberBadge'||n=='CalendarMonthDayCell')return [
++    PlaygroundSelector(label:'Число',value:'$calendarDayNumber',options:{for(var i=1;i<=31;i++)'$i':'$i'},onChanged:(v)=>setState(()=>calendarDayNumber=int.parse(v))),
++    flag('Текущий месяц',calendarInMonth,(v)=>calendarInMonth=v),
++    flag('Сегодня',calendarToday,(v)=>calendarToday=v),
++    flag('Выбран',calendarSelected,(v)=>calendarSelected=v),
++   ];
+    if(n=='AppButton')return [
+     PlaygroundRow(label:'Текст',child:AppTextField(controller:label,hintText:'Текст',onChanged:(_)=>setState((){}))),
+     PlaygroundSelector(label:'Вид',value:variant,options:{for(final x in AppButtonVariant.values)x.name:displayValue(x.name)},onChanged:(v)=>setState(()=>variant=v)),
+@@ -381,6 +391,7 @@
+  Widget demo(BuildContext ctx){
+    final n=name,cs=Theme.of(ctx).colorScheme,t=Theme.of(ctx).textTheme;
+    switch(n){
++    case '_CalendarDayNumberBadge':case 'CalendarMonthDayCell':return CalendarDayBadgeReviewHost(dayNumber:calendarDayNumber,inMonth:calendarInMonth,selected:calendarSelected,isToday:calendarToday,onDayTap:(_)=>setState(()=>calendarSelected=true));
+     case 'ShellSideNavItem':return ShellSideNavItem(icon:AppUiIcons.settings,selectedIcon:AppUiIcons.settings,label:'Настройки',selected:selected,onTap:()=>setState(()=>selected=!selected));
+     case 'TimelineRecordCard':return TimelineRecordCard(vm:TimelineRecordRowVm(systemRowId:'demo-record',businessRecordId:'demo-record',rawData:const {},title:'Утренняя прогулка',subtitle:'09:00 — 10:00',categoryPath:'Здоровье',categoryColorArgb:0xFF388E3C,isPlanned:false,isCanonicalRunning:selected,showNotesIcon:false,showChecklistIcon:false,showParentIcon:false,showLinkedSubsIcon:false),onStop:(_)async{setState(()=>selected=false);},onDelete:(_)async{setState(()=>selected=false);},onEdit:()=>setState(()=>selected=!selected));
+     case 'TimelineHeaderControls':return TimelineHeaderControls(showStatsView:selected,visibleDate:DateTime.now(),visibleIsFuture:false,titleController:input,titleFocus:focus,onShowStatsViewChanged:(v)=>setState(()=>selected=v),onStart:()=>setState(()=>selected=!selected),onPlan:(){},onNewTaskForPastDate:(){});
