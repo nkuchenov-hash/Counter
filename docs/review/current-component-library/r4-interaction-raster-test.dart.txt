@@ -1,0 +1,792 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:counter/core/app_ui_icons.dart';
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
+import 'package:counter/core/widgets/tag_display_mode_scope.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/features/settings/categories/category_icon_picker.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Read-only R4 source audit. Real production widgets only. A plain scroll
+// surface is the fixture's parent; no overlay, style, pointer handler or
+// forced focus is inserted into any audited control.
+const _root = ValueKey('r4-interaction-raster-root');
+const _spec = ValueKey('audited-widget');
+final _out =
+    Platform.environment['R4_INTERACTION_CAPTURE_DIR'] ??
+    'review-evidence/interaction-raster';
+final _rows = <Map<String, Object?>>[];
+
+class _Raster {
+  const _Raster(this.bytes, this.width, this.height);
+  final Uint8List bytes;
+  final int width, height;
+  Map<String, Object?> diff(_Raster other) {
+    if (width != other.width || height != other.height)
+      return {
+        'sameDimensions': false,
+        'size': '${width}x$height',
+        'baselineSize': '${other.width}x${other.height}',
+      };
+    var changed = 0, significant = 0, maxDelta = 0, sum = 0;
+    for (var i = 0; i < bytes.length; i += 4) {
+      var peak = 0;
+      for (var c = 0; c < 3; c++) {
+        final delta = (bytes[i + c] - other.bytes[i + c]).abs();
+        if (delta > peak) peak = delta;
+        sum += delta;
+      }
+      if (peak > 0) changed++;
+      if (peak >= 4) significant++;
+      if (peak > maxDelta) maxDelta = peak;
+    }
+    final pixels = width * height;
+    return {
+      'sameDimensions': true,
+      'pixels': pixels,
+      'changedPixels': changed,
+      'significantPixels': significant,
+      'significantPercent': significant * 100 / pixels,
+      'meanChannelDelta': sum / (pixels * 3),
+      'maxChannelDelta': maxDelta,
+    };
+  }
+}
+
+Future<_Raster> _shot(
+  WidgetTester t,
+  Finder region,
+  String name, {
+  _Raster? baseline,
+  Map<String, Object?> extra = const {},
+}) async {
+  final raw = t.getRect(region);
+  final bounds = Rect.fromLTWH(
+    0,
+    0,
+    t.view.physicalSize.width,
+    t.view.physicalSize.height,
+  );
+  final expanded = raw.inflate(8).intersect(bounds);
+  final clipped = Rect.fromLTRB(
+    expanded.left.floorToDouble(),
+    expanded.top.floorToDouble(),
+    expanded.right.ceilToDouble(),
+    expanded.bottom.ceilToDouble(),
+  );
+  final w = clipped.width.toInt(), h = clipped.height.toInt();
+  expect(w, greaterThan(0));
+  expect(h, greaterThan(0));
+  final image = await t.runAsync(() async {
+    final layer = t.renderObject<RenderRepaintBoundary>(find.byKey(_root));
+    final full = await layer.toImage(pixelRatio: 1);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawImageRect(
+      full,
+      clipped,
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Paint()..filterQuality = FilterQuality.none,
+    );
+    final picture = recorder.endRecording();
+    final crop = await picture.toImage(w, h);
+    final rawData = (await crop.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    ))!;
+    final png = (await crop.toByteData(format: ui.ImageByteFormat.png))!;
+    await Directory(_out).create(recursive: true);
+    await File('$_out/$name.png').writeAsBytes(
+      png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+    );
+    final bytes = Uint8List.fromList(
+      rawData.buffer.asUint8List(rawData.offsetInBytes, rawData.lengthInBytes),
+    );
+    crop.dispose();
+    picture.dispose();
+    full.dispose();
+    return _Raster(bytes, w, h);
+  });
+  expect(image, isNotNull);
+  final r = image!;
+  _rows.add({
+    'stage': name,
+    'region': [raw.left, raw.top, raw.width, raw.height],
+    'crop': [w, h],
+    if (baseline != null) ...r.diff(baseline),
+    ...extra,
+  });
+  return r;
+}
+
+class _Case {
+  const _Case(
+    this.id,
+    this.build, {
+    this.enabled = true,
+    this.initial = false,
+    this.target,
+    this.region,
+    this.toggle = false,
+  });
+  final String id;
+  final Widget Function(bool, VoidCallback?, ValueChanged<bool>?) build;
+  final bool enabled, initial, toggle;
+  final Finder Function()? target, region;
+}
+
+const _tag = Tag(
+  tagId: 1,
+  name: 'Focus',
+  color: '#205DBA',
+  icon: 'work',
+  domain: 'plan',
+);
+const _other = Tag(
+  tagId: 2,
+  name: 'Writing',
+  color: '#C76040',
+  icon: 'star',
+  domain: 'plan',
+);
+Widget _chip(
+  bool selected,
+  VoidCallback? onTap, {
+  bool editor = false,
+  CategoryDisplayMode mode = CategoryDisplayMode.letterChip,
+}) => CategoryChip(
+  mode: mode,
+  label: 'Focus',
+  color: const Color(0xff205dba),
+  icon: AppUiIcons.star,
+  selected: selected,
+  onTap: onTap,
+  editorInteraction: editor,
+  variant: editor
+      ? CategoryChipVariant.largePicker
+      : CategoryChipVariant.compactCard,
+);
+Widget _strip(bool selected, VoidCallback? tap, {bool editor = false}) =>
+    SizedBox(
+      width: 250,
+      height: 52,
+      child: TagDisplayModeScope(
+        mode: CategoryDisplayMode.letterChip,
+        child: TagQuickPickStrip(
+          tags: const [_tag, _other],
+          selected: selected ? const [_tag] : const [],
+          onToggle: (_) => tap?.call(),
+          variant: CategoryChipVariant.largePicker,
+          editorInteraction: editor,
+          externalSelectionRing: !editor,
+          prominentVisuals: true,
+        ),
+      ),
+    );
+final _cases = <_Case>[
+  _Case(
+    'icon-standard',
+    (v, t, _) =>
+        AppIconButton(icon: AppUiIcons.star, tooltip: 'Favorite', onPressed: t),
+  ),
+  _Case(
+    'icon-selected',
+    (v, t, _) => AppIconButton(
+      icon: AppUiIcons.star,
+      tooltip: 'Favorite',
+      onPressed: t,
+      selected: v,
+    ),
+    initial: true,
+  ),
+  _Case(
+    'icon-disabled',
+    (v, t, _) =>
+        AppIconButton(icon: AppUiIcons.star, tooltip: 'Favorite', onPressed: t),
+    enabled: false,
+  ),
+  _Case(
+    'icon-frosted',
+    (v, t, _) => AppIconButton(
+      icon: AppUiIcons.arrowLeft,
+      tooltip: 'Back',
+      onPressed: t,
+      variant: AppIconButtonVariant.frosted,
+      shape: AppIconButtonShape.circular,
+      size: AppIconButtonSize.l,
+    ),
+  ),
+  _Case(
+    'checkbox',
+    (v, t, _) => PlanCardCheckbox(
+      selectMode: false,
+      isSelected: v,
+      displayIsDone: v,
+      toggleDoneEnabled: t != null,
+      onToggleDone: t,
+    ),
+    toggle: true,
+  ),
+  _Case(
+    'checkbox-selected',
+    (v, t, _) => PlanCardCheckbox(
+      selectMode: false,
+      isSelected: v,
+      displayIsDone: v,
+      toggleDoneEnabled: t != null,
+      onToggleDone: t,
+    ),
+    initial: true,
+    toggle: true,
+  ),
+  _Case(
+    'checkbox-disabled',
+    (v, t, _) => PlanCardCheckbox(
+      selectMode: false,
+      isSelected: v,
+      displayIsDone: v,
+      toggleDoneEnabled: false,
+      onToggleDone: t,
+    ),
+    enabled: false,
+  ),
+  _Case(
+    'checkbox-selection-mode',
+    (v, t, _) => PlanCardCheckbox(
+      selectMode: true,
+      isSelected: v,
+      displayIsDone: false,
+      toggleDoneEnabled: false,
+      onSelectToggle: t,
+    ),
+    initial: true,
+    toggle: true,
+  ),
+  _Case('chip-normal', (v, t, _) => _chip(v, t), toggle: true),
+  _Case('chip-editor', (v, t, _) => _chip(v, t, editor: true), toggle: true),
+  _Case(
+    'chip-editor-selected',
+    (v, t, _) => _chip(v, t, editor: true),
+    initial: true,
+    toggle: true,
+  ),
+  _Case(
+    'chip-glyph',
+    (v, t, _) => _chip(v, t, mode: CategoryDisplayMode.iconCircle),
+    toggle: true,
+  ),
+  _Case('chip-display-only', (v, t, _) => _chip(v, t), enabled: false),
+  _Case(
+    'strip-editor',
+    (v, t, _) => _strip(v, t, editor: true),
+    target: () => find.byType(CategoryChip).first,
+    region: () => find.byType(CategoryChip).first,
+    toggle: true,
+  ),
+  _Case(
+    'strip-quick',
+    (v, t, _) => _strip(v, t),
+    target: () => find.byType(CategoryChip).first,
+    region: () => find.byType(CategoryChip).first,
+    toggle: true,
+  ),
+  _Case(
+    'switch-track',
+    (v, t, change) => SizedBox(
+      width: 330,
+      child: AppSettingsControlRow(
+        title: 'Show tags',
+        value: v,
+        onChanged: change,
+      ),
+    ),
+    target: () => find.byType(Switch),
+    toggle: true,
+  ),
+  _Case(
+    'switch-label',
+    (v, t, change) => SizedBox(
+      width: 330,
+      child: AppSettingsControlRow(
+        title: 'Show tags',
+        value: v,
+        onChanged: change,
+      ),
+    ),
+    target: () => find.text('Show tags'),
+    toggle: true,
+  ),
+  _Case(
+    'switch-selected',
+    (v, t, change) => SizedBox(
+      width: 330,
+      child: AppSettingsControlRow(
+        title: 'Show tags',
+        value: v,
+        onChanged: change,
+      ),
+    ),
+    target: () => find.byType(Switch),
+    initial: true,
+    toggle: true,
+  ),
+  _Case(
+    'switch-disabled',
+    (v, t, change) => SizedBox(
+      width: 330,
+      child: AppSettingsControlRow(
+        title: 'Show tags',
+        value: v,
+        onChanged: change,
+      ),
+    ),
+    target: () => find.byType(Switch),
+    enabled: false,
+  ),
+];
+
+class _Session {
+  _Session(this.test, this.s, this.theme, this.width);
+  final WidgetTester test;
+  final _Case s;
+  final ThemeData theme;
+  final double width;
+  final count = ValueNotifier<int>(0);
+  late final state = ValueNotifier<bool>(s.initial);
+  final scroll = ScrollController();
+  Finder get target => s.target?.call() ?? find.byKey(_spec);
+  Finder get region => s.region?.call() ?? find.byKey(_spec);
+  Future<void> start() async {
+    test.view.devicePixelRatio = 1;
+    test.view.physicalSize = Size(width, 844);
+    final platform = width < 700
+        ? TargetPlatform.android
+        : TargetPlatform.windows;
+    debugDefaultTargetPlatformOverride = platform;
+    await test.pumpWidget(
+      RepaintBoundary(
+        key: _root,
+        child: MaterialApp(
+          key: UniqueKey(),
+          theme: theme.copyWith(platform: platform),
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: ListView(
+              controller: scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                const SizedBox(height: 180),
+                Center(
+                  child: Material(
+                    color: theme.colorScheme.surface,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: state,
+                      builder: (context, value, _) {
+                        final specimen = KeyedSubtree(
+                          key: _spec,
+                          child: s.build(
+                            value,
+                            s.enabled
+                                ? () {
+                                    count.value++;
+                                    if (s.toggle) state.value = !state.value;
+                                  }
+                                : null,
+                            s.enabled
+                                ? (next) {
+                                    count.value++;
+                                    state.value = next;
+                                  }
+                                : null,
+                          ),
+                        );
+                        // Switch rows use the actual shared settings card and
+                        // neutral theme, matching Notes Settings consumers.
+                        if (s.id.startsWith('switch-')) {
+                          return Theme(
+                            data: settingsNeutralTheme(context),
+                            child: AppSettingsSectionCard(
+                              title: 'Notes appearance',
+                              child: specimen,
+                            ),
+                          );
+                        }
+                        return specimen;
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 1000),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await test.pump(const Duration(milliseconds: 300));
+    expect(test.takeException(), isNull);
+    expect(target, findsOneWidget);
+  }
+
+  Future<void> end() async {
+    await test.pumpWidget(const SizedBox.shrink());
+    await test.pump();
+    scroll.dispose();
+    state.dispose();
+    count.dispose();
+  }
+
+  Map<String, Object?> status() => {
+    'callbacks': count.value,
+    'value': state.value,
+    'scrollOffset': scroll.hasClients ? scroll.offset : 0,
+    'focus': FocusManager.instance.primaryFocus?.debugLabel ?? 'none',
+  };
+}
+
+Future<void> _auditControl(
+  WidgetTester t,
+  _Case c,
+  ThemeData theme,
+  String brightness,
+) async {
+  final p = '$brightness-${c.id}';
+  // A touch in a real scroll host: first frame, 16ms, 100ms, then release.
+  var s = _Session(t, c, theme, 390);
+  await s.start();
+  var b = await _shot(t, s.region, '$p-touch-before', extra: s.status());
+  var g = await t.startGesture(
+    t.getCenter(s.target),
+    kind: PointerDeviceKind.touch,
+  );
+  await t.pump();
+  await _shot(t, s.region, '$p-touch-down0', baseline: b, extra: s.status());
+  await t.pump(const Duration(milliseconds: 16));
+  await _shot(t, s.region, '$p-touch-down16', baseline: b, extra: s.status());
+  await t.pump(const Duration(milliseconds: 84));
+  await _shot(t, s.region, '$p-touch-down100', baseline: b, extra: s.status());
+  _rows.add({
+    'check': '$p-before-release',
+    'expected': 0,
+    'actual': s.count.value,
+  });
+  await g.up();
+  await t.pump();
+  await _shot(t, s.region, '$p-touch-up0', baseline: b, extra: s.status());
+  await t.pump(const Duration(milliseconds: 250));
+  await _shot(t, s.region, '$p-touch-up250', baseline: b, extra: s.status());
+  _rows.add({
+    'check': '$p-tap-callbacks',
+    'expected': c.enabled ? 1 : 0,
+    'actual': s.count.value,
+  });
+  await s.end();
+  // Scroll wins the gesture arena; no action must fire. Capture relative to
+  // moved target bounds to distinguish pixel state from scroll translation.
+  s = _Session(t, c, theme, 390);
+  await s.start();
+  b = await _shot(t, s.region, '$p-cancel-before', extra: s.status());
+  g = await t.startGesture(
+    t.getCenter(s.target),
+    kind: PointerDeviceKind.touch,
+  );
+  await t.pump();
+  await g.moveBy(const Offset(0, -75));
+  await t.pump(const Duration(milliseconds: 16));
+  await _shot(t, s.region, '$p-cancel-move', baseline: b, extra: s.status());
+  await g.cancel();
+  await t.pump(const Duration(milliseconds: 180));
+  await _shot(t, s.region, '$p-cancel-release', baseline: b, extra: s.status());
+  _rows.add({
+    'check': '$p-scroll-cancel',
+    'expectedCallbacks': 0,
+    'actualCallbacks': s.count.value,
+    'scrollOffset': s.scroll.offset,
+    'scrollWon': s.scroll.offset > 0,
+  });
+  await s.end();
+  // Real mouse hover, release and exit on desktop. Separately test keyboard
+  // traversal, not a Focus wrapper or a synthetic visual state.
+  s = _Session(t, c, theme, 1440);
+  await s.start();
+  b = await _shot(t, s.region, '$p-mouse-before', extra: s.status());
+  final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: const Offset(8, 8));
+  await mouse.moveTo(t.getCenter(s.target));
+  await t.pump();
+  await _shot(t, s.region, '$p-mouse-hover0', baseline: b, extra: s.status());
+  await t.pump(const Duration(milliseconds: 16));
+  await _shot(t, s.region, '$p-mouse-hover16', baseline: b, extra: s.status());
+  await t.pump(const Duration(milliseconds: 84));
+  await _shot(t, s.region, '$p-mouse-hover100', baseline: b, extra: s.status());
+  await mouse.moveTo(const Offset(8, 8));
+  await t.pump(const Duration(milliseconds: 200));
+  await _shot(t, s.region, '$p-mouse-exit200', baseline: b, extra: s.status());
+  await mouse.removePointer();
+  _rows.add({
+    'check': '$p-hover-callbacks',
+    'expected': 0,
+    'actual': s.count.value,
+  });
+  await s.end();
+  s = _Session(t, c, theme, 1440);
+  await s.start();
+  b = await _shot(t, s.region, '$p-key-before', extra: s.status());
+  await t.sendKeyEvent(LogicalKeyboardKey.tab);
+  await t.pump(const Duration(milliseconds: 150));
+  await _shot(t, s.region, '$p-key-focus', baseline: b, extra: s.status());
+  await t.sendKeyEvent(LogicalKeyboardKey.space);
+  await t.pump(const Duration(milliseconds: 250));
+  await _shot(t, s.region, '$p-key-space', baseline: b, extra: s.status());
+  _rows.add({
+    'check': '$p-keyboard-callbacks',
+    'expectedIfFocusable': c.enabled ? 1 : 0,
+    'actual': s.count.value,
+  });
+  await s.end();
+}
+
+Future<void> _auditActualPicker(
+  WidgetTester t,
+  ThemeData theme,
+  String brightness,
+) async {
+  final p = '$brightness-icon-picker-segment';
+  final seg = find.byKey(const ValueKey('category-icon-style-toggle'));
+  final fill = find.text('Fill');
+  Set<bool> selected() => Set.of(t.widget<SegmentedButton<bool>>(seg).selected);
+  Future<void> open(
+    double width, {
+    String icon = 'home',
+    bool filled = false,
+  }) async {
+    t.view.physicalSize = Size(width, 844);
+    t.view.devicePixelRatio = 1;
+    final platform = width < 700
+        ? TargetPlatform.android
+        : TargetPlatform.windows;
+    debugDefaultTargetPlatformOverride = platform;
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _root,
+        child: MaterialApp(
+          key: UniqueKey(),
+          theme: theme.copyWith(platform: platform),
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('en'), Locale('ru')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showCategoryIconPicker(
+                  context,
+                  initial: CategoryIconSelection(icon, filled: filled),
+                ),
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open picker'));
+    await t.pumpAndSettle();
+    expect(seg, findsOneWidget);
+    expect(t.takeException(), isNull);
+  }
+
+  Map<String, Object?> status() => {
+    'selection': selected().toList(),
+    'fillSupported': t.widget<SegmentedButton<bool>>(seg).segments.last.enabled,
+    'callbackVisibility': 'internal state, selection transition observable',
+  };
+  await open(390);
+  var b = await _shot(t, seg, '$p-touch-before', extra: status());
+  var g = await t.startGesture(
+    t.getCenter(fill),
+    kind: PointerDeviceKind.touch,
+  );
+  await t.pump();
+  await _shot(t, seg, '$p-touch-down0', baseline: b, extra: status());
+  await t.pump(const Duration(milliseconds: 16));
+  await _shot(t, seg, '$p-touch-down16', baseline: b, extra: status());
+  await t.pump(const Duration(milliseconds: 84));
+  await _shot(t, seg, '$p-touch-down100', baseline: b, extra: status());
+  expect(selected(), {false});
+  await g.up();
+  await t.pump();
+  await _shot(t, seg, '$p-touch-up0', baseline: b, extra: status());
+  await t.pump(const Duration(milliseconds: 250));
+  await _shot(t, seg, '$p-touch-up250', baseline: b, extra: status());
+  expect(selected(), {true});
+  // This actual control is a fixed picker header, not a child of the grid's
+  // scroll view. Drag away and cancel, no fabricated scroll ancestor.
+  await open(390);
+  b = await _shot(t, seg, '$p-cancel-before', extra: status());
+  g = await t.startGesture(t.getCenter(fill), kind: PointerDeviceKind.touch);
+  await t.pump();
+  await g.moveBy(const Offset(0, 70));
+  await t.pump(const Duration(milliseconds: 16));
+  await _shot(t, seg, '$p-cancel-move', baseline: b, extra: status());
+  await g.cancel();
+  await t.pump(const Duration(milliseconds: 200));
+  await _shot(t, seg, '$p-cancel-release', baseline: b, extra: status());
+  expect(selected(), {false});
+  await open(1440);
+  b = await _shot(t, seg, '$p-mouse-before', extra: status());
+  final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: const Offset(8, 8));
+  await mouse.moveTo(t.getCenter(fill));
+  await t.pump();
+  await _shot(t, seg, '$p-mouse-hover0', baseline: b, extra: status());
+  await t.pump(const Duration(milliseconds: 100));
+  await _shot(t, seg, '$p-mouse-hover100', baseline: b, extra: status());
+  await mouse.moveTo(const Offset(8, 8));
+  await t.pump(const Duration(milliseconds: 200));
+  await _shot(t, seg, '$p-mouse-exit200', baseline: b, extra: status());
+  await mouse.removePointer();
+  expect(selected(), {false});
+  // Actual traversal (the header includes other buttons before segmented control).
+  await open(1440);
+  b = await _shot(t, seg, '$p-key-before', extra: status());
+  var reached = false;
+  for (var i = 0; i < 10; i++) {
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump(const Duration(milliseconds: 150));
+    final ro = FocusManager.instance.primaryFocus?.context?.findRenderObject();
+    if (ro is RenderBox && ro.hasSize) {
+      final r = ro.localToGlobal(Offset.zero) & ro.size;
+      if (t.getRect(seg).overlaps(r) &&
+          r.size.width <= t.getRect(seg).width + 2) {
+        reached = true;
+        break;
+      }
+    }
+  }
+  await _shot(
+    t,
+    seg,
+    '$p-key-focus',
+    baseline: b,
+    extra: {...status(), 'traversalReached': reached},
+  );
+  if (reached) {
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await t.pump(const Duration(milliseconds: 80));
+    await t.sendKeyEvent(LogicalKeyboardKey.space);
+    await t.pump(const Duration(milliseconds: 200));
+    await _shot(t, seg, '$p-key-space', baseline: b, extra: status());
+  }
+  final disabled = CategoryIconStore.catalogFor(
+    includeFullFluent: true,
+  ).where((x) => !CategoryIconStore.supportsFill(x.key));
+  if (disabled.isNotEmpty) {
+    await open(390, icon: disabled.first.key);
+    b = await _shot(t, seg, '$p-disabled-before', extra: status());
+    g = await t.startGesture(t.getCenter(fill), kind: PointerDeviceKind.touch);
+    await t.pump(const Duration(milliseconds: 100));
+    await _shot(t, seg, '$p-disabled-down100', baseline: b, extra: status());
+    await g.up();
+    await t.pump(const Duration(milliseconds: 200));
+    await _shot(t, seg, '$p-disabled-up', baseline: b, extra: status());
+    expect(selected(), {false});
+  } else {
+    _rows.add({
+      'stage': '$p-disabled',
+      'notApplicable': 'actual R4 catalog has no outline-only selection',
+    });
+  }
+  await t.pumpWidget(const SizedBox.shrink());
+  await t.pump();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    CategoryIconStore.instance.bindAccountSource(null);
+    await CategoryIconStore.instance.ensureLoaded();
+    for (final (family, path) in <(String, String)>[
+      ('Onest', 'assets/fonts/Onest-Variable.ttf'),
+      (
+        'MaterialIcons',
+        'build/unit_test_assets/fonts/MaterialIcons-Regular.otf',
+      ),
+      (
+        'packages/fluentui_system_icons/FluentSystemIcons-Regular',
+        'build/unit_test_assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf',
+      ),
+      (
+        'packages/fluentui_system_icons/FluentSystemIcons-Filled',
+        'build/unit_test_assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Filled.ttf',
+      ),
+    ]) {
+      final f = FontLoader(family)
+        ..addFont(
+          Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+        );
+      await f.load();
+    }
+  });
+  for (final (name, theme) in [
+    ('light', appLightTheme),
+    ('dark', appDarkTheme),
+  ]) {
+    for (final c in _cases) {
+      testWidgets(
+        'R4 actual control pointer raster audit $name ${c.id}',
+        (t) async {
+          try {
+            await _auditControl(t, c, theme, name);
+          } finally {
+            await t.pumpWidget(const SizedBox.shrink());
+            t.view.resetPhysicalSize();
+            t.view.resetDevicePixelRatio();
+            debugDefaultTargetPlatformOverride = null;
+            await t.runAsync(() async {
+              await Directory(_out).create(recursive: true);
+              await File('$_out/metrics.json').writeAsString(
+                const JsonEncoder.withIndent('  ').convert(_rows),
+              );
+            });
+          }
+        },
+        timeout: const Timeout(Duration(minutes: 2)),
+      );
+    }
+    testWidgets(
+      'R4 actual category style picker pointer audit $name',
+      (t) async {
+        try {
+          await _auditActualPicker(t, theme, name);
+        } finally {
+          await t.pumpWidget(const SizedBox.shrink());
+          t.view.resetPhysicalSize();
+          t.view.resetDevicePixelRatio();
+          debugDefaultTargetPlatformOverride = null;
+          await t.runAsync(() async {
+            await Directory(_out).create(recursive: true);
+            await File(
+              '$_out/metrics.json',
+            ).writeAsString(const JsonEncoder.withIndent('  ').convert(_rows));
+          });
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
+  }
+}
