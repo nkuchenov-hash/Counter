@@ -1,0 +1,95 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart
+00:00 +0: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: (setUpAll)
+00:00 +0: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: seven actual default stands render all widths and themes
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: FlutterError:<A RenderFlex overflowed by 4.0 pixels on the bottom.>
+
+When the exception was thrown, this was the stack:
+#4      frame (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:22:103)
+<asynchronous suspension>
+#5      show (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:25:368)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:38:111)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart line 22
+The test description was:
+  seven actual default stands render all widths and themes
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +0 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: seven actual default stands render all widths and themes [E]
+  Test failed. See exception logs above.
+  The test description was: seven actual default stands render all widths and themes
+  
+00:05 +0 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: breadcrumb control wiring: path, semantic color, plate and icon
+00:05 +1 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: real tag strip variant, state, actual reorder and selection
+00:07 +2 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: editor tags has actual empty, loading, retry, create and populated state
+00:08 +3 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: actual page-body and lazy tabs supported properties
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: FlutterError:<A RenderFlex overflowed by 4.0 pixels on the bottom.>
+
+When the exception was thrown, this was the stack:
+#4      frame (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:22:103)
+<asynchronous suspension>
+#5      show (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:25:368)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart:58:3)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart line 22
+The test description was:
+  actual page-body and lazy tabs supported properties
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:08 +3 -2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: actual page-body and lazy tabs supported properties [E]
+  Test failed. See exception logs above.
+  The test description was: actual page-body and lazy tabs supported properties
+  
+00:08 +3 -2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: actual day strip count/index/block and range controls
+00:11 +4 -2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/r5_actual_property_stands_test.dart: (tearDownAll)
+00:11 +4 -2: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart
+00:13 +4 -2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart: (setUpAll)
+00:13 +4 -2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart: review actual button Body16 roles; measure clipping and actual sizes
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <16>
+  Actual: <12.0>
+resolved font 12.0; theme body=16.0, label=12.0 Brightness.light AppButtonSize.s Добавить
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart:38:268)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart line 38
+The test description was:
+  review actual button Body16 roles; measure clipping and actual sizes
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:16 +4 -3: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart: review actual button Body16 roles; measure clipping and actual sizes [E]
+  Test failed. See exception logs above.
+  The test description was: review actual button Body16 roles; measure clipping and actual sizes
+  
+00:16 +4 -3: /workspace/scratch/95ef00e2bb28/lifeos-ds-r4-workspace/test/button_typography_review_test.dart: (tearDownAll)
+00:16 +4 -3: Some tests failed.
