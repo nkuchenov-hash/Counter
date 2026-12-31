@@ -1,0 +1,81 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart
+00:00 +0: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: (setUpAll)
+00:00 +0: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: review store normalizes existing artwork aliases and empty favorites
+00:00 +1: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: actual picker 390: search, favorite, fill, cancel, apply; no plugin
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: one widget whose rasterized image matches golden image "goldens/review-picker-390.png"
+  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'picker-review-frame'>]: [
+            RepaintBoundary-[<'picker-review-frame'>](renderObject: RenderRepaintBoundary#7c397),
+          ]>
+   Which: Could not be compared against non-existent file: "goldens/review-picker-390.png"
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+<asynchronous suspension>
+<asynchronous suspension>
+#8      expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+<asynchronous suspension>
+#9      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart:145:11)
+<asynchronous suspension>
+#10     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#11     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 7 frames from dart:async and package:stack_trace)
+
+The test description was:
+  actual picker 390: search, favorite, fill, cancel, apply; no plugin
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:09 +1 -1: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: actual picker 390: search, favorite, fill, cancel, apply; no plugin [E]
+  Test failed. See exception logs above.
+  The test description was: actual picker 390: search, favorite, fill, cancel, apply; no plugin
+  
+00:09 +1 -1: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: actual picker 1440: search, favorite, fill, cancel, apply; no plugin
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: one widget whose rasterized image matches golden image "goldens/review-picker-1440.png"
+  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'picker-review-frame'>]: [
+            RepaintBoundary-[<'picker-review-frame'>](renderObject: RenderRepaintBoundary#f6d79),
+          ]>
+   Which: Could not be compared against non-existent file: "goldens/review-picker-1440.png"
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+<asynchronous suspension>
+<asynchronous suspension>
+#8      expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+<asynchronous suspension>
+#9      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart:145:11)
+<asynchronous suspension>
+#10     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#11     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 7 frames from dart:async and package:stack_trace)
+
+The test description was:
+  actual picker 1440: search, favorite, fill, cancel, apply; no plugin
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:15 +1 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: actual picker 1440: search, favorite, fill, cancel, apply; no plugin [E]
+  Test failed. See exception logs above.
+  The test description was: actual picker 1440: search, favorite, fill, cancel, apply; no plugin
+  
+00:15 +1 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_category_icon_picker_test.dart: (tearDownAll)
+00:15 +1 -2: loading /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart
+00:19 +1 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: (setUpAll)
+00:19 +1 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: exact private badge 8 state combinations, single/double digit, dark=false
+00:23 +2 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: exact private badge 8 state combinations, single/double digit, dark=true
+00:24 +3 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 320.0 dark=false
+00:26 +4 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 320.0 dark=true
+00:28 +5 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 390.0 dark=false
+00:29 +6 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 390.0 dark=true
+00:31 +7 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 1440.0 dark=false
+00:33 +8 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: real catalog Story controls and cell tap 1440.0 dark=true
+00:35 +9 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: one actual visual family, private badge and public parent not duplicate variants
+00:37 +10 -2: /workspace/scratch/95ef00e2bb28/calendar-day-stand-review/test/component_library_calendar_day_review_test.dart: (tearDownAll)
+00:37 +10 -2: Some tests failed.
