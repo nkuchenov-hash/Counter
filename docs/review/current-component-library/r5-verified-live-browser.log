@@ -1,0 +1,276 @@
+HOME 390 - heading "Дизайн-система · кандидат" [level=2]
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - group "Основы Компоненты · Atomic Design":
+    - textbox "Поиск компонента"
+    - button "По экранам"
+    - button "Шрифты"
+    - button "Типографика"
+    - button "Цвета"
+    - button "Отступы"
+    - button "Сетка"
+    - button "Иконки"
+    - button "Скругления и тени"
+    - button "Атомы"
+    - button "Молекулы"
+    - button "Организмы"
+    - button "Шаблоны"
+SEARCH 390 showCategoryIconPicker - button "Назад Результаты поиска":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - button "Фильтры"
+  - 'button "Выбор иконки Параметры: Выбор иконки"':
+    - 'button "Параметры: Выбор иконки"'
+    - button "Собака"
+PICKER STAND 390 - button "Назад Выбор иконки":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - button "Собака"
+  - group "Цвет Заливка при открытии":
+    - textbox
+    - button "Цвет":
+      - button "Цвет"
+    - switch
+  - button "Подробнее"
+PICKER OPEN 390 - button "Закрыть"
+- text: Иконка категории
+- button
+- text: Собака
+- button "Убрать из избранного"
+- button "Контур"
+- button "Заливка"
+- checkbox "Все" [checked]
+- checkbox "Избранное"
+- 'textbox "Поиск по всем иконкам: собака, машина…"'
+- group:
+  - button "Человек Человек"
+  - button "Семья Семья"
+  - button "Друзья Друзья"
+  - button "Коллеги Коллеги"
+  - button "Прогулка Прогулка"
+  - button "Собака Собака"
+  - button "Кошка Кошка"
+  - button "Кролик Кролик"
+  - button "Черепаха Черепаха"
+  - button "Лапа Лапа"
+  - button "Дерево Дерево"
+  - button "Трава Трава"
+  - button "Лист Лист"
+  - button "Листья Листья"
+  - button "Экология Экология"
+  - button "Пляж Пляж"
+  - button "Горы Горы"
+  - button "Планета Планета"
+  - button "Дождь Дождь"
+  - button "Снег Снег"
+  - button "Гроза Гроза"
+  - button "Солнце Солнце"
+  - button "Велосипед Велосипед"
+  - button "Автомобиль Автомобиль"
+  - button "Такси Такси"
+  - button "Автобус Автобус"
+  - button "Метро Метро"
+  - button "Мотоцикл Мотоцикл"
+  - button "Корабль Корабль"
+  - button "Самолёт Самолёт"
+  - button "Грузовик Грузовик"
+  - button "Трактор Трактор"
+  - button "Канатная дорога Канатная дорога"
+  - button "Дом Дом"
+  - button "Кровать Кровать"
+  - button "Диван Диван"
+  - button "Рабочий стол Рабочий стол"
+  - button "Стиральная машина Стиральная машина"
+  - button "Посудомойка Посудомойка"
+  - button "Духовка Духовка"
+  - button "Телевизор Телевизор"
+  - button "Гараж Гараж"
+  - button "Уют Уют"
+  - button "Ноутбук Ноутбук"
+  - button "Планшет Планшет"
+  - button "Компьютер Компьютер"
+  - button "Наушники Наушники"
+  - button "Одежда Одежда"
+  - button "Сумка Сумка"
+  - button "Чемодан Чемодан"
+  - button "Гантели Гантели"
+  - button "Футбол Футбол"
+  - button "Баскетбол Баскетбол"
+  - button "Американский фут
+PICKER SEARCH - button "Закрыть"
+- text: Иконка категории
+- button
+- text: Собака
+- button "Убрать из избранного"
+- button "Контур"
+- button "Заливка"
+- checkbox "Все" [checked]
+- checkbox "Избранное"
+- textbox: туалет
+- button
+- group:
+  - button "Туалет Туалет"
+  - button "Туалетная бумага Туалетная бумага"
+- button "Отмена"
+- button "Применить"
+PICKER APPLIED - button "Назад Выбор иконки":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - button "Туалет"
+  - group "Цвет Заливка при открытии":
+    - textbox
+    - button "Цвет":
+      - button "Цвет"
+    - switch
+  - button "Подробнее"
+SAFETY 390 24 [] [] [] []
+HOME 1440 - heading "Дизайн-система · кандидат" [level=2]
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox "Поиск компонента"
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Основы Компоненты · Atomic Design Срезы":
+    - button "Шрифты"
+    - button "Типографика"
+    - button "Цвета"
+    - button "Отступы"
+    - button "Сетка"
+    - button "Иконки"
+    - button "Скругления и тени"
+    - button "Атомы"
+    - button "Молекулы"
+    - button "Организмы"
+    - button "Шаблоны"
+    - button "По экранам"
+SEARCH 1440 Ячейка даты - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: Ячейка даты
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Результаты поиска":
+    - button "Фильтры"
+  - 'button "Ячейка даты Параметры: Ячейка даты 15"':
+    - 'button "Параметры: Ячейка даты"'
+CALENDAR DAY 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: Ячейка даты
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Ячейка даты
+  - button "15"
+  - group "Число Текущий месяц Сегодня Выбран":
+    - textbox
+    - button "Число":
+      - button "Число"
+    - switch [checked]
+    - switch
+    - switch
+  - button "Подробнее"
+DATE OPTIONS - menu "Всплывающее меню":
+  - group:
+    - menuitem "1"
+    - menuitem "2"
+    - menuitem "3"
+    - menuitem "4"
+    - menuitem "5"
+    - menuitem "6"
+    - menuitem "7"
+    - menuitem "8"
+    - menuitem "9"
+    - menuitem "10"
+    - menuitem "11"
+    - menuitem "12"
+    - menuitem "13"
+    - menuitem "14"
+    - menuitem "15"
+    - menuitem "16"
+    - menuitem "17"
+    - menuitem "18"
+    - menuitem "19"
+    - menuitem "20"
+    - menuitem "21"
+    - menuitem "22"
+    - menuitem "23"
+    - menuitem "24"
+    - menuitem "25"
+    - menuitem "26"
+    - menuitem "27"
+    - menuitem "28"
+    - menuitem "29"
+    - menuitem "30"
+    - menuitem "31"
+SAFETY 1440 24 [] [] [] []
