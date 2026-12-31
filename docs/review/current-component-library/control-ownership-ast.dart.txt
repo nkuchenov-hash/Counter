@@ -1,0 +1,74 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
+typedef J=Map<String,Object?>;
+const groups=<String,Set<String>>{
+ 'action':{'IconButton','ElevatedButton','FilledButton','OutlinedButton','TextButton','FloatingActionButton','RawMaterialButton','CupertinoButton','BackButton','CloseButton'},
+ 'choice':{'Checkbox','CheckboxListTile','Switch','SwitchListTile','CupertinoSwitch','Radio','RadioListTile','RadioGroup','Slider','RangeSlider','CupertinoSlider','ChoiceChip','FilterChip','InputChip','ActionChip','Chip','RawChip','SegmentedButton','ToggleButtons'},
+ 'field':{'TextField','TextFormField','EditableText','InputDecorator','InputDecoration','SearchBar','SearchAnchor','CupertinoTextField','CupertinoSearchTextField','Autocomplete','RawAutocomplete','Form','FormField'},
+ 'row-card':{'Card','ListTile','ExpansionTile','ExpansionPanelList','ExpansionPanel','ExpansionPanelRadio','CheckboxListTile','SwitchListTile','RadioListTile'},
+ 'menu':{'PopupMenuButton','PopupMenuItem','CheckedPopupMenuItem','PopupMenuDivider','MenuAnchor','MenuItemButton','SubmenuButton','MenuBar','DropdownMenu','DropdownButton','DropdownButtonFormField','DropdownMenuItem','DropdownMenuEntry'},
+ 'navigation':{'TabBar','Tab','TabBarView','NavigationBar','NavigationRail','NavigationDestination','NavigationRailDestination','BottomNavigationBar','BottomNavigationBarItem','Drawer','NavigationDrawer','AppBar','SliverAppBar'},
+ 'dialog-sheet':{'AlertDialog','SimpleDialog','SimpleDialogOption','Dialog','CupertinoAlertDialog','CupertinoActionSheet','CupertinoActionSheetAction','CupertinoPopupSurface','BottomSheet','DatePickerDialog','TimePickerDialog','DateRangePickerDialog','CalendarDatePicker','CupertinoDatePicker','CupertinoTimerPicker'},
+ 'feedback':{'Tooltip','SnackBar','SnackBarAction','MaterialBanner','CircularProgressIndicator','LinearProgressIndicator','RefreshIndicator','CupertinoActivityIndicator','Badge','Banner'},
+ 'interaction':{'InkWell','InkResponse','GestureDetector','Listener','MouseRegion','Focus','FocusScope','FocusableActionDetector','Semantics','Draggable','LongPressDraggable','DragTarget','Dismissible','ReorderableListView','ReorderableDragStartListener','ReorderableDelayedDragStartListener','Overlay','OverlayEntry','AnimatedOpacity'},
+ 'glyph':{'Icon','ImageIcon','SvgPicture'},
+ 'layout':{'Row','Column','Wrap','Stack','Padding','SizedBox','Center','Align','Expanded','Flexible','Spacer','LayoutBuilder','ConstrainedBox','FractionallySizedBox','Positioned','SafeArea','AspectRatio','SingleChildScrollView','ListView','GridView','CustomScrollView','SliverList','SliverGrid','SliverToBoxAdapter','Scaffold','Builder','StatefulBuilder','KeyedSubtree'},
+ 'surface-style':{'Material','Container','DecoratedBox','BoxDecoration','ShapeDecoration','ClipRRect','ClipPath','ClipRect','PhysicalModel','Divider','VerticalDivider','Border','BorderSide','RoundedRectangleBorder','CircleBorder','StadiumBorder','Theme','ThemeData','ButtonStyle','InputDecorationTheme','IconTheme','CardTheme','DialogTheme','BottomSheetThemeData'},
+ 'canonical':{'AppButton','AppIconButton','AppTextField','AppExpansionTile','AppSettingsNavigationRow','AppSettingsControlRow','AppSettingsSwitchRow','AppSettingsSelectionRow','AppSettingsInfoRow','AppSettingsSectionCard','AppSettingsGridCard','AppSettingsNavigationGroup','AppMenuActionTile','AppSettingsActionRow','AppIconOnSurface','AppSettingsMenuIcon','AppHeader','AppHeaderPage','AppHeaderSection','AppHeaderSheet','AppHeaderEditor','AppSettingsBreadcrumbBar','AppSettingsBackHeader','AppDesktopSectionControlRow','AppTextModeTab','AppCompactTextTab','AppCompactSegmentLabel','AppRemovableChip','CategoryChip','CategorySvgIcon','CategoryTreeFormField','CategoryTreeBody','AppLoading','AppEmptyState','AppErrorState','AppEditSheetSurface','AppEditSheetTimeButton','AppTaskCard','LifeCard','PlanCard','PlanTimeTaskCard','PlanCardCheckbox','PlanCardPlayButton','PlanCardMenuButton','AppReorderableList','AppHoldToReorderListener','AppReorderHandle','ShellSideNavItem','ShellCompactBottomNav','PhoneShellBottomNavigation','GlobalAppHeader','TimezonePickerField','TimezonePickerOptionRow','PlanningTimelineBoundsSheet','CalendarMonthDayCell','AppQuickEntryRow','AppSettingsThemeModePicker','AppFrostedNavigationPanel','EditorV45Title','EditorV45CategoryRow','EditorV45TagStrip','AppBarLiveClock'},
+};
+const functions=<String,String>{
+ 'showDialog':'dialog-sheet','showAdaptiveDialog':'dialog-sheet','showGeneralDialog':'dialog-sheet','showModalBottomSheet':'dialog-sheet','showBottomSheet':'dialog-sheet','showCupertinoModalPopup':'dialog-sheet','showCupertinoDialog':'dialog-sheet','showMenu':'menu','showDatePicker':'dialog-sheet','showTimePicker':'dialog-sheet','showDateRangePicker':'dialog-sheet','showSnackBar':'feedback','showMaterialBanner':'feedback',
+ 'showConfirmDialog':'canonical','showAppFormDialog':'canonical','showAppDateOnlyPicker':'canonical','showAppTimeOnlyPicker':'canonical','showOmniDateTimePickerDialog':'canonical','showCategoryTreeSheet':'canonical','showAppEditSheet':'canonical',
+};
+final typeGroups=<String,String>{for(final group in groups.entries)for(final name in group.value)name:group.key};
+const visualProps={'style','shape','constraints','padding','contentPadding','color','backgroundColor','foregroundColor','elevation','iconSize','size','borderRadius','side','textStyle','decoration','activeColor','inactiveTrackColor','thumbColor','trackColor','visualDensity','materialTapTargetSize','splashRadius','splashColor','hoverColor','focusColor','highlightColor','overlayColor','fillColor','isDense','border','surfaceTintColor','selectedColor','selectedTileColor','tileColor','minTileHeight','minLeadingWidth','horizontalTitleGap','fixedSize','minimumSize','maximumSize','width','height','radius','borderSide','shadowColor','boxShadow','onSurface','barrierColor','useSafeArea','isScrollControlled','showDragHandle','alignment','clipBehavior','buttonStyle','labelStyle','iconColor'};
+String clip(AstNode? n,[int max=180]){if(n==null)return '';final s=n.toSource().replaceAll(RegExp(r'\s+'),' ').trim();return s.length>max?'${s.substring(0,max)}…':s;}
+String owner(AstNode n){final names=<String>[];for(AstNode? p=n;p!=null;p=p.parent){
+ if(p is MethodDeclaration)names.add(p.name.lexeme);else if(p is FunctionDeclaration)names.add(p.name.lexeme);else if(p is ConstructorDeclaration)names.add(p.name?.lexeme??'new');else if(p is ClassDeclaration)names.add(p.name.lexeme);else if(p is MixinDeclaration)names.add(p.name.lexeme);else if(p is ExtensionDeclaration)names.add(p.name?.lexeme??'extension');else if(p is VariableDeclaration&&(p.parent?.parent is TopLevelVariableDeclaration||p.parent?.parent is FieldDeclaration))names.add(p.name.lexeme);
+ }return names.reversed.join('.');}
+String layer(String file){if(file.startsWith('lib/features/dev/'))return 'admin/lab';if(file.startsWith('lib/core/'))return 'core';if(file.startsWith('lib/shared/')||file.startsWith('lib/features/shared/'))return 'shared';if(file.startsWith('lib/features/'))return 'feature';if(file.startsWith('lib/app/'))return 'shell';if(file.startsWith('lib/data/'))return 'data';return 'other';}
+class Scan extends RecursiveAstVisitor<void>{
+ Scan(this.unit,this.file,this.imports,this.decls);
+ final ParseStringResult unit;final String file;final List<String> imports;final Set<String> decls;
+ final rows=<J>[];final seen=<String>{};
+ bool get sdkImported=>imports.any((i)=>i.startsWith('package:flutter/'));
+ void record(AstNode n,String name,String form,String target,ArgumentList? args,{String? named}){
+  final g=typeGroups[name]??functions[name];if(g==null)return;
+  if(!seen.add('${n.offset}:$name:$form'))return;
+  final props=<String,String>{};final argNames=<String>[];
+  if(args!=null){for(final arg in args.arguments.whereType<NamedExpression>()){
+    final key=arg.name.label.name;argNames.add(key);if(visualProps.contains(key))props[key]=clip(arg.expression,140);
+  }}
+  final entry={'file':file,'line':unit.lineInfo.getLocation(n.offset).lineNumber,'column':unit.lineInfo.getLocation(n.offset).columnNumber,'offset':n.offset,'owner':owner(n),'layer':layer(file),'name':name,'group':g,'form':form,'target':target,'namedConstructor':named??'','arguments':argNames,'visualArgs':props,'excerpt':clip(n,240),'bindingEvidence':g=='canonical'?'project-name AST':decls.contains(name)?'project-name-collision: review resolution':sdkImported?'SDK import in library; syntax occurrence':'no direct SDK import: review resolution'};
+  rows.add(entry);
+ }
+ @override void visitInstanceCreationExpression(InstanceCreationExpression n){final type=n.constructorName.type.name.lexeme;record(n,type,'constructor',n.constructorName.toSource(),n.argumentList,named:n.constructorName.name?.name);super.visitInstanceCreationExpression(n);}
+ @override void visitConstructorReference(ConstructorReference n){final type=n.constructorName.type.name.lexeme;record(n,type,'tearoff',n.constructorName.toSource(),null,named:n.constructorName.name?.name);super.visitConstructorReference(n);}
+ @override void visitMethodInvocation(MethodInvocation n){final name=n.methodName.name;final target=n.target?.toSource()??'';
+  if(functions.containsKey(name)){record(n,name,'function',target,n.argumentList);}
+  else if(typeGroups.containsKey(name)&& (target.isEmpty||RegExp(r'^\w+$').hasMatch(target))){record(n,name,'implicit-constructor',target,n.argumentList);}
+  else if(target.isNotEmpty){final base=target.split('.').last;if(typeGroups.containsKey(base)&&RegExp(r'^(\w+\.)?\w+$').hasMatch(target)&&(!name.startsWith('_'))){
+    // Class.static/named constructor, not arbitrary receiver expression.
+    record(n,base,'named-or-static',target,n.argumentList,named:name);
+  }}
+  super.visitMethodInvocation(n);
+ }
+}
+void main(List<String> args){final root=args[0],out=args[1];final files=Directory('$root/lib').listSync(recursive:true).whereType<File>().where((f)=>f.path.endsWith('.dart')).toList()..sort((a,b)=>a.path.compareTo(b.path));
+ final units=<String,ParseStringResult>{};final imports=<String,List<String>>{};final parts=<String,String>{};final decls=<String>{};final diagnostics=<J>[];
+ for(final f in files){final p=f.path.substring(root.length+1);final r=parseString(content:f.readAsStringSync(),path:f.path,throwIfDiagnostics:false);units[p]=r;imports[p]=[for(final d in r.unit.directives.whereType<ImportDirective>())if(d.uri.stringValue!=null)d.uri.stringValue!];
+  for(final d in r.unit.directives.whereType<PartDirective>()){final uri=d.uri.stringValue;if(uri!=null){final part=Uri.file(f.path).resolve(uri).toFilePath();if(part.startsWith('$root/'))parts[part.substring(root.length+1)]=p;}}
+  for(final d in r.unit.declarations.whereType<ClassDeclaration>())decls.add(d.name.lexeme);
+  for(final e in r.errors){diagnostics.add({'file':p,'line':r.lineInfo.getLocation(e.offset).lineNumber,'message':e.message});}
+ }
+ final rows=<J>[];for(final entry in units.entries){final imp=imports[entry.key]!.isEmpty&&parts.containsKey(entry.key)?imports[parts[entry.key]]??const <String>[]:imports[entry.key]!;final scan=Scan(entry.value,entry.key,imp,decls);entry.value.unit.accept(scan);rows.addAll(scan.rows);}
+ final counts=<String,int>{};for(final r in rows)counts.update('${r['group']}',(x)=>x+1,ifAbsent:()=>1);
+ final raw=rows.where((r)=>r['group']!='canonical'&&r['group']!='layout'&&r['group']!='surface-style'&&r['group']!='interaction'&&r['group']!='glyph').toList();
+ final collisions=decls.intersection(typeGroups.keys.toSet())..removeAll(groups['canonical']!);
+ final output={'revision':File('$root/revision.txt').readAsStringSync().trim(),'files':files.length,'diagnostics':diagnostics,'sdkNameCollisions':collisions.toList()..sort(),'parts':parts,'counts':counts,'rows':rows};File(out).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(output));stdout.writeln(jsonEncode({'files':files.length,'diagnostics':diagnostics.length,'counts':counts,'rawControlCalls':raw.length,'shadowNames':collisions.toList()}));
+}
