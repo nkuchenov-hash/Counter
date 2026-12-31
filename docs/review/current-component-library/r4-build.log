@@ -1,0 +1,6 @@
+file:///tmp/lifeos-flutter-sdk/packages/flutter/lib/src/widgets/widget_state.dart:1054:9:
+Hint: This 'noSuchMethod' implementation is guaranteed to throw an exception. The generated code will be smaller if it is rewritten.
+Rewrite to 'noSuchMethod(Invocation i) => super.noSuchMethod(i);'.
+  Never noSuchMethod(Invocation invocation) {
+        ^
+Compiled 61,460,624 input bytes (53,409,147 characters source) to 5,477,252 characters JavaScript in 100 seconds
