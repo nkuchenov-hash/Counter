@@ -1,0 +1,394 @@
+HOME 1440 - heading "Дизайн-система · кандидат" [level=2]
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox "Поиск компонента"
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Основы Компоненты · Atomic Design Срезы":
+    - button "Шрифты"
+    - button "Типографика"
+    - button "Цвета"
+    - button "Отступы"
+    - button "Сетка"
+    - button "Иконки"
+    - button "Скругления и тени"
+    - button "Атомы"
+    - button "Молекулы"
+    - button "Организмы"
+    - button "Шаблоны"
+    - button "По экранам"
+SEARCH 1440 AppButton - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppButton
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Результаты поиска":
+    - button "Фильтры"
+  - 'button "Кнопка Параметры: Кнопка"':
+    - 'button "Параметры: Кнопка"'
+    - button "Пример"
+BUTTON 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppButton
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Кнопка
+  - button "Пример"
+  - group "Добавить Текст Вид Размер Иконка слева Иконка справа Состояние Ширина":
+    - textbox
+    - textbox
+    - button "Вид":
+      - button "Вид"
+    - button "S"
+    - button "M"
+    - button "L"
+    - button
+    - button "Нет"
+    - textbox
+    - button "Состояние":
+      - button "Состояние"
+    - textbox
+    - button "Ширина":
+      - button "Ширина"
+  - button "Подробнее"
+DISCLOSURE 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppButton
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Кнопка
+  - button "Пример"
+  - group "Добавить Текст Вид Размер Иконка слева Иконка справа Состояние Ширина":
+    - textbox
+    - textbox
+    - button "Вид":
+      - button "Вид"
+    - button "S"
+    - button "M"
+    - button "L"
+    - button
+    - button "Нет"
+    - textbox
+    - button "Состояние":
+      - button "Состояние"
+    - textbox
+    - button "Ширина":
+      - button "Ширина"
+  - group:
+    - button "Подробнее"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример" [disabled]
+RELATIONSHIP SCROLL 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppButton
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group:
+    - button "Подробнее"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример"
+    - button "Пример" [disabled]
+    - button "Ошибка"
+    - button "Редактор · редактируемое название"
+    - button "Быстрый ввод"
+    - button "Панель подзадач"
+    - button "CalendarSelectedDayTaskPanel"
+    - button "Календарь"
+    - button "CategoryEditorSheet"
+    - button "Лаборатория компонентов"
+    - button "ContextAwarenessSettingsSection"
+    - button "Время новых планов"
+    - button "DesktopVoiceSettingsSection"
+    - button "Действия редактора"
+    - button "HotkeyCaptureDialog"
+SEARCH 1440 AppTextField - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppTextField
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Результаты поиска":
+    - button "Фильтры"
+  - 'button "Поле ввода Параметры: Поле ввода"':
+    - 'button "Параметры: Поле ввода"'
+    - textbox "Введите текст"
+INPUT 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppTextField
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Поле ввода
+  - textbox "Введите текст"
+  - group "Нет Вид Состояние Значение Подсказка Иконка слева Иконка справа Ошибка":
+    - textbox
+    - button "Вид":
+      - button "Вид"
+    - textbox
+    - button "Состояние":
+      - button "Состояние"
+    - textbox
+    - textbox
+    - button "Нет"
+    - button "Нет"
+    - switch
+    - button "Очистить"
+    - button "Фокус"
+    - button "Ещё параметры"
+  - button "Подробнее"
+SEARCH 1440 AppIconOnSurface - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppIconOnSurface
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - group "Результаты поиска":
+    - button "Фильтры"
+  - 'button "Значок Параметры: Значок"':
+    - 'button "Параметры: Значок"'
+BADGE 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox: AppIconOnSurface
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Значок
+  - group "Иконка Цвет":
+    - textbox
+    - button "Иконка":
+      - button "Иконка"
+    - textbox
+    - button "Цвет":
+      - button "Цвет"
+  - button "Подробнее"
+ICONS 1440 - button "Назад Дизайн-система · кандидат":
+  - button "Назад"
+- button "Фильтры":
+  - button "Фильтры"
+- button "Переключить тему":
+  - button "Переключить тему"
+- group:
+  - textbox "Поиск компонента"
+  - text: Основы
+  - button "Шрифты"
+  - button "Типографика"
+  - button "Цвета"
+  - button "Отступы"
+  - button "Сетка"
+  - button "Иконки"
+  - button "Скругления и тени"
+  - text: Компоненты
+  - button "Атомы"
+  - button "Молекулы"
+  - button "Организмы"
+  - button "Шаблоны"
+  - text: Срезы
+  - button "По экранам"
+  - button "Фильтры"
+- group:
+  - text: Иконки
+  - textbox "Поиск иконок"
+  - button "Основные"
+  - button "Все Fluent"
+  - button "Контур"
+  - button "Заливка"
+  - button "20 dp"
+  - button "24 dp"
+  - button "32 dp"
+  - text: Человек · person Человек Семья · family Семья Друзья · friends Друзья Коллеги · coworkers Коллеги Прогулка · walking Прогулка Собака · dog Собака Кошка · cat Кошка Кролик · rabbit Кролик Черепаха · turtle Черепаха Лапа · paw Лапа Дерево · tree Дерево Трава · grass Трава Лист · leaf Лист Листья · leaves Листья Экология · nature Экология Пляж · beach Пляж Горы · mountain Горы Планета · earth Планета Дождь · rain Дождь Снег · snow Снег Гроза · thunderstorm Гроза Солнце · sunshine Солнце Велосипед · bicycle Велосипед Автомобиль · car Автомобиль Такси · taxi Такси Автобус · bus Автобус Метро · subway Метро Мотоцикл · motorcycle Мотоцикл Корабль · ship Корабль Самолёт · airplane Самолёт Грузовик · truck Грузовик Трактор · tractor Трактор Канатная дорога · cable_car Канатная дорога Дом · house Дом Кровать · bed Кровать Диван · couch Диван Рабочий стол · desk Рабочий стол Стиральная машина · washer Стиральная машина Посудомойка · dishwasher Посудомойка Духовка · oven Духовка Телевизор · tv Телевизор Гараж · garage Гараж Уют · home_heart Уют Ноутбук · laptop Ноутбук Планшет · tablet Планшет Компьютер · desktop Компьютер Наушники · headphones Наушники Одежда · clothes_hanger Одежда Сумка · shopping_bag Сумка Чемодан · suitcase Чемодан Гантели · dumbbell Гантели Футбол · soccer Футбол Баскетбол · basketball Баскетбол Американский футбол · football Американский футбол Бейсбол · baseball Бейсбол Хоккей · hockey Хоккей Спорт · sports Спорт Б
+SAFETY 1440 60 [] [] [] []
