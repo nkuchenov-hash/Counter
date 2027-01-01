@@ -389,6 +389,7 @@ extension DbCoreExtension on DatabaseService {
       _planOrderLocalStages.clear();
       _categoryOrderLocalStages.clear();
       _categoryHierarchyLocalStage = null;
+      _categoryMetadataLocalStages.clear();
       _categoryMutationFlushRequested = false;
       _optimisticCategoryEdits.clear();
       _categoryIconCaptureInFlight.clear();

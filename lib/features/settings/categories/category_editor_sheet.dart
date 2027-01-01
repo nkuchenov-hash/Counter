@@ -134,49 +134,55 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
       if (!widget.inline) Navigator.of(context).pop();
       return;
     }
-    if (iconSelectionChanged) {
-      try {
-        await CategoryIconStore.instance.setSelection(widget.category, _choice);
-      } catch (error, stack) {
-        debugPrint('Category icon save failed for ${_choice.key}: $error\n$stack');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(error is ArgumentError
-                ? (currentLocale.value == 'ru'
-                    ? 'Эта иконка не поддерживается. Выберите другую.'
-                    : 'This icon is not supported. Choose another.')
-                : (currentLocale.value == 'ru'
-                    ? 'Не удалось записать иконку в локальное хранилище. Изменение не сохранено.'
-                    : 'Could not write the icon to local storage. No change was saved.')),
-          ));
+    setState(() => _saving = true);
+    try {
+      if (iconSelectionChanged) {
+        try {
+          await CategoryIconStore.instance.setSelection(widget.category, _choice);
+        } catch (error, stack) {
+          debugPrint('Category icon save failed for ${_choice.key}: $error\n$stack');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(error is ArgumentError
+                  ? (currentLocale.value == 'ru'
+                      ? 'Эта иконка не поддерживается. Выберите другую.'
+                      : 'This icon is not supported. Choose another.')
+                  : (currentLocale.value == 'ru'
+                      ? 'Не удалось записать иконку в локальное хранилище. Изменение не сохранено.'
+                      : 'Could not write the icon to local storage. No change was saved.')),
+            ));
+          }
+          return;
         }
+        if (!mounted) return;
+      }
+      if (!primaryChanged && delta.isEmpty) {
+        widget.onSaved();
+        if (!widget.inline) Navigator.of(context).pop();
+        return;
+      }
+
+      // The tree updates immediately, but the editor closes only after the
+      // durable local receipt, without waiting for PocketBase.
+      try {
+        await db.stageCategoryDelta(id, <String, dynamic>{
+          if (primaryChanged) 'name': primaryNew,
+          ...delta,
+        });
+      } catch (_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(currentLocale.value == 'ru'
+            ? 'Не удалось сохранить изменение на устройстве. Повторите действие.'
+            : 'Could not save the edit on this device. Retry the action.'),
+        ));
         return;
       }
       if (!mounted) return;
-    }
-    if (!primaryChanged && delta.isEmpty) {
       widget.onSaved();
       if (!widget.inline) Navigator.of(context).pop();
-      return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-
-    // Stage synchronously into the canonical Brain, without waiting for
-    // PocketBase or reloading the category catalog. The offline queue owns
-    // retries. Only local-device persistence failures merit a user warning.
-    final messenger = ScaffoldMessenger.of(context);
-    final staged = db.stageCategoryDelta(id, <String, dynamic>{
-      if (primaryChanged) 'name': primaryNew,
-      ...delta,
-    });
-    widget.onSaved();
-    if (!widget.inline && mounted) Navigator.of(context).pop();
-    unawaited(staged.catchError((Object error, StackTrace stack) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(currentLocale.value == 'ru'
-            ? 'Не удалось сохранить изменение на устройстве. Повторите действие.'
-            : 'Could not save the edit on this device. Retry the action.'),
-      ));
-    }));
   }
 
   bool _sameStrings(Map<String, String> a, Map<String, String> b) =>

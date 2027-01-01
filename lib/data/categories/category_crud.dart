@@ -501,9 +501,6 @@ extension CategoryCrudExtension on DatabaseService {
     }
     final biz = _categoryStringPkForApi(existing);
     final mergedFields = Map<String, dynamic>.from(fields);
-    if (!mergedFields.containsKey('order')) {
-      mergedFields['order'] = existing.order;
-    }
     try {
       final prepared = _categoryPatchFieldsWithJsonLongText(<String, dynamic>{
         'user_id': _pidForPbFilter,
@@ -531,45 +528,6 @@ extension CategoryCrudExtension on DatabaseService {
       DatabaseService._log('PATCH_CATEGORY_DELTA: $e');
       return (ok: false, errorDetail: e.toString());
     }
-  }
-
-  /// Zero-network-wait category editing: update every visible category view
-  /// synchronously, then durably stage a coalesced mutation for background
-  /// PocketBase replay. Ordinary network failures NEVER undo local color/name.
-  Future<void> stageCategoryDelta(
-    int categoryId, Map<String, dynamic> fields,
-  ) async {
-    if (fields.isEmpty) return;
-    final existing = getCategoryRuleById(categoryId);
-    if (existing == null) throw StateError('Category no longer exists');
-    final rowId = _categoryBackendRowIdStrict(existing);
-    final owner = _verifiedCategoryMutationOwner();
-    if (owner == null) {
-      throw StateError('Category edit cannot yet be journaled for this profile');
-    }
-    // A locally restored category may not have its PocketBase row id yet.
-    // Saving the local change MUST still work offline; resolve the server id
-    // when the background drain gets a fresh authenticated catalog.
-    if (_optimisticCategoryOwner != owner) {
-      _optimisticCategoryEdits.clear();
-      _categoryIconCaptureInFlight.clear();
-      _optimisticCategoryOwner = owner;
-    }
-    final prior = _optimisticCategoryEdits[categoryId] ??
-        <String, dynamic>{};
-    _optimisticCategoryEdits[categoryId] = {...prior, ...fields};
-    _applyOptimisticCategoryFields(existing, fields);
-    _categoryController.add(List<CategoryRule>.from(_rules));
-    // The UI changes before any asynchronous disk or network work.
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    await CategoryMutationOutbox.enqueue(
-      prefs, owner, categoryId: categoryId,
-      pocketBaseId: rowId ?? '', fields: fields,
-    );
-    await offlineSync.refreshPendingCount();
-    // A background drain may fail indefinitely when offline; the journal and
-    // UI remain intact and SyncManager retries on reconnect/foreground.
-    unawaited(flushPendingCategoryMutations());
   }
 
   void _applyOptimisticCategoryFields(
@@ -606,6 +564,15 @@ extension CategoryCrudExtension on DatabaseService {
     if (fields['icon_key'] is String && fields['icon_filled'] is bool) {
       category.iconKey = fields['icon_key'] as String;
       category.iconFilled = fields['icon_filled'] as bool;
+    }
+    if (fields.containsKey('default_plan_time')) {
+      category.defaultPlanTime = sanitizeDefaultPlanTime(fields['default_plan_time']);
+    }
+    if (fields.containsKey('default_plan_timezone')) {
+      category.defaultPlanTimezone = sanitizeCategoryPlanTimezoneRule(fields['default_plan_timezone']);
+    }
+    if (fields.containsKey('keywords') && fields['keywords'] == null) {
+      category.keywords = null;
     }
     if (fields.containsKey('keywords') && fields['keywords'] is Map) {
       category.keywords = (fields['keywords'] as Map).map(

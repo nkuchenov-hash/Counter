@@ -71,19 +71,25 @@ class _CategoryAppearanceSheetState extends State<CategoryAppearanceSheet> {
       return;
     }
     if (!mounted) return;
-    final staged = DatabaseService.instance.stageCategoryDelta(
-      widget.category.id,
-      <String, dynamic>{'color_value': _colorValue ?? 0},
-    );
+    try {
+      await DatabaseService.instance.stageCategoryDelta(
+        widget.category.id,
+        <String, dynamic>{'color_value': _colorValue ?? 0},
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(
+          content: Text(currentLocale.value == 'ru'
+              ? 'Не удалось сохранить цвет на устройстве.'
+              : 'Could not save the color on this device.'),
+        ));
+      }
+      return;
+    }
+    if (!mounted) return;
     widget.onSaved();
     Navigator.of(context).pop();
-    unawaited(staged.catchError((Object _, StackTrace __) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(currentLocale.value == 'ru'
-            ? 'Не удалось сохранить цвет на устройстве.'
-            : 'Could not save the color on this device.'),
-      ));
-    }));
   }
 
   Future<void> _pickIcon() async {

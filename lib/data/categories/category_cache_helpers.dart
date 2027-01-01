@@ -108,6 +108,79 @@ extension CategoryCacheExtension on DatabaseService {
       );
     }
   }
+  /// Paint category metadata immediately and report success only after the
+  /// owner-scoped journal accepts the exact delta. Serialize same-row local
+  /// acceptance so a rejected later save restores the last accepted value.
+  Future<void> stageCategoryDelta(int categoryId, Map<String, dynamic> fields) async {
+    if (fields.isEmpty) return;
+    final owner = _verifiedCategoryMutationOwner();
+    final session = _recordsSessionGeneration;
+    bool current() => owner != null && session == _recordsSessionGeneration &&
+        owner == _verifiedCategoryMutationOwner();
+    if (!_isInitialized || !current()) throw StateError('Category owner unavailable');
+    while (_categoryHierarchyLocalStage != null || _categoryMetadataLocalStages[categoryId] != null) {
+      final before = _categoryHierarchyLocalStage ?? _categoryMetadataLocalStages[categoryId];
+      await before;
+      if (!current()) throw StateError('Category session changed');
+    }
+    final category = getCategoryRuleById(categoryId);
+    if (category == null || categoryId == -1) throw StateError('Category no longer exists');
+    final delta = Map<String, dynamic>.from(jsonDecode(jsonEncode(fields)) as Map);
+    if (delta['name'] is String && siblingHasTag(getParentId(categoryId),
+        delta['name'] as String, excludeId: categoryId)) throw StateError('duplicate_name');
+    final snapshot = <String, dynamic>{
+      if (delta.containsKey('name')) 'name': category.name,
+      if (delta.containsKey('color_value')) 'color_value': category.colorValue,
+      if (delta.containsKey('icon_code_point')) 'icon_code_point': category.iconCodePoint,
+      if (delta.containsKey('localized_names')) 'localized_names':
+        Map<String, String>.from(category.localizedNames ?? const {}),
+      if (delta.containsKey('keywords')) 'keywords': category.keywords == null ? null :
+        {for (final e in category.keywords!.entries) e.key: List<String>.from(e.value)},
+      if (delta.containsKey('default_plan_time')) 'default_plan_time': category.defaultPlanTime,
+      if (delta.containsKey('default_plan_timezone')) 'default_plan_timezone': category.defaultPlanTimezone,
+    };
+    if (snapshot.length != delta.length) throw ArgumentError('Unsupported category metadata delta');
+    final completed = Completer<void>();
+    _categoryMetadataLocalStages[categoryId] = completed.future;
+    _categoryCatalogReadGeneration++;
+    try {
+      _applyOptimisticCategoryFields(category, delta);
+      _categoryController.add(List<CategoryRule>.from(_rules));
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      if (!current()) throw StateError('Category session changed');
+      final rowId = _categoryBackendRowIdStrict(category) ?? '';
+      await CategoryMutationOutbox.enqueue(prefs, owner!, categoryId: categoryId,
+          pocketBaseId: DatabaseService._isLikelyPocketBaseRowId(rowId) ? rowId : '', fields: delta);
+      if (current()) {
+        if (_optimisticCategoryOwner != owner) {
+          _optimisticCategoryEdits.clear();
+          _categoryIconCaptureInFlight.clear();
+          _optimisticCategoryOwner = owner;
+        }
+        _optimisticCategoryEdits[categoryId] = {
+          ...?_optimisticCategoryEdits[categoryId], ...delta,
+        };
+        unawaited(offlineSync.refreshPendingCount());
+        unawaited(flushPendingCategoryMutations());
+      }
+    } catch (e) {
+      if (current()) {
+        final latest = getCategoryRuleById(categoryId);
+        if (latest != null) {
+          _applyOptimisticCategoryFields(latest, snapshot);
+          _categoryController.add(List<CategoryRule>.from(_rules));
+        }
+        unawaited(offlineSync.refreshPendingCount());
+      }
+      rethrow;
+    } finally {
+      if (identical(_categoryMetadataLocalStages[categoryId], completed.future)) {
+        _categoryMetadataLocalStages.remove(categoryId);
+      }
+      completed.complete();
+    }
+  }
+
   Future<void> _readCategoryPendingEdits({bool Function()? stillCurrent}) async {
     final owner = _verifiedCategoryMutationOwner();
     final authId = _pocketBase?.authStore.record?.id;

@@ -53,13 +53,14 @@ void main() {
   });
 
   test(
-    'category default schedule save stays on targeted PocketBase hot path',
+    'category default schedule save stays on durable local hot path',
     () {
       final source = File(
         'lib/data/categories/category_default_time.dart',
       ).readAsStringSync();
 
       expect(source, contains('_patchCategoryDefaultPlanScheduleFields'));
+      expect(source, contains('await stageCategoryDelta(categoryId, fields)'));
       expect(source, isNot(contains('await patchCategoryDelta(categoryId')));
     },
   );
