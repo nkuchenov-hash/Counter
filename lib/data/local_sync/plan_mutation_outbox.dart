@@ -43,6 +43,7 @@ abstract final class PlanMutationOutbox {
   // Top-level journal metadata; never part of a PocketBase request body.
   static const draftOwnerKey = 'androidListsDraftOwner';
   static const ownerKey = 'owner_id';
+  static const recoveryProjectionKey = 'recoveryProjection';
   static const _draftOwnerPrefPrefix = 'android_lists_note_owner_v1:';
 
   /// Never infer ownership from the currently logged-in account. Old creates
@@ -328,6 +329,12 @@ abstract final class PlanMutationOutbox {
               ? Map<String, dynamic>.from(item['payload'] as Map)
               : <String, dynamic>{};
           existing['payload'] = mergePlanMutationPayloads(prevPayload, nextPayload);
+          // The projection is local-only and represents the newest complete
+          // edit. Never restore an older snapshot for a newer legacy write.
+          existing.remove(recoveryProjectionKey);
+          if (item[recoveryProjectionKey] is Map) {
+            existing[recoveryProjectionKey] = item[recoveryProjectionKey];
+          }
           final pb = (item['pocketBaseId'] ?? '').toString().trim();
           if (pb.isNotEmpty) existing['pocketBaseId'] = pb;
           existing['revision'] = _revisionOf(existing) + 1;
@@ -406,6 +413,7 @@ abstract final class PlanMutationOutbox {
     required String originalQueryId,
     String? owner,
     List<String>? tagsLinkPbIds,
+    Map<String, dynamic>? recoveryProjection,
     Object? error,
     String syncStatus = syncStatusPending,
   }) {
@@ -413,17 +421,20 @@ abstract final class PlanMutationOutbox {
     if (tagsLinkPbIds != null) {
       payload[payloadTagsLinkKey] = tagsLinkPbIds;
     }
-    return _baseItem(
-      operationType: 'update',
-      businessId: businessId,
-      pocketBaseId: pocketBaseId,
-      originalQueryId: originalQueryId,
-      owner: owner,
-      kind: kindPlanUpdate,
-      payload: payload,
-      error: error,
-      syncStatus: syncStatus,
-    );
+    return {
+      ..._baseItem(
+        operationType: 'update',
+        businessId: businessId,
+        pocketBaseId: pocketBaseId,
+        originalQueryId: originalQueryId,
+        owner: owner,
+        kind: kindPlanUpdate,
+        payload: payload,
+        error: error,
+        syncStatus: syncStatus,
+      ),
+      if (recoveryProjection != null) recoveryProjectionKey: recoveryProjection,
+    };
   }
 
   static Map<String, dynamic> newPlanDeleteItem({
@@ -781,6 +792,16 @@ Map<String, dynamic> mergePlanMutationPayloads(
   final oldDoc = previous['notes_delta'];
   final newDoc = next['notes_delta'];
   final merged = <String, dynamic>{...previous, ...next};
+  // Legacy resolved link IDs and modern unresolved tag snapshots represent
+  // the same field. New explicit tag intent replaces the old representation;
+  // an unrelated scalar edit leaves the previous tag intent untouched.
+  const link = PlanMutationOutbox.payloadTagsLinkKey;
+  const snapshot = PlanMutationOutbox.payloadTagsSnapshotKey;
+  if (next.containsKey(snapshot) && !next.containsKey(link)) {
+    merged.remove(link);
+  } else if (next.containsKey(link) && !next.containsKey(snapshot)) {
+    merged.remove(snapshot);
+  }
   const key = '_lifeosSharedEditBase';
   if (oldDoc is Map && newDoc is Map && oldDoc[key] is Map && newDoc[key] is Map) {
     final original = Map<String, dynamic>.from(oldDoc[key] as Map);

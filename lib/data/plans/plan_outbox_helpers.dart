@@ -396,6 +396,10 @@ extension PlanOutboxSyncExtension on DatabaseService {
   }) async {
     final caller = _userIdForWhere;
     final token = _pocketBase?.authStore.token;
+    final recoveryProjection = _planRecoveryProjection(
+      _findCachedPlanningTaskForEdit(originalInput, planBusinessId: businessId),
+      businessId,
+    );
     try {
       if (caller == null || !_isCurrentPlanOwner(caller)) return null;
       final prefs = _prefs ?? await SharedPreferences.getInstance();
@@ -414,6 +418,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
           pocketBaseId: pocketBaseId?.trim(),
           originalQueryId: originalInput.trim(),
           tagsLinkPbIds: tagsLinkPbIds,
+          recoveryProjection: recoveryProjection,
           error: error,
           syncStatus: syncStatus,
         ),

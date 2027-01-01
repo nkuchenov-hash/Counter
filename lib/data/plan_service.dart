@@ -1174,7 +1174,7 @@ extension PlanServiceExtension on DatabaseService {
       items.add(PlanMutationOutbox.newPlanUpdateItem(
         businessId: biz, owner: owner, originalQueryId: id,
         pocketBaseId: _tryResolvePlanPbIdFromCacheOnly(id, planBusinessId: biz),
-        patchFields: change.fields,
+        patchFields: change.fields, recoveryProjection: _planRecoveryProjection(change.after, biz),
       ));
     }
     final optimistic = <String, PlanningTask?>{};
