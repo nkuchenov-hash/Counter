@@ -233,6 +233,48 @@ void main() {
       expect(await PlanMutationOutbox.load(prefs), isEmpty);
     });
   });
+  test('restart restores owned pending create plus its later edit without HTTP', () async {
+    final fixture = PlanFixture();
+    await withFixture(fixture, (db, prefs) async {
+      const id = 'pending-offline';
+      const other = 'testowner000002';
+      for (final account in [owner, other]) {
+        await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanCreateItem(
+          owner: account, businessId: account == owner ? id : 'not-mine',
+          payload: {
+            'plan_id': account == owner ? id : 'not-mine', 'user_id': account,
+            'title': 'Initial note', 'category_id': category,
+            'initial_date_key': '2026-12-24', 'order': 0, 'is_done': false,
+          }));
+      }
+      await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanUpdateItem(
+        owner: owner, businessId: id, originalQueryId: 'optimistic-$id',
+        patchFields: {'title': 'Edited offline', 'order': 2},
+      ));
+      await db.restorePendingPlanDeletionsAtBoot();
+      final restored = db.planningDayTasksSnapshot(DateTime(2026, 12, 24)).single;
+      expect(restored.title, 'Edited offline');
+      expect(restored.planRowId, id);
+      expect(restored.order, 2);
+      expect(restored.isSynced, isFalse);
+      expect(db.canMutateLocallyCreatedPlan(restored), isTrue);
+      expect(fixture.inserts + fixture.bulkReads + fixture.patches + fixture.tagReads, 0);
+      expect(await PlanMutationOutbox.load(prefs), hasLength(3));
+      await db.restorePendingPlanDeletionsAtBoot();
+      expect(db.planningDayTasksSnapshot(DateTime(2026, 12, 24)), hasLength(1));
+      // A stale confirmed row for the same business id must not win or
+      // reappear on a different day while the local intent is still pending.
+      db.applyOptimisticPlanningTask(restored.copyWith(
+        pocketRecordId: row, dateKey: '2026-12-23',
+        title: 'Stale server copy', isSynced: true,
+      ));
+      db.clearOptimisticPlanningForPlanRow(row);
+      expect(db.planningDayTasksSnapshot(DateTime(2026, 12, 23)), isEmpty);
+      expect(db.planningDayTasksSnapshot(DateTime(2026, 12, 24)).single.title,
+          'Edited offline');
+
+    });
+  });
   test('local session recovery counts only owned durable work before any auth refresh', () async {
     final fixture = PlanFixture();
     final route = RouteFixture([ConnectivityResult.none]);
