@@ -1,0 +1,245 @@
+{
+  "base": "https://nkuchenov-hash.github.io/Counter/design-ideas/component-library/candidate-r8/",
+  "pages_revision": "3a0b1068236a4294b824e06018da31d7477cb8bc",
+  "all_exact_files": 34,
+  "files": [
+    {
+      "path": "assets/AssetManifest.bin",
+      "bytes": 688,
+      "sha256": "14ddbc3fda1644c41340df086aa5ea54436eed566339a2d3df3142d0fc4992a0",
+      "git_blob": "381df582ccc428ddb6b0dea97fb500f4238c82f7",
+      "http": 200
+    },
+    {
+      "path": "assets/AssetManifest.bin.json",
+      "bytes": 922,
+      "sha256": "0e821cb2788385d9163433dc02565080910fb678bc5c53dc8b49903cf2c34799",
+      "git_blob": "83267c529045d4e813948b0a6be7a4a53ece63de",
+      "http": 200
+    },
+    {
+      "path": "assets/FontManifest.json",
+      "bytes": 538,
+      "sha256": "70e016d0b165d9e08051bf19dc58bb29cb0cc434184af3fda88da837acd79554",
+      "git_blob": "67372da0ed1cfa64d02feff8b68cc15a446a74ac",
+      "http": 200
+    },
+    {
+      "path": "assets/NOTICES",
+      "bytes": 1545019,
+      "sha256": "5b9f566636791bd62521ea5dda227e4f14e23c5a6ff0d5c5aa57d5ba0ecdbf13",
+      "git_blob": "ab1994c32ba295b3ce4b5d4d4de1d530eb938f25",
+      "http": 200
+    },
+    {
+      "path": "assets/assets/fonts/Onest-Variable.ttf",
+      "bytes": 193056,
+      "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
+      "git_blob": "477cb31027450d80e486a53119641bf87dde3d4c",
+      "http": 200
+    },
+    {
+      "path": "assets/assets/licenses/category-icons.txt",
+      "bytes": 40914,
+      "sha256": "987129f352932417191f6105a21a1d63c7906b0c6555b0c37f1b861f0df6b473",
+      "git_blob": "0ef7dc9264ff9cbe24e315cbe02447653267a78c",
+      "http": 200
+    },
+    {
+      "path": "assets/component_library_index.json",
+      "bytes": 2293302,
+      "sha256": "7f966c4b36cdb0fb11a9ff4caf39290d589eb6036b3267968b5b640afd2521ec",
+      "git_blob": "5523d0de03d2385d8f7141ec36d94c4f39e4a20a",
+      "http": 200
+    },
+    {
+      "path": "assets/font-fallback/notosanssc/OFL.txt",
+      "bytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "git_blob": "1c9f43281b8f216c5461fe9ac729afbade7724e4",
+      "http": 200
+    },
+    {
+      "path": "assets/font-fallback/notosanssc/v37/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FrY9HbczS.woff2",
+      "bytes": 5324,
+      "sha256": "a1a38185fe94b36b380832a3773d264670746ee8ae8472940dfed8f1659dbc12",
+      "git_blob": "a43a983ce59a5f8639ead2ae6c449aab0b170faa",
+      "http": 200
+    },
+    {
+      "path": "assets/font-fallback/notosanssymbols2/OFL.txt",
+      "bytes": 4383,
+      "sha256": "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0",
+      "git_blob": "7c95767f5c669c448148e7e6c8fc4ee2c85128b1",
+      "http": 200
+    },
+    {
+      "path": "assets/font-fallback/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2",
+      "bytes": 382716,
+      "sha256": "c90fbe98152bbb119a7e521a048c6aa6fc367879d6e3dae6db5a17582de25ead",
+      "git_blob": "9f00f9ddc069d54578d0891aededad13db777953",
+      "http": 200
+    },
+    {
+      "path": "assets/fonts/MaterialIcons-Regular.otf",
+      "bytes": 1645184,
+      "sha256": "d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453",
+      "git_blob": "8c99266130a89547b4344f47e08aacad473b14e0",
+      "http": 200
+    },
+    {
+      "path": "assets/fonts/Roboto-Regular.ttf",
+      "bytes": 171676,
+      "sha256": "79e851404657dac2106b3d22ad256d47824a9a5765458edb72c9102a45816d95",
+      "git_blob": "2c97eeadffe1a34bd67d3ff1c3887fd53e22c2ca",
+      "http": 200
+    },
+    {
+      "path": "assets/fonts/Roboto_LICENSE.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "http": 200
+    },
+    {
+      "path": "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Filled.ttf",
+      "bytes": 2148440,
+      "sha256": "7268370576cd63208c38e1d8fc04825b9ca99c13afd014ba31ba861c52c025b6",
+      "git_blob": "86b624205fc7bceca7edbdcc5bface02c4a76719",
+      "http": 200
+    },
+    {
+      "path": "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf",
+      "bytes": 2435788,
+      "sha256": "4e25444453812a6b541d95c098bcb650393c07f148f8b43c2dd848642d76cacb",
+      "git_blob": "0707c16af46f5acc2dd0b3cefa2fd66e5e774df2",
+      "http": 200
+    },
+    {
+      "path": "assets/packages/record_web/assets/js/record.fixwebmduration.js",
+      "bytes": 23286,
+      "sha256": "c345ad5d2fffb357ada647b9b690693452a2001bc5912f1e9066876ce016399b",
+      "git_blob": "dbb3cc60226b8c1009f34dd6d0533e1e23f98651",
+      "http": 200
+    },
+    {
+      "path": "assets/packages/record_web/assets/js/record.worklet.js",
+      "bytes": 11803,
+      "sha256": "ba7e0f4c841480ee78c0b54e7eadd44455b916fefdb07410ee46159d82dcc08e",
+      "git_blob": "9254b7fdc6c8ae52c2882be959d47ec64bcbcef1",
+      "http": 200
+    },
+    {
+      "path": "assets/shaders/ink_sparkle.frag",
+      "bytes": 8890,
+      "sha256": "5aee0e4ff369c0559eaa7af6d64dce812bab67afd9888d1d7d27046293b39ab5",
+      "git_blob": "66de3c549a494fbd8bb308e7f74f4051c04d30ec",
+      "http": 200
+    },
+    {
+      "path": "assets/shaders/stretch_effect.frag",
+      "bytes": 6737,
+      "sha256": "c723fbb5b9a3456b101073825ab5d34de312a39f32bf5de42aae0cda605d0a1a",
+      "git_blob": "36783c1deeab57c05a1d689fbff30fa89a6f100f",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/canvaskit.js",
+      "bytes": 86859,
+      "sha256": "931ae3f02e76e8ac58a1c1435d754a8740c87958b52edb9037d66e32be53eb40",
+      "git_blob": "131b573920a28d73d534accc414f64e3efc27e7e",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/canvaskit.wasm",
+      "bytes": 7155824,
+      "sha256": "42e392d69fd05a8540cb1b2cd9b88ab2115659c9378c136d1377b3595e703839",
+      "git_blob": "17fa746add0121ea0bffc9f5194db51f95cb16dd",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/chromium/canvaskit.js",
+      "bytes": 86496,
+      "sha256": "ff8dcd85cee325699499ee23ffd7567bc8086e9592c24d4d8d411f951c16bda4",
+      "git_blob": "527b665b052f9cf5f47314ee9406230e8d86aad9",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/chromium/canvaskit.wasm",
+      "bytes": 5686880,
+      "sha256": "2bf5ea09d70b8eadb22bb0471c9edfd7b2bee909dbf84456c32480d944660418",
+      "git_blob": "95b983faff5d2c512404866c4820aad10908a770",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/skwasm.js",
+      "bytes": 63437,
+      "sha256": "d52e58007af740833faa088c1f68672e410dc385bbeb3e50a5e5bc285fc3fc9a",
+      "git_blob": "76af2a5e85b19ba3b9f9b9ce5d788de3f49b3a07",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/skwasm.wasm",
+      "bytes": 3549782,
+      "sha256": "f8bab54ad143745fb699ff1b534b1295b31a67f1a9e98d72db5b0a5c9200d3a8",
+      "git_blob": "da3ac51219964ddce076395c2dcedc2c140c4a81",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/skwasm_heavy.js",
+      "bytes": 63550,
+      "sha256": "7a1aa20e765441b28f4be0cd397f95573a3ecd72adc80ba32dd2cb959a09a41d",
+      "git_blob": "a8d7d93ef2fdd738851b17d4781564e2486ac289",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/skwasm_heavy.wasm",
+      "bytes": 5140187,
+      "sha256": "33f5c52d1612df0af41d12204fd54ec276e436f7e3319c2871a689dee18f82d1",
+      "git_blob": "dedcbb41c7e143940dbfe2eb5bae3ba6264e247a",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/wimp.js",
+      "bytes": 57623,
+      "sha256": "fa58b2c534ef9c66dff68df1ea28c1739bb02ce34cc8eca459f716527d9b5cae",
+      "git_blob": "f69a5d88427998058707f5e7a5de8ad4e7fbd5b3",
+      "http": 200
+    },
+    {
+      "path": "canvaskit/wimp.wasm",
+      "bytes": 3461893,
+      "sha256": "8d2bf4ac60320c1d7b14cc408cd16a10e78fdc70d4c92b46dd75e828058a99f5",
+      "git_blob": "59d107c3ba749e8da058aa25fa6736c5d40f7a3b",
+      "http": 200
+    },
+    {
+      "path": "flutter.js",
+      "bytes": 9553,
+      "sha256": "a483fd28f51ed2fadd0da3fade5b672eba56310d549d736ce62eabf624a6a578",
+      "git_blob": "a2208334659e45571cb364b288b1aee674a5005f",
+      "http": 200
+    },
+    {
+      "path": "flutter_bootstrap.js",
+      "bytes": 9918,
+      "sha256": "0b8ca0fe0ccf5dddf237cee3e2313343152edc80ab88b23a88773ad46a9f9cb5",
+      "git_blob": "f05bcc8f61b7bf57fd604082cf4e26abf04cbc0b",
+      "http": 200
+    },
+    {
+      "path": "index.html",
+      "bytes": 8428,
+      "sha256": "a49c00f48b6d1b0449e474b1c3a9b43d00f299c94fac028775b4e53d6c0497dc",
+      "git_blob": "3e567b80aa562796bc055c1cedb38e0211794018",
+      "http": 200
+    },
+    {
+      "path": "main.dart.js",
+      "bytes": 5837615,
+      "sha256": "11810b457225961cf0f23cbedeee47ce646d85f1c18ab434f4c632ffe8a9c7f4",
+      "git_blob": "2d95109cb8d7f725ad25024faae755fd3b9ebcb7",
+      "http": 200
+    }
+  ]
+}
