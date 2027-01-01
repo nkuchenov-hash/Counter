@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><base href="/Counter/design-ideas/component-library/candidate-r10/"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="color-scheme" content="light dark"><title>LIFE OS — библиотека компонентов</title></head><body><script>(() => {
+  'use strict';
+  // Runs before any Flutter loader and fails closed if a browser primitive
+  // cannot be isolated. The only delivered origin access is public review assets.
+  const prefix = "/Counter/design-ideas/component-library/candidate-r10/";
+  const allowedFiles = new Set(["assets/AssetManifest.bin", "assets/AssetManifest.bin.json", "assets/FontManifest.json", "assets/NOTICES", "assets/assets/fonts/Onest-Variable.ttf", "assets/assets/licenses/category-icons.txt", "assets/component_library_index.json", "assets/font-fallback/notosanssc/OFL.txt", "assets/font-fallback/notosanssc/v37/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FrY9HbczS.woff2", "assets/font-fallback/notosanssymbols2/OFL.txt", "assets/font-fallback/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2", "assets/fonts/MaterialIcons-Regular.otf", "assets/fonts/Roboto-Regular.ttf", "assets/fonts/Roboto_LICENSE.txt", "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Filled.ttf", "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf", "assets/packages/record_web/assets/js/record.fixwebmduration.js", "assets/packages/record_web/assets/js/record.worklet.js", "assets/shaders/ink_sparkle.frag", "assets/shaders/stretch_effect.frag", "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm", "canvaskit/chromium/canvaskit.js", "canvaskit/chromium/canvaskit.wasm", "canvaskit/skwasm.js", "canvaskit/skwasm.wasm", "canvaskit/skwasm_heavy.js", "canvaskit/skwasm_heavy.wasm", "canvaskit/wimp.js", "canvaskit/wimp.wasm", "flutter.js", "flutter_bootstrap.js", "index.html", "main.dart.js"]);
+  const blocked = Object.create(null);
+  let ready = false;
+  const snapshot = () => ({ready, blockedCount: Object.values(blocked).reduce((a,b)=>a+b,0), attempts:{...blocked}});
+  Object.defineProperty(window,'__reviewPrivacyAudit',{get:snapshot,configurable:false,enumerable:false});
+  const deny = kind => {
+    blocked[kind]=(blocked[kind]||0)+1;
+    throw new DOMException('Standalone review privacy: denied '+kind,'SecurityError');
+  };
+  const define = (object,name,descriptor) => Object.defineProperty(object,name,{...descriptor,configurable:false});
+  const method = (object,name,fn) => { if(object && typeof object[name]==='function') define(object,name,{value:fn,writable:false}); };
+  const denyMethod=(object,name,kind)=>method(object,name,function(){return deny(kind);});
+  const denyProperty=(object,name,kind)=>{
+    if(object && name in object) define(object,name,{get(){return deny(kind);},set(){return deny(kind);}});
+  };
+  // Fall back to the exact immutable asset inventory, not merely same-origin.
+  const validateURL=(input,verb,kind)=>{
+    let target;
+    try {target=new URL(input instanceof Request?input.url:input,document.baseURI);} catch (_) {return deny(kind+':invalid-url');}
+    const upper=String(verb||'GET').toUpperCase();
+    if(upper!=='GET' && upper!=='HEAD')return deny(kind+':method');
+    if(target.protocol==='data:')return target;
+    if(target.protocol==='blob:' && target.origin===location.origin)return target;
+    if(target.origin!==location.origin || target.username || target.password ||
+       !target.pathname.startsWith(prefix))return deny(kind+':outside-review');
+    const relative=target.pathname.slice(prefix.length);
+    if(!allowedFiles.has(relative))return deny(kind+':unknown-asset');
+    return target;
+  };
+  try {
+    // Method/route/redirect and credential restrictions are enforced before fetch.
+    const realFetch=window.fetch;
+    define(window,'fetch',{value:function(input,options){
+      const opts=options||{};
+      validateURL(input,opts.method||(input instanceof Request?input.method:'GET'),'fetch');
+      return Reflect.apply(realFetch,this,[input,{...opts,credentials:'omit',redirect:'error'}]);
+    },writable:false});
+    // XHR is restricted to public static paths and GET/HEAD; the static
+    // published inventory is verified as HTTP 200 without redirects.
+    const xhrState=new WeakMap();
+    const realOpen=XMLHttpRequest.prototype.open;
+    const realSend=XMLHttpRequest.prototype.send;
+    const credential=Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype,'withCredentials');
+    method(XMLHttpRequest.prototype,'open',function(verb,input,async,user,password){
+      if(user!=null||password!=null)return deny('xhr:credentials');
+      const target=validateURL(input,verb,'xhr');
+      const result=Reflect.apply(realOpen,this,[verb,target.href,async===undefined?true:async]);
+      xhrState.set(this,target.href);
+      if(credential?.set)Reflect.apply(credential.set,this,[false]);
+      return result;
+    });
+    if(credential?.set) define(XMLHttpRequest.prototype,'withCredentials',{get:credential.get,set(value){if(value)return deny('xhr:credentials');return Reflect.apply(credential.set,this,[false]);}});
+    method(XMLHttpRequest.prototype,'send',function(body){
+      if(!xhrState.has(this))return deny('xhr:not-open');
+      if(body!=null)return deny('xhr:body');
+      return Reflect.apply(realSend,this,[null]);
+    });
+    // No origin-wide data is accessible (even if a separate production tab
+    // on the same origin has signed-in data). Block both accessor and methods.
+    for(const key of ['localStorage','sessionStorage'])denyProperty(window,key,key);
+    for(const key of ['getItem','setItem','removeItem','clear','key'])denyMethod(window.Storage?.prototype,key,'Storage.'+key);
+    denyProperty(window.Storage?.prototype,'length','Storage.length');
+    denyProperty(window,'indexedDB','indexedDB');
+    for(const key of ['open','deleteDatabase','databases','cmp'])denyMethod(window.IDBFactory?.prototype,key,'IDBFactory.'+key);
+    denyProperty(window,'caches','CacheStorage');
+    for(const key of ['match','has','open','delete','keys'])denyMethod(window.CacheStorage?.prototype,key,'CacheStorage.'+key);
+    for(const key of ['match','matchAll','add','addAll','put','delete','keys'])denyMethod(window.Cache?.prototype,key,'Cache.'+key);
+    for(const key of ['register','getRegistration','getRegistrations','startMessages'])denyMethod(window.ServiceWorkerContainer?.prototype,key,'ServiceWorker.'+key);
+    denyProperty(window.ServiceWorkerContainer?.prototype,'ready','ServiceWorker.ready');
+    // Also block the accessor itself: browser/testing implementations may
+    // expose an own registration function on the live container.
+    denyProperty(navigator,'serviceWorker','navigator.serviceWorker');
+    denyProperty(window.Navigator?.prototype,'serviceWorker','navigator.serviceWorker');
+    denyMethod(window.ServiceWorker?.prototype,'postMessage','ServiceWorker.postMessage');
+    denyProperty(window.Document?.prototype,'cookie','document.cookie');
+    denyProperty(window,'cookieStore','CookieStore');
+    for(const key of ['get','getAll','set','delete'])denyMethod(window.CookieStore?.prototype,key,'CookieStore.'+key);
+    denyProperty(window.Navigator?.prototype,'storage','navigator.storage');
+    for(const key of ['estimate','persist','persisted','getDirectory'])denyMethod(window.StorageManager?.prototype,key,'StorageManager.'+key);
+    denyMethod(window,'openDatabase','WebSQL');
+    denyMethod(window.Navigator?.prototype,'sendBeacon','navigator.sendBeacon');
+    for(const key of ['WebSocket','EventSource','BroadcastChannel']) {
+      if(key in window)define(window,key,{value:function(){return deny(key);},writable:false});
+    }
+    ready=true;
+    const loader=document.createElement('script');
+    loader.src=prefix+'flutter_bootstrap.js';
+    loader.async=true;
+    document.body.appendChild(loader);
+  } catch(error) {
+    ready=false;
+    console.error('Standalone review privacy initialization failed. Flutter was not started.');
+    document.body.textContent='Не удалось безопасно открыть тестовую библиотеку.';
+  }
+})();
+</script></body></html>
