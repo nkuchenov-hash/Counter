@@ -32,8 +32,8 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
       _optimisticDeletedPlanKeys.contains((task.planRowId ?? '').trim()) ||
       _optimisticDeletedPlanKeys.contains((task.pocketRecordId ?? '').trim());
 
-  /// Rehydrate pending tombstones from the owner-scoped journal, never from a
-  /// display snapshot. This also protects receipts against early realtime events.
+  /// Rehydrate pending creates and tombstones from the owner-scoped journal,
+  /// never from a display snapshot. The legacy method name is kept for callers.
   Future<void> restorePendingPlanDeletionsAtBoot({
     bool reportJournalFailure = false,
   }) async {
@@ -62,6 +62,7 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
         }
         return;
       }
+      final creates = <String, Map<String, dynamic>>{};
       for (final item in queue) {
         if (!PlanMutationOutbox.visibleToOwner(item, owner,
             legacyDraftOwner: _verifiedPlanDraftAlias)) {
@@ -70,7 +71,29 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
         final receipt = PlanMutationOutbox.receiptForItem(item);
         if (receipt == null) continue;
         _rememberPendingPlanMutation(receipt);
+        final payload = item['payload'];
+        if (receipt.kind == PlanMutationOutbox.kindPlanCreate) {
+          if (payload is Map && payload['plan_id'] == receipt.businessId) {
+            creates[receipt.businessId] = Map<String, dynamic>.from(payload);
+          }
+          continue;
+        }
+        if (receipt.kind == PlanMutationOutbox.kindPlanUpdate) {
+          final before = creates[receipt.businessId];
+          if (before != null && payload is Map) {
+            final patch = Map<String, dynamic>.from(payload)
+              ..remove('plan_id')..remove('user_id');
+            final merged = mergePlanMutationPayloads(before, patch);
+            if (patch.containsKey(PlanMutationOutbox.payloadTagsSnapshotKey) &&
+                !patch.containsKey(PlanMutationOutbox.payloadTagsLinkKey)) {
+              merged.remove(PlanMutationOutbox.payloadTagsLinkKey);
+            }
+            creates[receipt.businessId] = merged;
+          }
+          continue;
+        }
         if (receipt.kind != PlanMutationOutbox.kindPlanDelete) continue;
+        creates.remove(receipt.businessId);
         // Permanent validation failure restores the row for correction.
         if (item['lastError'] == 'HTTP 400' || item['lastError'] == 'HTTP 422') continue;
         _optimisticDeletedPlanKeys.add(receipt.businessId);
@@ -78,6 +101,27 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
           final id = (item[field] ?? '').toString().trim();
           if (id.isNotEmpty) _optimisticDeletedPlanKeys.add(id);
         }
+      }
+      // A retry of Web journal recovery may run after a local action. Do
+      // not replace an already-painted newer edit with the disk snapshot.
+      final live = <String>{
+        for (final day in _planningOptimisticByDateKey.values)
+          for (final task in day.values)
+            if (_planBusinessUuidFromTask(task) case final String id) id,
+      };
+      for (final entry in creates.entries) {
+        if (live.contains(entry.key) || _optimisticDeletedPlanKeys.contains(entry.key)) continue;
+        final fields = Map<String, dynamic>.from(entry.value);
+        final tags = fields.remove(PlanMutationOutbox.payloadTagsSnapshotKey);
+        final manualTagIds = fields.remove(PlanMutationOutbox.payloadTagsLinkKey);
+        if (manualTagIds is List) fields[kPbPlanTagsExpand] = manualTagIds;
+        final task = _planningTaskFromPocketRecord(RecordModel.fromJson({
+          ...fields, 'id': 'optimistic-${entry.key}',
+        }), pocketTagCatalog: cachedUserTagsCatalog);
+        applyOptimisticPlanningTask(task.copyWith(
+          isSynced: false,
+          tags: manualTagIds is! List && tags is List ? _planTagsFromSnapshot(tags) : null,
+        ));
       }
     } catch (_) {
       if (sameOwnerSession()) {
@@ -207,16 +251,26 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
     String targetDayStr,
     List<PlanningTask> serverPlans,
   ) {
-    final hiddenOnThisDay = <String>{};
-    for (final e in _planningOptimisticByDateKey.entries) {
-      if (e.key == targetDayStr) continue;
-      hiddenOnThisDay.addAll(e.value.keys);
+    final replacedRows = <String>{};
+    final replacedBusinessIds = <String>{};
+    final suppressedOccurrences = <String>{};
+    for (final day in _planningOptimisticByDateKey.values) {
+      replacedRows.addAll(day.keys);
+      for (final task in day.values) {
+        final id = _planBusinessUuidFromTask(task);
+        if (id != null) replacedBusinessIds.add(id);
+        _collectMaterializedRecurrenceSuppressionKeys(task, suppressedOccurrences);
+      }
     }
-    final filtered = serverPlans
-        .where((t) =>
-            !hiddenOnThisDay.contains(t.planRowIdForBackend) &&
-            !_isOptimisticPlanDeleted(t))
-        .toList();
+    final filtered = serverPlans.where((t) {
+      if (replacedRows.contains(t.planRowIdForBackend) ||
+          replacedBusinessIds.contains(_planBusinessUuidFromTask(t)) ||
+          _isOptimisticPlanDeleted(t)) return false;
+      if (suppressedOccurrences.isEmpty || !t.planRowIdForBackend.startsWith('virt-')) return true;
+      final virtual = _parseVirtualPlanRowId(t.planRowIdForBackend);
+      return virtual == null ||
+          !suppressedOccurrences.contains('${virtual.parentPocketId}|${virtual.instanceDateKey}');
+    }).toList();
     final overlay = _planningOptimisticByDateKey[targetDayStr];
     if (overlay == null || overlay.isEmpty) {
       return dedupePlanningTasksForDisplay(
@@ -255,13 +309,24 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
 
   List<PlanningTask> _mergeBacklogOptimistic(List<PlanningTask> server) {
     final overlay = _planningOptimisticByDateKey[_kBacklogOptimisticDayKey];
-    if (overlay == null || overlay.isEmpty) {
-      return server.where((t) => !_isOptimisticPlanDeleted(t)).toList();
+    final replacedRows = <String>{};
+    final replacedBusinessIds = <String>{};
+    for (final entry in _planningOptimisticByDateKey.entries) {
+      for (final task in entry.value.values) {
+        if (entry.key != _kBacklogOptimisticDayKey && task.startTime == null) continue;
+        replacedRows.add(task.planRowIdForBackend);
+        final id = _planBusinessUuidFromTask(task);
+        if (id != null) replacedBusinessIds.add(id);
+      }
     }
     final byId = <String, PlanningTask>{
       for (final t in server)
-        if (!_isOptimisticPlanDeleted(t)) t.planRowIdForBackend: t,
+        if (!_isOptimisticPlanDeleted(t) &&
+            !replacedRows.contains(t.planRowIdForBackend) &&
+            !replacedBusinessIds.contains(_planBusinessUuidFromTask(t)))
+          t.planRowIdForBackend: t,
     };
+    if (overlay == null || overlay.isEmpty) return byId.values.toList();
     for (final e in overlay.entries) {
       final t = e.value;
       if (t.startTime != null || _isOptimisticPlanDeleted(t)) continue;
