@@ -170,7 +170,7 @@ Viktor's model may propose a different application action after a **pre-write** 
 - **Record category API law:** POST/PATCH on `records` must send the **15-char** `categories.id` in **both** `category_id` and `category_link`. The Brain may hold business slugs in cache/UI but normalizes before network I/O (`_normalizeRecordCategoryFieldsForPbApi` / `_mapCategoryIdToLinkForPb`). Sending a business slug (e.g. `"life"`) causes PocketBase **400** `validation_missing_rel_records`.
 - **WORD_MATCH_LAW:** Whole-word matching on `title.split` for auto-category (no substring fuzzy).
 - **Planning tasks:** Loaded from PocketBase `plans` collection with expands as implemented in `database_service.dart` (not a separate Dart `Plan` model — use `PlanningTask` / record maps).
-- **Recurring virtual occurrence edit:** Editing time/metadata on a virtual recurring instance materializes a one-off plan row and appends the instance date to the parent series `exception_dates` (see `plan_service.dart`).
+- **Recurring virtual occurrence edit:** Editing/completing a virtual instance stages an owner-scoped local create with a unique, durable business UUID. PocketBase atomically creates the materialized row and adds the parent exception; a retry must prove the same business UUID and both rows, never substitute an independently edited occurrence. Virtual delete/cancellation stages a separate durable skip; the same transaction suppresses the occurrence and cancels an explicitly selected pending materialization, without recreating prior skips. Single-occurrence edits of existing materialized rows use the normal local update journal. Series split remains a separate operation.
 
 ### 6.1 Paths → Planner
 

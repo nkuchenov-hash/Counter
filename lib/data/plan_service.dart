@@ -967,12 +967,7 @@ extension PlanServiceExtension on DatabaseService {
             suppressAppSnack: suppressAppSnack,
           );
         }
-        return _patchRecurringTemplateExceptionDates(
-          parentPlanPocketId: virt.parentPocketId,
-          instanceDateKey: effectiveDay,
-          addException: false,
-          suppressAppSnack: suppressAppSnack,
-        );
+        return _undoVisibleVirtualCompletion(virt.parentPocketId, effectiveDay, suppressAppSnack);
       }
 
       return _materializeRecurringInstanceFromVirtualPatch(
@@ -1260,21 +1255,16 @@ extension PlanServiceExtension on DatabaseService {
     var queued = false;
     for (final id in raw) {
       if (!sameDeleteOwner()) return false;
-      final virt = _parseVirtualPlanRowId(id);
-      if (virt != null) {
-        final ok = await _patchRecurringTemplateExceptionDates(
-          parentPlanPocketId: virt.parentPocketId,
-          instanceDateKey: virt.instanceDateKey,
-          addException: true,
-          suppressAppSnack: true,
-          deferPlanningNotify: true,
-        );
+      final recurrence = _stageSkipIfVirtualOrPending(id);
+      if (recurrence != null) {
+        final ok = await recurrence;
         if (!sameDeleteOwner()) return false;
         if (!ok) {
           _rollbackOptimisticPlanBulkDeletion(remaining);
           if (queued) _requestPlanMutationDrain();
           return false;
         }
+        queued = true;
       } else {
         final receipt = await _enqueuePlanDeleteMutation(
           originalInput: id,

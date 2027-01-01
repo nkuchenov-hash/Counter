@@ -98,6 +98,7 @@ abstract final class PlanMutationOutbox {
   static const String kindPlanCreate = 'plan_create';
   static const String kindPlanUpdate = 'plan_update';
   static const String kindPlanDelete = 'plan_delete';
+  static const String kindPlanRecurrenceSkip = 'plan_recurrence_skip';
 
   static const String syncStatusPending = 'pending';
   static const String syncStatusPausedAuth = 'paused_auth';
@@ -442,6 +443,15 @@ abstract final class PlanMutationOutbox {
     payload: const <String, dynamic>{},
     error: error,
     syncStatus: syncStatus,
+  );
+
+  static Map<String, dynamic> newRecurringSkipItem({
+    required String owner, required String businessId, required String virtualId,
+    required Map<String, dynamic> payload,
+  }) => _baseItem(
+    operationType: 'delete', businessId: businessId,
+    originalQueryId: virtualId, owner: owner,
+    kind: kindPlanRecurrenceSkip, payload: payload,
   );
 
   static PlanMutationReceipt? receiptForItem(Map<String, dynamic> item) {

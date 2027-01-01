@@ -46,6 +46,7 @@ jobs:
           unzip -q "$tmp/pocketbase.zip" pocketbase -d "$tmp"
           POCKETBASE_BIN="$tmp/pocketbase" python3 test/pocketbase/client_handoff_batch_test.py
           POCKETBASE_BIN="$tmp/pocketbase" python3 test/pocketbase/category_icons_test.py
+          POCKETBASE_BIN="$tmp/pocketbase" python3 test/pocketbase/plan_materialize_test.py
           npm install --prefix "$tmp" --no-audit --no-fund playwright@1.62.1
           CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           NODE_PATH="$tmp/node_modules" CHROME_BIN="$CHROME_BIN" SHARED_NOTE_BROWSER_TEST="$PWD/test/pocketbase/shared_notes_browser_test.cjs" POCKETBASE_BIN="$tmp/pocketbase" python3 test/pocketbase/shared_notes_test.py
@@ -193,6 +194,7 @@ jobs:
           node test/viktor_thread_context_migration_test.cjs
           node test/viktor_atomic_schedule_hook_test.cjs
           node test/viktor_atomic_create_hook_test.cjs
+          node test/plan_materialize_hook_test.cjs
 
       - name: Detect PocketBase bundle changes
         id: changes

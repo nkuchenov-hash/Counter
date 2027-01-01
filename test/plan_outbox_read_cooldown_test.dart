@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
 import 'package:counter/data/local_sync/record_mutation_outbox.dart';
 import 'package:counter/data/local_sync/plan_mutation_outbox.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
@@ -45,6 +46,11 @@ class PlanFixture {
   bool slowHealth = false, rejectHealth = false, brokenRead = false;
   bool foreground = false, failAuthTransport = false;
   bool mismatchedCreateReply = false, ambiguousCreateLookup = false;
+  bool incompleteOccurrenceReceipt = false;
+  final occurrenceRequests = <Map<String, dynamic>>[];
+  final skipRequests = <Map<String, dynamic>>[];
+  Map<String, dynamic>? storedOccurrence;
+  Map<String, dynamic>? storedSeries;
   int authReads = 0, recordsReads = 0, authStatus = 200;
   int patches = 0, bulkReads = 0, inserts = 0, tagReads = 0, healthReads = 0;
   final catalogStall = Completer<http.Response>();
@@ -82,6 +88,24 @@ class PlanFixture {
         'type': 'record', 'status': 'running',
         'start_time': '2026-12-24 13:29:00.000Z', 'end_time': null}]));
     }
+    if (path == '/api/plans/materialize' || path == '/api/plans/skip-occurrence') {
+      expect(request.headers['authorization'], token);
+      final body = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
+      final series = storedSeries!;
+      final day = body['recurrence_instance_date_key'];
+      final exceptions = (series['exception_dates'] as List).toSet()..add(day);
+      series['exception_dates'] = exceptions.toList();
+      if (path == '/api/plans/materialize') {
+        occurrenceRequests.add(body);
+        storedOccurrence ??= {...body, 'id': 'testchild000001'};
+        return ok({'record': storedOccurrence,
+          'parent': incompleteOccurrenceReceipt ? {...series, 'exception_dates': []} : series});
+      }
+      skipRequests.add(body);
+      if (body['cancel_materialization'] == true) storedOccurrence = null;
+      return ok({'parent': series, 'plan_id': body['plan_id'],
+        'recurrence_instance_date_key': day});
+    }
     if(path.endsWith('/plans/records')) {
       if(request.method=='POST') {
         inserts++;
@@ -118,6 +142,7 @@ class PlanFixture {
 Future<void> withFixture(PlanFixture fixture,
   Future<void> Function(DatabaseService,SharedPreferences) body, {
   RouteFixture? route,
+  List<CategoryRule> categories = const [],
   Future<void> Function(DatabaseService, SharedPreferences)? beforeAuth,
 }) async {
   debugDefaultTargetPlatformOverride=TargetPlatform.android;
@@ -141,7 +166,7 @@ Future<void> withFixture(PlanFixture fixture,
     await db.ensurePocketBaseReady(verifyReachability:false);
     if (beforeAuth != null) await beforeAuth(db, prefs);
     db.pocketBase.authStore.save(fixture.token,RecordModel.fromJson({'id':owner,'user_id':owner}));
-    db.debugActivateRecordBrainTestHarness(userId:owner,categories:[]);
+    db.debugActivateRecordBrainTestHarness(userId:owner,categories:categories);
     await body(db,prefs);
   },()=>MockClient(fixture.respond));
 }
@@ -274,6 +299,59 @@ void main() {
           'Edited offline');
 
     });
+  });
+  test('recurring edit stages locally and requires atomic parent+child receipt; skip stays durable', () async {
+    final fixture = PlanFixture()..incompleteOccurrenceReceipt = true;
+    const series = 'testseries00001';
+    const day = '2026-12-24';
+    await withFixture(fixture, (db, prefs) async {
+      final start = DateTime(2026, 12, 23, 9);
+      final end = start.add(const Duration(minutes: 30));
+      final parent = PlanningTask(id: 0, planRowId: 'series-business', pocketRecordId: series,
+        title: 'Daily', categoryId: 1, dateKey: '2026-12-23',
+        startTime: start, endDateTime: end, rrule: 'FREQ=DAILY');
+      db.applyOptimisticPlanningTask(parent);
+      db.clearOptimisticPlanningForPlanRow(series);
+      final original = db.planningDayTasksSnapshot(DateTime(2026,12,24))
+          .singleWhere((task) => task.planRowIdForBackend.startsWith('virt-'));
+      fixture.storedSeries = {'id': series, 'plan_id': 'series-business',
+        'user_id': owner, 'category_id': category, 'title': 'Daily',
+        'rrule': 'FREQ=DAILY', 'exception_dates': <String>[],
+        'start_time': db.getCachedPlanningTaskForEdit(series)!.startUtcInstant!.toIso8601String(),
+        'end_time': db.getCachedPlanningTaskForEdit(series)!.endUtcInstant!.toIso8601String()};
+      db.offlineSync.setAuthPaused(true);
+      expect(await db.updatePlanningTask(original.planRowIdForBackend, title: 'Edited locally',
+        suppressAppSnack: true), isTrue);
+      final queued = (await PlanMutationOutbox.load(prefs)).single;
+      final businessId = queued['businessId'];
+      expect(queued['payload'], containsPair('recurrence_instance_date_key', day));
+      expect(queued['payload'], containsPair('parent_plan_id', series));
+      final visible = db.planningDayTasksSnapshot(DateTime(2026,12,24)).single;
+      expect(visible.title, 'Edited locally');
+      expect(visible.startTime, original.startTime);
+      expect(fixture.occurrenceRequests, isEmpty);
+      db.offlineSync.setAuthPaused(false);
+      await db.flushPendingPlanMutations();
+      expect(fixture.occurrenceRequests, hasLength(1));
+      expect(await PlanMutationOutbox.load(prefs), hasLength(1));
+      fixture.incompleteOccurrenceReceipt = false;
+      await db.flushPendingPlanMutations();
+      expect(fixture.occurrenceRequests.map((r) => r['plan_id']), [businessId, businessId]);
+      expect(await PlanMutationOutbox.load(prefs), isEmpty);
+      expect(fixture.inserts, 0);
+      db.offlineSync.setAuthPaused(true);
+      final next = db.planningDayTasksSnapshot(DateTime(2026,12,25))
+          .singleWhere((task) => task.planRowIdForBackend.startsWith('virt-'));
+      expect(await db.deletePlanningTasksBulk([next.planRowIdForBackend]), isTrue);
+      expect((await PlanMutationOutbox.load(prefs)).single['kind'], PlanMutationOutbox.kindPlanRecurrenceSkip);
+      expect(db.planningDayTasksSnapshot(DateTime(2026,12,25)), isEmpty);
+      db.offlineSync.setAuthPaused(false);
+      await db.flushPendingPlanMutations();
+      expect(fixture.skipRequests, hasLength(1));
+      expect(await PlanMutationOutbox.load(prefs), isEmpty);
+      expect(db.planningDayTasksSnapshot(DateTime(2026,12,25)), isEmpty);
+      expect(fixture.inserts + fixture.patches, 0);
+    }, categories: [CategoryRule(id: 1, name: 'Work', backendRowId: category, normalizedId: 'work')]);
   });
   test('local session recovery counts only owned durable work before any auth refresh', () async {
     final fixture = PlanFixture();
