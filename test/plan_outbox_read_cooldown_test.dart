@@ -44,6 +44,7 @@ class PlanFixture {
   })))}.unused';
   bool slowHealth = false, rejectHealth = false, brokenRead = false;
   bool foreground = false, failAuthTransport = false;
+  bool mismatchedCreateReply = false, ambiguousCreateLookup = false;
   int authReads = 0, recordsReads = 0, authStatus = 200;
   int patches = 0, bulkReads = 0, inserts = 0, tagReads = 0, healthReads = 0;
   final catalogStall = Completer<http.Response>();
@@ -85,11 +86,12 @@ class PlanFixture {
       if(request.method=='POST') {
         inserts++;
         plan={...plan,...jsonDecode(request.body) as Map,'id':row};
-        return ok(plan);
+        return ok(mismatchedCreateReply ? {...plan, 'user_id': 'testowner000002'} : plan);
       }
       final filter=request.url.queryParameters['filter'] ?? '';
       if(filter.contains('plan_id')) {
         expect(filter,contains(owner));
+        if (ambiguousCreateLookup) return ok(page([plan, {...plan, 'id': 'testplan0000002'}]));
         if(filter.contains('create-fixture') && inserts==0) return ok(page([]));
         return ok(page([plan]));
       }
@@ -97,6 +99,7 @@ class PlanFixture {
       if(brokenRead) throw const SocketException('read fixture connection reset');
       return ok(page([plan]));
     }
+    if(path.endsWith('/plans/records/$row') && request.method=='GET') return ok(plan);
     if(path.endsWith('/plans/records/$row') && request.method=='PATCH') {
       expect(request.headers['authorization'],token);
       patches++;
@@ -205,6 +208,29 @@ void main() {
       expect(await PlanMutationOutbox.load(prefs),isEmpty);
       expect(fixture.catalogStall.isCompleted,isFalse);
       expect(fixture.tagReads,0);
+    });
+  });
+  test('create ACK must prove identity, and ambiguous lookup must not POST or ACK', () async {
+    final fixture = PlanFixture()..mismatchedCreateReply = true;
+    await withFixture(fixture, (db, prefs) async {
+      const id = 'create-fixture';
+      await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanCreateItem(
+        owner: owner, businessId: id, payload: {
+          'plan_id': id, 'user_id': owner, 'title': 'Durable plan',
+          'category_id': category, 'is_done': false, 'order': 0,
+        }));
+      await db.flushPendingPlanMutations();
+      expect(fixture.inserts, 1);
+      expect(await PlanMutationOutbox.load(prefs), hasLength(1));
+      fixture.ambiguousCreateLookup = true;
+      await db.flushPendingPlanMutations();
+      expect(fixture.inserts, 1);
+      expect(await PlanMutationOutbox.load(prefs), hasLength(1));
+      fixture.ambiguousCreateLookup = false;
+      fixture.mismatchedCreateReply = false;
+      await db.flushPendingPlanMutations();
+      expect(fixture.inserts, 1, reason: 'recover existing exact business ID, never duplicate POST');
+      expect(await PlanMutationOutbox.load(prefs), isEmpty);
     });
   });
   test('local session recovery counts only owned durable work before any auth refresh', () async {
