@@ -13,7 +13,7 @@
     // first-party JS, never account/OAuth scripts. The hash stays in this tab.
     (async function () {
       try {
-        let sha = '1ca001b7f1d83ef087ae707b36ba4a3e61e35fef'; // RELEASE_SHA: replaced by current release pipeline
+        let sha = 'e8d2a2e768086b9d05534263d3c2886c2b4e0283'; // RELEASE_SHA: replaced by current release pipeline
         if (!sha) {
           const response = await fetch('lifeos-build.txt', {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
           if (!response.ok) throw Error('Release unavailable');
