@@ -300,6 +300,74 @@ void main() {
 
     });
   });
+  test('coalescing tag edits replaces the old representation, including an explicit clear', () {
+    const link = PlanMutationOutbox.payloadTagsLinkKey;
+    const snapshot = PlanMutationOutbox.payloadTagsSnapshotKey;
+    final old = {link: ['oldtag000000001'], 'title': 'Keep title'};
+    final clear = mergePlanMutationPayloads(old, {snapshot: []});
+    expect(clear.containsKey(link), isFalse);
+    expect(clear[snapshot], isEmpty);
+    expect(clear['title'], 'Keep title');
+    final unrelated = mergePlanMutationPayloads(clear, {'order': 4});
+    expect(unrelated[snapshot], isEmpty);
+    final resolved = mergePlanMutationPayloads(unrelated, {link: ['newtag000000001']});
+    expect(resolved.containsKey(snapshot), isFalse);
+    expect(resolved[link], ['newtag000000001']);
+  });
+  test('existing plan edits survive journal-only restart and drag cleanup', () async {
+    final fixture = PlanFixture();
+    await withFixture(fixture, (db, prefs) async {
+      db.offlineSync.setAuthPaused(true);
+      final original = PlanningTask(id: 0, pocketRecordId: row, planRowId: business,
+        title: 'Before', categoryId: 1, dateKey: '2026-12-24',
+        initialDateKey: '2026-12-24', notesPlain: 'Keep notes',
+        startTime: DateTime(2026, 12, 24, 9), endDateTime: DateTime(2026, 12, 24, 10),
+        createdAt: DateTime.utc(2026,12,23));
+      db.applyOptimisticPlanningTask(original);
+      db.clearOptimisticPlanningForPlanRow(row);
+      expect(await db.updatePlanningTask(row, planBusinessId: business,
+        title: 'First edit', suppressAppSnack: true), isTrue);
+      expect(await db.updatePlanningTask(row, planBusinessId: business,
+        startTimeDisplay: DateTime(2026,12,25,11), clearEnd: true,
+        suppressAppSnack: true), isTrue);
+      final queued = (await PlanMutationOutbox.load(prefs)).single;
+      final projection = queued[PlanMutationOutbox.recoveryProjectionKey] as Map;
+      expect(projection['title'], 'First edit');
+      expect((queued['payload'] as Map).containsKey(PlanMutationOutbox.recoveryProjectionKey), isFalse);
+      final beforeRestart = db.getCachedPlanningTaskForEdit(row)!;
+      expect(beforeRestart.startTime!.day, 25);
+      db.clearOptimisticPlanningForPlanRow(row);
+      // A stale response on another day cannot override the local edit.
+      db.applyOptimisticPlanningTask(original.copyWith(pocketRecordId: 'staleplan000001'));
+      db.clearOptimisticPlanningForPlanRow('staleplan000001');
+      expect(db.planningDayTasksSnapshot(DateTime(2026,12,24)), isEmpty);
+
+      // Simulate process death: no warm day, plan or overlay cache survives.
+      db.clearLocalStateOnSignOut();
+      db.pocketBase.authStore.save(fixture.token, RecordModel.fromJson({'id':owner,'user_id':owner}));
+      db.debugActivateRecordBrainTestHarness(userId: owner, categories: const []);
+      db.offlineSync.setAuthPaused(true);
+      expect(db.planningDayTasksSnapshot(DateTime(2026,12,25)), isEmpty);
+      await db.restorePendingPlanDeletionsAtBoot();
+      final restored = db.planningDayTasksSnapshot(DateTime(2026,12,25)).single;
+      expect(restored.title, 'First edit');
+      expect(restored.notesPlain, 'Keep notes');
+      expect(restored.startUtcInstant, beforeRestart.startUtcInstant);
+      expect(restored.endUtcInstant, isNull);
+      expect(restored.createdAt, original.createdAt);
+      expect(restored.isSynced, isFalse);
+      expect(restored.pocketRecordId, row);
+      expect(fixture.inserts + fixture.bulkReads + fixture.patches + fixture.tagReads, 0);
+      // Recovery cannot overwrite a subsequent in-memory edit or leak a foreign row.
+      await PlanMutationOutbox.enqueue(prefs, PlanMutationOutbox.newPlanUpdateItem(
+        owner: 'testowner000002', businessId: 'foreign-plan', originalQueryId: 'foreignplan0001',
+        pocketBaseId: 'foreignplan0001', patchFields: {'title': 'Foreign'},
+        recoveryProjection: {...projection, 'plan_row_id': 'foreign-plan', 'pocketRecordId': 'foreignplan0001'}));
+      db.applyOptimisticPlanningTask(restored.copyWith(title: 'New live edit'));
+      await db.restorePendingPlanDeletionsAtBoot();
+      expect(db.planningDayTasksSnapshot(DateTime(2026,12,25)).single.title, 'New live edit');
+    });
+  });
   test('recurring edit stages locally and requires atomic parent+child receipt; skip stays durable', () async {
     final fixture = PlanFixture()..incompleteOccurrenceReceipt = true;
     const series = 'testseries00001';

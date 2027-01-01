@@ -32,7 +32,24 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
       _optimisticDeletedPlanKeys.contains((task.planRowId ?? '').trim()) ||
       _optimisticDeletedPlanKeys.contains((task.pocketRecordId ?? '').trim());
 
-  /// Rehydrate pending creates and tombstones from the owner-scoped journal,
+  // Recovery projection is journal metadata, never a PATCH field. Preserve
+  // the exact visible row (including UTC and complete tag metadata), even if
+  // its confirmed day snapshot was evicted before the next process start.
+  Map<String, dynamic>? _planRecoveryProjection(PlanningTask? task, String businessId) {
+    if (task == null || task.isSynced || _planBusinessUuidFromTask(task) != businessId ||
+        (!DatabaseService._isLikelyPocketBaseRowId(task.pocketRecordId ?? '') &&
+            task.pocketRecordId != 'optimistic-$businessId')) {
+      return null;
+    }
+    return {
+      ..._planningTaskToDayCacheMap(task),
+      'tags': _planTagSnapshot(task.tags),
+      'created': task.createdAt?.toUtc().toIso8601String(),
+      'updated': task.updatedAt?.toUtc().toIso8601String(),
+    };
+  }
+
+  /// Rehydrate pending creates, existing-row edits and tombstones from the owner-scoped journal,
   /// never from a display snapshot. The legacy method name is kept for callers.
   Future<void> restorePendingPlanDeletionsAtBoot({
     bool reportJournalFailure = false,
@@ -63,6 +80,7 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
         return;
       }
       final creates = <String, Map<String, dynamic>>{};
+      final updates = <String, PlanningTask>{};
       for (final item in queue) {
         if (!PlanMutationOutbox.visibleToOwner(item, owner,
             legacyDraftOwner: _verifiedPlanDraftAlias)) {
@@ -89,12 +107,38 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
               merged.remove(PlanMutationOutbox.payloadTagsLinkKey);
             }
             creates[receipt.businessId] = merged;
+          } else {
+            // Old journals contain only changed fields; without an exact
+            // confirmed base we must not manufacture a partial plan.
+            updates.remove(receipt.businessId);
+            final raw = item[PlanMutationOutbox.recoveryProjectionKey];
+            if (raw is Map &&
+                raw['plan_row_id'] == receipt.businessId &&
+                ((raw['pocketRecordId'] == item['pocketBaseId'] &&
+                    DatabaseService._isLikelyPocketBaseRowId(
+                      (raw['pocketRecordId'] ?? '').toString())) ||
+                 (raw['pocketRecordId'] == 'optimistic-${receipt.businessId}' &&
+                    item['originalQueryId'] == raw['pocketRecordId']))) {
+              try {
+                final map = Map<String, dynamic>.from(raw);
+                final restored = _planningTaskFromOfflineDayMap(map).copyWith(
+                  tags: _planTagsFromSnapshot(map['tags']),
+                  createdAt: DateTime.tryParse((map['created'] ?? '').toString()),
+                  updatedAt: DateTime.tryParse((map['updated'] ?? '').toString()),
+                  isSynced: false,
+                );
+                updates[receipt.businessId] = restored;
+              } catch (_) {
+                // A corrupt optional projection cannot discard the mutation.
+              }
+            }
           }
           continue;
         }
         if (receipt.kind != PlanMutationOutbox.kindPlanDelete &&
             receipt.kind != PlanMutationOutbox.kindPlanRecurrenceSkip) continue;
         creates.remove(receipt.businessId);
+        updates.remove(receipt.businessId);
         // Permanent validation failure restores the row for correction.
         if (item['lastError'] == 'HTTP 400' || item['lastError'] == 'HTTP 422') continue;
         _optimisticDeletedPlanKeys.add(receipt.businessId);
@@ -110,6 +154,11 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
           for (final task in day.values)
             if (_planBusinessUuidFromTask(task) case final String id) id,
       };
+      for (final entry in updates.entries) {
+        if (live.contains(entry.key) || _optimisticDeletedPlanKeys.contains(entry.key) ||
+            _isOptimisticPlanDeleted(entry.value)) continue;
+        applyOptimisticPlanningTask(entry.value);
+      }
       for (final entry in creates.entries) {
         if (live.contains(entry.key) || _optimisticDeletedPlanKeys.contains(entry.key)) continue;
         final fields = Map<String, dynamic>.from(entry.value);
@@ -231,13 +280,14 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
       if (biz.isNotEmpty) keysToRemove.add(biz);
     }
     for (final m in _planningOptimisticByDateKey.values) {
-      for (final key in keysToRemove) {
-        m.remove(key);
-      }
+      // Drag cleanup also calls this for confirmed system IDs. A local
+      // receipt (not the visual gesture) owns the lifetime of that overlay.
       m.removeWhere((key, task) {
-        if (keysToRemove.contains(key)) return true;
-        final biz = _planBusinessUuidFromTask(task);
-        return biz != null && keysToRemove.contains(biz);
+        if (!task.isSynced && _hasPendingPlanMutationForBusinessId(_planBusinessUuidFromTask(task))) {
+          return false;
+        }
+        return keysToRemove.contains(key) ||
+            keysToRemove.contains(_planBusinessUuidFromTask(task));
       });
     }
     if (p.startsWith('optimistic-')) {
