@@ -5,6 +5,8 @@ import 'package:counter/core/category_color_palette.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/local_sync/sync_manager.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pocketbase/pocketbase.dart';
@@ -18,6 +20,72 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   _categoryCacheOwnerTests();
+
+  test('late count from old session cannot publish another owner queue', () async {
+    final store = _HeldCategoryPreferences();
+    SharedPreferencesStorePlatform.instance = store;
+    final prefs = await SharedPreferences.getInstance();
+    var owner = 'account-a';
+    var generation = 1;
+    final sync = OfflineSyncController()
+      ..categoryOwnerResolver = (() => owner)
+      ..sessionGenerationResolver = (() => generation);
+    addTearDown(sync.dispose);
+    await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 1,
+        pocketBaseId: 'row-1', fields: {'name': 'A'});
+    await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 2,
+        pocketBaseId: 'row-2', fields: {'name': 'A'});
+    await CategoryMutationOutbox.enqueue(prefs, 'account-b', categoryId: 3,
+        pocketBaseId: 'row-3', fields: {'name': 'B'});
+    await sync.refreshPendingCount();
+    expect(sync.categoriesOutboxCount, 2);
+    store.hold = true;
+    final stage = CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 4,
+        pocketBaseId: 'row-4', fields: {'name': 'A'});
+    await store.started.future;
+    final old = sync.refreshPendingCount();
+    await Future<void>.delayed(Duration.zero);
+    owner = 'account-b';
+    generation++;
+    final visibleAfterSwitch = <int>[];
+    sync.addListener(() => visibleAfterSwitch.add(sync.categoriesOutboxCount));
+    sync.resetSession();
+    final fresh = sync.refreshPendingCount();
+    store.release.complete();
+    await Future.wait([stage, old, fresh]);
+    expect(sync.categoriesOutboxCount, 1);
+    expect(visibleAfterSwitch, everyElement(anyOf(0, 1)));
+    expect(await CategoryMutationOutbox.load(prefs, 'account-a'), hasLength(3));
+  });
+
+  test('late connectivity probe is ignored after session epoch resets', () async {
+    final manager = SyncManager.instance;
+    final db = DatabaseService.instance;
+    await manager.dispose();
+    final started = Completer<void>();
+    final held = Completer<List<String>>();
+    const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'check') return null;
+      if (!started.isCompleted) started.complete();
+      return held.future;
+    });
+    addTearDown(() async {
+      if (!held.isCompleted) held.complete(['none']);
+      await manager.dispose();
+      db.offlineSync.resetSession();
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    manager.attachIfNeeded();
+    await started.future.timeout(const Duration(seconds: 2));
+    manager.resetSession();
+    db.offlineSync.setAuthPaused(true);
+    db.offlineSync.setConnectivityOffline(false);
+    held.complete(['none']);
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+    expect(db.offlineSync.isOffline, isFalse);
+  });
 
   test('unreadable journals stay visible without hiding healthy queue counts', () async {
     final prefs = await SharedPreferences.getInstance();
@@ -417,6 +485,7 @@ void _categoryCacheOwnerTests() {
         expect(await db.updateCategoryParent(destination, child), isFalse);
         db.clearLocalStateOnSignOut();
         activate(a);
+        db.offlineSync.setAuthPaused(true);
         await db.restoreCategoryRulesFromLocalCacheAtBoot();
         expect(db.getChildrenOf(destination).map((r) => r.id), [moving, child]);
         expect(await db.updateCategoryParent(moving, null, insertionIndex: 0), isTrue);
@@ -480,4 +549,21 @@ void _categoryCacheOwnerTests() {
       }));
     });
   });
+}
+
+class _HeldCategoryPreferences extends InMemorySharedPreferencesStore {
+  _HeldCategoryPreferences() : super.empty();
+  bool hold = false;
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (hold && key.endsWith('category_mutation_outbox_v1_account-a')) {
+      hold = false;
+      started.complete();
+      await release.future;
+    }
+    return super.setValue(valueType, key, value);
+  }
 }
