@@ -2,7 +2,7 @@
 
 Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
 
-**Generated from input HEAD `e208373` on 2026-12-30.**
+**Generated from input HEAD `4e97eba7` on 2027-01-01.**
 
 The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
 
@@ -16938,7 +16938,7 @@ EN:
 - **What this is:** Tracks pending sync count and “auth paused” for the top banner.
 - **Why needed:** Users see how many changes wait to upload; tap banner to retry.
 - **Contents:** `OfflineSyncController`: pendingCount, isSyncing, authPaused.
-- **Key code names:** `OfflineSyncController`, `SyncDiagnosticOperation`
+- **Key code names:** `OfflineSyncController`
 - **Repository role:** Brain/data
 - **Evidence of use:** Imported/exported by production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Necessity status:** PROVEN_REQUIRED
@@ -16955,7 +16955,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`. Держит offline sync согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для offline sync — файл `offline_sync_state`.
 - **Зачем:** Держит offline sync согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`OfflineSyncController`, `SyncDiagnosticOperation`).
+- **Содержимое:** Dart-код (`OfflineSyncController`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Импортируется production Dart: `lib/data/database_service.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/main.dart`.
 - **Статус необходимости:** PROVEN_REQUIRED
@@ -18531,7 +18531,6 @@ EN:
 - **What this is:** Owns shared Planning day-stream hubs, refresh-event publication, and cache-first/network-pump coordination.
 - **Why needed:** Many PlanningPage instances stay alive under PageView; hubs must be ref-counted with no periodic polling and a single 400ms network debounce.
 - **Contents:** `_PlanningDayStreamHub`; `planningStream`; `notifyPlanningRefresh`; `planningRefreshNotifications` / `planningRefreshEvents`.
-- **Key code names:** `PlanStreamRefreshExtension`
 - **Repository role:** Brain/data
 - **Evidence of use:** Included by `lib/data/database_service.dart` through a `part` directive (not imported directly).
 - **Necessity status:** PROVEN_REQUIRED
@@ -18548,7 +18547,7 @@ RU:
 - **Зачем файл человеку:** Сфокусированный модуль данных для plans and lists — файл `plan_stream_helpers`. Держит plans and lists согласованным с PocketBase и экранами.
 - **Что это:** Сфокусированный модуль данных для plans and lists — файл `plan_stream_helpers`.
 - **Зачем:** Держит plans and lists согласованным с PocketBase и экранами.
-- **Содержимое:** Dart-код (`PlanStreamRefreshExtension`).
+- **Содержимое:** Dart-код (logic in `plan_stream_helpers`).
 - **Роль в репозитории:** Brain/data
 - **Доказательства использования:** Подключён из `lib/data/database_service.dart` через `part` (не импортируется напрямую).
 - **Статус необходимости:** PROVEN_REQUIRED
