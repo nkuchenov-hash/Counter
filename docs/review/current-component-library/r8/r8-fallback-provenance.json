@@ -1,0 +1,16 @@
+{
+  "source": "https://fonts.gstatic.com/s/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2",
+  "engine": "Flutter 3.41.6 pinned font_fallback_data.dart Noto Sans Symbols 2 3",
+  "sha256": "c90fbe98152bbb119a7e521a048c6aa6fc367879d6e3dae6db5a17582de25ead",
+  "bytes": 382716,
+  "family": "Noto Sans Symbols 2",
+  "glyphs": {
+    "0x2610": "uni2610",
+    "0x2611": "uni2611"
+  },
+  "ofl_source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanssymbols2/OFL.txt",
+  "ofl_sha256": "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0",
+  "ofl_bytes": 4383,
+  "scope": "review-only runtime fallback; Onest remains sole assigned design family; no app source/dependency change",
+  "verification": "FontTools cmap/name via installed Node zlib Brotli decoder"
+}
