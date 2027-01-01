@@ -452,6 +452,8 @@ extension PlanCacheProjectionExtension on DatabaseService {
         break;
       }
     }
+    // Same-count PATCH/realtime must invalidate day projection too.
+    _invalidateCanonicalPlanDayProjection();
     if (i >= 0) {
       _allPlansUserCache[i] = task;
     } else {

@@ -89,6 +89,9 @@ final class _PlanningDayStreamHub {
   String? _scopedProfile;
   String? _scopedAuthOwner;
   int? _scopedTimezoneRevision;
+  int? _scopedSessionGeneration;
+  Object? _scopedProjectedStamp;
+  List<PlanningTask>? _scopedProjection;
   List<PlanningTask>? _scopedDaySources;
   Map<String, PlanningTask> _scopedCanonicalBaseline = const {};
 
@@ -99,11 +102,20 @@ final class _PlanningDayStreamHub {
   List<PlanningTask>? _readScopedView(DatabaseService db) {
     final source = _scopedDaySources;
     if (source == null ||
+        _scopedSessionGeneration != _recordsSessionGeneration ||
         _scopedProfile != db.currentProfileId ||
         _scopedAuthOwner != db._pocketBase?.authStore.record?.id ||
         _scopedCatalogStamp != _plansLastCompleteCatalogFetchAt ||
         _scopedTimezoneRevision != db.profileTimezoneProjectionRevision) {
       return null;
+    }
+    final stamp = (
+      revision: _allPlansProjectionRevision,
+      timezone: db.settings.preferredTimeZone,
+      offset: db.settings.timezoneOffsetHours,
+    );
+    if (_scopedProjectedStamp == stamp && _scopedProjection != null) {
+      return _scopedProjection;
     }
     final current = _canonicalByRow();
     final rows = {
@@ -119,7 +131,10 @@ final class _PlanningDayStreamHub {
         rows[entry.key] = entry.value;
       }
     }
-    return db._filterPlansForWallDay(rows.values.toList(), wallDay);
+    _scopedProjectedStamp = stamp;
+    return _scopedProjection = List<PlanningTask>.unmodifiable(
+      db._filterPlansForWallDay(rows.values.toList(), wallDay),
+    );
   }
 
   bool _hasVerifiedFullCatalog(DatabaseService db) =>
@@ -185,9 +200,9 @@ final class _PlanningDayStreamHub {
     final scoped = _readScopedView(db);
     final verified = _hasVerifiedFullCatalog(db);
     final restored = db.plansDayBodyCache.peek(dayKey);
-    final base = planningBrowserDayDisplay(
+    final base = planningBrowserDayDisplay<PlanningTask>(
       scoped: scoped,
-      canonical: db._filterPlansForWallDay(_allPlansUserCache, wallDay),
+      canonical: scoped == null ? db._canonicalPlansForWallDay(wallDay) : const <PlanningTask>[],
       warm: restored?.bodyReady == true ? restored!.tasks : const <PlanningTask>[],
       fullVerified: verified,
     );
@@ -205,7 +220,8 @@ final class _PlanningDayStreamHub {
     if (kIsWeb) {
       final owner = db.currentProfileId;
       final authOwner = db._pocketBase?.authStore.record?.id;
-      bool sameOwner() => owner != null && owner == db.currentProfileId &&
+      final generation = _recordsSessionGeneration;
+      bool sameOwner() => generation == _recordsSessionGeneration && owner != null && owner == db.currentProfileId &&
           authOwner != null && authOwner == db._pocketBase?.authStore.record?.id;
       try {
         final catalogStamp = _plansLastCompleteCatalogFetchAt;
@@ -229,6 +245,9 @@ final class _PlanningDayStreamHub {
           _scopedAuthOwner = authOwner;
           _scopedCatalogStamp = catalogStamp;
           _scopedTimezoneRevision = timezoneRevision;
+          _scopedSessionGeneration = generation;
+          _scopedProjectedStamp = null;
+          _scopedProjection = null;
           _scopedCanonicalBaseline = _canonicalByRow();
           final confirmed = db._filterPlansForWallDay(sources, wallDay);
           unawaited(db._persistPlanningTasksDayCache(

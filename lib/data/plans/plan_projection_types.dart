@@ -2,7 +2,23 @@ part of '../database_service.dart';
 
 /// Profile-timezone projection: UTC/profile-wall conversion, wall-day filter, Time Mode DTO.
 
+/// In-memory all-user plans (single source for Planning + Lists); refreshed by fetch, PATCH merge, realtime.
+List<PlanningTask> _allPlansUserCacheRows = [];
+int _allPlansProjectionRevision = 0;
+List<PlanningTask> get _allPlansUserCache => _allPlansUserCacheRows;
+set _allPlansUserCache(List<PlanningTask> rows) {
+  _allPlansUserCacheRows = rows;
+  _invalidateCanonicalPlanDayProjection();
+}
+
 int _profileTimezoneProjectionRevision = 0;
+Object? _canonicalPlanDayMemoStamp;
+final Map<String, List<PlanningTask>> _canonicalPlanDayMemo = {};
+void _invalidateCanonicalPlanDayProjection() {
+  _allPlansProjectionRevision++;
+  _canonicalPlanDayMemo.clear();
+  _canonicalPlanDayMemoStamp = null;
+}
 String? _lastAppliedProfileTimezoneProjectionSignature;
 DateTime? _lastAppliedProfileTimezoneProjectionAt;
 const Duration _profileTimezoneProjectionDedupeWindow = Duration(seconds: 1);
@@ -397,7 +413,8 @@ extension PlanProfileTimezoneProjectionExtension on DatabaseService {
       _profileTimezoneProjectionRevision;
 
   int plansProjectionCacheSignature() => Object.hash(
-    _allPlansUserCache.length,
+    _allPlansProjectionRevision,
+    _recordsSessionGeneration,
     _settings.timezoneOffsetHours,
     _settings.preferredTimeZone.trim(),
     _profileTimezoneProjectionRevision,
@@ -425,6 +442,38 @@ extension PlanProfileTimezoneProjectionExtension on DatabaseService {
     List<PlanningTask> all,
     DateTime selectedDate,
   ) => _filterPlansForWallDay(all, selectedDate);
+
+  /// A repeated day read should not re-scan the entire owner's history or
+  /// re-expand its recurrence templates. Only canonical rows are memoized:
+  /// each caller still applies the current tombstones and optimistic overlay.
+  List<PlanningTask> _canonicalPlansForWallDay(DateTime selectedDate) {
+    final stamp = (
+      revision: _allPlansProjectionRevision,
+      session: _recordsSessionGeneration,
+      owner: currentProfileId,
+      offset: _settings.timezoneOffsetHours,
+      zone: _settings.preferredTimeZone.trim(),
+      timezoneRevision: _profileTimezoneProjectionRevision,
+    );
+    if (_canonicalPlanDayMemoStamp != stamp) {
+      _canonicalPlanDayMemo.clear();
+      _canonicalPlanDayMemoStamp = stamp;
+    }
+    final key = _dateKeyFromDate(selectedDate);
+    final hit = _canonicalPlanDayMemo.remove(key);
+    if (hit != null) {
+      _canonicalPlanDayMemo[key] = hit;
+      return hit;
+    }
+    final result = List<PlanningTask>.unmodifiable(
+      _filterPlansForWallDay(_allPlansUserCache, selectedDate),
+    );
+    _canonicalPlanDayMemo[key] = result;
+    if (_canonicalPlanDayMemo.length > 21) {
+      _canonicalPlanDayMemo.remove(_canonicalPlanDayMemo.keys.first);
+    }
+    return result;
+  }
 
   List<PlanningTask> _filterPlansForWallDay(
     List<PlanningTask> all,

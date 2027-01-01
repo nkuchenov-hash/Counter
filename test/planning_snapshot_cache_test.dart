@@ -322,6 +322,34 @@ void main() {
       );
     });
 
+    test('canonical timed day reuses projection and same-count edits invalidate it', () {
+      final db = DatabaseService.instance;
+      db.clearLocalStateOnSignOut();
+      addTearDown(db.clearLocalStateOnSignOut);
+      final task = PlanningTask(
+        id: 33, planRowId: 'snapshot-revision-test',
+        pocketRecordId: 'snapshotrow0001', title: 'Initial',
+        categoryId: 1, dateKey: '2026-07-22',
+        startTime: DateTime(2026, 7, 22, 12),
+        endDateTime: DateTime(2026, 7, 22, 13),
+      );
+      db.applyOptimisticPlanningTask(task);
+      db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
+      final day = DateTime.parse(db.planningWallScheduleDateKey(task));
+      final first = db.planningDayTasksSnapshot(day).single;
+      final second = db.planningDayTasksSnapshot(day).single;
+      expect(identical(first, second), isTrue,
+          reason: 'repeat local day read must reuse the timed projection');
+      db.applyOptimisticPlanningTask(first.copyWith(title: 'Edited', isDone: true));
+      db.clearOptimisticPlanningForPlanRow(task.planRowIdForBackend);
+      final changed = db.planningDayTasksSnapshot(day).single;
+      expect(changed.title, 'Edited');
+      expect(changed.isDone, isTrue);
+      expect(identical(first, changed), isFalse);
+      db.clearLocalStateOnSignOut();
+      expect(db.planningDayTasksSnapshot(day), isEmpty);
+    });
+
     test('planningDayTasksSnapshot returns empty list with no cache', () {
       final day = DateTime(2026, 7, 22);
       final tasks = DatabaseService.instance.planningDayTasksSnapshot(day);

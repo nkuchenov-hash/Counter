@@ -14,8 +14,6 @@ final Map<String, int> _pendingPlanMutationRevisionByBusinessId =
 final StreamController<List<PlanningTask>> _tasksController =
     StreamController<List<PlanningTask>>.broadcast();
 
-/// In-memory all-user plans (single source for Planning + Lists); refreshed by fetch, PATCH merge, realtime.
-List<PlanningTask> _allPlansUserCache = [];
 DateTime? _allPlansUserCacheFetchedAt;
 const Duration _allPlansUserCacheFreshTtl = Duration(seconds: 30);
 List<PlanningTask> _tasksCache = [];
@@ -239,15 +237,11 @@ extension PlanServiceExtension on DatabaseService {
               '${selectedDate.year}-${_two(selectedDate.month)}-${_two(selectedDate.day)}';
           try {
             await _ensureAllPlansUserCacheFresh();
-            var plans = _filterPlansForWallDay(
-              _allPlansUserCache,
-              selectedDate,
-            );
+            var plans = _canonicalPlansForWallDay(selectedDate);
             if (plans.isEmpty && allowDayScopedFallback) {
               // Explicit/day-aware calls retain the legacy untimed fallback.
               await _fetchOwnedUntimedPlansForDay(targetDayStr);
-              plans = _filterPlansForWallDay(
-                _allPlansUserCache, selectedDate);
+              plans = _canonicalPlansForWallDay(selectedDate);
             }
             final merged = _mergePlanningOptimistic(targetDayStr, plans);
             if (!kIsWeb || merged.isNotEmpty || _plansLastCompleteCatalogOwnerId == currentProfileId && _plansLastCompleteCatalogFetchAt != null) await _persistPlanningTasksDayCache(targetDayStr, merged);
