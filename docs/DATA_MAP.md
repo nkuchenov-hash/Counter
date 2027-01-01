@@ -153,7 +153,7 @@ description: Revisions and corrections for DATA_MAP.md.
    * For ordinary hierarchy, it points to another plan row as the parent task.
    * For a materialized recurring occurrence, it points to the recurrence series row; `recurrence_instance_date_key` carries the original series date. This pair is used for recurrence dedupe and split/reparent operations.
 5. **REST Construction**: Plans MUST use the PocketBase **System `id`** for `PATCH` and `DELETE` URL paths. Do not use the `plan_id` UUID in the URL.
-6. **JIT recurring (rrule):** The client keeps **one** row per series. [DatabaseService] expands [rrule] into **virtual** [PlanningTask] copies for the visible calendar window; dates in [exception_dates] produce no instance. The stored row’s [start_time] / [end_time] define duration and DTSTART anchor. Do not pre-insert future rows for each occurrence.
+6. **JIT recurring (rrule):** The client keeps **one** row per series. [DatabaseService] expands [rrule] into **virtual** [PlanningTask] copies for the visible calendar window; dates in [exception_dates] produce no instance. The stored row’s [start_time] / [end_time] define duration and DTSTART anchor. Do not pre-insert future rows for each occurrence. Materializing a single instance must transactionally create its owned child (original instance date + parent system id) and append the parent exception. The local queue persists a unique operation UUID; skip/cancel uses the dedicated atomic endpoint, not independent collection writes.
 
 ## 4. Collection: `profiles`
 **Business PK:** `user_id` | **System PK (REST):** `id` (15-char String)

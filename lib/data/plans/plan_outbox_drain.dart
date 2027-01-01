@@ -91,7 +91,8 @@ extension PlanOutboxDrainExtension on DatabaseService {
               }
             }
             notifyPlanningRefresh(scheduleNetworkRefresh: false);
-          } else if (receipt.kind == PlanMutationOutbox.kindPlanDelete &&
+          } else if ((receipt.kind == PlanMutationOutbox.kindPlanDelete ||
+              receipt.kind == PlanMutationOutbox.kindPlanRecurrenceSkip) &&
               !_hasPendingPlanMutationForBusinessId(receipt.businessId)) {
             final original = (item['originalQueryId'] ?? receipt.businessId).toString();
             final row = (item['pocketBaseId'] ?? '').toString();
@@ -99,6 +100,9 @@ extension PlanOutboxDrainExtension on DatabaseService {
             clearOptimisticPlanningForPlanRow(receipt.businessId);
             clearOptimisticPlanningForPlanRow(row);
             _clearOptimisticPlanDeletion(original, receipt.businessId, row);
+            if (receipt.kind == PlanMutationOutbox.kindPlanRecurrenceSkip) {
+              _optimisticDeletedPlanKeys.remove('optimistic-${receipt.businessId}');
+            }
             notifyPlanningRefresh(scheduleNetworkRefresh: false);
           }
           return true;

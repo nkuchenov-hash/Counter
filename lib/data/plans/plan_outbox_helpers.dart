@@ -1,5 +1,6 @@
 part of '../database_service.dart';
 const String _planCreateAtomicTagsKey = '__create_tags_atomic';
+const String _planCreateRecurringOccurrenceKey = '__recurring_occurrence';
 bool _planMutationRetriableHttpCode(int code) {
   if (code == 401 || code == 403 || code == 404) return false;
   if (code == 400 || code == 422) return false;
@@ -504,6 +505,7 @@ extension PlanOutboxSyncExtension on DatabaseService {
         PlanMutationOutbox.payloadTagsSnapshotKey,
       );
       final atomicTags = body.remove(_planCreateAtomicTagsKey) == true;
+      final recurring = body.remove(_planCreateRecurringOccurrenceKey) == true;
       if (body['plan_id'] != businessId) {
         fail('invalid_plan_create_identity');
         return false;
@@ -512,6 +514,10 @@ extension PlanOutboxSyncExtension on DatabaseService {
       final token = _pb.authStore.token;
       bool sameCreateSession() => active() && _pb.authStore.token == token;
       try {
+        if (recurring) {
+          return await _replayRecurringMaterialization(body, owner: owner, businessId: businessId,
+            token: token, tagsSnapshot: tagsSnapshot, active: sameCreateSession);
+        }
         final existing = await _ownedPlanMutationTarget(
           owner: owner, token: token, businessId: businessId,
           originalInput: '', active: sameCreateSession,
@@ -714,6 +720,27 @@ extension PlanOutboxSyncExtension on DatabaseService {
             pocketBaseId: pbId,
             message: e.toString(),
           );
+        return false;
+      }
+    }
+
+    if (kind == PlanMutationOutbox.kindPlanRecurrenceSkip) {
+      final token = _pb.authStore.token;
+      final payload = item['payload'];
+      if (payload is! Map) { fail('invalid_recurring_skip'); return false; }
+      try {
+        return await _replayRecurringSkip(Map<String, dynamic>.from(payload),
+          owner: owner, businessId: businessId, token: token,
+          active: () => active() && _pb.authStore.token == token);
+      } on ClientException catch (e) {
+        if (active()) {
+          report(SyncDiagnosticOperation.planDelete, e.statusCode);
+          if (e.statusCode == 401 || e.statusCode == 403) offlineSync.setAuthPaused(true, message: 'HTTP ${e.statusCode}');
+          fail('recurrence_skip_HTTP_${e.statusCode}');
+        }
+        return false;
+      } catch (_) {
+        if (active()) fail('recurrence_skip_failed');
         return false;
       }
     }

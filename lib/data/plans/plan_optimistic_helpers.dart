@@ -92,7 +92,8 @@ extension PlanOptimisticOverlayExtension on DatabaseService {
           }
           continue;
         }
-        if (receipt.kind != PlanMutationOutbox.kindPlanDelete) continue;
+        if (receipt.kind != PlanMutationOutbox.kindPlanDelete &&
+            receipt.kind != PlanMutationOutbox.kindPlanRecurrenceSkip) continue;
         creates.remove(receipt.businessId);
         // Permanent validation failure restores the row for correction.
         if (item['lastError'] == 'HTTP 400' || item['lastError'] == 'HTTP 422') continue;
