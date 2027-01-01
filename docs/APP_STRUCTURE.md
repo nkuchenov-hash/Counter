@@ -211,7 +211,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `paths/path_service.dart` | PocketBase `paths` / `path_revisions` persistence *(part of DatabaseService)* |
 | `category_service.dart` | Category coordinator: flatten/PB bridge statics, stats duration helpers, local task prefs helpers *(part)* |
 | `categories/category_icon_sync.dart` | Owner-verified semantic icon capture, optimistic overlay and confirmed revisions *(part)* |
-| `categories/category_cache_helpers.dart` | Owner-verified category disk/network catalog, stale read generation guard, Web IndexedDB catalog with the same ownership checks, slug reservation, `_loadRulesFromNoco` *(part)* |
+| `categories/category_cache_helpers.dart` | Owner-verified category disk/network catalog, stale read generation guard, Web IndexedDB catalog with the same ownership checks, durable optimistic metadata staging, slug reservation, `_loadRulesFromNoco` *(part)* |
 | `categories/category_order_helpers.dart` | Category sibling and parent-move optimistic ordering, atomic local journal capture, revision-safe background synchronization, local lifecycle flush *(part)* |
 | `categories/category_tree.dart` | Category hierarchy build/sort, pending parent relations, cycle-safe parent/child, subtree record ids *(part)* |
 | `categories/category_lookup.dart` | Fuzzy/smart match, path resolution, business id ↔ PB id *(part)* |
@@ -219,7 +219,7 @@ Wear shell/layout remains under `lib/features/wear/` (entered from `main.dart`);
 | `categories/category_outbox_drain.dart` | Independent owner-scoped category-edit journal drain and revision acknowledgement *(part)* |
 | `categories/category_stats.dart` | Category-scoped stats aggregation, duration rollups *(part)* |
 | `categories/category_record_bridge.dart` | Record/category relation repair, REST id resolution, ghost purge *(part)* |
-| `categories/category_default_time.dart` | `default_plan_time` read/write, inherited schedule lookup *(part)* |
+| `categories/category_default_time.dart` | Default plan clock/timezone durable local capture, inherited schedule lookup *(part)* |
 | `profile_service.dart` | Profile coordinator: shared Brain state, display label resolver, and owner-scoped read-only export *(part)* |
 | `profile/profile_hydration.dart` | Profile fetch/hydration lifecycle, PB map apply, retry *(part)* |
 | `profile/profile_settings.dart` | Profile PATCH/save, diff fields, locale sync *(part)* |

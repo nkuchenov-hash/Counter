@@ -102,15 +102,15 @@ description: Revisions and corrections for DATA_MAP.md.
 4. **THE REST MANDATE:** **PATCH** = `PATCH /api/collections/categories/records/{id}`. **DELETE** = `DELETE /api/collections/categories/records/{id}`. Stable icon choices alone use the owner-verified `POST /api/lifeos/category-icon/{id}` CAS route; old clients retain normal PATCH behavior.
 5. **ID duality:** Use **`id`** to identify the row to PocketBase; use **`category_id`** in the payload.
 6. **POST (create):** `POST /api/collections/categories/records` including a client-generated **`category_id`**. Set **`order`** to the next free integer.
-7. **The Persistence Anchor (Order):** Whenever a category is patched, the `order` field MUST be included to prevent losing position data.
-8. **Reorder (Full Sequence Sync):** Assign unique incrementing integers to ALL siblings after a drag session and fire concurrent `PATCH` requests to update their order.
+7. **The Persistence Anchor (Order):** Category order is persisted by creation and explicit ordering operations; metadata-only PATCH must not resend a stale order. PocketBase partial updates preserve fields omitted from the payload.
+8. **Reorder (Full Sequence Sync):** Assign unique incrementing integers to all affected siblings and capture their order in one owner-scoped local journal batch before remote replay. Cross-parent moves include the moved system `parent_id` and both groups. Remote PATCH requests are individual rows, not a transaction.
 9. **Hierarchy Visualization:** Sub-categories MUST be grouped by a **6px vertical stripe** on the far left, with a `depth * 16px` indent.
 10. **Dynamic Grid Math:**
    - Depth 0: 3 tiles wide (3.17 for peek).
    - Depth 1: 4 tiles wide (4.17 for peek).
    - Depth 2+: 5 tiles wide (5.17 for peek).
    - Gaps: Strict **8pt** everywhere.
-11. **Self-Healing Nulls:** If `order` is missing on load, assign a stable 0...N sequence locally based on sibling order. Sync these values to PocketBase on the first interaction.
+11. **Self-Healing Nulls:** If `order` is missing on load, assign a stable 0...N sequence locally. Persist on explicit sibling ordering, never by writing a passive read snapshot back over concurrent edits.
 
 ## 3. Collection: `plans`
 **Business PK:** `plan_id` | **System PK (REST):** `id` (15-char String)

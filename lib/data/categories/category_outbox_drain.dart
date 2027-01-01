@@ -10,6 +10,56 @@ extension CategoryOutboxDrainExtension on DatabaseService {
     );
   }
 
+  bool _categoryJsonEquals(dynamic a, dynamic b) {
+    if (a is Map && b is Map) {
+      return a.length == b.length && a.entries.every((e) =>
+          b.containsKey(e.key) && _categoryJsonEquals(e.value, b[e.key]));
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_categoryJsonEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a == b;
+  }
+
+  bool _categoryReceiptMatchesDelta(RecordModel response, Map<String, dynamic> delta) {
+    for (final entry in delta.entries) {
+      final value = response.data[entry.key];
+      final expected = entry.value;
+      switch (entry.key) {
+        case 'parent_id':
+          if ((normalizeLinkScalar(value)?.toString() ?? '') != (expected?.toString() ?? '')) return false;
+          break;
+        case 'default_plan_time':
+          if (sanitizeDefaultPlanTime(value) != sanitizeDefaultPlanTime(expected) ||
+              !response.data.containsKey(entry.key)) return false;
+          break;
+        case 'default_plan_timezone':
+          if (sanitizeCategoryPlanTimezoneRule(value) != sanitizeCategoryPlanTimezoneRule(expected) ||
+              !response.data.containsKey(entry.key)) return false;
+          break;
+        case 'localized_names':
+        case 'keywords':
+          dynamic actual = value;
+          if (actual is String) {
+            try { actual = jsonDecode(actual); } catch (_) { return false; }
+          }
+          if (!_categoryJsonEquals(actual, expected)) return false;
+          break;
+        case 'color_value':
+        case 'icon_code_point':
+          if ((value ?? 0) != (expected ?? 0) || !response.data.containsKey(entry.key)) return false;
+          break;
+        default:
+          if (!_categoryJsonEquals(value, expected)) return false;
+      }
+    }
+    return true;
+  }
+
   /// Retry happens through the existing SyncManager boot/reconnect drain.
   /// Failed mutations remain durable, while independent category edits can
   /// still be sent after a row-specific rejection.
@@ -123,11 +173,8 @@ extension CategoryOutboxDrainExtension on DatabaseService {
                 .timeout(const Duration(seconds: 10));
             if (!sameSession()) break;
             if (response.id != pbId || !_isOwnedCategoryCacheRow(response.data, _categoryCacheOwnerAliases()) ||
-                (ordinary.containsKey('parent_id') &&
-                  (normalizeLinkScalar(response.data['parent_id'])?.toString() ?? '') !=
-                  (ordinary['parent_id']?.toString() ?? '')) ||
-                (ordinary.containsKey('order') && response.data['order'] != ordinary['order'])) {
-              reportFailure('category_ack_identity_or_order_mismatch');
+                !_categoryReceiptMatchesDelta(response, ordinary)) {
+              reportFailure('category_ack_identity_or_fields_mismatch');
               continue;
             }
             if (!await _cacheCategoryAcknowledgement(response, ordinary, sameSession)) {
@@ -161,8 +208,7 @@ extension CategoryOutboxDrainExtension on DatabaseService {
             }
           }
           if (acknowledged && optimistic != null &&
-              optimistic.length == ordinary.length &&
-              ordinary.entries.every((e) => optimistic[e.key] == e.value)) {
+              _categoryJsonEquals(optimistic, ordinary)) {
             _optimisticCategoryEdits.remove(categoryId);
           } else if (optimistic?.isEmpty == true) {
             _optimisticCategoryEdits.remove(categoryId);

@@ -1,6 +1,7 @@
 part of '../database_service.dart';
 
 Future<bool>? _categoryHierarchyLocalStage;
+final _categoryMetadataLocalStages = <int, Future<void>>{};
 
 /// Optimistic sibling reorder with atomic local capture and background replay.
 extension CategoryOrderSyncExtension on DatabaseService {
@@ -44,7 +45,8 @@ extension CategoryOrderSyncExtension on DatabaseService {
     if (!_isInitialized || !current() || !_hasAuthenticatedUserId) return false;
     // A previous local write is short and independent of PocketBase. Do not
     // capture a hierarchy against an unaccepted sibling ordering.
-    while (_categoryHierarchyLocalStage != null || _categoryOrderLocalStages.isNotEmpty) {
+    while (_categoryHierarchyLocalStage != null || _categoryOrderLocalStages.isNotEmpty ||
+        _categoryMetadataLocalStages.isNotEmpty) {
       await flushCategoryOrderSyncNow();
       if (!current()) return false;
     }
@@ -144,7 +146,8 @@ extension CategoryOrderSyncExtension on DatabaseService {
     }
     final before = baselineBeforeReorder ?? getChildrenOf(parentId);
     final snapshot = {for (final row in before) row.id: row.order};
-    final currentIds = getChildrenOf(parentId).map((r) => r.id).toSet();
+    final liveSiblings = {for (final row in getChildrenOf(parentId)) row.id: row};
+    final currentIds = liveSiblings.keys.toSet();
     if (ordered.length != currentIds.length ||
         ordered.map((r) => r.id).toSet().length != currentIds.length ||
         !ordered.every((r) => currentIds.contains(r.id))) {
@@ -160,7 +163,7 @@ extension CategoryOrderSyncExtension on DatabaseService {
     ];
     if (changes.isEmpty) return;
     final previous = _categoryOrderLocalStages[parentId];
-    applyLocalCategorySiblingOrder(parentId, ordered);
+    applyLocalCategorySiblingOrder(parentId, [for (final row in ordered) liveSiblings[row.id]!]);
     final operation = () async {
       final accepted = previous == null ? snapshot : await previous;
       if (!current()) return accepted;
@@ -215,11 +218,15 @@ extension CategoryOrderSyncExtension on DatabaseService {
 
   /// Lifecycle flush waits only for local acceptance, never the network.
   Future<void> flushCategoryOrderSyncNow() async {
-    while (_categoryHierarchyLocalStage != null || _categoryOrderLocalStages.isNotEmpty) {
+    while (_categoryHierarchyLocalStage != null || _categoryOrderLocalStages.isNotEmpty ||
+        _categoryMetadataLocalStages.isNotEmpty) {
       final hierarchy = _categoryHierarchyLocalStage;
       if (hierarchy != null) await hierarchy;
       if (_categoryOrderLocalStages.isNotEmpty) {
         await Future.wait(_categoryOrderLocalStages.values.toList());
+      }
+      if (_categoryMetadataLocalStages.isNotEmpty) {
+        await Future.wait(_categoryMetadataLocalStages.values.toList());
       }
     }
   }

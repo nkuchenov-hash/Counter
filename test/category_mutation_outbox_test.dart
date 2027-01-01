@@ -130,6 +130,7 @@ void main() {
       'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000,
     })))}.unused';
     String? rejectId = 'testcategory001';
+    bool staleReceipt = false;
     final sent = <String>[];
     Completer<void>? heldPatch;
     Completer<void>? patchStarted;
@@ -172,6 +173,17 @@ void main() {
       await db.flushPendingCategoryMutations();
       expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
       expect(db.offlineSync.isFullySynced, isTrue);
+
+      // A 200 response with the right row but a stale field is not an ACK.
+      staleReceipt = true;
+      await CategoryMutationOutbox.enqueue(prefs, owner, categoryId: 2,
+          pocketBaseId: 'testcategory002', fields: {'name': 'Newest'});
+      await db.flushPendingCategoryMutations();
+      expect((await CategoryMutationOutbox.load(prefs, owner)).single['fields'],
+          {'name': 'Newest'});
+      staleReceipt = false;
+      await db.flushPendingCategoryMutations();
+      expect(await CategoryMutationOutbox.load(prefs, owner), isEmpty);
 
       // A real Brain reorder must paint before awaiting local or network work.
       await db.refreshCategoryRulesFromServer();
@@ -242,6 +254,7 @@ void main() {
         }
         final patch = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
         final row = fixtures.singleWhere((r) => r['id'] == id);
+        if (staleReceipt) return ok(row);
         row.addAll(patch);
         return ok(row);
       }
@@ -498,6 +511,47 @@ void _categoryCacheOwnerTests() {
         await prefs.setString(key, '{broken');
         expect(await db.updateCategoryParent(moving, destination), isFalse);
         expect(db.getChildrenOf(null).map((r) => r.id), [moving, destination]);
+        expect(prefs.getString(key), '{broken');
+      }, () => MockClient((_) async => okList([])));
+    });
+
+    test('category metadata and planning clock are accepted locally, restored, and rolled back on journal failure', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('${base}_$a', jsonEncode([row(a, 'A root')]));
+      await http.runWithClient(() async {
+        await db.ensurePocketBaseReady(verifyReachability: false);
+        await SyncManager.instance.dispose();
+        activate(a);
+        db.offlineSync.setAuthPaused(true);
+        addTearDown(() => db.offlineSync.setAuthPaused(false));
+        await db.restoreCategoryRulesFromLocalCacheAtBoot();
+        final id = db.getChildrenOf(null).single.id;
+        final local = db.stageCategoryDelta(id, {'name': 'New name', 'color_value': 42});
+        expect(db.getCategoryRuleById(id)!.name, 'New name');
+        await local;
+        final clock = db.updateCategoryDefaultPlanSchedule(id, '09:00', 'America/New_York');
+        expect(db.getCategoryRuleById(id)!.defaultPlanTime, '09:00');
+        expect((await clock).ok, isTrue);
+        expect((await db.updateCategoryDefaultPlanTime(id, '10:00')).ok, isTrue);
+        expect(db.getCategoryRuleById(id)!.defaultPlanTimezone, 'America/New_York');
+        final pending = await CategoryMutationOutbox.load(prefs, a);
+        expect(pending.single['fields'], {'name': 'New name', 'color_value': 42,
+          'default_plan_time': '10:00', 'default_plan_timezone': 'America/New_York'});
+        db.clearLocalStateOnSignOut();
+        activate(a);
+        db.offlineSync.setAuthPaused(true);
+        await db.restoreCategoryRulesFromLocalCacheAtBoot();
+        expect(db.getCategoryRuleById(id)!.name, 'New name');
+        expect(db.getCategoryRuleById(id)!.defaultPlanTime, '10:00');
+        expect(db.getCategoryRuleById(id)!.defaultPlanTimezone, 'America/New_York');
+        final key = 'category_mutation_outbox_v1_$a';
+        await prefs.setString(key, '{broken');
+        await expectLater(db.stageCategoryDelta(id, {'name': 'Rejected', 'color_value': 84}), throwsFormatException);
+        expect(db.getCategoryRuleById(id)!.name, 'New name');
+        expect(db.getCategoryRuleById(id)!.colorValue, 42);
+        expect((await db.updateCategoryDefaultPlanSchedule(id, '13:00', 'profile')).ok, isFalse);
+        expect(db.getCategoryRuleById(id)!.defaultPlanTime, '10:00');
+        expect(db.getCategoryRuleById(id)!.defaultPlanTimezone, 'America/New_York');
         expect(prefs.getString(key), '{broken');
       }, () => MockClient((_) async => okList([])));
     });
