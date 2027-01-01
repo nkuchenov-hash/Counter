@@ -93,3 +93,86 @@ Prior known Notes grid/list and radial defects, Contacts mobile and modal
 controller lifecycle, dark desktop header, Stats time-axis labels, legacy
 button consumer migration, unused non-Time plan variants and compact month
 calendar redesign remain pending separately, not silently applied.
+
+## Subsequent isolated V2/V3b proof (same frozen source)
+
+V2 7,214,191 bytes SHA256 `c450ad3543faeaa6620f9770b7b90eecc75c5344ad4eeed847a9815666b7c0ac`,
+all 49 specific production markers clear; one actual SharedPreferences
+MethodChannel still retained. Strict policy deliberately blocked execution.
+V3b resolved that at the isolated package owner, preserving exact package
+version and signatures, private copy only (no global pub cache change).
+App owner 104 pure original method bodies retained, 735 hard-blocked,
+nine explicit synthetic-only projections; remote service/prefs boundaries fail
+closed, with static owner telemetry to detect even caught fallback attempts.
+All actual UI layouts and shared visual DS source remain unchanged by the
+privacy overlay; five feature owner files changed only I/O calls (OAuth,
+Notes editor/actual transcript text clipboard, Notes image owner, automatic
+MorningStartGate), two new review-only memory/telemetry helpers. Existing
+structured clipboard copies now use in-memory synthetic data, not OS.
+
+V3b compile112s, 7,210,174 bytes SHA256
+`d905b87920a12aeb28a449b3e1064f685b1bff0fcb5cda7d7dc30eb8a66df1de`.
+**Static 49 specific patterns + 6 generic SDK symbols all ZERO.**
+Only then allowed execution on clean fresh loopback, not Pages.
+Actual home390 light and 320 both themes: PASS, exact assets only, Onest
+loaded, no off-prefix/API/WS/errors/guard/service-block events.
+Negative privacy probe **39/39** (33 denied API calls + 6 prevented clipboard
+/file DOM events), synthetic pre-existing owner-like local data/cookie/cache
+unchanged, unexpected HTTP/error/response count zero. All fetch requests
+omit cookies/auth; normal document and script-tag static requests carried
+deliberately planted synthetic same-origin browser cookie (normal browser
+navigation semantics), no auth headers any request. Do not promise
+credential-omitted top-level navigation. No actual user data read.
+Current public gh-pages legacy Flutter service worker is retirement stub
+(unregister and its own app-shell caches only; no fetch handler). Preview does
+not unregister or delete production caches; old existing device controller
+before its update is not proven. No new hosting origin without explicit user
+consent. Public deployment remains gated.
+
+Actual global desktop gallery Atoms8/Molecules20 traversed; Organisms caught
+an omitted pure display helper `categoryDisplayIconForRecordData` via service
+telemetry. No real I/O. Review exact original helper body/dependencies and
+allow only pure mapping; do not suppress telemetry or grant auth. Runtime
+integration therefore **not green yet**. Repeat exact positive allowlist,
+then apply to final current source freeze and rerun full local browser.
+No production change or public R11 publication.
+
+## Additional actual native source receipts
+
+Full direct 135×4 matrix 540/540, 7032 actions/6972 verified, eight failing
+entries on pre-repair snapshot, 20 deferred, 15 no exposed controls.
+Focused subsequent11/11: nested playground key identity4/4 (actual small
+review-only fix), collapsible stale finder4/4 plus12 real actions, bounds
+visual proposal and Stats6h actual repro; six remaining source/stand issues
+are not silently repaired. 86 underlying variants without direct flags:
+28 parent scoped proof,29 partial,16 meaningful missing,6 platform/external,
+4 configured/fallback,3 denied exact changes; these numbers precede additional
+tests and are not dead-component numbers.
+
+Additional newly tested existing local contexts:
+- People inline transient error actual retry recovers memory 4/4; Contacts
+  actual error close/reopen recovery desktop both themes2/2 (no synthesized
+  direct retry button, known mobile layout pending).
+- Notes actual toolbar/new-note/filter-empty/bulk select/edit/delete/standalone
+  loading4/4 in 390 both themes. Correct hit on opaque card padding, not title
+  which intentionally long-press selects text. Actual screenshot menu
+  `libfile_8bf2ba89ae0081918372f5ae85caa8a2`, bulk
+  `libfile_ba42c095f1608191a3290d820bc3efe8`.
+  Current search-empty context wrong versus production: current "Нет задач
+  без даты", actual private Notes search branch "Ничего не найдено".
+  Separate exact current/existing visual comparison2/2
+  `libfile_5562167d3b8881918ad7c19c356a63d0`. Proposed export same existing
+  widget as common source and connect true search state, no production visual
+  change; not applied pending gate.
+- Actual ChildParallelEditBar save/close/reopen/stop4/4, phone scroll to real
+  edit tooltip (physical click), desktop direct. Paths actual stage/item
+  popup edit/save/reload4/4 both widths/themes, dual desktop panels assert both
+  updated names. Initial harness failures retained, focused retest12/12 after
+  hit-target/finder correction only.
+- Sleep visual gate actual2/2: current external Connect falsely changes cloud
+  state, proposed disabled remote actions with actual state selector remaining
+  genuine, light `libfile_f0bb3d227d8481918a00ef55d901b718`, dark
+  `libfile_46f592d619b88191b163f6216da67d81`. Not applied.
+- Previous exact gates and source audit see R11_NEXT_CONCRETE_GATE.md; no
+  claim of complete API coverage, no source changes beyond explicitly approved
+  test candidate or test fixtures.
