@@ -1,0 +1,471 @@
+{
+  "result": "PASS",
+  "review_url": "https://nkuchenov-hash.github.io/Counter/design-ideas/component-library/candidate-r9/?v=9f76b44ba200e6119b6262573445e42cce44c423",
+  "pages_commit": "9f76b44ba200e6119b6262573445e42cce44c423",
+  "source_commit": "7499a8b1b1a1c1cb230fbd94ce3ed6992432a72d",
+  "source_tree": "3ffa38a5239d14303ae8993029881d56bfc7af30",
+  "registry_sha256": "eedc88bc0419609452d12202b600ac40d142f4d79145d142e0b9aace1cb0144b",
+  "compiled_javascript_sha256": "ec20b521b5725aeba67d0227d444db55a8ba18574715cb6e922b7aa97c1a9ca1",
+  "exact_http_files": 34,
+  "exact_http_bytes": 42162081,
+  "pages_dynamic_run": {
+    "id": 53203792778,
+    "conclusion": "success"
+  },
+  "other_observed_push_run": {
+    "id": 53203793651,
+    "name": ".github/workflows/notes-ux-batch-runner.yml",
+    "conclusion": "failure",
+    "scope": "not modified or rerun; standalone Pages dynamic deploy success"
+  },
+  "prepublication_tree_proof": {
+    "base_commit": "894cd185f3f329ccf3d68a144fa607d825f6f021",
+    "base_tree": "d376736d160e43467a70595c11cb91f56c487c32",
+    "candidate_commit": "9f76b44ba200e6119b6262573445e42cce44c423",
+    "candidate_tree": "3fab1feb9cd7b7edb53025b89cb243227fd229ea",
+    "old_non_tree_entries_exact": 494,
+    "new_non_tree_entries_exact": 528,
+    "all_34_new_scoped_paths": true,
+    "r8_all_34_exact": true,
+    "root_markers_exact": {
+      "index.html": "367cca0f8b9ac0bf91bf0bb32a472ab317d04366",
+      "version.json": "5cdb9212475118905500cb9ea7b6ddcdc11a1ab5",
+      "lifeos-build.txt": "af32adc636df34220fef94c60e7176e87cfc8fd1"
+    }
+  },
+  "postpublication_root_old_static_exact": [
+    {
+      "path": "index.html",
+      "http": 200,
+      "git_blob": "367cca0f8b9ac0bf91bf0bb32a472ab317d04366",
+      "expected_current_base": "367cca0f8b9ac0bf91bf0bb32a472ab317d04366",
+      "exact": true
+    },
+    {
+      "path": "version.json",
+      "http": 200,
+      "git_blob": "5cdb9212475118905500cb9ea7b6ddcdc11a1ab5",
+      "expected_current_base": "5cdb9212475118905500cb9ea7b6ddcdc11a1ab5",
+      "exact": true
+    },
+    {
+      "path": "lifeos-build.txt",
+      "http": 200,
+      "git_blob": "af32adc636df34220fef94c60e7176e87cfc8fd1",
+      "expected_current_base": "af32adc636df34220fef94c60e7176e87cfc8fd1",
+      "exact": true
+    },
+    {
+      "path": "design-ideas/component-library/candidate-r8/index.html",
+      "http": 200,
+      "git_blob": "3e567b80aa562796bc055c1cedb38e0211794018",
+      "expected_current_base": "3e567b80aa562796bc055c1cedb38e0211794018",
+      "exact": true
+    }
+  ],
+  "observed_remote_pages_head_after_publish": "9f76b44ba200e6119b6262573445e42cce44c423",
+  "observed_remote_main_head_after_publish": "e8d2a2e768086b9d05534263d3c2886c2b4e0283",
+  "focused_live_browser": [
+    {
+      "width": 320,
+      "safe_requests": 196,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "safe_requests": 196,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "safe_requests": 196,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    }
+  ],
+  "local_composite_report": "r9-local-verification-report.json",
+  "limits": "Only separate candidate-r9, no application APK/Web release. Public static root markers unchanged from exact pre-publication current Pages baseline, not from stale R8 historical root. Actual browser synthetic date/day list/placement/search + previous controls; category-dependent month marker/pills and enlarged full editor verified native, not full production app browser/account. No production API or user records/storage access. TLS validation enabled, exact existing configured managed CA."
+}
