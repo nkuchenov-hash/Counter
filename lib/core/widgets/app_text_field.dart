@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:counter/core/app_control_tokens.dart';
+import 'package:counter/core/app_icon_sizes.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -83,14 +85,40 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // All ordinary fields share the same painted capsule, including validated
+    // single-line forms. FormField owns validation, not a second decoration.
+    if (validator != null && surface != AppTextFieldSurface.inlineTitle) {
+      return _AppControlledFormField(
+        controller: controller,
+        enabled: enabled,
+        validator: validator!,
+        onControllerReset: onChanged,
+        builder: (state) => _buildInput(
+          context,
+          validationError: state.errorText,
+          change: (value) {
+            state.didChange(value);
+            onChanged?.call(value);
+          },
+        ),
+      );
+    }
+    return _buildInput(context, change: onChanged);
+  }
+
+  Widget _buildInput(
+    BuildContext context, {
+    String? validationError,
+    required ValueChanged<String>? change,
+  }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final meta = dark
+    final defaultMeta = dark
         ? scheme.onSurfaceVariant.withValues(alpha: 0.92)
         : scheme.onSurfaceVariant;
-    final fill = scheme.surfaceContainerHighest;
-    final borderColor = scheme.outline;
+    final error = errorText?.isNotEmpty == true ? errorText : validationError;
+    final hasError = error?.isNotEmpty == true;
     final glass = surface == AppTextFieldSurface.glass;
     final search = showSearchIcon || variant == AppTextFieldVariant.search;
     final multiline = variant == AppTextFieldVariant.multiline;
@@ -106,6 +134,9 @@ class AppTextField extends StatelessWidget {
           AppTextFieldVariant.multiline => TextInputType.multiline,
           _ => TextInputType.text,
         };
+
+    // The title editor is intentionally borderless, a separately documented
+    // semantic surface rather than an ordinary form field.
     if (surface == AppTextFieldSurface.inlineTitle) {
       final titleStyle = inlineTitleStyle ?? theme.textTheme.headlineSmall;
       return TextField(
@@ -114,11 +145,11 @@ class AppTextField extends StatelessWidget {
         keyboardType: type, textInputAction: action,
         minLines: minLines ?? 1, maxLines: multiline ? maxLines : maxLines ?? 2,
         textCapitalization: textCapitalization,
-        onChanged: onChanged, onSubmitted: onSubmitted,
+        onChanged: change, onSubmitted: onSubmitted,
         onEditingComplete: onEditingComplete, onTap: onTap,
         style: titleStyle,
         decoration: InputDecoration(
-          hintText: hintText, hintStyle: titleStyle?.copyWith(color: meta),
+          hintText: hintText, hintStyle: titleStyle?.copyWith(color: defaultMeta),
           filled: false, isDense: true, constraints: const BoxConstraints(),
           contentPadding: EdgeInsets.zero, border: InputBorder.none,
           enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
@@ -126,329 +157,391 @@ class AppTextField extends StatelessWidget {
         ),
       );
     }
-    // Standard single-line fields own their painted surface OUTSIDE
-    // Flutter's InputDecorator. InputDecorator may draw a smaller internal
-    // outline inside a 48px TextField box under desktop web scaling; that
-    // caused the 46px painted field alongside a 72px action in Timeline.
-    // The shared outer surface is exactly kControlHeight tall, and the
-    // border/fill and text are both optically centered there.
-    if (!multiline && validator == null && lines == 1) {
-      final inner = TextField(
-        controller: controller,
-        focusNode: focusNode,
-        keyboardType: type,
-        obscureText: hidden,
-        autofocus: autofocus,
-        enabled: enabled,
-        readOnly: readOnly,
-        autocorrect: autocorrect,
-        enableSuggestions: enableSuggestions,
-        autofillHints: autofillHints,
-        inputFormatters: inputFormatters,
-        maxLines: 1,
-        textInputAction: action,
-        textCapitalization: textCapitalization,
-        textAlignVertical: TextAlignVertical.center,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        onEditingComplete: onEditingComplete,
-        onTap: onTap,
-        style: TextStyle(
+
+    final singleLine = !multiline && lines == 1;
+    return _AppFieldInteraction(
+      focusNode: focusNode,
+      enabled: enabled,
+      readOnly: readOnly,
+      onTap: onTap,
+      builder: (context, editorFocus, focused, hovered, pressed) {
+        final palette = _AppFieldPalette.resolve(
+          scheme,
+          glass: glass,
+          error: hasError,
+          enabled: enabled,
+          passiveReadOnly: readOnly && onTap == null,
+          focused: focused || pressed,
+          hovered: hovered,
+        );
+        // All ordinary label, hint, value and error roles use the semantic
+        // main text size; no independent component typography.
+        final style = (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
           fontSize: AppControlTokens.fontSize,
-          color: scheme.onSurface,
+          color: palette.ink,
           height: 1.2,
-        ),
-        decoration: InputDecoration(
-          isCollapsed: true,
-          // Override the global InputDecorationTheme minimum height. Without
-          // this, EditableText takes the full control height and its glyphs
-          // sit at the top instead of being centered in the 36px capsule.
-          constraints: const BoxConstraints.tightFor(
-            height: AppControlTokens.singleLineEditorHeight,
-          ),
-          // Paint placeholder and typed text in the SAME editable line.
-          // A separate overlay Text and web-only Transform had different
-          // glyph baselines and changed alignment as soon as typing began.
-          hintText: hintText.isEmpty ? null : hintText,
-          hintStyle: TextStyle(
-            fontSize: AppControlTokens.fontSize,
-            height: 1.2,
-            color: meta,
-          ),
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          disabledBorder: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-        ),
-      );
-      Widget frame = Focus(
-        skipTraversal: true,
-        child: Builder(
-          builder: (focusContext) {
-            final focused = Focus.of(focusContext).hasFocus;
-            final stroke = focused
-                ? scheme.primary.withValues(alpha: dark ? 0.72 : 0.34)
-                : glass
-                    ? scheme.onSurface.withValues(
-                        alpha: dark ? 0.12 : 0.08,
-                      )
-                    : borderColor;
-            return SizedBox(
-              height: height,
-              child: DecoratedBox(
-                key: const ValueKey('app-text-field-painted-surface'),
-                decoration: BoxDecoration(
-                  color: glass
-                      ? scheme.surface.withValues(
-                          alpha: dark ? 0.28 : 0.20,
-                        )
-                      : fill,
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(color: stroke),
-                ),
-                child: Row(
-                  children: [
-                    if (search || prefixIcon != null)
-                      SizedBox(
-                        width: 40,
-                        height: height,
-                        child: Center(
-                          child: prefixIcon ??
-                              Icon(
-                                Icons.search_rounded,
-                                size: 18,
-                                color: meta,
-                              ),
-                        ),
-                      )
-                    else
-                      const SizedBox(
-                        width: AppControlTokens.horizontalPadding,
-                      ),
-                    Expanded(
-                      child: Center(
-                        child: SizedBox(
-                          height: AppControlTokens.singleLineEditorHeight,
-                          // Move the entire native editor as a single painted
-                          // unit; hint, input text, caret and selection remain
-                          // on the SAME baseline while compensating for the
-                          // deployed Onest font's web ink metrics.
-                          child: Transform.translate(
-                            offset: const Offset(
-                              0,
-                              kIsWeb
-                                  ? AppControlTokens.webSingleLineInkCorrectionY
-                                  : 0,
-                            ),
-                            child: inner,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (suffixText != null && suffixText!.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8, right: 8),
-                        child: Text(
-                          suffixText!,
-                          style: TextStyle(
-                            fontSize: AppControlTokens.fontSize,
-                            color: meta,
-                          ),
-                        ),
-                      ),
-                    if (suffixIcon != null)
-                      SizedBox(
-                        width: height,
-                        height: height,
-                        child: suffixIcon!,
-                      )
-                    else
-                      const SizedBox(
-                        width: AppControlTokens.horizontalPadding,
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      );
-      if (glass) {
-        frame = ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: frame,
+        );
+        final hintStyle = style.copyWith(color: palette.meta);
+        Widget ornament(Widget child) => ExcludeFocus(
+          excluding: !enabled,
+          child: IgnorePointer(
+            ignoring: !enabled,
+            child: Opacity(opacity: enabled ? 1 : 0.38, child: child),
           ),
         );
-      }
-      return _withLabel(context, frame);
-    }
-
-    final decoration = InputDecoration(
-      constraints: multiline || validator != null
-          ? null
-          : const BoxConstraints.tightFor(height: height),
-      floatingLabelBehavior: FloatingLabelBehavior.never,
-      hintText: hintText,
-      hintStyle: TextStyle(fontSize: AppControlTokens.fontSize, color: meta),
-      prefixIcon: prefixIcon ??
-          (search ? Icon(Icons.search_rounded, size: 18, color: meta) : null),
-      prefixIconConstraints: search || prefixIcon != null
-          ? const BoxConstraints(minWidth: 40, minHeight: height)
-          : null,
-      suffixIcon: suffixIcon,
-      suffixText: suffixText,
-      suffixIconConstraints: suffixIcon != null
-          ? const BoxConstraints.tightFor(width: height, height: height)
-          : null,
-      filled: true,
-      fillColor: glass
-          ? scheme.surface.withValues(alpha: dark ? 0.28 : 0.20)
-          : fill,
-      isDense: true,
-      contentPadding: EdgeInsets.fromLTRB(
-        search ? 0 : AppControlTokens.horizontalPadding,
-        multiline ? 12 : 10,
-        AppControlTokens.horizontalPadding,
-        multiline ? 12 : 10,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(
-          color: glass
-              ? scheme.onSurface.withValues(alpha: dark ? 0.12 : 0.08)
-              : borderColor,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(
-          color: scheme.primary.withValues(alpha: dark ? 0.72 : 0.34),
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(color: scheme.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(color: scheme.error, width: 1.5),
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(
-          color: glass
-              ? scheme.onSurface.withValues(alpha: dark ? 0.12 : 0.08)
-              : borderColor,
-        ),
-      ),
-    );
-
-    final style = TextStyle(
-      fontSize: AppControlTokens.fontSize,
-      color: scheme.onSurface,
-      height: 1.2,
-    );
-    final Widget field = validator == null
-        ? TextField(
-            controller: controller,
-            focusNode: focusNode,
-            keyboardType: type,
-            obscureText: hidden,
-            autofocus: autofocus,
-            enabled: enabled,
-            readOnly: readOnly,
-            autocorrect: autocorrect,
-            enableSuggestions: enableSuggestions,
-            autofillHints: autofillHints,
-            inputFormatters: inputFormatters,
-            minLines: minVisibleLines,
-            maxLines: lines,
-            textInputAction: action,
-            textCapitalization: textCapitalization,
-            textAlignVertical: TextAlignVertical.center,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            onEditingComplete: onEditingComplete,
-            onTap: onTap,
-            style: style,
-            decoration: decoration,
-          )
-        : TextFormField(
-            controller: controller,
-            focusNode: focusNode,
-            keyboardType: type,
-            obscureText: hidden,
-            autofocus: autofocus,
-            enabled: enabled,
-            readOnly: readOnly,
-            autocorrect: autocorrect,
-            enableSuggestions: enableSuggestions,
-            autofillHints: autofillHints,
-            inputFormatters: inputFormatters,
-            minLines: minVisibleLines,
-            maxLines: lines,
-            textInputAction: action,
-            textCapitalization: textCapitalization,
-            textAlignVertical: TextAlignVertical.center,
-            onChanged: onChanged,
-            onFieldSubmitted: onSubmitted,
-            onEditingComplete: onEditingComplete,
-            onTap: onTap,
-            validator: validator,
-            style: style,
-            decoration: decoration,
+        final leadingIcon = prefixIcon == null
+            ? (search ? Icon(Icons.search_rounded,
+                size: AppIconSizes.minimum, color: palette.meta) : null)
+            : ornament(prefixIcon!);
+        final endingIcon = suffixIcon == null ? null : ornament(suffixIcon!);
+        Widget editor(InputDecoration decoration) => TextField(
+          controller: controller,
+          focusNode: editorFocus,
+          keyboardType: type,
+          obscureText: hidden,
+          autofocus: autofocus,
+          enabled: enabled,
+          readOnly: readOnly,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
+          autofillHints: autofillHints,
+          inputFormatters: inputFormatters,
+          minLines: minVisibleLines,
+          maxLines: lines,
+          textInputAction: action,
+          textCapitalization: textCapitalization,
+          textAlignVertical: TextAlignVertical.center,
+          onChanged: change,
+          onSubmitted: onSubmitted,
+          onEditingComplete: onEditingComplete,
+          onTap: onTap,
+          style: style,
+          decoration: decoration,
+        );
+        Widget body;
+        if (singleLine) {
+          // Native editor owns typography/caret, wrapper owns 44dp fill/border.
+          // Preserve the deployed same-unit web baseline correction until a
+          // real bundled-Onest browser measurement warrants changing it.
+          final inner = editor(InputDecoration(
+            isCollapsed: true,
+            constraints: const BoxConstraints.tightFor(
+              height: AppControlTokens.singleLineEditorHeight,
+            ),
+            hintText: hintText.isEmpty ? null : hintText,
+            hintStyle: hintStyle,
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+          ));
+          body = SizedBox(
+            height: height,
+            child: DecoratedBox(
+              key: const ValueKey('app-text-field-painted-surface'),
+              decoration: BoxDecoration(
+                color: palette.fill,
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(color: palette.stroke, width: palette.strokeWidth),
+              ),
+              child: Row(children: [
+                if (leadingIcon != null)
+                  SizedBox(
+                    width: 40,
+                    height: height,
+                    child: Center(child: leadingIcon),
+                  )
+                else
+                  const SizedBox(width: AppControlTokens.horizontalPadding),
+                Expanded(
+                  child: Center(
+                    child: SizedBox(
+                      height: AppControlTokens.singleLineEditorHeight,
+                      child: Transform.translate(
+                        offset: const Offset(0, kIsWeb
+                            ? AppControlTokens.webSingleLineInkCorrectionY : 0),
+                        child: inner,
+                      ),
+                    ),
+                  ),
+                ),
+                if (suffixText != null && suffixText!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(suffixText!, style: hintStyle),
+                  ),
+                if (endingIcon != null)
+                  SizedBox(width: height, height: height, child: endingIcon)
+                else
+                  const SizedBox(width: AppControlTokens.horizontalPadding),
+              ]),
+            ),
           );
-
-    Widget control = multiline || validator != null
-        ? field
-        : SizedBox(height: height, child: field);
-    if (glass) {
-      control = ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: control,
-        ),
-      );
-    }
-    return _withLabel(context, control);
+        } else {
+          // Multiline keeps its adaptive height. The same palette and real
+          // validation state own the border; no duplicate error in the field.
+          final border = OutlineInputBorder(
+            borderRadius: BorderRadius.circular(radius),
+            borderSide: BorderSide(color: palette.stroke, width: palette.strokeWidth),
+          );
+          body = editor(InputDecoration(
+            floatingLabelBehavior: FloatingLabelBehavior.never,
+            hintText: hintText,
+            hintStyle: hintStyle,
+            prefixIcon: leadingIcon,
+            prefixIconConstraints: leadingIcon != null
+                ? const BoxConstraints(minWidth: 40, minHeight: height) : null,
+            suffixIcon: endingIcon,
+            suffixText: suffixText,
+            suffixStyle: hintStyle,
+            suffixIconConstraints: endingIcon != null
+                ? const BoxConstraints.tightFor(width: height, height: height) : null,
+            filled: true,
+            fillColor: palette.fill,
+            hoverColor: Colors.transparent,
+            isDense: true,
+            contentPadding: EdgeInsetsDirectional.fromSTEB(
+              search ? 0 : AppControlTokens.horizontalPadding,
+              12, AppControlTokens.horizontalPadding, 12,
+            ),
+            enabledBorder: border,
+            focusedBorder: border,
+            disabledBorder: border,
+            errorBorder: border,
+            focusedErrorBorder: border,
+            border: border,
+          ));
+        }
+        if (glass) {
+          body = ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: body,
+            ),
+          );
+        }
+        return body;
+      },
+      // Label and message are outside the interactive painted field.
+      decorate: (control) => _withLabel(context, control, error),
+    );
   }
 
-  Widget _withLabel(BuildContext context, Widget control) {
+  Widget _withLabel(BuildContext context, Widget control, String? error) {
     final label = labelText;
-    final error = errorText;
     if ((label == null || label.isEmpty) &&
-        (error == null || error.isEmpty)) {
-      return control;
-    }
+        (error == null || error.isEmpty)) return control;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final body = (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+      fontSize: AppControlTokens.fontSize,
+      height: 1.2,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null && label.isNotEmpty) ...[
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
+          Text(label, style: body.copyWith(
+            color: enabled ? scheme.onSurfaceVariant : scheme.onSurface.withValues(alpha: .38),
+          )),
           const SizedBox(height: 6),
         ],
         control,
         if (error != null && error.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(
-            error,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
-          ),
+          Semantics(liveRegion: true, child: Text(error, style: body.copyWith(color: scheme.error))),
         ],
       ],
     );
+  }
+}
+
+/// One semantic state palette for compact and multiline fields. Disabled,
+/// validation error, focused/pressed and mouse hover never masquerade as one
+/// another. Read-only navigation controls with onTap remain interactive.
+class _AppFieldPalette {
+  const _AppFieldPalette(this.fill, this.stroke, this.strokeWidth, this.ink, this.meta);
+  final Color fill, stroke, ink, meta;
+  final double strokeWidth;
+
+  static _AppFieldPalette resolve(
+    ColorScheme scheme, {
+    required bool glass,
+    required bool error,
+    required bool enabled,
+    required bool passiveReadOnly,
+    required bool focused,
+    required bool hovered,
+  }) {
+    final dark = scheme.brightness == Brightness.dark;
+    final normalFill = glass
+        ? scheme.surface.withValues(alpha: dark ? .28 : .20)
+        : passiveReadOnly
+            ? scheme.surfaceContainerLow
+            : scheme.surfaceContainerHighest;
+    if (!enabled) {
+      final muted = scheme.onSurface.withValues(alpha: .38);
+      return _AppFieldPalette(
+        Color.alphaBlend(scheme.onSurface.withValues(alpha: .06), normalFill),
+        scheme.outline.withValues(alpha: .55), 1, muted, muted,
+      );
+    }
+    final baseStroke = glass
+        ? scheme.onSurface.withValues(alpha: dark ? .12 : .08)
+        : scheme.outline;
+    final stroke = error
+        ? scheme.error
+        : focused
+            ? scheme.primary
+            : hovered
+                ? scheme.onSurfaceVariant
+                : baseStroke;
+    return _AppFieldPalette(
+      normalFill, stroke, focused ? 2 : error ? 1.5 : 1,
+      scheme.onSurface,
+      dark ? scheme.onSurfaceVariant.withValues(alpha: .92) : scheme.onSurfaceVariant,
+    );
+  }
+}
+
+typedef _AppFieldBuilder = Widget Function(
+  BuildContext context, FocusNode focus, bool focused, bool hovered, bool pressed,
+);
+
+/// Same full capsule activation for all consumers, including without an
+/// external FocusNode. Interactive suffix children win their own tap gesture.
+class _AppFieldInteraction extends StatefulWidget {
+  const _AppFieldInteraction({
+    required this.focusNode, required this.enabled, required this.readOnly,
+    required this.onTap, required this.builder, required this.decorate,
+  });
+  final FocusNode? focusNode;
+  final bool enabled, readOnly;
+  final VoidCallback? onTap;
+  final _AppFieldBuilder builder;
+  final Widget Function(Widget) decorate;
+
+  @override State<_AppFieldInteraction> createState() => _AppFieldInteractionState();
+}
+
+class _AppFieldInteractionState extends State<_AppFieldInteraction> {
+  final _ownedFocus = FocusNode(debugLabel: 'AppTextField');
+  FocusNode get _focus => widget.focusNode ?? _ownedFocus;
+  bool _hovered = false;
+  int? _pointer;
+  Offset? _origin;
+
+  void _down(PointerDownEvent event) {
+    if (!widget.enabled || _pointer != null) return;
+    if (event.kind != PointerDeviceKind.mouse && _hovered) {
+      _hovered = false;
+    }
+    setState(() { _pointer = event.pointer; _origin = event.position; });
+  }
+  void _clear(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    setState(() { _pointer = null; _origin = null; });
+  }
+  void _move(PointerMoveEvent event) {
+    if (event.pointer == _pointer && _origin != null &&
+        (event.position - _origin!).distance > 8) _clear(event);
+  }
+
+  @override void didUpdateWidget(covariant _AppFieldInteraction oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) { _pointer = null; _origin = null; _hovered = false; }
+  }
+
+  @override void dispose() { _ownedFocus.dispose(); super.dispose(); }
+
+  @override Widget build(BuildContext context) => widget.decorate(
+    MouseRegion(
+      cursor: !widget.enabled ? SystemMouseCursors.basic
+          : widget.readOnly && widget.onTap != null ? SystemMouseCursors.click
+          : SystemMouseCursors.text,
+      onEnter: (event) {
+        if (widget.enabled && event.kind == PointerDeviceKind.mouse && !_hovered) {
+          setState(() => _hovered = true);
+        }
+      },
+      onExit: (_) { if (_hovered) setState(() => _hovered = false); },
+      child: Listener(
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _clear,
+        onPointerCancel: _clear,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? () { _focus.requestFocus(); widget.onTap?.call(); } : null,
+          child: ListenableBuilder(
+            listenable: _focus,
+            builder: (context, _) => widget.builder(
+              context, _focus, widget.enabled && _focus.hasFocus,
+              _hovered, _pointer != null,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Controller-backed FormField keeps the same synchronization/reset behavior
+/// as TextFormField while the canonical field (rather than a second
+/// InputDecorator skin) owns presentation.
+class _AppControlledFormField extends FormField<String> {
+  _AppControlledFormField({
+    required this.controller,
+    required bool enabled,
+    required String? Function(String?) validator,
+    required FormFieldBuilder<String> builder,
+    required this.onControllerReset,
+  }) : super(
+    initialValue: controller.text,
+    enabled: enabled,
+    validator: validator,
+    builder: builder,
+  );
+  final TextEditingController controller;
+  final ValueChanged<String>? onControllerReset;
+  @override FormFieldState<String> createState() => _AppControlledFormFieldState();
+}
+
+class _AppControlledFormFieldState extends FormFieldState<String> {
+  _AppControlledFormField get _field => widget as _AppControlledFormField;
+
+  @override void initState() {
+    super.initState();
+    _field.controller.addListener(_controllerChanged);
+  }
+  @override void didUpdateWidget(covariant _AppControlledFormField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != _field.controller) {
+      oldWidget.controller.removeListener(_controllerChanged);
+      _field.controller.addListener(_controllerChanged);
+      setValue(_field.controller.text);
+    }
+  }
+  @override void dispose() {
+    _field.controller.removeListener(_controllerChanged);
+    super.dispose();
+  }
+  @override void didChange(String? value) {
+    super.didChange(value);
+    if (_field.controller.text != value) {
+      _field.controller.value = TextEditingValue(text: value ?? '');
+    }
+  }
+  @override void reset() {
+    _field.controller.value = TextEditingValue(text: widget.initialValue ?? '');
+    super.reset();
+    _field.onControllerReset?.call(_field.controller.text);
+  }
+  void _controllerChanged() {
+    if (_field.controller.text != value) didChange(_field.controller.text);
   }
 }

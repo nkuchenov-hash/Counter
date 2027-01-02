@@ -698,7 +698,7 @@ void main() {
     final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
     expect(fields, hasLength(2));
     expect(fields.where((field) => identical(field.focusNode, liveFocus)), hasLength(1));
-    expect(fields.where((field) => field.focusNode == null), hasLength(1));
+    expect(fields.where((field) => field.focusNode != null && !identical(field.focusNode, liveFocus)), hasLength(1));
     await tester.tap(find.byType(AppQuickEntryRow).first);
     await tester.pump();
     expect(liveFocus.hasFocus, isTrue);
@@ -744,7 +744,7 @@ void main() {
       focus.unfocus();
       active = false;
       await tester.pumpWidget(makeScreen());
-      expect(tester.widget<TextField>(editor).focusNode, isNull);
+      expect(tester.widget<TextField>(editor).focusNode, isNot(same(focus)));
       active = true;
       await tester.pumpWidget(makeScreen());
       expect(tester.widget<TextField>(editor).focusNode, same(focus));
@@ -821,7 +821,7 @@ void main() {
       ),
     ));
     expect(find.byType(AppTextField), findsNWidgets(6));
-    expect(find.byType(TextFormField), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FormField<String> && w.validator != null), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField).at(1)).obscureText, isTrue);
     expect(tester.widget<TextField>(find.byType(TextField).at(2)).keyboardType,
         TextInputType.number);
