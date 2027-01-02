@@ -1,0 +1,62 @@
+{
+  "search magnifier": {
+    "crop": [
+      23,
+      76,
+      45,
+      99
+    ],
+    "before": {
+      "bbox_relative_to_crop": [
+        4,
+        5,
+        17,
+        18
+      ],
+      "ink_pixels": 48,
+      "width": 13,
+      "height": 13
+    },
+    "after": {
+      "bbox_relative_to_crop": [
+        4,
+        5,
+        17,
+        18
+      ],
+      "ink_pixels": 50,
+      "width": 13,
+      "height": 13
+    }
+  },
+  "S action plus": {
+    "crop": [
+      24,
+      123,
+      45,
+      146
+    ],
+    "before": {
+      "bbox_relative_to_crop": [
+        6,
+        7,
+        14,
+        15
+      ],
+      "ink_pixels": 28,
+      "width": 8,
+      "height": 8
+    },
+    "after": {
+      "bbox_relative_to_crop": [
+        6,
+        5,
+        18,
+        17
+      ],
+      "ink_pixels": 44,
+      "width": 12,
+      "height": 12
+    }
+  }
+}

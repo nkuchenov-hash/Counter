@@ -1,0 +1,1017 @@
+diff --git a/lib/core/widgets/app_settings_layout.dart b/lib/core/widgets/app_settings_layout.dart
+index 392c6c5..9b598be 100644
+--- a/lib/core/widgets/app_settings_layout.dart
++++ b/lib/core/widgets/app_settings_layout.dart
+@@ -2,10 +2,38 @@ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/core/app_colors.dart';
+ import 'package:flutter/material.dart';
++import 'package:counter/core/widgets/app_control_target.dart';
++import 'package:counter/core/app_control_tokens.dart';
+ 
+ /// Max content width for settings screens by form factor.
+-double settingsContentMaxWidth(BuildContext context) =>
+-    shellReadableContentMaxWidth(MediaQuery.sizeOf(context).width);
++/// The approved glass geometry is fixed. Reserve the initial detail heading
++/// near its nearly transparent tail instead of painting text behind the blur.
++abstract final class AppSettingsSpacing {
++  static const compactPageTop = 20.0;
++  static const groupHeadingTop = 12.0;
++  static const pinnedFeatherHeight = 162.0;
++  static const readableDetailStart = pinnedFeatherHeight * .95;
++  static const compactDetailSpacer =
++      readableDetailStart - compactPageTop - groupHeadingTop;
++}
++
++enum AppSettingsColumnWidth { standard, preferences }
++
++double settingsContentMaxWidth(
++  BuildContext context, {
++  AppSettingsColumnWidth width = AppSettingsColumnWidth.standard,
++}) {
++  final view = MediaQuery.sizeOf(context).width;
++  final normal = shellReadableContentMaxWidth(view);
++  if (width == AppSettingsColumnWidth.preferences &&
++      shellUsesSideNavigation(view)) {
++    // Preserve the established 720px preference-card content width. The
++    // envelope includes the existing canonical desktop gutters once.
++    final preferenceEnvelope = 720 + 2 * kShellDesktopContentHorizontalPadding;
++    return normal < preferenceEnvelope ? normal : preferenceEnvelope;
++  }
++  return normal;
++}
+ 
+ bool settingsIsWideDesktop(BuildContext context) =>
+     MediaQuery.sizeOf(context).width >= 960;
+@@ -59,6 +87,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
+     ),
+   );
+ }
++
+ /// Visual keycap row for hotkey display (Ctrl + Shift + Space).
+ ///
+ /// Desktop: single [Row] with fixed keycap widths — no [Wrap], no [Expanded].
+@@ -74,6 +103,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+     if (text.trim().length == 1) return 52;
+     return 72;
+   }
++
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+@@ -116,6 +146,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+     );
+   }
+ }
++
+ class _Keycap extends StatelessWidget {
+   const _Keycap({
+     required this.text,
+@@ -152,21 +183,29 @@ class _Keycap extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Neutral settings page shell: soft background + centered max width.
+ class AppSettingsPageBody extends StatelessWidget {
+-  const AppSettingsPageBody({super.key, required this.children,
+-    this.transparentBackground = false});
++  const AppSettingsPageBody({
++    super.key,
++    required this.children,
++    this.transparentBackground = false,
++    this.columnWidth = AppSettingsColumnWidth.standard,
++  });
+   final List<Widget> children;
+   final bool transparentBackground;
++  final AppSettingsColumnWidth columnWidth;
+   @override
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+     return ColoredBox(
+-      color: transparentBackground ? AppNeutralTones.transparent : scheme.surfaceContainerLowest,
++      color: transparentBackground
++          ? AppNeutralTones.transparent
++          : scheme.surfaceContainerLowest,
+       child: ListView(
+         padding: EdgeInsets.only(
+-          top: desktop ? 16 : 20,
++          top: desktop ? 16 : AppSettingsSpacing.compactPageTop,
+           bottom: 24 + MediaQuery.paddingOf(context).bottom,
+         ),
+         children: [
+@@ -174,7 +213,7 @@ class AppSettingsPageBody extends StatelessWidget {
+             alignment: Alignment.topCenter,
+             child: ConstrainedBox(
+               constraints: BoxConstraints(
+-                maxWidth: settingsContentMaxWidth(context),
++                maxWidth: settingsContentMaxWidth(context, width: columnWidth),
+               ),
+               child: Padding(
+                 padding: EdgeInsets.symmetric(
+@@ -194,7 +233,87 @@ class AppSettingsPageBody extends StatelessWidget {
+     );
+   }
+ }
+-/// White card section for settings groups.
++
++/// Preferences tabs: the existing color family and selected state, one wrap.
++class AppSettingsTabItem {
++  const AppSettingsTabItem({
++    required this.label,
++    required this.icon,
++    required this.family,
++    required this.onSelected,
++    required this.selected,
++  });
++  final String label;
++  final IconData icon;
++  final MaterialColor family;
++  final VoidCallback onSelected;
++  final bool selected;
++}
++
++class AppSettingsTabBar extends StatelessWidget {
++  const AppSettingsTabBar({super.key, required this.items});
++  final List<AppSettingsTabItem> items;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context), dark = theme.brightness == Brightness.dark;
++    return Wrap(
++      spacing: 8,
++      runSpacing: 8,
++      children: [
++        for (final tab in items)
++          ChoiceChip(
++            label: Text(tab.label),
++            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
++            avatar: Icon(
++              tab.icon,
++              size: 18,
++              color: dark ? tab.family[200] : tab.family[700],
++            ),
++            selected: tab.selected,
++            showCheckmark: false,
++            selectedColor: dark
++                ? Color.alphaBlend(
++                    tab.family[500]!.withValues(alpha: .18),
++                    theme.colorScheme.surfaceContainerHigh,
++                  )
++                : tab.family[100],
++            side: BorderSide(
++              color: tab.selected
++                  ? (dark ? tab.family[400]! : tab.family[500]!)
++                  : theme.colorScheme.outlineVariant,
++            ),
++            onSelected: (_) => tab.onSelected(),
++          ),
++      ],
++    );
++  }
++}
++
++/// A Settings group's single heading; same role for forms and navigation.
++class AppSettingsGroupHeading extends StatelessWidget {
++  const AppSettingsGroupHeading({super.key, required this.title});
++  final String title;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(
++        4,
++        AppSettingsSpacing.groupHeadingTop,
++        0,
++        8,
++      ),
++      child: Text(
++        title,
++        style: theme.textTheme.titleMedium?.copyWith(
++          fontWeight: FontWeight.w600,
++          color: theme.colorScheme.onSurfaceVariant,
++        ),
++      ),
++    );
++  }
++}
++
+ class AppSettingsSectionCard extends StatelessWidget {
+   const AppSettingsSectionCard({
+     super.key,
+@@ -208,48 +327,128 @@ class AppSettingsSectionCard extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+-    final scheme = theme.colorScheme;
+-    return Card(
+-      elevation: 0,
+-      margin: const EdgeInsets.only(bottom: 20),
+-      color: scheme.surfaceContainerHigh,
+-      shape: RoundedRectangleBorder(
+-        borderRadius: BorderRadius.circular(22),
+-        side: BorderSide(
+-          color: scheme.outlineVariant.withValues(alpha: 0.7),
+-          width: 0.7,
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        if (title.isNotEmpty) AppSettingsGroupHeading(title: title),
++        Material(
++          color: theme.colorScheme.surfaceContainerHigh,
++          borderRadius: BorderRadius.circular(20),
++          clipBehavior: Clip.antiAlias,
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                if (subtitle?.isNotEmpty == true) ...[
++                  Text(
++                    subtitle!,
++                    style: theme.textTheme.bodyMedium?.copyWith(
++                      color: theme.colorScheme.onSurfaceVariant,
++                    ),
++                  ),
++                  const SizedBox(height: 8),
++                ],
++                child,
++              ],
++            ),
++          ),
+         ),
++        const SizedBox(height: 16),
++      ],
++    );
++  }
++}
++
++/// Central row layout; rows without an icon do not reserve an empty icon slot.
++abstract final class _SettingsRowTokens {
++  static const double inset = 24,
++      icon = 42,
++      gap = 16,
++      full = 74,
++      compact = 56,
++      edge = 8;
++  static double divider(Widget row) {
++    final leading = switch (row) {
++      AppSettingsNavigationRow(:final leading) => leading,
++      AppSettingsControlRow(:final leading) => leading,
++      AppSettingsSelectorRow(:final leading) => leading,
++      _ => null,
++    };
++    return inset + (leading == null ? 0 : icon + gap);
++  }
++
++  static TextStyle? title(ThemeData t) => t.textTheme.bodyLarge?.copyWith(
++    fontSize: 16,
++    fontWeight: FontWeight.w500,
++    letterSpacing: 0,
++    height: 1.38,
++  );
++}
++
++class _SettingsRowContent extends StatelessWidget {
++  const _SettingsRowContent({
++    required this.title,
++    this.subtitle,
++    this.leading,
++    this.trailing,
++    this.compact = false,
++  });
++  final String title;
++  final String? subtitle;
++  final Widget? leading, trailing;
++  final bool compact;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return ConstrainedBox(
++      constraints: BoxConstraints(
++        minHeight: leading == null || compact
++            ? _SettingsRowTokens.compact
++            : _SettingsRowTokens.full,
+       ),
+       child: Padding(
+-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+-        child: Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
++        padding: const EdgeInsets.symmetric(
++          horizontal: _SettingsRowTokens.inset,
++          vertical: 8,
++        ),
++        child: Row(
++          crossAxisAlignment: CrossAxisAlignment.center,
+           children: [
+-            if (title.isNotEmpty) Text(
+-                title,
+-                style: theme.textTheme.titleMedium?.copyWith(
+-                  fontWeight: FontWeight.w600,
+-                  fontSize: 18,
+-                ),
+-              ),
+-            if (subtitle != null && subtitle!.isNotEmpty) ...[
+-              const SizedBox(height: 4),
+-              Text(
+-                subtitle!,
+-                style: theme.textTheme.bodyMedium?.copyWith(
+-                  color: scheme.onSurfaceVariant,
+-                  height: 1.35,
+-                ),
++            if (leading != null) ...[
++              SizedBox(
++                width: _SettingsRowTokens.icon,
++                height: _SettingsRowTokens.icon,
++                child: Center(child: leading),
+               ),
++              const SizedBox(width: _SettingsRowTokens.gap),
+             ],
+-            if (title.isNotEmpty || (subtitle?.isNotEmpty ?? false)) const SizedBox(height: 16),
+-            child,
++            Expanded(
++              child: Column(
++                mainAxisSize: MainAxisSize.min,
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Text(title, style: _SettingsRowTokens.title(theme)),
++                  if (subtitle?.isNotEmpty == true)
++                    Text(
++                      subtitle!,
++                      style: theme.textTheme.bodyMedium?.copyWith(
++                        fontSize: 14,
++                        fontWeight: FontWeight.w400,
++                        color: theme.colorScheme.onSurfaceVariant,
++                      ),
++                    ),
++                ],
++              ),
++            ),
++            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+           ],
+         ),
+       ),
+     );
+   }
+ }
++
+ /// Standard settings switch row (min 48px tap target).
+ class AppSettingsSwitchRow extends StatelessWidget {
+   const AppSettingsSwitchRow({
+@@ -281,6 +480,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Label + value info row.
+ class AppSettingsInfoRow extends StatelessWidget {
+   const AppSettingsInfoRow({
+@@ -321,6 +521,7 @@ class AppSettingsInfoRow extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Inline action buttons — content width, not full-width bars.
+ class AppSettingsActionRow extends StatelessWidget {
+   const AppSettingsActionRow({super.key, required this.children});
+@@ -330,6 +531,7 @@ class AppSettingsActionRow extends StatelessWidget {
+     return Wrap(spacing: 8, runSpacing: 8, children: children);
+   }
+ }
++
+ /// Two-column card grid on wide desktop; single column otherwise.
+ class AppSettingsCardGrid extends StatelessWidget {
+   const AppSettingsCardGrid({super.key, required this.children});
+@@ -357,6 +559,7 @@ class AppSettingsCardGrid extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Compact card shell (title optional) for desktop grid cells.
+ class AppSettingsGridCard extends StatelessWidget {
+   const AppSettingsGridCard({
+@@ -441,100 +644,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
+     this.subtitle,
+     this.leading,
+     this.value,
+-    this.showDivider = false, this.compact = false,
++    this.showDivider = false,
++    this.compact = false,
+   });
+   final String title;
+-  final String? subtitle;
++  final String? subtitle, value;
+   final Widget? leading;
+-  final String? value;
+   final VoidCallback? onTap;
+   final bool showDivider, compact;
+   @override
+   Widget build(BuildContext context) {
+-    final theme = Theme.of(context);
+-    final scheme = theme.colorScheme;
++    final theme = Theme.of(context), scheme = theme.colorScheme;
+     final grouped = _AppSettingsRowPosition.maybeOf(context) != null;
+-    return Column(
+-      mainAxisSize: MainAxisSize.min,
+-      children: [
+-        ListTile(
+-          // Explicit group height: default ListTile density made adjacent icons
+-          // nearly touch. Card-edge breathing room belongs to the group below.
+-          contentPadding: grouped
+-              ? const EdgeInsets.symmetric(horizontal: 24)
+-              : const EdgeInsets.fromLTRB(24, 10, 24, 10),
+-          minTileHeight: grouped ? (compact ? 56 : 74) : null,
+-          minVerticalPadding: 8,
+-          leading: leading,
+-          title: Text(title, style: theme.textTheme.bodyLarge?.copyWith(
+-            fontSize: 16,
+-            fontWeight: FontWeight.w500,
+-            letterSpacing: 0,
+-            height: 1.38,
+-          )),
+-          subtitle: subtitle == null ? null : Text(
+-            subtitle!,
+-            maxLines: 2,
+-            overflow: TextOverflow.ellipsis,
+-            style: theme.textTheme.bodyMedium?.copyWith(
+-              fontSize: 14,
+-              fontWeight: FontWeight.w400,
+-              height: 1.35,
+-              color: scheme.onSurfaceVariant,
+-            ),
+-          ),
+-          trailing: Row(
+-            mainAxisSize: MainAxisSize.min,
+-            children: [
+-              if (value != null) ...[
+-                ConstrainedBox(
+-                  constraints: const BoxConstraints(maxWidth: 150),
+-                  child: Text(
+-                    value!,
+-                    maxLines: 1,
+-                    overflow: TextOverflow.ellipsis,
+-                    style: theme.textTheme.bodyMedium?.copyWith(
+-                      color: scheme.onSurfaceVariant,
+-                    ),
+-                  ),
++    final child = _SettingsRowContent(
++      title: title,
++      subtitle: subtitle,
++      leading: leading,
++      compact: compact,
++      trailing: Row(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          if (value != null) ...[
++            ConstrainedBox(
++              constraints: BoxConstraints(
++                maxWidth: MediaQuery.sizeOf(context).width < 400 ? 112 : 150,
++              ),
++              child: Text(
++                value!,
++                style: theme.textTheme.bodyMedium?.copyWith(
++                  color: scheme.onSurfaceVariant,
+                 ),
+-                const SizedBox(width: 8),
+-              ],
+-              Icon(
+-                AppMenuIcons.icon(AppMenuIconRole.arrow),
+-                size: 20,
+-                color: scheme.brightness == Brightness.dark
+-                    ? AppColors.darkSettingsChevron
+-                    : AppColors.settingsChevron,
++                textAlign: TextAlign.end,
+               ),
+-            ],
++            ),
++            const SizedBox(width: 8),
++          ],
++          Icon(
++            AppMenuIcons.icon(AppMenuIconRole.arrow),
++            size: 20,
++            color: scheme.brightness == Brightness.dark
++                ? AppColors.darkSettingsChevron
++                : AppColors.settingsChevron,
+           ),
+-          onTap: onTap,
+-          enabled: onTap != null,
+-          // Grouped rows use the full-width background owned by the group,
+-          // so InkWell cannot paint a second rectangle over the separator.
+-          hoverColor: _AppSettingsRowPosition.maybeOf(context) != null
+-              ? AppNeutralTones.transparent
+-              : (scheme.brightness == Brightness.dark
+-                  ? scheme.onSurface.withValues(alpha: 0.06)
+-                  : AppNeutralTones.gray200),
+-          splashColor: AppNeutralTones.transparent,
+-          shape: const RoundedRectangleBorder(),
+-        ),
+-        if (showDivider && !grouped) Divider(
+-          height: 1,
+-          thickness: 1,
+-          color: scheme.brightness == Brightness.dark
+-              ? AppColors.darkSettingsDivider
+-              : AppColors.settingsDivider,
+-        ),
+-      ],
++        ],
++      ),
+     );
++    return grouped ? child : InkWell(onTap: onTap, child: child);
+   }
+ }
+ 
+-/// Icon-leading switch row for the approved grouped Settings surfaces.
+-/// Unlike a navigation row, its trailing switch changes the persisted setting.
++/// A switch is a control; text and leading are not a second hit target.
+ class AppSettingsControlRow extends StatelessWidget {
+   const AppSettingsControlRow({
+     super.key,
+@@ -550,32 +709,191 @@ class AppSettingsControlRow extends StatelessWidget {
+   final bool value;
+   final ValueChanged<bool>? onChanged;
+   @override
++  Widget build(BuildContext context) => _SettingsRowContent(
++    title: title,
++    subtitle: subtitle,
++    leading: leading,
++    trailing: Semantics(
++      label: title,
++      child: Switch.adaptive(value: value, onChanged: onChanged),
++    ),
++  );
++}
++
++/// Value-only action; use the actual shared menu/sheet. Full options retained.
++class AppSettingsSelectorRow extends StatelessWidget {
++  const AppSettingsSelectorRow({
++    super.key,
++    required this.title,
++    this.compactTitle,
++    this.leading,
++    required this.value,
++    required this.options,
++    this.compactValues = const {},
++    required this.onChanged,
++  });
++  final String title, value;
++  final String? compactTitle;
++  final Widget? leading;
++  final List<String> options;
++  final Map<String, String> compactValues;
++  final ValueChanged<String>? onChanged;
++  @override
+   Widget build(BuildContext context) {
+-    final theme = Theme.of(context);
+-    return SwitchListTile.adaptive(
+-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),
+-      secondary: leading,
+-      title: Text(
+-        title,
+-        style: theme.textTheme.bodyLarge?.copyWith(
+-          fontSize: 16,
+-          fontWeight: FontWeight.w400,
+-          letterSpacing: 0,
+-        ),
+-      ),
+-      subtitle: subtitle == null ? null : Text(
+-        subtitle!,
+-        style: theme.textTheme.bodyMedium?.copyWith(
+-          fontSize: 14,
+-          fontWeight: FontWeight.w400,
+-          color: theme.colorScheme.onSurfaceVariant,
++    final theme = Theme.of(context), scheme = theme.colorScheme;
++    final compact = MediaQuery.sizeOf(context).width < 600;
++    final displayTitle = compact ? (compactTitle ?? title) : title;
++    final displayValue = compact ? (compactValues[value] ?? value) : value;
++    final control = Builder(
++      builder: (anchor) => Semantics(
++        label: '$title: $value',
++        button: true,
++        child: AppControlTarget(
++          radius: 10,
++          onTap: onChanged == null
++              ? null
++              : () async {
++                  final String? result;
++                  if (compact) {
++                    result = await showModalBottomSheet<String>(
++                      context: context,
++                      useSafeArea: true,
++                      showDragHandle: true,
++                      builder: (ctx) => SafeArea(
++                        child: Padding(
++                          padding: const EdgeInsets.all(16),
++                          child: Column(
++                            mainAxisSize: MainAxisSize.min,
++                            crossAxisAlignment: CrossAxisAlignment.stretch,
++                            children: [
++                              Text(title, style: theme.textTheme.titleLarge),
++                              for (final option in options)
++                                AppSettingsSelectionRow(
++                                  title: option,
++                                  selected: option == value,
++                                  onTap: () => Navigator.pop(ctx, option),
++                                ),
++                            ],
++                          ),
++                        ),
++                      ),
++                    );
++                  } else {
++                    final box = anchor.findRenderObject()! as RenderBox;
++                    final overlay =
++                        Overlay.of(anchor).context.findRenderObject()!
++                            as RenderBox;
++                    result = await showMenu<String>(
++                      context: context,
++                      position: RelativeRect.fromRect(
++                        box.localToGlobal(Offset.zero, ancestor: overlay) &
++                            box.size,
++                        Offset.zero & overlay.size,
++                      ),
++                      initialValue: value,
++                      items: [
++                        for (final option in options)
++                          PopupMenuItem(
++                            value: option,
++                            child: Text(
++                              option,
++                              style: theme.textTheme.bodyLarge,
++                            ),
++                          ),
++                      ],
++                    );
++                  }
++                  if (result != null) onChanged?.call(result);
++                },
++          child: ConstrainedBox(
++            constraints: const BoxConstraints(
++              minHeight: AppControlTokens.height,
++              minWidth: AppControlTokens.height,
++            ),
++            child: Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 6),
++              child: Row(
++                mainAxisSize: MainAxisSize.min,
++                children: [
++                  Flexible(
++                    child: Text(
++                      displayValue,
++                      style: theme.textTheme.bodyMedium?.copyWith(
++                        color: scheme.onSurfaceVariant,
++                      ),
++                      textAlign: TextAlign.end,
++                    ),
++                  ),
++                  Icon(
++                    Icons.expand_more_rounded,
++                    size: 20,
++                    color: scheme.onSurfaceVariant,
++                  ),
++                ],
++              ),
++            ),
++          ),
+         ),
+       ),
+-      value: value,
+-      onChanged: onChanged,
++    );
++    // No empty icon slot, no filled pill, and no shrink-to-fit. If it cannot
++    // fit, use the same label plus trailing control on the next line.
++    return LayoutBuilder(
++      builder: (ctx, c) {
++        final style = _SettingsRowTokens.title(theme);
++        final painter = TextPainter(
++          text: TextSpan(text: displayTitle, style: style),
++          textDirection: Directionality.of(ctx),
++          textScaler: MediaQuery.textScalerOf(ctx),
++        )..layout();
++        final vp = TextPainter(
++          text: TextSpan(text: displayValue, style: theme.textTheme.bodyMedium),
++          textDirection: Directionality.of(ctx),
++          textScaler: MediaQuery.textScalerOf(ctx),
++        )..layout();
++        final available =
++            c.maxWidth -
++            2 * _SettingsRowTokens.inset -
++            (leading == null
++                ? 0
++                : _SettingsRowTokens.icon + _SettingsRowTokens.gap);
++        final fits = painter.width + vp.width + 40 <= available;
++        if (fits)
++          return _SettingsRowContent(
++            title: displayTitle,
++            leading: leading,
++            trailing: control,
++          );
++        return Padding(
++          padding: const EdgeInsets.symmetric(
++            horizontal: _SettingsRowTokens.inset,
++            vertical: 8,
++          ),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              Row(
++                children: [
++                  if (leading != null) ...[
++                    SizedBox(
++                      width: _SettingsRowTokens.icon,
++                      height: _SettingsRowTokens.icon,
++                      child: leading,
++                    ),
++                    const SizedBox(width: _SettingsRowTokens.gap),
++                  ],
++                  Expanded(child: Text(displayTitle, style: style)),
++                ],
++              ),
++              Align(alignment: Alignment.centerRight, child: control),
++            ],
++          ),
++        );
++      },
+     );
+   }
+ }
++
+ /// Shared action row for overflow menus and modal sheets.
+ class AppMenuActionTile extends StatelessWidget {
+   const AppMenuActionTile({
+@@ -631,109 +949,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
+   bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
+       first != oldWidget.first || last != oldWidget.last;
+ }
+-/// Borderless white group with independently hoverable full-width rows.
+-///
+-/// Dividers always remain visible between white-card rows, including on hover.
+-/// Hover covers the full row width without obscuring its neighboring separator.
++
++/// Navigation only owns the full-row hit area. Forms own their controls.
+ class AppSettingsNavigationGroup extends StatefulWidget {
+   const AppSettingsNavigationGroup({
+     super.key,
+     required this.children,
+     this.header,
++    this.title,
+   });
+   final List<Widget> children;
+-  /// Noninteractive controls remain outside row hover handling.
+   final Widget? header;
++  final String? title;
+   @override
+   State<AppSettingsNavigationGroup> createState() =>
+       _AppSettingsNavigationGroupState();
+ }
++
+ class _AppSettingsNavigationGroupState
+     extends State<AppSettingsNavigationGroup> {
+-  int? _hoveredIndex;
++  int? _hoveredIndex, _pressedIndex, _focusedIndex;
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final scheme = Theme.of(context).colorScheme;
+-    final dark = scheme.brightness == Brightness.dark;
+-    // Reuse the shared palette rather than assigning a new menu-only gray.
+-    final hoverFill = scheme.onSurface.withValues(
+-      alpha: dark ? 0.06 : 0.055,
++    final scheme = Theme.of(context).colorScheme,
++        dark = scheme.brightness == Brightness.dark;
++    final surface = scheme.surfaceContainerHigh,
++        hover = Color.alphaBlend(
++          scheme.onSurface.withValues(alpha: dark ? .06 : .055),
++          surface,
++        );
++    final pressed = Color.alphaBlend(
++      scheme.onSurface.withValues(alpha: dark ? .12 : .11),
++      surface,
+     );
+-    final dividerFill = dark
++    final divider = dark
+         ? AppColors.darkSettingsDivider
+         : AppColors.settingsDivider;
+-
+-    return Padding(
+-      padding: const EdgeInsets.only(bottom: 8),
+-      child: Material(
+-        color: scheme.surfaceContainerHigh,
+-        borderRadius: BorderRadius.circular(20),
+-        clipBehavior: Clip.antiAlias,
+-        child: Column(
+-          mainAxisSize: MainAxisSize.min,
+-          children: [
+-            if (widget.header != null) ...[
+-              Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+-                child: widget.header!),
+-              if (widget.children.isNotEmpty)
+-                SizedBox(width: double.infinity, height: 1,
+-                  child: Padding(
+-                    padding: const EdgeInsets.only(left: 78, right: 20),
+-                    child: ColoredBox(color: dividerFill),
+-                  ),
+-                ),
+-            ],
+-            for (var index = 0; index < widget.children.length; index++) ...[
+-              MouseRegion(
+-                onEnter: (_) {
+-                  if (_hoveredIndex != index) {
+-                    setState(() => _hoveredIndex = index);
+-                  }
+-                },
+-                onExit: (_) {
+-                  if (_hoveredIndex == index) {
+-                    setState(() => _hoveredIndex = null);
+-                  }
+-                },
+-                child: ColoredBox(
+-                  key: ValueKey('settings-row-$index'),
+-                  color: _hoveredIndex == index
+-                      ? hoverFill
+-                      : scheme.surfaceContainerHigh,
+-                  child: Padding(
+-                    padding: EdgeInsets.only(
+-                      top: index == 0 ? 8 : 0,
+-                      bottom: index == widget.children.length - 1 ? 8 : 0,
+-                    ),
+-                    child: _AppSettingsRowPosition(
+-                      first: index == 0,
+-                      last: index == widget.children.length - 1,
+-                      child: widget.children[index],
+-                    ),
+-                  ),
++    Color fill(int i) => i == _pressedIndex
++        ? pressed
++        : i == _hoveredIndex
++        ? hover
++        : surface;
++    bool active(int i) => i == _pressedIndex || i == _hoveredIndex;
++    Widget line(int i, int next) {
++      final touched = active(i) || active(next);
++      return SizedBox(
++        key: ValueKey('settings-divider-$i'),
++        width: double.infinity,
++        height: 1,
++        child: Padding(
++          padding: touched
++              ? EdgeInsets.zero
++              : EdgeInsets.only(
++                  left: _SettingsRowTokens.divider(widget.children[next]),
++                  right: 20,
+                 ),
+-              ),
+-              if (index != widget.children.length - 1)
+-                // A color alone does not give a childless ColoredBox width.
+-                // Explicit full width and a tight 1px height force a real
+-                // painted separator after the text-column inset.
+-                SizedBox(
+-                  key: ValueKey('settings-divider-$index'),
+-                  width: double.infinity,
+-                  height: 1,
+-                  child: Padding(
+-                    padding: const EdgeInsets.only(left: 78, right: 20),
+-                    child: ColoredBox(
+-                      key: ValueKey('settings-divider-line-$index'),
+-                      color: dividerFill,
+-                    ),
+-                  ),
++          child: ColoredBox(
++            key: ValueKey('settings-divider-line-$i'),
++            color: touched ? fill(active(i) ? i : next) : divider,
++          ),
++        ),
++      );
++    }
++
++    Widget row(int i) {
++      final child = widget.children[i];
++      final navigation =
++          child is AppSettingsNavigationRow && child.onTap != null;
++      Widget body = ColoredBox(
++        key: ValueKey('settings-row-$i'),
++        color: fill(i),
++        child: Padding(
++          padding: EdgeInsets.only(
++            top: i == 0 ? 8 : 0,
++            bottom: i == widget.children.length - 1 ? 8 : 0,
++          ),
++          child: _AppSettingsRowPosition(
++            first: i == 0,
++            last: i == widget.children.length - 1,
++            child: child,
++          ),
++        ),
++      );
++      if (_focusedIndex == i &&
++          FocusManager.instance.highlightMode == FocusHighlightMode.traditional)
++        body = DecoratedBox(
++          position: DecorationPosition.foreground,
++          decoration: BoxDecoration(
++            border: Border.all(color: scheme.onSurface, width: 2),
++          ),
++          child: body,
++        );
++      if (!navigation) return body;
++      return AppControlTarget(
++        onTap: child.onTap,
++        paintLocal: false,
++        radius: 0,
++        onFeedback: (hover, pressed, focus) => setState(() {
++          _hoveredIndex = hover
++              ? i
++              : (_hoveredIndex == i ? null : _hoveredIndex);
++          _pressedIndex = pressed
++              ? i
++              : (_pressedIndex == i ? null : _pressedIndex);
++          _focusedIndex = focus
++              ? i
++              : (_focusedIndex == i ? null : _focusedIndex);
++        }),
++        child: body,
++      );
++    }
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        if (widget.title?.isNotEmpty == true)
++          AppSettingsGroupHeading(title: widget.title!),
++        Material(
++          color: surface,
++          borderRadius: BorderRadius.circular(20),
++          clipBehavior: Clip.antiAlias,
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              if (widget.header != null) ...[
++                Padding(
++                  padding: const EdgeInsets.symmetric(vertical: 8),
++                  child: widget.header!,
+                 ),
++                if (widget.children.isNotEmpty) line(-1, 0),
++              ],
++              for (var i = 0; i < widget.children.length; i++) ...[
++                row(i),
++                if (i < widget.children.length - 1) line(i, i + 1),
++              ],
+             ],
+-          ],
++          ),
+         ),
+-      ),
++        const SizedBox(height: 16),
++      ],
+     );
+   }
+ }
+@@ -811,7 +1166,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
+         const SizedBox(height: 12),
+         AppSettingsNavigationRow(
+           title: systemLabel,
+-          leading: const AppSettingsMenuIcon(icon: Icons.settings_suggest_rounded),
++          leading: const AppSettingsMenuIcon(
++            icon: Icons.settings_suggest_rounded,
++          ),
+           value: value == 'system' ? '✓' : null,
+           onTap: onSelect == null ? null : () => onSelect('system'),
+         ),
+@@ -842,8 +1199,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+     // Preview the actual active palette rather than an unrelated gray ramp.
+-    final previewScheme =
+-        dark ? AppColors.darkColorScheme() : AppColors.lightColorScheme();
++    final previewScheme = dark
++        ? AppColors.darkColorScheme()
++        : AppColors.lightColorScheme();
+     final previewBg = previewScheme.surface;
+     final previewPanel = previewScheme.surfaceContainerHigh;
+     final previewStroke = previewScheme.outlineVariant;
+@@ -904,9 +1262,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+                             child: Column(
+                               crossAxisAlignment: CrossAxisAlignment.start,
+                               children: [
+-                                Container(height: 5, width: 70, color: previewStroke),
++                                Container(
++                                  height: 5,
++                                  width: 70,
++                                  color: previewStroke,
++                                ),
+                                 const SizedBox(height: 7),
+-                                Container(height: 5, width: 45, color: previewStroke),
++                                Container(
++                                  height: 5,
++                                  width: 45,
++                                  color: previewStroke,
++                                ),
+                               ],
+                             ),
+                           ),
+@@ -941,7 +1307,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+   }
+ }
+ 
+-
+ /// Single-select option inside a grouped settings surface.
+ class AppSettingsSelectionRow extends StatelessWidget {
+   const AppSettingsSelectionRow({

@@ -1,0 +1,314 @@
+import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:counter/component_library_calendar_day.dart';
+import 'package:counter/component_library_main.dart';
+import 'package:counter/component_library_index.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/features/calendar/calendar_day_events.dart';
+import 'package:counter/features/calendar/calendar_month_grid.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _badge = find.byWidgetPredicate(
+  (w) => w.runtimeType.toString() == '_CalendarDayNumberBadge',
+);
+
+Future<void> _font(String family, String path) async {
+  final loader = FontLoader(family)
+    ..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+  await loader.load();
+}
+
+void _verifyBadge(
+  WidgetTester t, {
+  required String label,
+  required bool inMonth,
+  required bool selected,
+  required bool today,
+}) {
+  expect(_badge, findsOneWidget);
+  expect(t.getSize(_badge), const Size(30, 30));
+  final text = t.widget<Text>(
+    find.descendant(of: _badge, matching: find.byType(Text)),
+  );
+  final scheme = Theme.of(t.element(_badge)).colorScheme;
+  expect(text.data, label);
+  expect(text.style?.fontSize, 17);
+  expect(text.style?.height, 1);
+  expect(
+    text.style?.fontWeight,
+    selected || today ? FontWeight.w700 : FontWeight.w500,
+  );
+  expect(
+    text.style?.color,
+    selected
+        ? scheme.surface
+        : today
+        ? scheme.primary
+        : inMonth
+        ? scheme.onSurface
+        : scheme.onSurface.withValues(alpha: .35),
+  );
+  final container = t.widget<Container>(
+    find.descendant(of: _badge, matching: find.byType(Container)).first,
+  );
+  if (selected || today) {
+    final decoration = container.decoration as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(999));
+    expect(
+      decoration.color,
+      selected ? scheme.onSurface : scheme.primary.withValues(alpha: .14),
+    );
+  } else {
+    expect(container.decoration, isNull);
+  }
+  expect(
+    t.widget<CalendarDayEventList>(find.byType(CalendarDayEventList)).tasks,
+    isEmpty,
+  );
+}
+
+Future<void> _capture(WidgetTester t, GlobalKey key, String name) async {
+  final rb = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await t.runAsync(() async {
+    final out = Directory('review-evidence/runtime')
+      ..createSync(recursive: true);
+    final image = await rb.toImage(pixelRatio: 1);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('${out.path}/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+void main() {
+  setUpAll(() async {
+    componentIndex =
+        (jsonDecode(
+                  File(
+                    'review-evidence/component_library_index.after.json',
+                  ).readAsStringSync(),
+                )
+                as List)
+            .cast<Map<String, dynamic>>();
+    await _font('Onest', 'assets/fonts/Onest-Variable.ttf');
+    await _font(
+      'MaterialIcons',
+      '/tmp/lifeos-flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    await _font(
+      'packages/fluentui_system_icons/FluentSystemIcons-Regular',
+      '/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf',
+    );
+    await _font(
+      'packages/fluentui_system_icons/FluentSystemIcons-Filled',
+      '/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf',
+    );
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'exact private badge 8 state combinations, single/double digit, dark=$dark',
+      (t) async {
+        DateTime? hit;
+        for (final inMonth in [false, true])
+          for (final selected in [false, true])
+            for (final today in [false, true]) {
+              final number = (selected || today) ? 31 : 1;
+              await t.pumpWidget(
+                MaterialApp(
+                  theme: dark ? appDarkTheme : appLightTheme,
+                  home: Scaffold(
+                    body: Center(
+                      child: CalendarDayBadgeReviewHost(
+                        dayNumber: number,
+                        inMonth: inMonth,
+                        selected: selected,
+                        isToday: today,
+                        onDayTap: (day) => hit = day,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await t.pumpAndSettle();
+              expect(find.byType(CalendarMonthDayCell), findsOneWidget);
+              _verifyBadge(
+                t,
+                label: '$number',
+                inMonth: inMonth,
+                selected: selected,
+                today: today,
+              );
+              hit = null;
+              await t.tap(find.byType(CalendarMonthDayCell));
+              await t.pumpAndSettle();
+              expect(hit, DateTime(2026, inMonth ? 12 : 13, number));
+              expect(t.takeException(), isNull);
+            }
+      },
+    );
+  }
+  for (final width in [320.0, 390.0, 1440.0])
+    for (final dark in [false, true]) {
+      testWidgets(
+        'real catalog Story controls and cell tap $width dark=$dark',
+        (t) async {
+          t.view.physicalSize = Size(width, 844);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.resetPhysicalSize);
+          addTearDown(t.view.resetDevicePixelRatio);
+          final key = GlobalKey();
+          await t.pumpWidget(
+            RepaintBoundary(
+              key: key,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: dark ? appDarkTheme : appLightTheme,
+                home: Scaffold(
+                  body: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: const Story(name: '_CalendarDayNumberBadge'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          _verifyBadge(
+            t,
+            label: '15',
+            inMonth: true,
+            selected: false,
+            today: false,
+          );
+          expect(find.text('Стенд готовится'), findsNothing);
+          await _capture(t, key, 'initial-${width.toInt()}-$dark');
+          await t.tap(find.byType(CalendarMonthDayCell));
+          await t.pumpAndSettle();
+          _verifyBadge(
+            t,
+            label: '15',
+            inMonth: true,
+            selected: true,
+            today: false,
+          );
+          await _capture(t, key, 'selected-${width.toInt()}-$dark');
+          final switches = find.byType(Switch);
+          expect(switches, findsNWidgets(3));
+          for (final i in [1, 2]) {
+            await t.ensureVisible(switches.at(i));
+            await t.tap(switches.at(i));
+            await t.pumpAndSettle();
+          }
+          _verifyBadge(
+            t,
+            label: '15',
+            inMonth: true,
+            selected: false,
+            today: true,
+          );
+          await _capture(t, key, 'today-${width.toInt()}-$dark');
+          for (final i in [0, 1]) {
+            await t.ensureVisible(switches.at(i));
+            await t.tap(switches.at(i));
+            await t.pumpAndSettle();
+          }
+          _verifyBadge(
+            t,
+            label: '15',
+            inMonth: false,
+            selected: false,
+            today: false,
+          );
+          final selector = find.descendant(
+            of: find.byType(PlaygroundSelector).first,
+            matching: find.byType(AppTextField),
+          );
+          await t.ensureVisible(selector);
+          await t.tap(selector);
+          await t.pumpAndSettle();
+          expect(find.text('31'), findsWidgets);
+          await t.ensureVisible(find.text('31').last);
+          await t.pumpAndSettle();
+          await t.tap(find.text('31').last);
+          await t.pumpAndSettle();
+          _verifyBadge(
+            t,
+            label: '31',
+            inMonth: false,
+            selected: false,
+            today: false,
+          );
+          await _capture(t, key, 'adjacent-${width.toInt()}-$dark');
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pump();
+        },
+      );
+    }
+  testWidgets(
+    'one actual visual family, private badge and public parent not duplicate variants',
+    (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final members = componentIndex
+          .where((e) => e['designFamily'] == 'day-cell')
+          .toList();
+      expect(members.map((e) => e['name']).toSet(), {
+        '_CalendarDayNumberBadge',
+        'CalendarMonthDayCell',
+      });
+      expect(
+        members.where((e) => e['visualReference'] == true).single['name'],
+        '_CalendarDayNumberBadge',
+      );
+      expect(
+        members.where((e) => e['hostOnly'] == true).single['name'],
+        'CalendarMonthDayCell',
+      );
+      expect(
+        members.every((e) => (e['screens'] as Map).containsKey('Календарь')),
+        isTrue,
+      );
+      final key = GlobalKey();
+      await t.pumpWidget(RepaintBoundary(key: key, child: const LibraryApp()));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(EditableText).first, 'Ячейка даты');
+      await t.pumpAndSettle();
+      expect(find.byType(EntryCard), findsOneWidget);
+      expect(
+        t.widget<EntryCard>(find.byType(EntryCard)).entry['name'],
+        '_CalendarDayNumberBadge',
+      );
+      expect(find.byType(CalendarMonthDayCell), findsOneWidget);
+      await _capture(t, key, 'catalog-search-390');
+      await t.tap(find.byTooltip('Параметры: Ячейка даты'));
+      await t.pumpAndSettle();
+      expect(find.byType(ComponentPlaygroundPage), findsOneWidget);
+      expect(find.byType(CalendarMonthDayCell), findsOneWidget);
+      expect(
+        find.byType(PlaygroundSelector),
+        findsOneWidget,
+        reason:
+            'Number selector only, no duplicate host implementation selector',
+      );
+      expect(t.takeException(), isNull);
+      await _capture(t, key, 'catalog-detail-390');
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump();
+    },
+  );
+}

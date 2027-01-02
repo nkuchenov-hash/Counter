@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_loading.dart';
+import 'package:counter/core/widgets/app_state_views.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/core/widgets/app_glass_edge_fade.dart';
+import 'package:counter/core/widgets/compact_nav_controls.dart';
+import 'package:counter/core/widgets/app_timezone_icon.dart';
+import 'package:counter/core/widgets/timezone_quick_picker.dart';
+import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/core/widgets/life_card.dart';
+import 'package:counter/core/widgets/plan_card.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_time_task_card.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
+import 'package:counter/core/widgets/lazy_indexed_stack.dart';
+import 'package:counter/core/widgets/mouse_drag_scroll_behavior.dart';
+import 'package:counter/core/widgets/app_bar_live_clock.dart';
+import 'package:counter/core/widgets/confirm_dialog.dart';
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
+import 'package:counter/shared/voice/ui/app_mic_level_bars.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/tree/category_tree_body.dart';
+import 'package:counter/shared/categories/presentation/plan_category_lookup.dart';
+import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
+import 'package:counter/features/shared/activity_detail_sheet.dart';
+import 'package:counter/features/shared/edit_sheet/sheet_time_picker.dart';
+import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'component_library_index.dart';
+import 'component_library_foundations.dart';
+import 'package:counter/features/timeline/timeline_record_card.dart';
+import 'package:counter/features/timeline/timeline_header_controls.dart';
+import 'package:counter/core/widgets/global_app_header.dart';
+import 'package:counter/shared/time/profile_timezone_actions.dart';
+
+// Read-only component library of exact production main. The documentation
+// surface is not an application screen or the privileged Component Lab.
+final roots=[CategoryRule(id:1,name:'Дом',iconKey:'house',children:[CategoryRule(id:2,name:'Уборка',iconKey:'broom')]),CategoryRule(id:3,name:'Работа',iconKey:'work')];
+final categoryIndex={1:roots[0],2:roots[0].children!.first,3:roots[1]};
+Future<void> main() async{
+ WidgetsFlutterBinding.ensureInitialized();await loadComponentIndex();currentLocale.value='ru';ProfileTimezoneActions.shortLabel=()=> 'МСК';
+ CategoryTreeSource.getChildrenOf=(id)=>id==null?roots:(categoryIndex[id]?.children??const []);
+ CategoryTreeSource.categoryStream=()=>Stream.value(roots);
+ CategoryTreeSource.pathFromRootToLocalId=(id)=>id==2?[1,2]:[id];
+ CategoryTreeSource.categoryExists=categoryIndex.containsKey;
+ CategoryTreeSource.getCategoryPath=(id)=>id==2?'Дом → Уборка':categoryIndex[id]?.name??'';
+ CategoryTreeSource.getParentId=(id)=>id==2?1:null;CategoryTreeSource.newLocalId=()=>999;CategoryPickerActions.isCreateAllowed=()=>false;
+ PlanCategoryLookup.resolve=(_)=>const PlanCategoryPresentation(color:Colors.blue,icon:Icons.work_outline,breadcrumbPath:'Работа');
+ runApp(const LibraryApp());
+}
+class LibraryApp extends StatefulWidget{const LibraryApp({super.key});@override State<LibraryApp> createState()=>_LibraryAppState();}
+class _LibraryAppState extends State<LibraryApp>{
+ bool dark=false;
+ @override Widget build(BuildContext context)=>MaterialApp(title:'LIFE OS · библиотека компонентов',debugShowCheckedModeBanner:false,
+  theme:appLightTheme,darkTheme:appDarkTheme,themeMode:dark?ThemeMode.dark:ThemeMode.light,
+  locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,
+  home:LibraryHome(dark:dark,onTheme:()=>setState(()=>dark=!dark)));
+}
+class LibraryHome extends StatefulWidget{
+ const LibraryHome({super.key,required this.dark,required this.onTheme});
+ final bool dark;final VoidCallback onTheme;
+ @override State<LibraryHome> createState()=>_LibraryHomeState();
+}
+const foundationSections=['Типографика','Цвета','Отступы','Сетка','Иконки','Скругления и тени','Состояния'];
+const atomicSections=['Атомы','Молекулы','Организмы','Шаблоны'];
+const screenSections=['Записи','Планы','Календарь','Заметки','Категории','Профиль','Пути','Настройки','Люди и связи','Статистика'];
+const sectionIcons=<String,IconData>{'Типографика':Icons.title_rounded,'Цвета':Icons.palette_outlined,'Отступы':Icons.space_bar_rounded,'Сетка':Icons.grid_view_rounded,'Иконки':Icons.interests_outlined,'Скругления и тени':Icons.rounded_corner_rounded,'Состояния':Icons.toggle_on_outlined,'Атомы':Icons.radio_button_unchecked,'Молекулы':Icons.widgets_outlined,'Организмы':Icons.dashboard_outlined,'Шаблоны':Icons.view_quilt_outlined,'По экранам':Icons.devices_outlined};
+const sectionHints=<String,String>{'Типографика':'Шрифт и роли текста','Цвета':'Интерфейс и палитры данных','Отступы':'Промежутки и внутренние поля','Сетка':'Ширины и адаптивность','Иконки':'Fluent и фактические роли меню','Скругления и тени':'Радиусы и elevation','Состояния':'Кнопки и переключатели','Атомы':'Базовые элементы','Молекулы':'Составные элементы','Организмы':'Группы и карточки','Шаблоны':'Оболочки и структура экранов','По экранам':'Компоненты конкретного экрана'};
+class _LibraryHomeState extends State<LibraryHome>{
+ String section='',selected='',query='',screenFilter='Все',atomicFilter='Все',statusFilter='Все',stateFilter='Все';
+ final ctrl=TextEditingController(),filterSearch=TextEditingController();
+ @override void dispose(){ctrl.dispose();filterSearch.dispose();super.dispose();}
+ Map<String,dynamic> get current=>componentIndex.firstWhere((e)=>e['name']==selected);
+ bool matches(Map<String,dynamic> e)=>(screenFilter=='Все'||(e['screens'] as Map? ?? {}).containsKey(screenFilter))&&(atomicFilter=='Все'||e['atomic']==atomicFilter)&&(statusFilter=='Все'||e['classStatus']==statusFilter)&&(stateFilter=='Все'||(e['states'] as List? ?? []).contains(stateFilter));
+ bool get filtered=>screenFilter!='Все'||atomicFilter!='Все'||statusFilter!='Все'||stateFilter!='Все';
+ List<Map<String,dynamic>> get results=>componentIndex.where((e)=>matches(e)&&'${e['title']} ${e['name']} ${e['atomic']} ${e['family']} ${e['file']}'.toLowerCase().contains(query.toLowerCase().trim())).toList();
+ void clearFilters(){screenFilter='Все';atomicFilter='Все';statusFilter='Все';stateFilter='Все';}
+ void chooseSection(String s){setState((){section=s;selected='';query='';ctrl.clear();clearFilters();});}
+ void chooseScreen(String value){setState((){section='По экранам';screenFilter=value;selected='';query='';ctrl.clear();});}
+ void choose(Map<String,dynamic> e){setState((){selected=e['name'];});}
+ void back(){setState((){if(selected.isNotEmpty){selected='';}else if(query.isNotEmpty){query='';ctrl.clear();}else if(section=='По экранам'&&screenFilter!='Все'){clearFilters();}else if(filtered){clearFilters();section='';}else{section='';}});}
+ Widget searchField()=>AppTextField(controller:ctrl,variant:AppTextFieldVariant.search,hintText:'Поиск компонента',onChanged:(v)=>setState((){query=v;selected='';}));
+ Widget sectionItem(String s,{bool sidebar=false,bool compact=false}){final t=Theme.of(context).textTheme,cs=Theme.of(context).colorScheme;return Material(color:section==s&&query.isEmpty?cs.surfaceContainerHighest:Colors.transparent,borderRadius:BorderRadius.circular(12),child:ListTile(leading:Icon(sectionIcons[s],size:24),title:Text(s,style:t.titleMedium),subtitle:sidebar||compact?null:Text(sectionHints[s]!,style:t.bodyMedium),trailing:sidebar?null:const Icon(Icons.chevron_right_rounded),onTap:()=>chooseSection(s),minTileHeight:compact?48:null,minVerticalPadding:compact?8:sidebar?9:12,dense:compact,contentPadding:EdgeInsets.symmetric(horizontal:sidebar?12:16)));}
+ Widget groupHeader(String s)=>Padding(padding:const EdgeInsets.fromLTRB(12,18,12,8),child:Text(s,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)));
+ Widget sidebar(){final c=Theme.of(context).colorScheme;return Material(color:c.surfaceContainerLow,child:ListView(padding:const EdgeInsets.all(14),children:[searchField(),const SizedBox(height:10),groupHeader('Основы'),for(final s in foundationSections)sectionItem(s,sidebar:true),groupHeader('Компоненты'),for(final s in atomicSections)sectionItem(s,sidebar:true),groupHeader('Срезы'),sectionItem('По экранам',sidebar:true),const SizedBox(height:8),AppButton.secondary(label:'Фильтры',icon:Icons.tune,onPressed:openFilters)]));}
+ Widget landing(){return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,20),children:[Text('LIFE OS · текущая версия 1ca001b',style:Theme.of(context).textTheme.bodyMedium),const SizedBox(height:10),searchField(),const SizedBox(height:10),Card(child:sectionItem('По экранам',compact:true)),groupHeader('Основы'),Card(child:Column(children:[for(final s in foundationSections)sectionItem(s,compact:true)])),groupHeader('Компоненты · Atomic Design'),Card(child:Column(children:[for(final s in atomicSections)sectionItem(s,compact:true)]))]);}
+ Widget desktopLanding(){return ListView(padding:const EdgeInsets.all(24),children:[Text('Дизайн-система LIFE OS',style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:8),Text('Фактические основы и компоненты текущего main',style:Theme.of(context).textTheme.bodyLarge),const SizedBox(height:16),groupHeader('Основы'),Wrap(spacing:12,runSpacing:12,children:[for(final s in foundationSections)SizedBox(width:270,child:Card(child:sectionItem(s)))]),groupHeader('Компоненты · Atomic Design'),Wrap(spacing:12,runSpacing:12,children:[for(final s in atomicSections)SizedBox(width:270,child:Card(child:sectionItem(s)))]),groupHeader('Срезы'),SizedBox(width:270,child:Card(child:sectionItem('По экранам')))]);}
+ Widget screenList(){return ListView(padding:const EdgeInsets.all(18),children:[Text('По экранам',style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:8),const Text('Компоненты, связанные с реальными маршрутами и составом экрана.'),const SizedBox(height:12),Card(child:Column(children:[for(final name in screenSections)ListTile(leading:const Icon(Icons.view_agenda_outlined),title:Text(name),subtitle:Text('${componentIndex.where((e)=>(e['screens'] as Map? ?? {}).containsKey(name)).length} компонентов'),trailing:const Icon(Icons.chevron_right),onTap:()=>chooseScreen(name))]))]);}
+ Future<void> openFilters() async {String sf=screenFilter,af=atomicFilter,st=statusFilter,ss=stateFilter;filterSearch.text=query;if(atomicSections.contains(section)&&af=='Все')af=section;Widget form(BuildContext ctx)=>StatefulBuilder(builder:(c,update){Widget field(String label,String value,List<String> items,ValueChanged<String> set)=>Padding(padding:const EdgeInsets.only(bottom:12),child:DropdownButtonFormField<String>(initialValue:value,key:ValueKey('$label:$value'),isExpanded:true,decoration:InputDecoration(labelText:label),items:[for(final item in items)DropdownMenuItem(value:item,child:Text(item))],onChanged:(v){if(v!=null)update(()=>set(v));}));return SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Фильтры',style:Theme.of(c).textTheme.headlineSmall),const SizedBox(height:16),AppTextField(controller:filterSearch,variant:AppTextFieldVariant.search,hintText:'Поиск компонента'),const SizedBox(height:12),field('Экран',sf,['Все',...screenSections],(v)=>sf=v),field('Уровень',af,['Все',...atomicSections],(v)=>af=v),field('Статус',st,['Все','Общий','Локальный','Нет / дубликат'],(v)=>st=v),field('Состояние / вариант',ss,['Все','Нажатие','Фокус','Hover','Disabled','Loading','Выбор','Варианты','Размеры','Ошибка','Активная запись'],(v)=>ss=v),const SizedBox(height:10),AppButton.primary(label:'Применить',onPressed:()=>Navigator.of(ctx).pop(true)),const SizedBox(height:8),AppButton.ghost(label:'Сбросить',onPressed:()=>update((){sf='Все';af='Все';st='Все';ss='Все';filterSearch.clear();}))])));});final apply=MediaQuery.sizeOf(context).width<820?await showModalBottomSheet<bool>(context:context,isScrollControlled:true,showDragHandle:true,builder:form):await showDialog<bool>(context:context,builder:(c)=>Dialog(child:SizedBox(width:430,child:form(c))));final nextQuery=filterSearch.text;if(apply==true&&mounted)setState((){screenFilter=sf;atomicFilter=af;statusFilter=st;stateFilter=ss;query=nextQuery;ctrl.text=nextQuery;selected='';section='Фильтры';});}
+ Widget filterSummary(){final values=[if(screenFilter!='Все')screenFilter,if(atomicFilter!='Все')atomicFilter,if(statusFilter!='Все')statusFilter,if(stateFilter!='Все')stateFilter];return Wrap(spacing:8,runSpacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[AppButton.secondary(label:'Фильтры',icon:Icons.tune,onPressed:openFilters),for(final x in values)Chip(label:Text(x)),if(values.isNotEmpty)AppButton.ghost(label:'Сбросить',onPressed:()=>setState((){clearFilters();query='';ctrl.clear();section='Фильтры';}))]);}
+ Widget gallery(List<Map<String,dynamic>> items,String title){final ordered=[...items.where((e)=>e['live']==true),...items.where((e)=>e['live']!=true)];if(ordered.any((e)=>e['name']=='TimelineRecordCard'))ordered.sort((a,b){int rank(Map e)=>e['name']=='TimelineRecordCard'?0:e['name']=='TimelineHeaderControls'?1:e['name']=='GlobalAppHeader'?2:e['live']==true?3:4;return rank(a).compareTo(rank(b));});return LayoutBuilder(builder:(_,box){final columns=box.maxWidth>=760?2:1,rows=(ordered.length+columns-1)~/columns;return ListView.builder(key:ValueKey('$section:$query'),padding:const EdgeInsets.all(16),itemCount:rows+1,itemBuilder:(_,i){if(i==0)return Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:6),Text('${items.length} элементов · ${items.where((e)=>e['live']==true).length} живых примеров',style:Theme.of(context).textTheme.bodyMedium),const SizedBox(height:10),filterSummary(),if(section=='Шаблоны')const Text('Композиции и оболочки, не отдельные универсальные атомы.')]));return Padding(padding:const EdgeInsets.only(bottom:14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[for(var j=0;j<columns;j++)...[if(j>0)const SizedBox(width:14),Expanded(child:(i-1)*columns+j<ordered.length?EntryCard(key:ValueKey(ordered[(i-1)*columns+j]['name']),entry:ordered[(i-1)*columns+j],onOpen:()=>choose(ordered[(i-1)*columns+j])):const SizedBox())]]));});});}
+ Widget foundation(){final refs=componentIndex.where((e)=>e['atomic']==section).toList();return ListView(key:ValueKey(section),padding:const EdgeInsets.all(18),children:[Text(section,style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:12),Foundations(key:ValueKey(section),section:section),if(refs.isNotEmpty)...[groupHeader('Связанные владельцы и исходники'),for(final e in refs)Card(child:ListTile(title:Text(e['title']),subtitle:Text(e['name']),trailing:const Icon(Icons.chevron_right),onTap:()=>choose(e)))]]);}
+ @override Widget build(BuildContext context){final wide=MediaQuery.sizeOf(context).width>=820;final canBack=selected.isNotEmpty||section.isNotEmpty||query.isNotEmpty;final body=selected.isNotEmpty?Detail(key:ValueKey(selected),entry:current):query.isNotEmpty?gallery(results,'Результаты поиска'):section=='По экранам'&&screenFilter=='Все'?screenList():section=='По экранам'?gallery(results,screenFilter):section=='Фильтры'?gallery(results,'Компоненты'):foundationSections.contains(section)?foundation():atomicSections.contains(section)?gallery(componentIndex.where((e)=>e['atomic']==section&&matches(e)).toList(),section):wide?desktopLanding():landing();return Scaffold(appBar:AppBar(leading:canBack?BackButton(onPressed:back):null,title:Text(!wide&&selected.isEmpty&&section.isNotEmpty?section:'Дизайн-система',overflow:TextOverflow.ellipsis),actions:[AppIconButton(icon:Icons.tune,tooltip:'Фильтры',onPressed:openFilters),if(wide)const Padding(padding:EdgeInsets.symmetric(horizontal:10),child:Center(child:Text('Текущий main · 1ca001b'))),AppIconButton(icon:widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined,tooltip:'Переключить тему',onPressed:widget.onTheme)]),body:wide?Row(children:[SizedBox(width:280,child:sidebar()),const VerticalDivider(width:1),Expanded(child:body)]):body);}
+}
+class EntryCard extends StatelessWidget {
+ const EntryCard({super.key,required this.entry,required this.onOpen});final Map<String,dynamic> entry;final VoidCallback onOpen;
+ @override Widget build(BuildContext c){final t=Theme.of(c).textTheme;return Card(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[ListTile(title:Text(entry['title'],style:t.titleMedium),subtitle:Text(entry['name'],style:t.bodyMedium),trailing:const Icon(Icons.chevron_right),onTap:onOpen),if(entry['live']==true)entry['name']=='AppButton'?const Padding(padding:EdgeInsets.fromLTRB(12,6,12,16),child:ButtonSpecimens(compact:true)):Story(key:ValueKey(entry['name']),name:entry['name'],previewOnly:true)else Padding(padding:const EdgeInsets.fromLTRB(16,4,16,14),child:Text(entry['kind']=='gap'?'Единого компонента нет':'Доступен исходник; отдельное демо не подготовлено',style:t.bodyMedium))]));}
+}
+class Detail extends StatelessWidget{
+ const Detail({super.key,required this.entry});final Map<String,dynamic> entry;
+ Widget heading(BuildContext c,String text)=>Text(text,style:Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700));
+ Widget block(BuildContext c,{required String title,required Widget child})=>Padding(padding:const EdgeInsets.only(bottom:24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading(c,title),const SizedBox(height:10),child]));
+ Widget code(BuildContext c,String s)=>Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(c).colorScheme.surfaceContainerLow,borderRadius:BorderRadius.circular(10)),child:SelectableText(s,style:const TextStyle(fontSize:14,height:1.4)));
+ @override Widget build(BuildContext context){
+   final theme=Theme.of(context),cs=theme.colorScheme,e=entry;
+   final List<dynamic> consumers=e['consumers'],tokens=e['tokens'],spec=e['spec'];
+   final String name=e['name'];
+   return ListView(padding:const EdgeInsets.all(20),children:[
+     Text(e['atomic']??e['family'],style:theme.textTheme.bodyMedium?.copyWith(color:cs.onSurfaceVariant)),
+     const SizedBox(height:6),Text(e['title']??name,style:theme.textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w600)),
+     const SizedBox(height:4),SelectableText(name,style:theme.textTheme.bodyMedium),
+     const SizedBox(height:6),Text(e['status'],style:theme.textTheme.bodyMedium),
+     const SizedBox(height:4),Text(e['scope']??'',style:theme.textTheme.bodyMedium?.copyWith(color:cs.onSurfaceVariant)),
+     const SizedBox(height:20),
+     if(name=='AppButton')block(context,title:'Варианты и состояния',child:const ButtonSpecimens()),
+     block(context,title:name=='AppButton'?'Изменить свойства':'Компонент',child:e['live']==true?Story(name:name):Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:cs.surfaceContainerLow,borderRadius:BorderRadius.circular(12)),child:Text(e['reason'],style:theme.textTheme.bodyLarge))),
+     if(name=='GlobalAppHeader')const Padding(padding:EdgeInsets.only(bottom:16),child:Text('Выбор даты работает; изменение часового пояса профиля отключено в этом изолированном стенде.')),
+     if(e['file']!='')block(context,title:'Исходник',child:SelectableText("${e['file']}:${e['line']}\n${e['decl']}",style:theme.textTheme.bodyMedium)),
+     if(e['ctor']!='')block(context,title:'Параметры конструктора',child:code(context,e['ctor'])),
+     block(context,title:'Привязки к токенам',child:tokens.isEmpty?const Text('Нет прямых именованных привязок в выделенной реализации. См. фактические параметры исходника.'):Wrap(spacing:8,runSpacing:8,children:[for(final t in tokens)Chip(label:Text(t))])),
+     if(spec.isNotEmpty)block(context,title:'Характеристики и размеры в исходнике',child:code(context,spec.map((o)=>"${o['line']}  ${o['code']}").join('\n'))),
+     block(context,title:'Потребители · ${consumers.length} файлов',child:consumers.isEmpty?const Text('Ссылок в файлах приложения вне определения не найдено.'):Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       const Text('По точному идентификатору в исходниках (ссылки, не доказательство runtime).'),
+       const SizedBox(height:8),for(final f in consumers)Padding(padding:const EdgeInsets.only(bottom:8),child:SelectableText(f,style:theme.textTheme.bodyMedium))
+     ])),
+     if((e['screens'] as Map? ?? {}).isNotEmpty)block(context,title:'Где используется по экранам',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[for(final x in (e['screens'] as Map).entries)Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x.key,style:theme.textTheme.titleMedium),Text(x.value['chain'],style:theme.textTheme.bodyMedium),SelectableText(x.value['source'],style:theme.textTheme.bodyMedium)]))])),
+     if((e['lab'] as List).isNotEmpty)block(context,title:'Ссылки из Dev / Design Lab',child:SelectableText((e['lab'] as List).join('\n'))),
+   ]);
+ }
+}
+class Story extends StatefulWidget{const Story({super.key,required this.name,this.previewOnly=false});final String name;final bool previewOnly;@override State<Story> createState()=>_StoryState();}
+class _StoryState extends State<Story>{
+ final label=TextEditingController(text:'Пример'),input=TextEditingController(text:'Утренняя прогулка');
+ final focus=FocusNode();
+ bool enabled=true,selected=false,loading=false,withIcon=true,compact=false,error=false;
+ String variant='primary',sz='m',shape='rounded',mode='chip',value='10 мин',tz='UTC';
+ int start=7,end=27,index=0;double level=.65;int? category;
+ final measured=GlobalKey();Size? bounds;
+ DateTime date=DateTime(2026,12,30);
+ final tagList=const [Tag(tagId:1,name:'Работа',color:'#205DBA',icon:'work'),Tag(tagId:2,name:'Спорт',color:'#388E3C',icon:'dumbbell')];
+ final picked=<Tag>[];
+ String get name=>widget.name;
+ VoidCallback? get action=>enabled?()=>setState(()=>selected=!selected):null;
+ @override void dispose(){label.dispose();input.dispose();focus.dispose();super.dispose();}
+ void _measure(){WidgetsBinding.instance.addPostFrameCallback((_) {if(!mounted)return;final b=measured.currentContext?.findRenderObject();if(b is RenderBox&&b.hasSize&&b.size!=bounds)setState(()=>bounds=b.size);});}
+ Widget choice(String title,String v,List<String> items,ValueChanged<String> set)=>DropdownButtonFormField<String>(key:ValueKey(title+v),isExpanded:true,initialValue:v,decoration:InputDecoration(labelText:title,border:const OutlineInputBorder()),items:[for(final i in items)DropdownMenuItem(value:i,child:Text(i))],onChanged:(x){if(x!=null)setState(()=>set(x));});
+ Widget flag(String title,bool v,ValueChanged<bool> fn)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(title),value:v,onChanged:(x)=>setState(()=>fn(x)));
+ List<Widget> props(){
+   final n=name,common=<Widget>[];
+   if(n=='AppButton'||n=='AppIconButton'){
+    common.add(choice('variant',variant,n=='AppButton'?AppButtonVariant.values.map((x)=>x.name).toList():AppIconButtonVariant.values.map((x)=>x.name).toList(),(v)=>variant=v));
+    common.add(choice('size',sz,['s','m','l'],(v)=>sz=v));
+   }
+   if(n=='AppIconButton')common.add(choice('shape',shape,['rounded','circular'],(v)=>shape=v));
+   if(n=='AppButton'||n=='AppIconButton')common.add(flag('loading',loading,(v)=>loading=v));
+   if(n=='AppLoading')common.add(choice('size',mode,AppLoadingSize.values.map((x)=>x.name).toList(),(v)=>mode=v));
+   if(n=='AppTextField'){common.add(choice('variant',mode,AppTextFieldVariant.values.map((x)=>x.name).toList(),(v)=>mode=v));common.add(flag('errorText',error,(v)=>error=v));}
+   if(n=='CategoryChip'){common.add(choice('mode',mode,CategoryDisplayMode.values.map((x)=>x.name).toList(),(v)=>mode=v));common.add(flag('icon: work / label',withIcon,(v)=>withIcon=v));}
+   if(n=='LifeCard'||n=='AppTaskCard')common.add(choice('state',mode,LifeCardState.values.map((x)=>x.name).toList(),(v)=>mode=v));
+   if(n=='PlanTimeTaskCard')common.add(choice('density',mode,PlanTimeTaskCardDensity.values.map((x)=>x.name).toList(),(v)=>mode=v));
+   if(n=='AppButton'||n=='AppIconButton'||n=='AppSettingsNavigationRow'||n=='AppSettingsSwitchRow'||n=='AppSettingsControlRow'||n=='AppTextField'||n=='AppSettingsSelectionRow'||n=='AppMenuActionTile'||n=='TimezonePickerField'||n=='CategoryChip'||n=='PlanCardCheckbox')common.add(flag('enabled / callback',enabled,(v)=>enabled=v));
+   if(n=='AppButton'||n=='AppSettingsNavigationRow'||n=='AppSettingsControlRow'||n=='AppSettingsSelectionRow'||n=='AppMenuActionTile'||n=='AppTaskCard')common.add(flag('icon / leading',withIcon,(v)=>withIcon=v));
+   if(n=='AppIconButton'||n=='AppSettingsControlRow'||n=='AppSettingsSwitchRow'||n=='AppSettingsSelectionRow'||n=='CategoryChip'||n=='AppTextModeTab'||n=='PlanCardCheckbox'||n=='PlanTimeTaskCard')common.add(flag('selected / value',selected,(v)=>selected=v));
+   if(n=='AppSettingsNavigationRow'||n=='LifeCard'||n=='AppTaskCard')common.add(flag('compact / density',compact,(v)=>compact=v));
+   if(n=='TimelineRecordCard')common.add(flag('Активная запись',selected,(v)=>setState(()=>selected=v)));
+   if(n=='TimelineHeaderControls')common.add(flag('Статистика',selected,(v)=>setState(()=>selected=v)));
+   if(n=='AppMicLevelBars')common.add(Slider(value:level,onChanged:(v)=>setState(()=>level=v)));
+   if(n=='LazyIndexedStack')common.add(choice('index',index.toString(),['0','1'],(v)=>index=int.parse(v)));
+   if(['AppButton','AppIconButton','AppTextField','AppSettingsNavigationRow','AppSettingsControlRow','AppSettingsSwitchRow','AppSettingsSelectionRow','AppMenuActionTile','AppSettingsSectionCard','CategoryChip','AppTaskCard','AppErrorState','AppEmptyState','AppTextModeTab','EditorV45Title','EditorV45MetadataRow'].contains(n))common.insert(0,TextField(controller:label,decoration:const InputDecoration(labelText:'label / title',border:OutlineInputBorder()),onChanged:(_)=>setState((){})));
+   return common;
+ }
+ @override void initState(){super.initState();if(name=='TimelineRecordCard')selected=true;if(name=='AppIconButton')variant='standard';if(name=='AppLoading')mode='medium';if(name=='AppTextField')mode='text';if(name=='LifeCard'||name=='AppTaskCard')mode='normal';if(name=='PlanTimeTaskCard')mode='medium';}
+ Widget lead()=>const AppSettingsMenuIcon(icon:Icons.folder_outlined);
+ PlanningTask task()=>PlanningTask(id:1,planRowId:'catalog-fixture-plan',pocketRecordId:'catalogsynthetic',title:label.text,categoryId:3,isDone:selected,dateKey:'2026-12-30',startTime:DateTime(2026,12,30,9),endDateTime:DateTime(2026,12,30,10),tags:tagList);
+ Widget demo(BuildContext ctx){
+   final n=name,cs=Theme.of(ctx).colorScheme,t=Theme.of(ctx).textTheme;
+   switch(n){
+    case 'TimelineRecordCard':return TimelineRecordCard(vm:TimelineRecordRowVm(systemRowId:'demo-record',businessRecordId:'demo-record',rawData:const {},title:'Утренняя прогулка',subtitle:'09:00 — 10:00',categoryPath:'Здоровье',categoryColorArgb:0xFF388E3C,isPlanned:false,isCanonicalRunning:selected,showNotesIcon:false,showChecklistIcon:false,showParentIcon:false,showLinkedSubsIcon:false),onStop:(_)async{setState(()=>selected=false);},onDelete:(_)async{setState(()=>selected=false);},onEdit:()=>setState(()=>selected=!selected));
+    case 'TimelineHeaderControls':return TimelineHeaderControls(showStatsView:selected,visibleDate:DateTime.now(),visibleIsFuture:false,titleController:input,titleFocus:focus,onShowStatsViewChanged:(v)=>setState(()=>selected=v),onStart:()=>setState(()=>selected=!selected),onPlan:(){},onNewTaskForPastDate:(){});
+    case 'GlobalAppHeader':return Material(color:Theme.of(ctx).colorScheme.surfaceContainerHigh,child:GlobalAppHeader(selectedDate:date,onDateSelected:(v)=>setState(()=>date=v),compact:true,foregroundColor:cs.onSurface));
+    case 'AppButton':return AppButton(label:label.text,onPressed:action,variant:AppButtonVariant.values.byName(variant),size:AppButtonSize.values.byName(sz),loading:loading,icon:withIcon?Icons.add: null);
+    case 'AppIconButton':return AppIconButton(icon:Icons.add,tooltip:label.text,onPressed:action,variant:AppIconButtonVariant.values.byName(variant),size:AppIconButtonSize.values.byName(sz),shape:AppIconButtonShape.values.byName(shape),selected:selected,loading:loading);
+    case 'AppLoading':return SizedBox(width:100,height:100,child:AppLoading(size:AppLoadingSize.values.byName(mode)));
+    case 'AppEmptyState':return SizedBox(height:180,child:AppEmptyState(message:label.text,action:AppButton.primary(label:'Добавить',onPressed:action)));
+    case 'AppErrorState':return SizedBox(height:180,child:AppErrorState(message:label.text,onRetry:action,retryLabel:'Повторить'));
+    case 'AppTextField':return SizedBox(width:320,child:AppTextField(controller:input,labelText:label.text,variant:AppTextFieldVariant.values.byName(mode),enabled:enabled,errorText:error?'Проверьте значение':null,obscureText:mode=='password'));
+    case 'AppSettingsNavigationRow':return Material(color:cs.surfaceContainerHigh,child:AppSettingsNavigationRow(title:label.text,value:value,leading:withIcon?lead():null,onTap:action,compact:compact));
+    case 'AppSettingsNavigationGroup':return AppSettingsNavigationGroup(children:[AppSettingsNavigationRow(title:'Первый ряд',leading:lead(),onTap:action),AppSettingsNavigationRow(title:'Средний ряд без значка',onTap:action),AppSettingsControlRow(title:'Настройка',value:selected,onChanged:(v)=>setState(()=>selected=v)),AppSettingsNavigationRow(title:'Последний ряд',leading:lead(),onTap:action)]);
+    case 'AppSettingsControlRow':return Material(color:cs.surfaceContainerHigh,child:AppSettingsControlRow(title:label.text,leading:withIcon?lead():null,value:selected,onChanged:enabled?(v)=>setState(()=>selected=v):null));
+    case 'AppSettingsSwitchRow':return Material(color:cs.surfaceContainerHigh,child:AppSettingsSwitchRow(title:label.text,value:selected,onChanged:enabled?(v)=>setState(()=>selected=v):null));
+    case 'AppSettingsSelectionRow':return Material(color:cs.surfaceContainerHigh,child:AppSettingsSelectionRow(title:label.text,leading:withIcon?lead():null,selected:selected,onTap:action));
+    case 'AppSettingsInfoRow':return AppSettingsInfoRow(label:'Название',value:'10 минут');
+    case 'AppSettingsSectionCard':return AppSettingsSectionCard(title:label.text,child:const Text('Содержимое карточки'));
+    case 'AppSettingsActionRow':return AppSettingsActionRow(children:[AppButton.primary(label:'Сохранить',onPressed:action),AppButton.ghost(label:'Отмена',onPressed:action)]);
+    case 'AppSettingsMenuIcon':return lead();
+    case 'AppMenuActionTile':return Material(color:cs.surfaceContainerHigh,child:AppMenuActionTile(title:Text(label.text),onTap:action,leading:withIcon?const Icon(Icons.edit_outlined):null));
+    case 'AppSettingsCardGrid':return AppSettingsCardGrid(children:[AppSettingsGridCard(title:'Первый',child:const Text('Содержимое')),AppSettingsGridCard(title:'Второй',child:const Text('Содержимое'))]);
+    case 'AppSettingsGridCard':return AppSettingsGridCard(title:'Настройка',leading:const Icon(Icons.folder),child:const Text('Содержимое'));
+    case 'AppSettingsPageBody':return SizedBox(height:180,child:AppSettingsPageBody(children:const [Text('Содержимое'),SizedBox(height:12),Text('Второй элемент')]));
+    case 'AppSettingsThemeModePicker':return AppSettingsThemeModePicker(value:['light','dark','system'][index%3],lightLabel:'Светлая',darkLabel:'Тёмная',systemLabel:'Системная',onChanged:(x)=>setState(()=>index=['light','dark','system'].indexOf(x).clamp(0,2).toInt()));
+    case 'AppHotkeyKeycaps':return const AppHotkeyKeycaps(label:'Ctrl + Shift + Space');
+    case 'AppSettingsBackHeader':return AppSettingsBackHeader(parentLabel:'Назад',title:'Заголовок',onBack:()=>setState(()=>selected=!selected));
+    case 'AppSettingsBreadcrumbBar':return SizedBox(height:72,child:AppSettingsBreadcrumbBar(parentLabel:'Назад',title:'Заголовок',onBack:()=>setState(()=>selected=!selected)));
+    case 'AppCompactSegmentLabel':return const AppCompactSegmentLabel(text:'Сегмент');
+    case 'AppCompactTextTab':return const AppCompactTextTab(text:'Вкладка');
+    case 'AppTextModeTab':return AppTextModeTab(label:label.text,selected:selected,onTap:action??(){});
+    case 'AppDesktopSectionControlRow':return AppDesktopSectionControlRow(title:'Раздел',controls:AppButton.ghost(label:'Добавить',onPressed:action));
+    case 'AppQuickEntryRow':return SizedBox(width:400,child:AppQuickEntryRow(controller:input,focusNode:focus,hintText:'Введите запись',actionLabel:'Начать',actionIcon:Icons.play_arrow_rounded,onAction:()=>setState(()=>selected=!selected)));
+    case 'AppGlassEdgeFade':return SizedBox(height:140,child:Stack(children:[ListView(padding:EdgeInsets.zero,children:List.generate(4,(i)=>ListTile(title:Text('Строка ${i+1}')))),Positioned(top:0,left:0,right:0,height:100,child:AppGlassEdgeFade(edge:AppGlassEdge.top,surfaceColor:cs.surface))]));
+    case 'AppFrostedNavigationPanel':return AppFrostedNavigationPanel(surfaceColor:cs.surface,child:const Padding(padding:EdgeInsets.all(20),child:Icon(Icons.home_outlined)));
+    case 'AppTimezoneIcon':return const AppTimezoneIcon(timezoneKey:AppTimezoneIconKey.moscow);
+    case 'CategoryBreadcrumb':return const CategoryBreadcrumb(breadcrumbPath:'Работа > Проект',accentColor:Colors.blue);
+    case 'CategoryChip':return CategoryChip(mode:CategoryDisplayMode.values.byName(mode),label:label.text,color:Colors.blue,icon:withIcon?Icons.work_outline:Icons.label_outline,selected:selected,onTap:action);
+    case 'TagQuickPickStrip':return TagQuickPickStrip(tags:tagList,selected:picked,onToggle:(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag)));
+    case 'LifeCard':return LifeCard(state:LifeCardState.values.byName(mode),density:compact?LifeCardDensity.compact:LifeCardDensity.regular,onTap:action,child:const Padding(padding:EdgeInsets.all(12),child:Text('Содержимое')));
+    case 'AppTaskCard':return AppTaskCard(title:label.text,subtitle:'09:00 — 10:00',state:LifeCardState.values.byName(mode),density:compact?LifeCardDensity.compact:LifeCardDensity.regular,categoryColor:Colors.blue,leadingIcon:withIcon?Icons.work_outline:null,checklistCount:2,onTap:action);
+    case 'PlanCard':return PlanCard(task:task(),planTrackedSeconds:900,planEstimatedSeconds:3600,displayIsDone:selected,selectMode:false,isSelected:false,highlightAsRunning:false,toggleDoneEnabled:true,onToggleDone:()=>setState(()=>selected=!selected),onBodyTap:(){},onOpenMenu:(_){});
+    case 'PlanTimeTaskCard':return PlanTimeTaskCard(task:task(),density:PlanTimeTaskCardDensity.values.byName(mode),timeLabel:'09:00 – 10:00',displayIsDone:selected,planTrackedSeconds:900,planEstimatedSeconds:3600,onToggleDone:()=>setState(()=>selected=!selected),onTap:(){});
+    case 'PlanCardCheckbox':return PlanCardCheckbox(selectMode:false,isSelected:selected,displayIsDone:selected,toggleDoneEnabled:enabled,onToggleDone:()=>setState(()=>selected=!selected));
+    case 'PlanCardPlayButton':return PlanCardPlayButton(onPlay:action);
+    case 'PlanCardRecurringGlyph':return PlanCardRecurringGlyph(displayIsDone:selected);
+    case 'PlanCardMenuButton':return PlanCardMenuButton(onOpenMenu:(_){});
+    case 'PlanCardTitleRow':return const PlanCardTitleRow(title:'Утренняя прогулка',displayIsDone:false,hasRepeat:true,maxLines:2);
+    case 'AppMicLevelBars':return SizedBox(width:230,child:AppMicLevelBars(level:level));
+    case 'CategoryTreeBody':return SizedBox(height:180,child:Material(color:cs.surfaceContainerHigh,child:CategoryTreeBody(roots:roots,selectedCategoryId:category,onSelect:(v)=>setState(()=>category=v),showEditChrome:false,expandAll:true)));
+    case 'CategoryTreeFormField':return CategoryTreeFormField(value:category,onChanged:(v)=>setState(()=>category=v),decoration:const InputDecoration(labelText:'Категория'));
+    case 'CategorySvgIcon':return const CategorySvgIcon(selection:CategoryIconSelection('dog'),size:26);
+    case 'TimezonePickerField':return TimezonePickerField(currentTimezone:tz,label:'Часовой пояс',onSelected:(v)=>setState(()=>tz=v));
+    case 'AppBarLiveClock':return const AppBarLiveClock();
+    case 'AppEditSheetSurface':return AppEditSheetSurface(child:const Padding(padding:EdgeInsets.all(24),child:Text('Содержимое')));
+    case 'AppEditSheetTimeButton':return AppEditSheetTimeButton(icon:Icons.access_time,label:'Начало',value:'09:00',onPressed:action??(){});
+    case 'EditorV45Title':return EditorV45Title(controller:input,onChanged:(_){},onClose:(){},creating:true,writing:false);
+    case 'EditorV45MetadataRow':return EditorV45MetadataRow(icon:Icons.folder_outlined,label:label.text,value:'Работа',onTap:action);
+    case 'EditorV45Actions':return EditorV45Actions(primaryLabel:'Сохранить',onPrimary:(){},onCancel:(){});
+    case 'EditorV45Collapsible':return EditorV45Collapsible(collapsed:selected,child:const Text('Содержимое'));
+    case 'EditorV45ActionOverlay':return SizedBox(height:180,child:EditorV45ActionOverlay(visible:true,content:const Center(child:Text('Содержимое')),actions:AppButton.primary(label:'Сохранить',onPressed:action)));
+    case 'LazyIndexedStack':return SizedBox(height:80,child:LazyIndexedStack(index:index,children:const [Center(child:Text('0')),Center(child:Text('1'))]));
+    case 'AppReorderHandle':return SizedBox(height:100,child:ReorderableListView(onReorder:(_,__) {},buildDefaultDragHandles:false,children:[for(var i=0;i<2;i++)ListTile(key:ValueKey(i),title:Text('Строка ${i+1}'),trailing:AppReorderHandle(index:i,tooltip:'Переместить'))]));
+    case 'PlanningTimelineBoundsSheet':return PlanningTimelineBoundsSheet(embedded:true,initialStart:start,initialEnd:end,onBoundsChanged:(a,b){start=a;end=b;},title:'Границы видимого дня',helper:'Часы временной шкалы',valueSummaryBuilder:(a,b)=>'${a.toString().padLeft(2,'0')}:00 — ${(b%24).toString().padLeft(2,'0')}:00${b>=24?' · +1 день':''}',prevDayMarker:'вчера',nextDayMarker:'завтра');
+    case 'showConfirmDialog':return AppButton.primary(label:'Открыть',onPressed:()=>showConfirmDialog(ctx,title:'Подтверждение',body:'Продолжить?',confirmText:'Да'));
+    case 'showAppDateOnlyPicker':return AppButton.primary(label:'Открыть',onPressed:()=>showAppDateOnlyPicker(context:ctx,initialDate:date,firstDate:DateTime(2020),lastDate:DateTime(2040),heading:'Дата'));
+    case 'showAppTimeOnlyPicker':return AppButton.primary(label:'Открыть',onPressed:()=>showAppTimeOnlyPicker(context:ctx,initialTime:const TimeOfDay(hour:9,minute:0),heading:'Время'));
+    case 'showOmniDateTimePickerDialog':return AppButton.primary(label:'Открыть',onPressed:()=>showOmniDateTimePickerDialog(ctx,initial:date,firstDate:DateTime(2020),lastDate:DateTime(2040),heading:'Дата и время'));
+    case 'showCategoryTreeSheet':return AppButton.primary(label:'Открыть',onPressed:()=>showCategoryTreeSheet(ctx,showAllCategoriesRow:true));
+    default:return const Text('Отдельное воспроизведение не подготовлено. См. API и исходник.');
+   }
+ }
+ @override Widget build(BuildContext ctx){
+   if(!widget.previewOnly)_measure();
+   if(widget.previewOnly)return Padding(padding:const EdgeInsets.fromLTRB(12,6,12,16),child:LayoutBuilder(builder:(_,box)=>Align(alignment:Alignment.center,child:ConstrainedBox(constraints:BoxConstraints(maxWidth:box.maxWidth),child:demo(ctx)))));
+   final p=props(),cs=Theme.of(ctx).colorScheme;
+   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Container(key:ValueKey(name),decoration:BoxDecoration(color:cs.surface,border:Border.all(color:cs.outlineVariant),borderRadius:BorderRadius.circular(12)),
+       padding:const EdgeInsets.all(20),child:LayoutBuilder(builder:(_,c)=>Align(alignment:Alignment.center,child:ConstrainedBox(constraints:BoxConstraints(maxWidth:c.maxWidth),child:RepaintBoundary(key:measured,child:demo(ctx)))))),
+     if(bounds!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text('Измерено в этом стенде: ${bounds!.width.toStringAsFixed(1)} × ${bounds!.height.toStringAsFixed(1)} dp',style:Theme.of(ctx).textTheme.bodyMedium)),
+     if(p.isNotEmpty)...[const SizedBox(height:12),Text('Интерактивные свойства',style:Theme.of(ctx).textTheme.titleMedium),const SizedBox(height:10),for(final item in p)Padding(padding:const EdgeInsets.only(bottom:8),child:item)],
+   ]);
+ }
+}

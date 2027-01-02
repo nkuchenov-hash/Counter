@@ -1,0 +1,47 @@
+{
+  "root": "/workspace/scratch/95ef00e2bb28/registry-audit/probe",
+  "files": 2,
+  "counts": {
+    "local-text-style": 3
+  },
+  "errors": [],
+  "rows": [
+    {
+      "identity": "lib/core/theme.dart|semanticBody|local-text-style|fontFamily|'Onest'",
+      "file": "lib/core/theme.dart",
+      "owner": "semanticBody",
+      "line": 3,
+      "kind": "local-text-style",
+      "property": "fontFamily",
+      "expression": "'Onest'",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": true
+    },
+    {
+      "identity": "lib/core/theme.dart|semanticBody|local-text-style|fontSize|16",
+      "file": "lib/core/theme.dart",
+      "owner": "semanticBody",
+      "line": 3,
+      "kind": "local-text-style",
+      "property": "fontSize",
+      "expression": "16",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": true
+    },
+    {
+      "identity": "lib/core/theme.dart|semanticBody|local-text-style|fontWeight|FontWeight.w400",
+      "file": "lib/core/theme.dart",
+      "owner": "semanticBody",
+      "line": 3,
+      "kind": "local-text-style",
+      "property": "fontWeight",
+      "expression": "FontWeight.w400",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": true
+    }
+  ],
+  "newDebt": []
+}

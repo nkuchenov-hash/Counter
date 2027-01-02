@@ -1,0 +1,4 @@
+class ReviewPickerStorageGuard {
+  List<String> get calls => const [];
+  void restore() {}
+}

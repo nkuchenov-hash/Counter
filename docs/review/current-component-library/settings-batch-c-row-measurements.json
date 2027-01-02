@@ -1,0 +1,128 @@
+[
+  {
+    "viewport": 320.0,
+    "stacked": false,
+    "label": "С даты",
+    "titleWidth": 37.74446105957031,
+    "titleHeight": 44.0
+  },
+  {
+    "viewport": 320.0,
+    "stacked": false,
+    "label": "По дату",
+    "titleWidth": 37.74446105957031,
+    "titleHeight": 44.0
+  },
+  {
+    "viewport": 320.0,
+    "stacked": false,
+    "label": "Категория",
+    "titleWidth": 54.974365234375,
+    "titleHeight": 44.0
+  },
+  {
+    "viewport": 320.0,
+    "stacked": true,
+    "label": "С даты",
+    "titleWidth": 164.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 320.0,
+    "stacked": true,
+    "label": "По дату",
+    "titleWidth": 164.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 320.0,
+    "stacked": true,
+    "label": "Категория",
+    "titleWidth": 164.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": false,
+    "label": "С даты",
+    "titleWidth": 107.74446105957031,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": false,
+    "label": "По дату",
+    "titleWidth": 107.74446105957031,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": false,
+    "label": "Категория",
+    "titleWidth": 124.974365234375,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": true,
+    "label": "С даты",
+    "titleWidth": 234.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": true,
+    "label": "По дату",
+    "titleWidth": 234.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 390.0,
+    "stacked": true,
+    "label": "Категория",
+    "titleWidth": 234.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": false,
+    "label": "С даты",
+    "titleWidth": 661.7444610595703,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": false,
+    "label": "По дату",
+    "titleWidth": 661.7444610595703,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": false,
+    "label": "Категория",
+    "titleWidth": 678.974365234375,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": true,
+    "label": "С даты",
+    "titleWidth": 788.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": true,
+    "label": "По дату",
+    "titleWidth": 788.0,
+    "titleHeight": 22.0
+  },
+  {
+    "viewport": 1440.0,
+    "stacked": true,
+    "label": "Категория",
+    "titleWidth": 788.0,
+    "titleHeight": 22.0
+  }
+]

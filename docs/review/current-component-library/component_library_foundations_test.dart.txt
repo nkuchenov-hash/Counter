@@ -1,0 +1,61 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/component_library_main.dart' as catalog;
+import 'package:counter/component_library_index.dart';
+import 'package:counter/component_library_foundations.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'package:counter/shared/categories/presentation/plan_category_lookup.dart';
+import 'package:counter/l10n/dictionary.dart';
+Future<void> font(String name,String path)async{final f=FontLoader(name)..addFont(Future.value(ByteData.view(File(path).readAsBytesSync().buffer)));await f.load();}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{
+  currentLocale.value='ru';
+  await font('Onest','assets/fonts/Onest-Variable.ttf');
+  await font('MaterialIcons','/tmp/lifeos-flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  await font('packages/fluentui_system_icons/FluentSystemIcons-Regular','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf');
+  await font('packages/fluentui_system_icons/FluentSystemIcons-Filled','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf');
+  CategoryTreeSource.getChildrenOf=(id)=>id==null?catalog.roots:(catalog.categoryIndex[id]?.children??const []);
+  CategoryTreeSource.categoryStream=()=>Stream.value(catalog.roots);
+  CategoryTreeSource.pathFromRootToLocalId=(id)=>id==2?[1,2]:[id];
+  CategoryTreeSource.categoryExists=catalog.categoryIndex.containsKey;
+  CategoryTreeSource.getCategoryPath=(id)=>catalog.categoryIndex[id]?.name??'';
+  CategoryTreeSource.getParentId=(id)=>id==2?1:null;CategoryTreeSource.newLocalId=()=>999;CategoryPickerActions.isCreateAllowed=()=>false;
+  PlanCategoryLookup.resolve=(_)=>const PlanCategoryPresentation(color:Colors.blue,icon:Icons.work_outline,breadcrumbPath:'Работа');
+ });
+ final data=(jsonDecode(File('build/web/assets/component_library_index.json').readAsStringSync()) as List).cast<Map<String,dynamic>>();
+ componentIndex=data;
+ for(final section in catalog.foundationSections){
+  testWidgets('foundation $section',(t)async{
+   for(final light in [true,false])for(final w in [390.0,1440.0]){
+    t.view.physicalSize=Size(w,w<900?844:900);t.view.devicePixelRatio=1;
+    await t.pumpWidget(MaterialApp(theme:light?appLightTheme:appDarkTheme,locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,home:Scaffold(body:ListView(padding:const EdgeInsets.all(18),children:[Foundations(key:ValueKey('$section-$w-$light'),section:section)]))));
+    await t.pump();await t.pump(const Duration(milliseconds:300));await t.pump();
+    expect(t.takeException(),isNull,reason:'$section at $w light=$light');
+    await t.pumpWidget(const SizedBox.shrink());await t.pump();
+   }
+   t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+  });
+ }
+ for(final section in catalog.atomicSections){
+  testWidgets('atomic section $section',(t)async{
+   for(final w in [390.0,1440.0]){
+    t.view.physicalSize=Size(w,w<900?844:900);t.view.devicePixelRatio=1;
+    await t.pumpWidget(const catalog.LibraryApp());await t.pumpAndSettle();
+    final tap=find.text(section).first;await t.ensureVisible(tap);await t.tap(tap);await t.pump();await t.pump(const Duration(milliseconds:400));
+    expect(t.takeException(),isNull,reason:'$section at $w');
+    for(int i=0;i<6;i++){
+     final sc=find.byType(ListView).last;await t.drag(sc,const Offset(0,-650));await t.pump();await t.pump(const Duration(milliseconds:250));expect(t.takeException(),isNull,reason:'$section scroll $i at $w');
+    }
+    await t.pumpWidget(const SizedBox.shrink());await t.pump();
+   }
+   t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+  });
+ }
+}

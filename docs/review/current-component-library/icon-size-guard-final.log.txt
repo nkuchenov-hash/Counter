@@ -1,0 +1,1 @@
+icon_size_guard: OK (333 sites; 3 reviewed bounded/decorative expressions)

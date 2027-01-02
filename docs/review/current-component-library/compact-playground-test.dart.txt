@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/component_library_main.dart' as catalog;
+void main(){testWidgets('complete compact live AppButton playground',(t)async{
+ for(final w in [320.0,390.0,1440.0]){
+  t.view.physicalSize=Size(w,w<900?844:900);t.view.devicePixelRatio=1;
+  await t.pumpWidget(MaterialApp(theme:appLightTheme,home:Scaffold(body:Align(alignment:Alignment.topCenter,child:SizedBox(width:w<900?w:640,child:ListView(padding:const EdgeInsets.all(16),children:const [catalog.Story(name:'AppButton')]))))));await t.pump();await t.pump(const Duration(milliseconds:300));
+  AppButton sample()=>t.widget<AppButton>(find.byType(AppButton).first);
+  expect(sample().label,'Пример');expect(sample().variant,AppButtonVariant.primary);expect(sample().size,AppButtonSize.m);expect(sample().icon,Icons.add_rounded);expect(sample().trailingIcon,isNull);
+  expect(find.text('Интерактивный стенд'),findsNothing);expect(find.text('Интерактивные свойства'),findsNothing);expect(find.textContaining('Нажатий:'),findsNothing);
+  await t.enterText(find.byType(EditableText).first,'Сохранить');await t.pump();expect(sample().label,'Сохранить');
+  await t.tap(find.text('L').first);await t.pump();expect(sample().size,AppButtonSize.l);
+  Future<void> select(String label,String option)async{await t.ensureVisible(find.byTooltip(label).first);await t.pump();await t.tap(find.byTooltip(label).first);await t.pump();await t.pump(const Duration(milliseconds:400));await t.tap(find.text(option).last);await t.pump();await t.pump(const Duration(milliseconds:400));}
+  await select('Вид','Контурная');expect(sample().variant,AppButtonVariant.outlined);
+  await select('Ширина','Вся ширина');expect(sample().fullWidth,true);
+  await t.ensureVisible(find.text('Нет').first);await t.pump();await t.tap(find.text('Нет').first);await t.pump();await t.pump(const Duration(milliseconds:400));await t.ensureVisible(find.text('Далее').first);await t.pump();await t.tap(find.text('Далее').first);await t.pump();await t.pump(const Duration(milliseconds:400));expect(sample().trailingIcon,Icons.chevron_right_rounded);
+  await select('Состояние','Недоступна');expect(sample().onPressed,isNull);
+  await select('Состояние','Загрузка');expect(sample().loading,true);
+  await select('Состояние','Обычная');expect(sample().loading,false);expect(sample().onPressed,isNotNull);
+  expect(t.takeException(),isNull,reason:'$w');await t.pumpWidget(const SizedBox.shrink());await t.pump();
+ }
+ t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+});}

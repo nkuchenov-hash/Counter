@@ -1,0 +1,223 @@
+--- a/lib/component_library_main.dart
++++ b/lib/component_library_main.dart
+@@ -39,6 +39,7 @@
+ import 'package:counter/shared/categories/tree/category_tree_body.dart';
+ import 'package:counter/shared/categories/presentation/plan_category_lookup.dart';
+ import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
++import 'package:counter/features/planning/widgets/planning_menu_overlay.dart';
+ import 'package:counter/features/shared/activity_detail_sheet.dart';
+ import 'package:counter/features/shared/edit_sheet/sheet_time_picker.dart';
+ import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
+@@ -70,7 +71,7 @@
+  CategoryTreeSource.categoryExists=categoryIndex.containsKey;
+  CategoryTreeSource.getCategoryPath=(id)=>id==2?'Дом → Уборка':categoryIndex[id]?.name??'';
+  CategoryTreeSource.getParentId=(id)=>id==2?1:null;CategoryTreeSource.newLocalId=()=>999;CategoryPickerActions.isCreateAllowed=()=>false;
+- PlanCategoryLookup.resolve=(_)=>const PlanCategoryPresentation(color:Colors.blue,icon:AppUiIcons.briefcase,breadcrumbPath:'Работа');
++ PlanCategoryLookup.resolve=(id)=>switch(id){1=>PlanCategoryPresentation(color:kNordicErrands[600]!,icon:AppUiIcons.home,breadcrumbPath:'Дом'),2=>PlanCategoryPresentation(color:kNordicErrands[600]!,icon:AppUiIcons.home,breadcrumbPath:'Дом → Уборка'),3=>PlanCategoryPresentation(color:kNordicWork[600]!,icon:AppUiIcons.briefcase,breadcrumbPath:'Работа'),_=>const PlanCategoryPresentation(color:Colors.transparent)};
+  runApp(const LibraryApp());
+ }
+ class LibraryApp extends StatefulWidget{const LibraryApp({super.key});@override State<LibraryApp> createState()=>_LibraryAppState();}
+@@ -287,9 +288,17 @@
+  DateTime date=DateTime(2026,12,30);
+  final tagList=const [Tag(tagId:1,name:'Работа',color:'#205DBA',icon:'work'),Tag(tagId:2,name:'Спорт',color:'#388E3C',icon:'dumbbell')];
+  final picked=<Tag>[];
++ // Standalone synthetic values: independent constructor parameters, never app data.
++ bool planDone=false,planSelected=false,planSelectMode=false,planRunning=false,planToggleEnabled=true,planConflict=false,planInteracting=false,planShowPlay=true,planShowMenu=true,planRepeat=false,planTags=true,planNotes=false,planChecklist=false,planParent=false,planHasTime=true,planFooter=true,planProgress=true,planTrack=false,planExpand=false,planDeleted=false;
++ String planSurface='list',planDensity='medium',chipVariant='compactCard',chipColor='work',chipGlyph='work';
++ bool chipCompact=false,chipProminent=false,chipMonochrome=false,chipEditor=false,editorHasStart=true,editorHasEnd=true,editorFallback=true,editorEndEditable=true;
++ int planCategory=3,trackedMinutes=15;int? estimatedMinutes=60;double planHeight=120;
++ DateTime editorStart=DateTime(2026,12,30,9),editorEnd=DateTime(2026,12,30,10);
++ OverlayEntry? _planMenu;
++ 
+  String get name=>widget.name;
+  VoidCallback? get action=>enabled?()=>setState((){selected=!selected;clicks++;}):null;
+- @override void dispose(){label.dispose();input.dispose();fieldHint.dispose();fieldLabel.dispose();fieldSuffix.dispose();fieldError.dispose();focus.dispose();super.dispose();}
++ @override void dispose(){label.dispose();input.dispose();fieldHint.dispose();fieldLabel.dispose();fieldSuffix.dispose();fieldError.dispose();focus.dispose();_dismissPlanMenu();super.dispose();}
+  void _measure(){WidgetsBinding.instance.addPostFrameCallback((_) {if(!mounted)return;final b=measured.currentContext?.findRenderObject();if(b is RenderBox&&b.hasSize&&b.size!=bounds)setState(()=>bounds=b.size);});}
+  String propLabel(String k)=>const {'variant':'Вариант','size':'Размер','shape':'Форма','loading':'Загрузка','enabled / callback':'Доступен','icon / leading':'Иконка слева','icon: work / label':'Показывать иконку','selected / value':'Выбран / включён','compact / density':'Компактный','state':'Состояние','density':'Плотность','mode':'Режим','errorText':'Ошибка','index':'Вкладка','phase':'Фаза','glyph':'Иконка','filled':'Заполненный','size dp':'Размер иконки','timezone':'Часовой пояс','running':'Выполняется','conflict':'Конфликт времени' }[k]??k;
+  String displayValue(String v)=>const {'primary':'Основная','secondary':'Вторичная','outlined':'Контурная','ghost':'Без фона','destructive':'Опасная','standard':'Обычная','frosted':'Матовое стекло','rounded':'Скруглённая','circular':'Круглая','s':'S','m':'M','l':'L','small':'Малый','medium':'Средний','large':'Большой','text':'Текст','search':'Поиск','email':'Эл. почта','password':'Пароль','number':'Число','multiline':'Многострочное','normal':'Обычное','active':'Активное','selected':'Выбранное','completed':'Завершённое','disabled':'Недоступное','compact':'Компактная','micro':'Минимальная','add':'Добавить','close':'Закрыть','settings':'Настройки','more_horiz':'Ещё','check':'Готово','idle':'Покой','dragging':'Перетаскивание','resizing':'Изменение размера','letterChip':'Чип','chip':'Чип'}[v]??v;
+@@ -345,9 +354,41 @@
+    if(n=='AppButton')common.add(flag('Иконка справа',withTrailing,(v)=>withTrailing=v));
+    if(n=='AppLoading')common.add(choice('size',mode,AppLoadingSize.values.map((x)=>x.name).toList(),(v)=>mode=v));
+    if(n=='AppTextField'){common.add(choice('variant',mode,AppTextFieldVariant.values.map((x)=>x.name).toList(),(v)=>mode=v));common.add(flag('errorText',error,(v)=>error=v));}
+-   if(n=='CategoryChip'){common.add(choice('mode',mode,CategoryDisplayMode.values.map((x)=>x.name).toList(),(v)=>mode=v));common.add(flag('icon: work / label',withIcon,(v)=>withIcon=v));}
++   if(n=='CategoryChip')return [
++    PlaygroundRow(label:'Текст',child:AppTextField(controller:label,onChanged:(_)=>setState((){}))),
++    PlaygroundSelector(label:'Режим',value:mode,options:const {'letterChip':'Буква','chip':'Чип','round':'Точка','icon':'Иконка','iconCircle':'Иконка в круге'},onChanged:(v)=>setState(()=>mode=v)),
++    PlaygroundSelector(label:'Вариант',value:chipVariant,options:const {'compactCard':'Карточка','largePicker':'Выбор'},onChanged:(v)=>setState(()=>chipVariant=v)),
++    PlaygroundSelector(label:'Цвет',value:chipColor,options:const {'work':'Синий','movement':'Зелёный','errands':'Оранжевый','neutral':'Серый'},onChanged:(v)=>setState(()=>chipColor=v)),
++    PlaygroundSelector(label:'Иконка',value:chipGlyph,options:const {'work':'Работа','tag':'Тег','home':'Дом','activity':'Активность'},onChanged:(v)=>setState(()=>chipGlyph=v)),
++    flag('Доступен',enabled,(v)=>enabled=v),flag('Выбран',selected,(v)=>selected=v),
++    if(!enabled)flag('Компактное размещение',chipCompact,(v)=>chipCompact=v),
++    flag('Крупнее',chipProminent,(v)=>chipProminent=v),flag('Без тегов',chipMonochrome,(v)=>chipMonochrome=v),flag('В редакторе',chipEditor,(v)=>chipEditor=v),
++   ];
++   if(n=='PlanCard'||n=='PlanTimeTaskCard')return planProps(n=='PlanCard');
++   if(n=='PlanCardCheckbox'||n=='PlanCardControlRail')return [
++    flag('Режим выбора',planSelectMode,(v)=>planSelectMode=v),
++    if(planSelectMode)flag('Выбран',planSelected,(v)=>planSelected=v)else flag('Выполнено',planDone,(v)=>planDone=v),
++    flag('Доступен',planToggleEnabled,(v)=>planToggleEnabled=v),
++    if(n=='PlanCardControlRail')...[
++      flag('Кнопка запуска',planShowPlay,(v)=>planShowPlay=v),
++      flag('Заполнение высоты',planExpand,(v)=>planExpand=v),
++    ],
++   ];
++   if(n=='PlanCardProgressSlot'||n=='PlanCardProgressRow')return [
++    ...progressProps(allowNoEstimate:n=='PlanCardProgressSlot'),
++    if(n=='PlanCardProgressSlot')flag('Выполняется',planRunning,(v)=>planRunning=v)else ...[
++      flag('Компактный',compact,(v)=>compact=v),flag('Показывать полосу',planTrack,(v)=>planTrack=v),
++    ],
++   ];
++   if(n=='EditorV45Collapsible')return [flag('Свернутый',selected,(v)=>selected=v),PlaygroundRow(label:'Содержимое',child:AppTextField(controller:label,onChanged:(_)=>setState((){})))];
++   if(n=='EditorV45TimeCard')return [
++    flag('Выполняется',selected,(v)=>selected=v),flag('Компактный',compact,(v)=>compact=v),
++    flag('Начало задано',editorHasStart,(v)=>editorHasStart=v),flag('Окончание задано',editorHasEnd,(v)=>editorHasEnd=v),
++    if(!editorHasStart||!editorHasEnd)flag('Дата по умолчанию',editorFallback,(v)=>editorFallback=v),
++    flag('Изменять окончание',editorEndEditable,(v)=>editorEndEditable=v),
++   ];
++   
+    if(n=='LifeCard'||n=='AppTaskCard')common.add(choice('state',mode,LifeCardState.values.map((x)=>x.name).toList(),(v)=>mode=v));
+-   if(n=='PlanTimeTaskCard')common.add(choice('density',mode,PlanTimeTaskCardDensity.values.map((x)=>x.name).toList(),(v)=>mode=v));
+    if(n=='AppButton'||n=='AppIconButton'||n=='AppSettingsNavigationRow'||n=='AppSettingsSwitchRow'||n=='AppSettingsControlRow'||n=='AppTextField'||n=='AppSettingsSelectionRow'||n=='AppMenuActionTile'||n=='TimezonePickerField'||n=='CategoryChip'||n=='PlanCardCheckbox')common.add(flag('enabled / callback',enabled,(v)=>enabled=v));
+    if(n=='AppButton'||n=='AppSettingsNavigationRow'||n=='AppSettingsControlRow'||n=='AppSettingsSelectionRow'||n=='AppMenuActionTile'||n=='AppTaskCard')common.add(flag('icon / leading',withIcon,(v)=>withIcon=v));
+    if(n=='AppIconButton'||n=='AppSettingsControlRow'||n=='AppSettingsSwitchRow'||n=='AppSettingsSelectionRow'||n=='CategoryChip'||n=='AppTextModeTab'||n=='PlanCardCheckbox'||n=='PlanTimeTaskCard')common.add(flag('selected / value',selected,(v)=>selected=v));
+@@ -356,14 +397,11 @@
+    if(n=='AppTimezoneIcon'){common.add(choice('timezone',tzIcon,AppTimezoneIconKey.values.map((e)=>e.name).toList(),(v)=>tzIcon=v));common.add(choice('size dp',iconSize.toInt().toString(),['20','24','32'],(v)=>iconSize=double.parse(v)));}
+    if(n=='AppPhysicalDragVisual'||n=='AppPhysicalDragSurface'){common.add(choice('phase',phase,AppPhysicalCardPhase.values.map((e)=>e.name).toList(),(v)=>phase=v));common.add(Slider(value:level,onChanged:(v)=>setState(()=>level=v)));}
+    if(n=='AppEmptyState'||n=='AppErrorState')common.add(flag('enabled / callback',enabled,(v)=>enabled=v));
+-   if(n=='PlanCardProgressSlot'||n=='PlanCardProgressRow'){common.add(Slider(value:level,onChanged:(v)=>setState(()=>level=v)));common.add(flag('running',selected,(v)=>selected=v));}
+    if(n=='PlanCardFooterRow')common.add(flag('conflict',selected,(v)=>selected=v));
+-   if(n=='EditorV45TimeCard'){common.add(flag('running',selected,(v)=>selected=v));common.add(flag('compact / density',compact,(v)=>compact=v));}
+    if(n=='EditorV45TagStrip'){common.add(flag('loading',loading,(v)=>loading=v));common.add(flag('enabled / callback',enabled,(v)=>enabled=v));}
+    if(n=='ComponentPlaygroundPage')common.add(PlaygroundSelector(label:'Компонент',value:pageExample,options:const {'AppButton':'Кнопка','AppTextField':'Поле ввода','AppIconOnSurface':'Значок'},onChanged:(v)=>setState(()=>pageExample=v)));
+    if(n=='TimezonePickerOptionRow'){common.add(choice('Часовой пояс',tz,kProfileTimezoneCatalog.map((e)=>e.profileValue).toList(),(v)=>tz=v));common.add(flag('Выбран',selected,(v)=>selected=v));}
+    if(n=='AppHeaderEditor'){common.add(flag('Создание',!compact,(v)=>compact=!v));common.add(flag('Запись',selected,(v)=>selected=v));}
+-   if(n=='PlanCardControlRail'){common.add(flag('Воспроизведение',withIcon,(v)=>withIcon=v));common.add(flag('Режим выбора',compact,(v)=>compact=v));common.add(flag('Выбран',selected,(v)=>selected=v));common.add(flag('Доступен',enabled,(v)=>enabled=v));}
+    if(n=='PhoneShellBottomNavigation'||n=='ShellCompactBottomNav')common.add(choice('Вкладка',index.toString(),['0','1','2','3','4'],(v)=>index=int.parse(v)));
+    if(n=='EagerDayContentStrip')common.add(flag('Заблокирован',compact,(v)=>compact=v));
+    if(n=='ShellSideNavItem')common.add(flag('Выбран',selected,(v)=>setState(()=>selected=v)));
+@@ -371,13 +409,64 @@
+    if(n=='TimelineHeaderControls')common.add(flag('Статистика',selected,(v)=>setState(()=>selected=v)));
+    if(n=='AppMicLevelBars')common.add(Slider(value:level,onChanged:(v)=>setState(()=>level=v)));
+    if(n=='LazyIndexedStack')common.add(choice('index',index.toString(),['0','1'],(v)=>index=int.parse(v)));
+-   if(['AppButton','AppIconButton','AppTextField','AppSettingsNavigationRow','AppSettingsControlRow','AppSettingsSwitchRow','AppSettingsSelectionRow','AppMenuActionTile','AppSettingsSectionCard','CategoryChip','AppTaskCard','AppErrorState','AppEmptyState','AppTextModeTab','EditorV45Title','AppHeaderPage','AppHeaderSection','AppHeaderSheet','EditorV45MetadataRow'].contains(n))common.insert(0,PlaygroundRow(label:'Текст',child:AppTextField(controller:label,hintText:'Текст',onChanged:(_)=>setState((){}))));
++   if(['AppButton','AppIconButton','AppTextField','AppSettingsNavigationRow','AppSettingsControlRow','AppSettingsSwitchRow','AppSettingsSelectionRow','AppMenuActionTile','AppSettingsSectionCard','CategoryChip','AppTaskCard','AppErrorState','AppEmptyState','AppTextModeTab','EditorV45Title','AppHeaderPage','AppHeaderSection','AppHeaderSheet','EditorV45MetadataRow','TimezonePickerField'].contains(n))common.insert(0,PlaygroundRow(label:'Текст',child:AppTextField(controller:label,hintText:'Текст',onChanged:(_)=>setState((){}))));
+    return common;
+  }
+- @override void initState(){super.initState();if(name=='TimelineRecordCard')selected=true;if(name=='EagerDayContentStrip')index=1;if(name=='AppIconButton')variant='standard';if(name=='AppLoading')mode='medium';if(name=='AppTextField'){mode='text';input.text='';}if(name=='LifeCard'||name=='AppTaskCard')mode='normal';if(name=='PlanTimeTaskCard')mode='medium';}
++ @override void initState(){super.initState();if(name=='TimelineRecordCard')selected=true;if(name=='EagerDayContentStrip')index=1;if(name=='AppIconButton')variant='standard';if(name=='AppLoading')mode='medium';if(name=='AppTextField'){mode='text';input.text='';}if(name=='LifeCard'||name=='AppTaskCard')mode='normal';if(name=='PlanTimeTaskCard')mode='medium';if(name=='TimezonePickerField')label.text='Часовой пояс';if(name=='EditorV45Collapsible')label.text='Содержимое';}
+  IconData get chosenGlyph=>switch(menuGlyph){'search'=>AppUiIcons.search,'close'=>AppUiIcons.dismiss,'settings'=>AppUiIcons.settings,'more_horiz'=>AppUiIcons.moreHorizontal,'check'=>AppUiIcons.checkmark,_=>AppUiIcons.add};
+  Widget lead()=>AppSettingsMenuIcon(icon:name=='AppSettingsMenuIcon'?chosenGlyph:AppUiIcons.folder);
+- PlanningTask task()=>PlanningTask(id:1,planRowId:'catalog-fixture-plan',pocketRecordId:'catalogsynthetic',title:label.text,categoryId:3,isDone:selected,dateKey:'2026-12-30',startTime:DateTime(2026,12,30,9),endDateTime:DateTime(2026,12,30,10),tags:tagList);
++ Color get specimenCategoryColor=>switch(chipColor){'movement'=>kNordicMovement[600]!,'errands'=>kNordicErrands[600]!,'neutral'=>kCategoryNeutral[500]!,_=>kNordicWork[600]!};
++ IconData get specimenChipIcon=>switch(chipGlyph){'tag'=>AppUiIcons.tagDirectional,'home'=>AppUiIcons.home,'activity'=>AppUiIcons.calendar,_=>AppUiIcons.briefcase};
++ List<Widget> progressProps({bool allowNoEstimate=true, bool showColor=true})=>[
++    PlaygroundSelector(label:'Уже выполнено',value:'$trackedMinutes',options:{for(final x in [0,5,15,30,45,60,90,120,180])'$x':'$x мин'},onChanged:(v)=>setState(()=>trackedMinutes=int.parse(v))),
++    PlaygroundSelector(label:'Оценка',value:estimatedMinutes?.toString()??'none',options:{if(allowNoEstimate)'none':'Нет',for(final x in [0,15,30,60,90,120,180])'$x':'$x мин'},onChanged:(v)=>setState(()=>estimatedMinutes=v=='none'?null:int.parse(v))),
++    if(showColor)PlaygroundSelector(label:'Цвет',value:chipColor,options:const {'work':'Синий','movement':'Зелёный','errands':'Оранжевый','neutral':'Серый'},onChanged:(v)=>setState(()=>chipColor=v)),
++ ];
++ bool get timelinePlan=>planSurface=='timeline';
++ List<Widget> planProps(bool wrapper)=>[
++   PlaygroundRow(label:'Текст',child:AppTextField(controller:label,focusNode:focus,onChanged:(_)=>setState((){}))),
++   PlaygroundSelector(label:'Поверхность',value:planSurface,options:{'list':'Список','timeline':'Шкала времени',if(!wrapper)'calendar':'Календарь'},onChanged:(v)=>setState(()=>planSurface=v)),
++   if(timelinePlan)PlaygroundSelector(label:'Высота',value:planHeight.toInt().toString(),options:{for(final x in [56,75,90,110,120,180])'$x':'$x dp'},onChanged:(v)=>setState(()=>planHeight=double.parse(v))),
++   if(!wrapper&&!timelinePlan)PlaygroundSelector(label:'Плотность',value:planDensity,options:const {'micro':'Минимальная','compact':'Компактная','medium':'Средняя','large':'Большая'},onChanged:(v)=>setState(()=>planDensity=v)),
++   PlaygroundSelector(label:'Категория',value:'$planCategory',options:const {'1':'Дом','2':'Уборка','3':'Работа','0':'Нет'},onChanged:(v)=>setState(()=>planCategory=int.parse(v))),
++   flag('Выполнено',planDone,(v)=>planDone=v),flag('Выполняется',planRunning,(v)=>planRunning=v),
++   flag('Режим выбора',planSelectMode,(v)=>planSelectMode=v),
++   if(planSelectMode)flag('Выбран',planSelected,(v)=>planSelected=v),
++   flag('Изменение статуса',planToggleEnabled,(v)=>planToggleEnabled=v),
++   flag('Кнопка запуска',planShowPlay,(v)=>planShowPlay=v),
++   if(!wrapper)flag('Кнопка меню',planShowMenu,(v)=>planShowMenu=v),
++   if(!wrapper||timelinePlan)flag('Конфликт времени',planConflict,(v)=>planConflict=v),
++   if(!wrapper||timelinePlan)flag('Перетаскивание',planInteracting,(v)=>planInteracting=v),
++   ...progressProps(showColor:false),
++   ReviewDisclosure(title:const Text('Содержимое'),children:[
++    flag('Время',planHasTime,(v)=>planHasTime=v),flag('Повтор',planRepeat,(v)=>planRepeat=v),
++    flag('Теги',planTags,(v)=>planTags=v),flag('Заметка',planNotes,(v)=>planNotes=v),flag('Чек-лист',planChecklist,(v)=>planChecklist=v),flag('Родительский план',planParent,(v)=>planParent=v),
++    if(!wrapper&&!timelinePlan)...[flag('Категория внизу',planFooter,(v)=>planFooter=v),flag('Прогресс',planProgress,(v)=>planProgress=v)],
++   ]),
++ ];
++ PlanningTask task()=>PlanningTask(id:1,planRowId:'catalog-fixture-plan',pocketRecordId:'catalogsynthetic',title:label.text,categoryId:planCategory,isDone:planDone,dateKey:'2026-12-30',startTime:planHasTime?DateTime(2026,12,30,9):null,endDateTime:planHasTime?DateTime(2026,12,30,10):null,tags:planTags?tagList:const [],rrule:planRepeat?'FREQ=DAILY':null,notesPlain:planNotes?'Заметка':null,checklist:planChecklist?[{'text':'Пункт','done':false}]:const [],parentPlanId:planParent?2:null);
++ void _togglePlanDone()=>setState(()=>planDone=!planDone);
++ void _togglePlanSelect()=>setState(()=>planSelected=!planSelected);
++ void _selectPlan()=>setState((){planSelectMode=true;planSelected=true;});
++ void _planBody(){if(planSelectMode)_togglePlanSelect();else focus.requestFocus();}
++ void _playPlan()=>setState(()=>planRunning=!planRunning);
++ void _dismissPlanMenu(){_planMenu?.remove();_planMenu?.dispose();_planMenu=null;}
++ void _openPlanMenu(BuildContext anchor){
++    _dismissPlanMenu();final box=anchor.findRenderObject();final overlay=Overlay.maybeOf(anchor,rootOverlay:true);if(box is! RenderBox||!box.hasSize||overlay==null)return;
++    _planMenu=OverlayEntry(builder:(_)=>SemicirclePlanningMenuOverlay(anchorCenter:box.localToGlobal(box.size.center(Offset.zero)),onDismiss:_dismissPlanMenu,onEdit:(){_dismissPlanMenu();focus.requestFocus();},onSelect:(){_dismissPlanMenu();_selectPlan();},onDelete:()async{_dismissPlanMenu();final ok=await showConfirmDialog(context,title:'Удалить план?',destructive:true,confirmText:'Удалить');if(mounted&&ok==true)setState(()=>planDeleted=true);}));
++    overlay.insert(_planMenu!);
++ }
++ Future<void> _editTime(BuildContext ctx,Rect? anchor,{required bool isEnd})async{
++    final result=await showOmniDateTimePickerDialog(ctx,initial:isEnd?editorEnd:editorStart,firstDate:DateTime(2020),lastDate:DateTime(2040),sourceRect:anchor);
++    if(!mounted||result==null)return;setState((){if(isEnd){editorEnd=result;editorHasEnd=true;}else{editorStart=result;editorHasStart=true;}});
++ }
++ Widget _planDemo(BuildContext ctx,bool wrapper){
++   if(planDeleted)return AppEmptyState(message:'План удалён',action:AppButton.secondary(label:'Восстановить',onPressed:()=>setState(()=>planDeleted=false)));
++   final taskValue=task(),visual=planTimeCardVisualDensityForRenderedHeight(planHeight),estimate=estimatedMinutes==null?null:estimatedMinutes!*60;
++   final specimen=wrapper?PlanCard(task:taskValue,planTrackedSeconds:trackedMinutes*60,planEstimatedSeconds:estimate,displayIsDone:planDone,selectMode:planSelectMode,isSelected:planSelected,highlightAsRunning:planRunning,toggleDoneEnabled:planToggleEnabled,onToggleDone:_togglePlanDone,onBodyTap:_planBody,onLongPress:_selectPlan,onPlay:planShowPlay?_playPlan:null,onOpenMenu:_openPlanMenu,timelineBlock:timelinePlan,timelineBlockHeightPx:timelinePlan?planHeight:null,timelineInteracting:planInteracting,timelineScheduleConflict:planConflict):PlanTimeTaskCard(task:taskValue,surface:PlanCardSurface.values.byName(planSurface),density:timelinePlan?planTimeCardTaskDensityForVisual(visual):PlanTimeTaskCardDensity.values.byName(planDensity),timelineVisualDensity:timelinePlan?visual:null,timelineBlockHeightPx:timelinePlan?planHeight:null,timelineFillHeight:timelinePlan,timeLabel:PlanCard.listTimeLabel(taskValue),displayIsDone:planDone,selectMode:planSelectMode,isSelected:planSelected,highlightAsRunning:planRunning,toggleDoneEnabled:planToggleEnabled,interacting:planInteracting,scheduleConflict:planConflict,planTrackedSeconds:trackedMinutes*60,planEstimatedSeconds:estimate,metaIcons:planningTaskMetaIcons(ctx,taskValue),showFooterBreadcrumb:timelinePlan?planTimeCardShowFooterBreadcrumbForVisual(visual):planFooter,showProgressBar:timelinePlan?planTimeCardShowProgressForVisual(visual):planProgress,onToggleDone:_togglePlanDone,onSelectToggle:_togglePlanSelect,onPlay:planShowPlay?_playPlan:null,onOpenMenu:planShowMenu?_openPlanMenu:null,onTap:_planBody,onLongPress:_selectPlan);
++   return timelinePlan?SizedBox(height:planHeight,width:double.infinity,child:specimen):specimen;
++ }
++ 
+  Widget demo(BuildContext ctx){
+    final n=name,cs=Theme.of(ctx).colorScheme,t=Theme.of(ctx).textTheme;
+    switch(n){
+@@ -387,7 +476,7 @@
+     case 'GlobalAppHeader':return Material(color:Theme.of(ctx).colorScheme.surfaceContainerHigh,child:GlobalAppHeader(selectedDate:date,onDateSelected:(v)=>setState(()=>date=v),compact:true,foregroundColor:cs.onSurface));
+     case 'ComponentPlaygroundPage':final sample=componentIndex.firstWhere((e)=>e['name']==pageExample);return SizedBox(height:560,child:ComponentPlaygroundPage(entry:sample,implementations:[sample],onImplementation:(_){},showTechnical:false));
+     case 'NotesDividerBlock':return const NotesDividerBlock();
+-    case 'PlanCardControlRail':return PlanCardControlRail(showPlay:withIcon,selectMode:compact,isSelected:selected,displayIsDone:selected,toggleDoneEnabled:enabled,onToggleDone:enabled?()=>setState(()=>selected=!selected):null,onSelectToggle:enabled?()=>setState(()=>selected=!selected):null,onPlay:enabled?()=>setState(()=>selected=!selected):null);
++    case 'PlanCardControlRail':final rail=PlanCardControlRail(showPlay:planShowPlay,selectMode:planSelectMode,isSelected:planSelected,displayIsDone:planDone,toggleDoneEnabled:planToggleEnabled,onToggleDone:_togglePlanDone,onSelectToggle:planToggleEnabled?_togglePlanSelect:null,onPlay:_playPlan,expandSpacer:planExpand);return planExpand?SizedBox(height:120,child:rail):rail;
+     case 'PhoneShellBottomNavigation':return LayoutBuilder(builder:(_,box)=>SizedBox(width:box.maxWidth.clamp(0,460).toDouble(),child:PhoneShellBottomNavigation(viewportWidth:box.maxWidth.clamp(0,460).toDouble(),selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v))));
+     case 'ShellCompactBottomNav':return LayoutBuilder(builder:(_,box)=>SizedBox(width:box.maxWidth.clamp(0,460).toDouble(),child:ShellCompactBottomNav(viewportWidth:box.maxWidth.clamp(0,460).toDouble(),selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v))));
+     case 'EagerDayContentStrip':return SizedBox(height:100,child:EagerDayContentStrip(screen:'component-review',dates:List.generate(3,(i)=>DateTime(2026,12,30).add(Duration(days:i-1))),initialIndex:1,activeIndex:index.clamp(0,2).toInt(),scrollLocked:compact,itemBuilder:(_,d,i,active)=>Center(child:Text('${d.day}.${d.month}',style:t.titleLarge)),onIndexChanged:(i,d)=>setState(()=>index=i)));
+@@ -425,13 +514,13 @@
+     case 'AppFrostedNavigationPanel':return AppFrostedNavigationPanel(surfaceColor:cs.surface,child:const Padding(padding:EdgeInsets.all(20),child:Icon(AppUiIcons.home)));
+     case 'AppTimezoneIcon':return AppTimezoneIcon(timezoneKey:AppTimezoneIconKey.values.byName(tzIcon),size:iconSize);
+     case 'CategoryBreadcrumb':return const CategoryBreadcrumb(breadcrumbPath:'Работа > Проект',accentColor:Colors.blue);
+-    case 'CategoryChip':return CategoryChip(mode:CategoryDisplayMode.values.byName(mode),label:label.text,color:Colors.blue,icon:withIcon?AppUiIcons.briefcase:AppUiIcons.tagDirectional,selected:selected,onTap:action);
++    case 'CategoryChip':return CategoryChip(mode:CategoryDisplayMode.values.byName(mode),label:chipMonochrome?'Без тегов':label.text,color:chipMonochrome?Colors.black:specimenCategoryColor,icon:specimenChipIcon,selected:selected,onTap:action,variant:CategoryChipVariant.values.byName(chipVariant),compactGlyphLayout:!enabled&&chipCompact,prominentVisuals:chipProminent,syntheticNoTagsMonochrome:chipMonochrome,editorInteraction:chipEditor);
+     case 'TagQuickPickStrip':return SizedBox(height:56,child:TagQuickPickStrip(tags:tagList,selected:picked,onToggle:(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag))));
+     case 'LifeCard':return LifeCard(state:LifeCardState.values.byName(mode),density:compact?LifeCardDensity.compact:LifeCardDensity.regular,onTap:action,child:const Padding(padding:EdgeInsets.all(12),child:Text('Содержимое')));
+     case 'AppTaskCard':return AppTaskCard(title:label.text,subtitle:'09:00 — 10:00',state:LifeCardState.values.byName(mode),density:compact?LifeCardDensity.compact:LifeCardDensity.regular,categoryColor:Colors.blue,leadingIcon:withIcon?AppUiIcons.briefcase:null,checklistCount:2,onTap:action);
+-    case 'PlanCard':return PlanCard(task:task(),planTrackedSeconds:900,planEstimatedSeconds:3600,displayIsDone:selected,selectMode:false,isSelected:false,highlightAsRunning:false,toggleDoneEnabled:true,onToggleDone:()=>setState(()=>selected=!selected),onBodyTap:(){},onOpenMenu:(_){});
+-    case 'PlanTimeTaskCard':return PlanTimeTaskCard(task:task(),density:PlanTimeTaskCardDensity.values.byName(mode),timeLabel:'09:00 – 10:00',displayIsDone:selected,planTrackedSeconds:900,planEstimatedSeconds:3600,onToggleDone:()=>setState(()=>selected=!selected),onTap:(){});
+-    case 'PlanCardCheckbox':return PlanCardCheckbox(selectMode:false,isSelected:selected,displayIsDone:selected,toggleDoneEnabled:enabled,onToggleDone:()=>setState(()=>selected=!selected));
++    case 'PlanCard':return _planDemo(ctx,true);
++    case 'PlanTimeTaskCard':return _planDemo(ctx,false);
++    case 'PlanCardCheckbox':return PlanCardCheckbox(selectMode:planSelectMode,isSelected:planSelected,displayIsDone:planDone,toggleDoneEnabled:planToggleEnabled,onToggleDone:_togglePlanDone,onSelectToggle:planToggleEnabled?_togglePlanSelect:null);
+     case 'PlanCardPlayButton':return PlanCardPlayButton(onPlay:action);
+     case 'PlanCardRecurringGlyph':return PlanCardRecurringGlyph(displayIsDone:selected);
+     case 'PlanCardMenuButton':return PlanCardMenuButton(onOpenMenu:(_)=>setState(()=>clicks++));
+@@ -440,14 +529,14 @@
+     case 'CategoryTreeBody':return SizedBox(height:180,child:Material(color:cs.surfaceContainerHigh,child:CategoryTreeBody(roots:roots,selectedCategoryId:category,onSelect:(v)=>setState(()=>category=v),showEditChrome:false,expandAll:true)));
+     case 'CategoryTreeFormField':return CategoryTreeFormField(value:category,onChanged:(v)=>setState(()=>category=v),decoration:const InputDecoration(labelText:'Категория'));
+     case 'CategorySvgIcon':return CategorySvgIcon(selection:CategoryIconSelection(iconKey,filled:selected),size:iconSize);
+-    case 'TimezonePickerField':return TimezonePickerField(currentTimezone:tz,label:'Часовой пояс',onSelected:(v)=>setState(()=>tz=v));
++    case 'TimezonePickerField':return TimezonePickerField(currentTimezone:tz,label:label.text,enabled:enabled,onSelected:(v)=>setState(()=>tz=v));
+     case 'AppBarLiveClock':return const AppBarLiveClock();
+     case 'AppEditSheetSurface':return AppEditSheetSurface(child:const Padding(padding:EdgeInsets.all(24),child:Text('Содержимое')));
+     case 'AppEditSheetTimeButton':return AppEditSheetTimeButton(icon:AppUiIcons.clock,label:'Начало',value:'09:00',onPressed:action??(){});
+     case 'EditorV45Title':case 'AppHeaderEditor':return AppHeader.editor(controller:input,onChanged:(_){},onClose:()=>setState(()=>selected=!selected),creating:!compact,writing:selected);
+     case 'EditorV45MetadataRow':return EditorV45MetadataRow(icon:AppUiIcons.folder,label:label.text,value:'Работа',onTap:action);
+     case 'EditorV45Actions':return EditorV45Actions(primaryLabel:'Сохранить',onPrimary:(){},onCancel:(){});
+-    case 'EditorV45Collapsible':return EditorV45Collapsible(collapsed:selected,child:const Text('Содержимое'));
++    case 'EditorV45Collapsible':return EditorV45Collapsible(collapsed:selected,child:Text(label.text));
+     case 'EditorV45ActionOverlay':return SizedBox(height:180,child:EditorV45ActionOverlay(visible:true,content:const Center(child:Text('Содержимое')),actions:AppButton.primary(label:'Сохранить',onPressed:action)));
+     case 'LazyIndexedStack':return SizedBox(height:80,child:LazyIndexedStack(index:index,children:const [Center(child:Text('0')),Center(child:Text('1'))]));
+     case 'AppReorderableList':return SizedBox(height:190,child:AppReorderableList(itemCount:orderItems.length,itemKeyBuilder:(i)=>ValueKey(orderItems[i]),itemBuilder:(_,i,handle)=>ListTile(title:Text(orderItems[i]),trailing:handle),onReorder:(a,b)=>setState((){if(b>a)b--;orderItems.insert(b,orderItems.removeAt(a));}),dragLabelBuilder:(i)=>'Переместить ${orderItems[i]}'));
+@@ -457,10 +546,10 @@
+     case 'PlanCardTagsRow':return PlanCardTagsRow(tags:tagList);
+     case 'PlanCardTimeText':return const PlanCardTimeText(label:'09:00 — 10:00');
+     case 'PlanCardFooterRow':return PlanCardFooterRow(categoryTrail:'Здоровье',timeLabel:'09:00 — 10:00',scheduleConflict:selected,categoryColor:Colors.green);
+-    case 'PlanCardProgressSlot':return PlanCardProgressSlot(planTrackedSeconds:(level*3600).round(),planEstimatedSeconds:3600,isRunning:selected,categoryColor:Colors.green);
+-    case 'PlanCardProgressRow':return PlanCardProgressRow(trackedSeconds:(level*3600).round(),estimatedSeconds:3000,categoryColor:Colors.green);
++    case 'PlanCardProgressSlot':return PlanCardProgressSlot(planTrackedSeconds:trackedMinutes*60,planEstimatedSeconds:estimatedMinutes==null?null:estimatedMinutes!*60,isRunning:planRunning,categoryColor:specimenCategoryColor);
++    case 'PlanCardProgressRow':return PlanCardProgressRow(trackedSeconds:trackedMinutes*60,estimatedSeconds:(estimatedMinutes??0)*60,categoryColor:specimenCategoryColor,compact:compact,alwaysShowTrack:planTrack);
+     case 'TimeViewCompactTagPill':return TimeViewCompactTagPill(tag:tagList.first,scheme:cs);
+-    case 'EditorV45TimeCard':return EditorV45TimeCard(start:date,end:date.add(const Duration(hours:1)),running:selected,compact:compact,onStart:(_)=>setState(()=>date=date.add(const Duration(minutes:10))),onEnd:(_)=>setState(()=>date=date.add(const Duration(minutes:5))));
++    case 'EditorV45TimeCard':return EditorV45TimeCard(start:editorHasStart?editorStart:null,end:editorHasEnd?editorEnd:null,fallbackDate:editorFallback?date:null,running:selected,compact:compact,onStart:(anchor)=>_editTime(ctx,anchor,isEnd:false),onEnd:editorEndEditable?(anchor)=>_editTime(ctx,anchor,isEnd:true):null);
+     case 'EditorV45CategoryRow':return EditorV45CategoryRow(value:category,display:categoryIndex[category]?.name??'Без категории',onChanged:(v)=>setState(()=>category=v));
+     case 'EditorV45TagStrip':return EditorV45TagStrip(tags:enabled?tagList:const [],selected:picked,loading:loading,catalogKnown:true,onToggle:(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag)),onRetry:()=>setState(()=>enabled=true),onCreate:()=>setState(()=>enabled=true));
+     case 'AppReorderHandle':return SizedBox(height:100,child:ReorderableListView(onReorder:(_,__) {},buildDefaultDragHandles:false,children:[for(var i=0;i<2;i++)ListTile(key:ValueKey(i),title:Text('Строка ${i+1}'),trailing:AppReorderHandle(index:i,tooltip:'Переместить'))]));

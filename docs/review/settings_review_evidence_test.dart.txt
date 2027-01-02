@@ -1,0 +1,317 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
+import 'package:counter/core/widgets/confirm_dialog.dart';
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/features/settings/categories/category_icon_picker.dart';
+import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
+import 'package:counter/features/profile/menu/life_os_settings_tabs_page.dart';
+import 'package:counter/features/profile/menu/life_os_menu_page.dart';
+import 'package:counter/data/database_service.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+
+// Review-only evidence. No production code, users, server, or admin spoofing.
+final area = GlobalKey();
+late String suffix;
+String stateMessage = '';
+Future<void> loadFont(String name, String path) async {
+  final l = FontLoader(name)
+    ..addFont(Future.value(ByteData.view(File(path).readAsBytesSync().buffer)));
+  await l.load();
+}
+
+Future<void> capture(WidgetTester t, String name) async {
+  await t.pump(const Duration(milliseconds: 350));
+  await t.runAsync(() async {
+    final b = area.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final im = await b.toImage(pixelRatio: 1);
+    final data = await im.toByteData(format: ui.ImageByteFormat.png);
+    await File(
+      'review-evidence/$suffix-$name.png',
+    ).writeAsBytes(data!.buffer.asUint8List());
+    im.dispose();
+  });
+}
+
+Widget host(Widget child, bool dark) => RepaintBoundary(
+  key: area,
+  child: MaterialApp(
+    theme: dark ? appDarkTheme : appLightTheme,
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('ru'),
+    supportedLocales: const [Locale('ru'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: child,
+  ),
+);
+final catData = [
+  CategoryRule(
+    id: 1,
+    name: 'Дом',
+    iconKey: 'house',
+    children: [
+      CategoryRule(id: 2, name: 'Уборка', iconKey: 'broom'),
+      CategoryRule(id: 3, name: 'Покупки', iconKey: 'shopping_bag'),
+    ],
+  ),
+  CategoryRule(id: 4, name: 'Работа', iconKey: 'work'),
+  CategoryRule(
+    id: 5,
+    name: 'Здоровье',
+    iconKey: 'heart_health',
+    children: [CategoryRule(id: 6, name: 'Тренировки', iconKey: 'dumbbell')],
+  ),
+];
+
+class Review extends StatefulWidget {
+  const Review({super.key});
+  @override
+  State<Review> createState() => _ReviewState();
+}
+
+class _ReviewState extends State<Review> {
+  bool tags = true, selected = false;
+  String selection = 'Ближайшее свободное время';
+  String category = 'Все категории';
+  DateTime date = DateTime(2026, 12, 30);
+  final ctrl = TextEditingController(text: 'Тренировка');
+  int start = 8, end = 25;
+  @override
+  void dispose() {
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  Widget lead(IconData i) => AppSettingsMenuIcon(icon: i);
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppSettingsBreadcrumbBar(
+      parentLabel: 'Настройки',
+      title: 'Компоненты настроек',
+      alignWithSettingsBody: true,
+      onBack: () {
+        setState(() => selected = !selected);
+      },
+    ),
+    body: AppSettingsPageBody(
+      children: [
+        AppSettingsNavigationGroup(
+          title: 'Планирование',
+          children: [
+            AppSettingsNavigationRow(
+              title: 'Перед началом плана',
+              leading: lead(Icons.calendar_month_outlined),
+              value: '10 мин',
+              onTap: () => showConfirmDialog(
+                context,
+                title: 'Напоминание',
+                body: '10 минут до начала',
+                confirmText: 'Готово',
+              ),
+            ),
+            AppSettingsNavigationRow(
+              title: 'Дата',
+              value: '30.12.2026',
+              onTap: () async {
+                final d = await showAppDateOnlyPicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2040),
+                  heading: 'Дата',
+                );
+                if (d != null && mounted) setState(() => date = d);
+              },
+            ),
+            AppSettingsNavigationRow(
+              title: 'Дерево категорий',
+              leading: lead(Icons.folder_outlined),
+              value: category,
+              onTap: () async {
+                final c = await showCategoryTreeSheet(
+                  context,
+                  showAllCategoriesRow: true,
+                );
+                if (c != null && mounted)
+                  setState(() => category = 'Категория выбрана');
+              },
+            ),
+            AppSettingsControlRow(
+              title: 'Показывать теги на карточках',
+              leading: lead(Icons.label_outline_rounded),
+              value: tags,
+              onChanged: (v) => setState(() => tags = v),
+            ),
+            AppSettingsNavigationRow(
+              title: 'Иконка категории',
+              leading: lead(Icons.palette_outlined),
+              onTap: () async {
+                await showCategoryIconPicker(
+                  context,
+                  initial: const CategoryIconSelection('dog'),
+                );
+              },
+            ),
+          ],
+        ),
+        AppSettingsSectionCard(
+          title: '',
+          child: PlanningTimelineBoundsSheet(
+            embedded: true,
+            initialStart: start,
+            initialEnd: end,
+            onBoundsChanged: (a, b) {
+              start = a;
+              end = b;
+            },
+            title: 'Границы видимого дня',
+            helper: 'Часы временной шкалы',
+            valueSummaryBuilder: (a, b) =>
+                '${a.toString().padLeft(2, '0')}:00 — ${(b % 24).toString().padLeft(2, '0')}:00${b >= 24 ? ' · +1 день' : ''}',
+            prevDayMarker: 'вчера',
+            nextDayMarker: 'завтра',
+          ),
+        ),
+        AppSettingsSectionCard(
+          title: 'Контролы',
+          child: Column(
+            children: [
+              AppTextField(controller: ctrl, labelText: 'Название'),
+              const SizedBox(height: 8),
+              AppSettingsSelectorRow(
+                title: 'Размещение новых планов',
+                compactTitle: 'Новые планы',
+                value: selection,
+                options: const [
+                  'Ближайшее свободное время',
+                  'После последнего плана',
+                ],
+                compactValues: const {
+                  'Ближайшее свободное время': 'Свободное время',
+                  'После последнего плана': 'После последнего',
+                },
+                onChanged: (v) => setState(() => selection = v),
+              ),
+              const SizedBox(height: 8),
+              AppSettingsSelectionRow(
+                title: 'Выбранный вариант',
+                selected: selected,
+                onTap: () => setState(() => selected = !selected),
+              ),
+              AppSettingsActionRow(
+                children: [
+                  AppButton.primary(
+                    label: 'Сохранить',
+                    onPressed: () => setState(() => selected = true),
+                  ),
+                  AppButton.secondary(label: 'Недоступно', onPressed: null),
+                  AppButton.ghost(
+                    label: 'Отмена',
+                    onPressed: () => setState(() => selected = false),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    currentLocale.value = 'ru';
+    await loadFont('Onest', 'assets/fonts/Onest-Variable.ttf');
+    await loadFont(
+      'MaterialIcons',
+      '${Platform.environment['FLUTTER_ROOT']!}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    await loadFont(
+      'packages/fluentui_system_icons/FluentSystemIcons-Regular',
+      '${Platform.environment['PUB_CACHE']!}/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf',
+    );
+    await loadFont(
+      'packages/fluentui_system_icons/FluentSystemIcons-Filled',
+      '${Platform.environment['PUB_CACHE']!}/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf',
+    );
+  });
+  for (final width in [390.0, 1440.0])
+    for (final dark in [false, true]) {
+      testWidgets(
+        'canonical components ${width.toInt()} ${dark ? "dark" : "light"}',
+        (t) async {
+          suffix = '${width.toInt()}-${dark ? "dark" : "light"}';
+          t.view.physicalSize = Size(width, width < 900 ? 844 : 900);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.resetPhysicalSize);
+          addTearDown(t.view.resetDevicePixelRatio);
+          SharedPreferences.setMockInitialValues({});
+          final db = DatabaseService.instance;
+          db.debugActivateRecordBrainTestHarness(
+            userId: 'fixture-only',
+            categories: catData,
+          );
+          CategoryTreeSource.getChildrenOf = db.getChildrenOf;
+          CategoryTreeSource.categoryStream = () => db.categoryStream;
+          CategoryTreeSource.pathFromRootToLocalId =
+              db.categoryPathFromRootToLocalId;
+          CategoryTreeSource.categoryExists = db.categoryExists;
+          CategoryTreeSource.getCategoryPath = db.getCategoryPath;
+          CategoryTreeSource.newLocalId = db.newId;
+          CategoryTreeSource.getParentId = db.getParentId;
+          CategoryPickerActions.isCreateAllowed = () => false;
+          await t.pumpWidget(host(const Review(), dark));
+          await t.pumpAndSettle();
+          await capture(t, 'components');
+          await t.tap(find.text('Дата'));
+          await t.pumpAndSettle();
+          await capture(t, 'calendar');
+          final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+          nav.pop();
+          await t.pumpAndSettle();
+          await t.tap(find.text('Дерево категорий'));
+          await t.pumpAndSettle();
+          await capture(t, 'category');
+          nav.pop();
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.text('Иконка категории'));
+          await t.tap(find.text('Иконка категории'));
+          await t.pumpAndSettle();
+          await capture(t, 'icons');
+          nav.pop();
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.text('Показывать теги на карточках'));
+          await t.tap(find.text('Показывать теги на карточках'));
+          await t.pumpAndSettle();
+          expect(t.widget<Switch>(find.byType(Switch).first).value, true);
+          await t.tap(find.byType(Switch).first);
+          await t.pumpAndSettle();
+          expect(t.widget<Switch>(find.byType(Switch).first).value, false);
+          await t.ensureVisible(find.byType(RangeSlider));
+          await capture(t, 'range');
+          await t.ensureVisible(find.byType(AppSettingsSelectorRow));
+          await capture(t, 'form');
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox.shrink());
+          db.debugResetRecordBrainTestHarness();
+        },
+      );
+    }
+}

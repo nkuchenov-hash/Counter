@@ -1,0 +1,6 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/picker-review/test/component_library_category_icon_collection_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: actual collection preference and editor 580: search/add/remove/save/default/cancel, no storage
+00:11 +1: actual collection preference and editor 1440: search/add/remove/save/default/cancel, no storage
+00:17 +2: (tearDownAll)
+00:17 +2: All tests passed!

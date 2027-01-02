@@ -1,0 +1,185 @@
+{
+  "baseline": "1ca001b7f1d83ef087ae707b36ba4a3e61e35fef",
+  "registryRows": 294,
+  "classifications": {
+    "live-app": 264,
+    "admin-only": 1,
+    "unused-no-runtime-reference": 7,
+    "unreachable-static-reference": 6,
+    "conditional-app": 8,
+    "gap-no-declaration": 7,
+    "local-role-used": 1
+  },
+  "defaultVisibleFamilies": 47,
+  "totalFamilies": 214,
+  "resolvedFiles": 532,
+  "resolvedNodes": 14387,
+  "resolvedEdges": 63266,
+  "resolutionErrors": 0,
+  "failures": [],
+  "routes": {
+    "Записи": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Основная вкладка",
+      "root": "lib/features/timeline/timeline_view.dart#2712#CLASS",
+      "binding": "lib/app/shell/shared/shell_tab_host.dart:23",
+      "bindingOwner": "ShellTabHost.buildTimelineSwipeTab"
+    },
+    "Планы": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Основная вкладка",
+      "root": "lib/features/planning/planning_page_shell.dart#447#CLASS",
+      "binding": "lib/app/shell/shared/shell_tab_host.dart:58",
+      "bindingOwner": "ShellTabHost.buildPlanningSwipeTab"
+    },
+    "Календарь": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Основная вкладка",
+      "root": "lib/features/calendar/calendar_view.dart#1455#CLASS",
+      "binding": "lib/app/shell/shared/shell_tab_host.dart:77",
+      "bindingOwner": "ShellTabHost.buildCalendarTab"
+    },
+    "Заметки": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Основная вкладка",
+      "root": "lib/features/lists/lists_view.dart#2124#CLASS",
+      "binding": "lib/app/shell/shared/shell_tab_host.dart:97",
+      "bindingOwner": "ShellTabHost.buildListsTab"
+    },
+    "Категории": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Shell index 4",
+      "root": "lib/features/settings/categories/category_list_view.dart#2476#CLASS",
+      "binding": "lib/app/shell/shared/shell_chrome.dart:24",
+      "bindingOwner": "ShellChrome._stableShellPages"
+    },
+    "Пути": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Shell index 6",
+      "root": "lib/features/paths/paths_page.dart#1292#CLASS",
+      "binding": "lib/app/shell/shared/shell_chrome.dart:44",
+      "bindingOwner": "ShellChrome._stableShellPages"
+    },
+    "Настройки": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Shell index 5/7",
+      "root": "lib/features/profile/menu/life_os_settings_tabs_page.dart#1915#CLASS",
+      "binding": "lib/app/shell/shared/shell_chrome.dart:38",
+      "bindingOwner": "ShellChrome._stableShellPages"
+    },
+    "Люди и связи": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Shell index 8",
+      "root": "lib/features/settings/people/people_settings_page_impl.dart#1009#CLASS",
+      "binding": "lib/app/shell/shared/shell_chrome.dart:58",
+      "bindingOwner": "ShellChrome.buildShellPages"
+    },
+    "Профиль": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Shell index 9",
+      "root": "lib/features/profile/profile_view.dart#1879#CLASS",
+      "binding": "lib/app/shell/shared/shell_chrome.dart:64",
+      "bindingOwner": "ShellChrome.buildShellPages"
+    },
+    "Теги": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Ordinary Settings route",
+      "root": "lib/features/profile/tag_settings_hub.dart#1326#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:104",
+      "bindingOwner": "ShellMoreMenu.onLifeOsMenuAction"
+    },
+    "Планирование · настройки": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Ordinary Settings route",
+      "root": "lib/features/profile/menu/life_os_planning_settings_page.dart#1378#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:128",
+      "bindingOwner": "ShellMoreMenu.onLifeOsMenuAction"
+    },
+    "Заметки · настройки": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Ordinary Settings route",
+      "root": "lib/features/profile/menu/life_os_notes_settings_page.dart#558#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:151",
+      "bindingOwner": "ShellMoreMenu.onLifeOsMenuAction"
+    },
+    "Виктор": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "regular",
+      "note": "Ordinary user route",
+      "root": "lib/features/viktor/viktor_chat_layout.dart#176#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:31",
+      "bindingOwner": "ShellMoreMenu.openViktor"
+    },
+    "Статистика": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "conditional",
+      "note": "widget.showStatsView && records not empty",
+      "root": "lib/features/stats/stats_view.dart#765#CLASS",
+      "binding": "lib/features/timeline/timeline_day_page.dart:116",
+      "bindingOwner": "TimelineDayCardListState.build"
+    },
+    "Гостевая заметка": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "conditional",
+      "note": "Explicit shared-note access boot path",
+      "root": "lib/features/notes/shared_note_guest_app.dart#536#CLASS",
+      "binding": "lib/main.dart:196",
+      "bindingOwner": "_mainAsync"
+    },
+    "Wear": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "conditional",
+      "note": "Wear host boot path",
+      "root": "lib/features/wear/wear_timer_screen.dart#2327#CLASS",
+      "binding": "lib/main.dart:659",
+      "bindingOwner": "_RootAuthWrapperState.build"
+    },
+    "Component Lab": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "admin",
+      "note": "canViewVerifiedProfileAdmin gate (also inside page)",
+      "root": "lib/features/dev/component_lab_view.dart#1285#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:206",
+      "bindingOwner": "ShellMoreMenu.onLifeOsMenuAction"
+    },
+    "Диагностика синхронизации": {
+      "verified": true,
+      "mainReachableBinding": true,
+      "scope": "admin",
+      "note": "canViewVerifiedProfileAdmin gate",
+      "root": "lib/features/profile/menu/life_os_sync_status_page.dart#950#CLASS",
+      "binding": "lib/app/shell/shared/shell_more_menu.dart:201",
+      "bindingOwner": "ShellMoreMenu.onLifeOsMenuAction"
+    }
+  },
+  "limits": "Static resolved Dart source audit: actual constructor/API references and explicit/inferred Flutter lifecycle graph; no physical user/account runtime execution, external virtual/dynamic dispatch may remain unproven. Route roots are independently source-bound, main binding reachability separately flagged. Type-only references and tests excluded from actual use."
+}

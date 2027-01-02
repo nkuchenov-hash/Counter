@@ -1,0 +1,52 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/app_ui_icons.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// A review-only Theme around actual AppButton; no shipping typography edits.
+Widget sample(ThemeData theme, AppButtonSize size,bool proposed,String label,{bool icon=false,Key? key}){
+ final button=AppButton.primary(key:key,label:label,size:size,icon:icon?AppUiIcons.add:null,onPressed:(){});
+ if(!proposed)return button;
+ return Builder(builder:(context){final localized=Theme.of(context);final body=localized.textTheme.bodyLarge!;return Theme(data:localized.copyWith(textTheme:localized.textTheme.copyWith(labelMedium:body,labelLarge:body,titleSmall:body)),child:button);});
+}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{
+ for(final pair in [('Onest','assets/fonts/Onest-Variable.ttf'),('packages/fluentui_system_icons/FluentSystemIcons-Regular','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf')]){
+  final file=File(pair.$2); if(!file.existsSync())continue;final loader=FontLoader(pair.$1)..addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));await loader.load();
+ }
+ });
+ testWidgets('review actual button Body16 roles; measure clipping and actual sizes', (t)async{
+  final rows=<Map<String,dynamic>>[];
+  for(final theme in [appLightTheme,appDarkTheme])for(final width in [320.0,390.0,1440.0])for(final scale in [1.0,2.0]){
+   t.view.physicalSize=Size(width,width<500?844:900);t.view.devicePixelRatio=1;
+   for(final size in AppButtonSize.values)for(final label in ['Добавить','Сохранить','Добавить контакт'])for(final proposed in [false,true])for(final withIcon in [false,true]){
+    final key=UniqueKey();
+    await t.pumpWidget(MaterialApp(key:ValueKey('${theme.brightness}-$scale-$width-$size-$label-$proposed-$withIcon'),theme:theme,home:MediaQuery(data:MediaQueryData(size:t.view.physicalSize,textScaler:TextScaler.linear(scale)),child:Scaffold(body:Center(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:sample(theme,size,proposed,label,key:key,icon:withIcon)))))));
+    await t.pump();await t.pump(const Duration(milliseconds:300));
+    final b=find.byKey(key);final rect=t.getRect(b);final tf=find.descendant(of:b,matching:find.text(label));final render=t.renderObject<RenderParagraph>(tf);final txt=render.text;final ink=render.getBoxesForSelection(TextSelection(baseOffset:0,extentOffset:label.length));final transformed=ink.map((x)=>render.localToGlobal(Offset(x.left,x.top))&Size(x.right-x.left,x.bottom-x.top)).toList();
+    final outside=transformed.any((r)=>r.top<rect.top-.01||r.bottom>rect.bottom+.01||r.left<rect.left-.01||r.right>rect.right+.01);final error=t.takeException();
+    rows.add({'theme':theme.brightness.name,'viewport':width,'scale':scale,'size':size.name,'label':label,'icon':withIcon,'proposal':proposed,'font':txt.style?.fontSize,'weight':txt.style?.fontWeight?.value,'height':txt.style?.height,'letterSpacing':txt.style?.letterSpacing,'buttonWidth':rect.width,'buttonHeight':rect.height,'inkOutsideButton':outside,'layoutException':error?.toString().split('\n').first});
+    if(scale==1.0&&proposed){final ctx=t.element(b);final effective=Theme.of(ctx).textTheme;final widget=t.widget<ButtonStyleButton>(find.descendant(of:b,matching:find.byWidgetPredicate((w)=>w is ButtonStyleButton)));final actual=widget.style?.textStyle?.resolve({});expect(txt.style?.fontSize,16,reason:'resolved font ${actual?.fontSize}; theme body=${effective.bodyLarge?.fontSize}, label=${effective.labelMedium?.fontSize} ${theme.brightness} $size $label');expect(outside,isFalse);expect(error,isNull);}
+   }
+  }
+  for(final theme in [appLightTheme,appDarkTheme])for(final width in [390.0,1440.0]){
+   t.view.physicalSize=Size(width,width<500?844:900);t.view.devicePixelRatio=1;
+   final boundary=GlobalKey();
+   Widget col(bool proposal)=>Expanded(child:Column(mainAxisSize:MainAxisSize.min,children:[Text(proposal?'Body 16':'Сейчас',style:theme.textTheme.titleLarge),const SizedBox(height:18),for(final size in AppButtonSize.values)...[Text(size.name.toUpperCase(),style:theme.textTheme.bodyLarge),const SizedBox(height:8),sample(theme,size,proposal,'Добавить',icon:true),const SizedBox(height:8),sample(theme,size,proposal,'Сохранить'),const SizedBox(height:20)]]));
+   await t.pumpWidget(MaterialApp(key:ValueKey(theme.brightness),theme:theme,home:RepaintBoundary(key:boundary,child:Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:720),child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[col(false),const SizedBox(width:12),col(true)]))))))));
+   await t.pumpAndSettle();expect(t.takeException(),isNull);
+   final r=boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
+   await t.runAsync(()async{final image=await r.toImage(pixelRatio:1);final data=await image.toByteData(format:ui.ImageByteFormat.png);await File('review-evidence/button-type-${width.toInt()}-${theme.brightness.name}.png').writeAsBytes(data!.buffer.asUint8List());image.dispose();});
+  }
+  File('review-evidence/button-typography-review-matrix.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert(rows));
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+}

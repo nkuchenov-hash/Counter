@@ -1,0 +1,47 @@
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/features/settings/categories/category_icon_picker.dart';
+import 'package:flutter/foundation.dart';
+
+/// Review-only, per-stand memory. This class has no production plugin,
+/// journal, account dependency or global state. The real picker still owns
+/// its catalog, search, selected style, modal layout and result callbacks.
+class ReviewIconPickerFavorites extends ChangeNotifier
+    implements CategoryIconPickerFavorites {
+  ReviewIconPickerFavorites({Iterable<String>? initialKeys}) {
+    _keys = _normalize(initialKeys ?? kDefaultCategoryIconKeys);
+  }
+
+  late List<String> _keys;
+  static List<String> _normalize(Iterable<String> values) => <String>{
+    for (final key in values)
+      if (categoryPickerRepresentative(key) case final String canonical)
+        if (canonical.isNotEmpty) canonical,
+  }.toList();
+
+  @override
+  List<String> get quickKeys => List.unmodifiable(_keys);
+
+  static final _choices = {
+    for (final item in CategoryIconStore.catalogFor(includeFullFluent: true))
+      item.key: item,
+  };
+
+  @override
+  List<CategoryIconChoice> get quickCatalog {
+    return List.unmodifiable([
+      for (final key in _keys)
+        if (_choices[key] case final CategoryIconChoice item) item,
+    ]);
+  }
+
+  @override
+  Future<void> ensureLoaded() async {}
+
+  @override
+  Future<void> setQuickKeys(Iterable<String> values) async {
+    final next = _normalize(values);
+    if (listEquals(next, _keys)) return;
+    _keys = next;
+    notifyListeners();
+  }
+}

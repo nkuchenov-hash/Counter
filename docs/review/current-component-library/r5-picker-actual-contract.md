@@ -1,0 +1,22 @@
+# Actual category icon picker review-only dependency seam
+Baseline candidate `0c18b9645f1d09fddadda62fe905c8467d82be69`; picker file identical to `8ad06132`, exact AppTextField from 0c18b964. No production checkout or release modified.
+
+## Existing callers and real composition
+- `category_appearance_sheet.dart:91` and `category_editor_sheet.dart:350` invoke public `showCategoryIconPicker(context, initial, color)` and apply returned selection. Existing call signatures unchanged.
+- `showCategoryIconPicker`: actual mobile sheet (<700px) and desktop Dialog (>=700px) instantiate same `_IconPicker` private widget. `initial` and `color` preserved.
+- `_IconPicker` renders actual `CategorySvgIcon`, `AppTextField` (search), `SegmentedButton` (outline/fill), favorite action, actual full catalog or quick favorites, grid, semantics, apply/cancel. Raw SDK UI remains existing source; this task did not claim unified shared controls.
+- `CategoryIconStore.catalogFor`, `search`, `canonicalKey`, `supportsFill`, `choiceFor` and `CategorySvgIcon` are static/pure catalog paths; exact actual glyphs including normalized legacy/supplements.
+- Original mutable path: singleton `CategoryIconStore.instance.ensureLoaded` loads SharedPreferences and `CategoryLocalJournal.readIconPreferences`, may subscribe to account; singleton `setQuickKeys` persists `CategoryLocalJournal.writeQuick`; none permitted in public same-origin review.
+
+## Proposed seam (review-only candidate)
+`CategoryIconPickerFavorites implements Listenable` exposes `quickKeys`, `quickCatalog`, `ensureLoaded`, `setQuickKeys`; public entry gains optional `favorites`. Omitted/null uses private default adapter delegating every method/listener to the **same** existing singleton; only that adapter references it. Injected object retained by `_IconPicker`; no singleton access/account binding on injected path. Actual picker code owns selection, favorite affordance, search, visual output and callbacks. No global mutable override; no production caller changed.
+
+`ReviewIconPickerFavorites` lives only in review harness, extends ChangeNotifier, uses same stable default keys and exact normalized representative dedup; catalog search/glyph source is unchanged. No plugin, backend, journal or auth imports. Each actual Story allocates it lazily on opening and drops it on disposal. Applied selection updates Story's local current initial value; cancelling changes no selected result. Actual picker favorites mutate in memory during the stand, including across reopen while Story mounted. Color and initial fill configurable in the stand; actual catalog offers all glyphs.
+
+## Checks
+Native tests interact with actual production-source picker at 390 light/1440 dark: Russian toilet search, selection, favorite add, Favorites grid, Fill selection, Apply result roundtrip, reopen with filled state, outline-only sink disabled fill, Cancel null, zero forbidden preference plugin calls. Browser test additionally traps Storage prototype reads/writes and IndexedDB open/delete methods, restores exact functions after interaction. Native goldens use real Onest and Fluent fonts. Production shared prefs persistence tests not invoked in public review.
+
+The soft-selection candidate is separately scoped: only removes existing 2px selected tile border; 44dp container, .5 active background, active color, radius, semantics, grid/selection behavior unchanged. No changes to unrelated controls, picker layout, persistence, theme or auth.
+
+## Collection preference extension (source-only, awaiting test slot)
+`CategoryIconCollectionPreference` (`life_os_settings_tabs_page.dart:392` actual Settings caller) now accepts the same optional favorites interface; unprovided uses exactly the same adapter via `CategoryIconPickerFavorites.stored()`. Its real manage button passes the resolved object into the existing public `showCategoryIconCollectionEditor` modal. The private `_IconCollectionEditor` reads and commits draft choices through that object; search/catalog/defaults still use the real static icon system. No new adapter, no singleton reference in the collection source, no alternate UI. Existing Russian/English prop, three legacy tabs, filler, 45dp soft selection, search, starter and clear buttons and persistence order remain as before; no approval claimed for legacy visuals. Test fixture checks actual add/remove/save/cancel/restore/clear and plugin/storage trap. The source-only patch must follow the picker combined patch and requires compiler/browser verification before claiming runtime delivery.

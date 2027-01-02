@@ -1,0 +1,2512 @@
+diff --git a/lib/app/shell/app_shell.dart b/lib/app/shell/app_shell.dart
+index e2ade73..06ee894 100644
+--- a/lib/app/shell/app_shell.dart
++++ b/lib/app/shell/app_shell.dart
+@@ -44,7 +44,7 @@ import 'package:counter/features/calendar/calendar_view.dart';
+ import 'package:counter/features/settings/categories/category_list_view.dart';
+ import 'package:counter/features/dev/component_lab_view.dart';
+ import 'package:counter/features/lists/lists_view.dart';
+-import 'package:counter/features/lists/notes_library_preferences.dart';
++import 'package:counter/features/lists/notes_pinned_categories_editor.dart';
+ import 'package:counter/features/paths/paths_page.dart';
+ import 'package:counter/features/planning/planning_view.dart';
+ import 'package:counter/features/planning/time_view/planning_time_view_coordinator.dart';
+diff --git a/lib/app/shell/shared/shell_more_menu.dart b/lib/app/shell/shared/shell_more_menu.dart
+index fa61f98..ba24b3e 100644
+--- a/lib/app/shell/shared/shell_more_menu.dart
++++ b/lib/app/shell/shared/shell_more_menu.dart
+@@ -141,22 +141,12 @@ mixin ShellMoreMenu on ShellVoiceIntegration {
+         _navigateToWorkspace(3);
+         break;
+       case LifeOsMenuAction.notesCategoryBar:
+-        _navigateToWorkspace(3);
+-        WidgetsBinding.instance.addPostFrameCallback((_) {
+-          if (mounted) NotesLibraryPreferences.requestCategoryBarEditor();
+-        });
++        unawaited(openNotesPinnedCategoriesEditor(context));
+         break;
+       case LifeOsMenuAction.notesSettings:
+         Navigator.of(context).push<void>(MaterialPageRoute<void>(
+-          builder: (_) => LifeOsNotesSettingsPage(
+-            onOpenCategoryBar: () {
+-              Navigator.of(context).pop();
+-              _navigateToWorkspace(3);
+-              WidgetsBinding.instance.addPostFrameCallback((_) {
+-                if (mounted) NotesLibraryPreferences.requestCategoryBarEditor();
+-              });
+-            },
+-          )));
++          builder: (_) => const LifeOsNotesSettingsPage(),
++        ));
+         break;
+       case LifeOsMenuAction.calendars:
+         _openProfileDestination(ProfileSettingsDestination.calendars);
+diff --git a/lib/core/widgets/chip_component.dart b/lib/core/widgets/chip_component.dart
+index 1375aa9..0bef96e 100644
+--- a/lib/core/widgets/chip_component.dart
++++ b/lib/core/widgets/chip_component.dart
+@@ -93,7 +93,7 @@ class CategoryBreadcrumb extends StatelessWidget {
+   }
+ }
+ 
+-/// **Planning / task tags only** — follows profile [UserSettings.tagDisplayMode].
++/// **Planning / list task tags** — follows profile [UserSettings.tagDisplayMode].
+ ///
+ /// Pill modes ([letterChip], [chip]) size like task-card tags: intrinsic width/height
+ /// only — **no** forced 44×44 (avoids empty giant tiles in horizontal lists).
+@@ -140,13 +140,22 @@ class CategoryChip extends StatelessWidget {
+   /// Square tap target for dot / raw icon / icon-in-circle only.
+   static const double _glyphTapExtent = 44;
+ 
++  /// Noninteractive card glyph extent; row owners can allocate the exact
++  /// canonical chip slot without inventing a smaller local chip style.
++  static double compactVisualExtent(CategoryDisplayMode mode) => switch (mode) {
++    CategoryDisplayMode.round => _dotDiameter,
++    CategoryDisplayMode.icon => 26,
++    CategoryDisplayMode.iconCircle => _iconCircleDiameter,
++    _ => compactChipHeight,
++  };
++
+   double _glyphLayoutSide(CategoryDisplayMode m) {
+     final large =
+         variant == CategoryChipVariant.largePicker || prominentVisuals;
+     return switch (m) {
+-      CategoryDisplayMode.round => large ? 22 : _dotDiameter,
+-      CategoryDisplayMode.icon => large ? 34 : 26,
+-      CategoryDisplayMode.iconCircle => large ? 42 : _iconCircleDiameter,
++      CategoryDisplayMode.round => large ? 22 : compactVisualExtent(m),
++      CategoryDisplayMode.icon => large ? 34 : compactVisualExtent(m),
++      CategoryDisplayMode.iconCircle => large ? 42 : compactVisualExtent(m),
+       _ => _glyphTapExtent,
+     };
+   }
+diff --git a/lib/features/lists/lists_chip_bar_settings_sheet.dart b/lib/features/lists/lists_chip_bar_settings_sheet.dart
+new file mode 100644
+index 0000000..4143cc0
+--- /dev/null
++++ b/lib/features/lists/lists_chip_bar_settings_sheet.dart
+@@ -0,0 +1,214 @@
++import 'dart:async';
++
++import 'package:counter/data/database_service.dart';
++import 'package:counter/data/models.dart';
++import 'package:counter/features/lists/lists_export.dart';
++import 'package:counter/features/lists/lists_filters.dart';
++import 'package:counter/features/profile/tag_manager_page.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++
++/// Opens chip-bar settings sheet. Caller supplies persistence callbacks.
++Future<void> showListsChipBarSettingsSheet({
++  required BuildContext context,
++  required String locale,
++  required String initialChipMode,
++  required List<int> initialPinnedChipIds,
++  required String initialCompletionBehavior,
++  required bool initialShowTags,
++  required List<PlanningTask> displayFlat,
++  required List<PlanningTask> Function(List<PlanningTask>, String)
++  applyCompletionLayout,
++  required List<int> Function(List<int>) sanitizeCategoryIds,
++  required Future<void> Function(
++    String mode,
++    List<int> pinnedIds,
++    String completionBehavior,
++    bool showTags,
++  )
++  onSaved,
++}) async {
++  final db = DatabaseService.instance;
++  var mode = initialChipMode;
++  final sel = Set<int>.from(initialPinnedChipIds);
++  final expandedManualTreeIds = <int>{};
++  var completionDraft = initialCompletionBehavior.trim().toLowerCase();
++  if (!const ['stay', 'bottom', 'hide', 'archive'].contains(completionDraft)) {
++    completionDraft = 'hide';
++  }
++  var showTagsDraft = initialShowTags;
++  await showModalBottomSheet<void>(
++    context: context,
++    isScrollControlled: true,
++    showDragHandle: true,
++    builder: (ctx) {
++      return StatefulBuilder(
++        builder: (ctx, setModal) {
++          final manualListHeight = (MediaQuery.sizeOf(ctx).height * 0.45).clamp(
++            200.0,
++            520.0,
++          );
++          return Padding(
++            padding: EdgeInsets.only(
++              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
++            ),
++            child: SafeArea(
++              child: SingleChildScrollView(
++                child: Column(
++                  mainAxisSize: MainAxisSize.min,
++                  crossAxisAlignment: CrossAxisAlignment.stretch,
++                  children: [
++                    Padding(
++                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
++                      child: Text(
++                        t(locale, 'lists_chip_bar_sheet_title'),
++                        style: Theme.of(ctx).textTheme.titleLarge,
++                      ),
++                    ),
++                    Padding(
++                      padding: const EdgeInsets.symmetric(horizontal: 16),
++                      child: SegmentedButton<String>(
++                        segments: [
++                          ButtonSegment<String>(
++                            value: 'frequent',
++                            label: Text(t(locale, 'lists_chip_mode_frequent')),
++                          ),
++                          ButtonSegment<String>(
++                            value: 'manual',
++                            label: Text(t(locale, 'lists_chip_mode_manual')),
++                          ),
++                        ],
++                        emptySelectionAllowed: false,
++                        showSelectedIcon: false,
++                        selected: {mode},
++                        onSelectionChanged: (Set<String> next) {
++                          if (next.isEmpty) return;
++                          setModal(() => mode = next.first);
++                        },
++                      ),
++                    ),
++                    if (mode == 'manual')
++                      SizedBox(
++                        height: manualListHeight,
++                        child: ListView(
++                          padding: const EdgeInsets.symmetric(horizontal: 8),
++                          children: [
++                            for (final r in db.rules)
++                              buildListsManualCategoryTreeTile(
++                                r,
++                                sel,
++                                expandedManualTreeIds,
++                                (id) => toggleListsManualTreeExpand(
++                                  id,
++                                  setModal,
++                                  expandedManualTreeIds,
++                                ),
++                                setModal,
++                              ),
++                          ],
++                        ),
++                      ),
++                    const SizedBox(height: 24),
++                    Padding(
++                      padding: const EdgeInsets.symmetric(horizontal: 16),
++                      child: DropdownButtonFormField<String>(
++                        isExpanded: true,
++                        initialValue: completionDraft,
++                        decoration: InputDecoration(
++                          labelText: t(locale, 'lists_completion_title'),
++                          border: const OutlineInputBorder(),
++                        ),
++                        items: [
++                          DropdownMenuItem(
++                            value: 'stay',
++                            child: Text(t(locale, 'lists_completion_stay')),
++                          ),
++                          DropdownMenuItem(
++                            value: 'bottom',
++                            child: Text(t(locale, 'lists_completion_bottom')),
++                          ),
++                          DropdownMenuItem(
++                            value: 'hide',
++                            child: Text(t(locale, 'lists_completion_hide')),
++                          ),
++                          DropdownMenuItem(
++                            value: 'archive',
++                            child: Text(t(locale, 'lists_completion_archive')),
++                          ),
++                        ],
++                        onChanged: (v) {
++                          if (v == null) return;
++                          setModal(() => completionDraft = v);
++                        },
++                      ),
++                    ),
++                    SwitchListTile(
++                      title: Text(t(locale, 'lists_show_list_tags')),
++                      value: showTagsDraft,
++                      onChanged: (v) => setModal(() => showTagsDraft = v),
++                    ),
++                    ListTile(
++                      leading: const Icon(Icons.copy_rounded),
++                      title: Text(t(locale, 'lists_export_text')),
++                      onTap: () {
++                        Navigator.of(ctx).pop();
++                        final flat = applyCompletionLayout(
++                          displayFlat,
++                          completionDraft,
++                        );
++                        unawaited(
++                          exportVisibleListAsText(
++                            context: context,
++                            locale: locale,
++                            visible: flat,
++                          ),
++                        );
++                      },
++                    ),
++                    ListTile(
++                      leading: const Icon(Icons.label_outline_rounded),
++                      title: Text(t(locale, 'lists_manage_tags')),
++                      trailing: const Icon(Icons.chevron_right_rounded),
++                      onTap: () {
++                        Navigator.of(ctx).pop();
++                        unawaited(
++                          Navigator.of(context).push<void>(
++                            MaterialPageRoute<void>(
++                              builder: (_) => TagManagerPage(
++                                pocketTagDomain: 'list',
++                                standaloneTitle: t(locale, 'lists_manage_tags'),
++                                backLabel: t(locale, 'tab_lists'),
++                              ),
++                            ),
++                          ),
++                        );
++                      },
++                    ),
++                    Padding(
++                      padding: const EdgeInsets.all(16),
++                      child: FilledButton(
++                        onPressed: () {
++                          Navigator.of(ctx).pop();
++                          final nextPinned = sanitizeCategoryIds(sel.toList());
++                          unawaited(
++                            onSaved(
++                              mode,
++                              nextPinned,
++                              completionDraft,
++                              showTagsDraft,
++                            ),
++                          );
++                        },
++                        child: Text(t(locale, 'save')),
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++            ),
++          );
++        },
++      );
++    },
++  );
++}
+diff --git a/lib/features/lists/lists_filters.dart b/lib/features/lists/lists_filters.dart
+index cac645a..56bbccb 100644
+--- a/lib/features/lists/lists_filters.dart
++++ b/lib/features/lists/lists_filters.dart
+@@ -1,5 +1,4 @@
+ import 'dart:async';
+-import 'dart:convert';
+ 
+ import 'package:counter/features/notes/notes_glm_surface.dart';
+ 
+@@ -8,13 +7,12 @@ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+ import 'package:counter/features/lists/lists_card.dart';
+-import 'package:counter/features/lists/lists_export.dart';
+-import 'package:counter/features/profile/tag_manager_page.dart';
++import 'package:counter/features/lists/notes_pinned_categories_preferences.dart';
++import 'package:flutter/foundation.dart' show listEquals;
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+ import 'package:flutter/gestures.dart';
+ import 'package:flutter/material.dart';
+-import 'package:shared_preferences/shared_preferences.dart';
+ 
+ /// Tag filter chip in the Lists horizontal tag bar.
+ class ListsTagFilterChip extends StatelessWidget {
+@@ -140,9 +138,6 @@ class ListsCategoryChipBar extends StatefulWidget {
+ }
+ 
+ class _ListsCategoryChipBarState extends State<ListsCategoryChipBar> {
+-  static const String _chipModePrefsKey = 'list_chip_mode';
+-  static const String _pinnedIdsPrefsKey = 'list_pinned_ids';
+-
+   List<int>? _quickChipIds;
+   bool _quickManualMode = false;
+ 
+@@ -153,32 +148,19 @@ class _ListsCategoryChipBarState extends State<ListsCategoryChipBar> {
+   @override
+   void didUpdateWidget(covariant ListsCategoryChipBar oldWidget) {
+     super.didUpdateWidget(oldWidget);
+-    if (oldWidget.chipMode != widget.chipMode) {
++    if (oldWidget.chipMode != widget.chipMode ||
++        !listEquals(oldWidget.chipIds, widget.chipIds)) {
+       _quickChipIds = null;
+       _quickManualMode = false;
+     }
+   }
+ 
+-  List<int> _sanitizeQuickChipIds(Iterable<int> ids) {
+-    final db = DatabaseService.instance;
+-    final out = <int>[];
+-    final seen = <int>{};
+-    for (final id in ids) {
+-      if (!seen.add(id)) continue;
+-      if (!db.categoryExists(id)) continue;
+-      out.add(id);
+-    }
+-    return out;
+-  }
+-
+-  Future<void> _persistQuickChipIds(List<int> ids) async {
+-    final prefs = await SharedPreferences.getInstance();
+-    await prefs.setString(_chipModePrefsKey, 'manual');
+-    await prefs.setString(_pinnedIdsPrefsKey, jsonEncode(ids));
+-  }
+-
+   void _applyQuickChipIds(Iterable<int> ids) {
+-    final next = _sanitizeQuickChipIds(ids);
++    final db = DatabaseService.instance;
++    final next = NotesPinnedCategoriesPreferences.normalize(
++      NotesPinnedCategoriesPreferences.mergeSelection(_displayChipIds, ids),
++      exists: db.categoryExists,
++    );
+     setState(() {
+       _quickManualMode = true;
+       _quickChipIds = next;
+@@ -187,7 +169,9 @@ class _ListsCategoryChipBarState extends State<ListsCategoryChipBar> {
+     if (active != null && !next.contains(active)) {
+       widget.onFilterChanged(null);
+     }
+-    unawaited(_persistQuickChipIds(next));
++    NotesPinnedCategoriesPreferences.unawaitedWrite(
++      NotesPinnedCategoriesPreferences.save('manual', next),
++    );
+   }
+ 
+   List<CategoryRule> _flattenCategoryRules(Iterable<CategoryRule> roots) {
+@@ -893,219 +877,3 @@ void toggleListsManualTreeExpand(
+       ..addAll({...ancestors, id});
+   });
+ }
+-
+-/// Opens chip-bar settings sheet. Caller supplies persistence callbacks.
+-Future<void> showListsChipBarSettingsSheet({
+-  required BuildContext context,
+-  required String locale,
+-  required String initialChipMode,
+-  required List<int> initialPinnedChipIds,
+-  required int? filterCategoryId,
+-  required List<PlanningTask> displayFlat,
+-  required List<PlanningTask> Function(List<PlanningTask>, String)
+-  applyCompletionLayout,
+-  required List<int> Function(List<int>) sanitizeCategoryIds,
+-  required Future<void> Function(String mode) persistChipMode,
+-  required Future<void> Function(List<int> ids) persistPinnedChipIds,
+-  required void Function(String mode, List<int> pinnedIds) onSaved,
+-  required Future<void> Function() reload,
+-  required void Function(int? categoryId) onFilterChanged,
+-}) async {
+-  final db = DatabaseService.instance;
+-  var mode = initialChipMode;
+-  final sel = Set<int>.from(initialPinnedChipIds);
+-  final expandedManualTreeIds = <int>{};
+-  await showModalBottomSheet<void>(
+-    context: context,
+-    isScrollControlled: true,
+-    showDragHandle: true,
+-    builder: (ctx) {
+-      return StatefulBuilder(
+-        builder: (ctx, setModal) {
+-          var completionDraft = db.settings.listCompletionBehavior
+-              .trim()
+-              .toLowerCase();
+-          if (completionDraft != 'stay' &&
+-              completionDraft != 'bottom' &&
+-              completionDraft != 'hide' &&
+-              completionDraft != 'archive') {
+-            completionDraft = 'hide';
+-          }
+-          var showTagsDraft = db.settings.showListTagsOnCards;
+-          final manualListHeight = (MediaQuery.sizeOf(ctx).height * 0.45).clamp(
+-            200.0,
+-            520.0,
+-          );
+-          return Padding(
+-            padding: EdgeInsets.only(
+-              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+-            ),
+-            child: SafeArea(
+-              child: Column(
+-                mainAxisSize: MainAxisSize.min,
+-                crossAxisAlignment: CrossAxisAlignment.stretch,
+-                children: [
+-                  Padding(
+-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+-                    child: Text(
+-                      t(locale, 'lists_chip_bar_sheet_title'),
+-                      style: Theme.of(ctx).textTheme.titleLarge,
+-                    ),
+-                  ),
+-                  Padding(
+-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+-                    child: SegmentedButton<String>(
+-                      segments: [
+-                        ButtonSegment<String>(
+-                          value: 'frequent',
+-                          label: Text(t(locale, 'lists_chip_mode_frequent')),
+-                        ),
+-                        ButtonSegment<String>(
+-                          value: 'manual',
+-                          label: Text(t(locale, 'lists_chip_mode_manual')),
+-                        ),
+-                      ],
+-                      emptySelectionAllowed: false,
+-                      showSelectedIcon: false,
+-                      selected: {mode},
+-                      onSelectionChanged: (Set<String> next) {
+-                        if (next.isEmpty) return;
+-                        setModal(() => mode = next.first);
+-                      },
+-                    ),
+-                  ),
+-                  if (mode == 'manual')
+-                    SizedBox(
+-                      height: manualListHeight,
+-                      child: ListView(
+-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+-                        children: [
+-                          for (final r in db.rules)
+-                            buildListsManualCategoryTreeTile(
+-                              r,
+-                              sel,
+-                              expandedManualTreeIds,
+-                              (id) => toggleListsManualTreeExpand(
+-                                id,
+-                                setModal,
+-                                expandedManualTreeIds,
+-                              ),
+-                              setModal,
+-                            ),
+-                        ],
+-                      ),
+-                    ),
+-                  const SizedBox(height: 24),
+-                  Padding(
+-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+-                    child: DropdownButtonFormField<String>(
+-                      initialValue: completionDraft,
+-                      decoration: InputDecoration(
+-                        labelText: t(locale, 'lists_completion_title'),
+-                        border: const OutlineInputBorder(),
+-                      ),
+-                      items: [
+-                        DropdownMenuItem(
+-                          value: 'stay',
+-                          child: Text(t(locale, 'lists_completion_stay')),
+-                        ),
+-                        DropdownMenuItem(
+-                          value: 'bottom',
+-                          child: Text(t(locale, 'lists_completion_bottom')),
+-                        ),
+-                        DropdownMenuItem(
+-                          value: 'hide',
+-                          child: Text(t(locale, 'lists_completion_hide')),
+-                        ),
+-                        DropdownMenuItem(
+-                          value: 'archive',
+-                          child: Text(t(locale, 'lists_completion_archive')),
+-                        ),
+-                      ],
+-                      onChanged: (v) {
+-                        if (v == null) return;
+-                        setModal(() => completionDraft = v);
+-                      },
+-                    ),
+-                  ),
+-                  SwitchListTile(
+-                    title: Text(t(locale, 'lists_show_list_tags')),
+-                    value: showTagsDraft,
+-                    onChanged: (v) => setModal(() => showTagsDraft = v),
+-                  ),
+-                  ListTile(
+-                    leading: const Icon(Icons.copy_rounded),
+-                    title: Text(t(locale, 'lists_export_text')),
+-                    onTap: () {
+-                      Navigator.of(ctx).pop();
+-                      final flat = applyCompletionLayout(
+-                        displayFlat,
+-                        completionDraft,
+-                      );
+-                      unawaited(
+-                        exportVisibleListAsText(
+-                          context: context,
+-                          locale: locale,
+-                          visible: flat,
+-                        ),
+-                      );
+-                    },
+-                  ),
+-                  ListTile(
+-                    leading: const Icon(Icons.label_outline_rounded),
+-                    title: Text(t(locale, 'lists_manage_tags')),
+-                    trailing: const Icon(Icons.chevron_right_rounded),
+-                    onTap: () {
+-                      Navigator.of(ctx).pop();
+-                      unawaited(
+-                        Navigator.of(context).push<void>(
+-                          MaterialPageRoute<void>(
+-                            builder: (_) => TagManagerPage(
+-                              pocketTagDomain: 'list',
+-                              standaloneTitle: t(locale, 'lists_manage_tags'),
+-                              backLabel: t(locale, 'tab_lists'),
+-                            ),
+-                          ),
+-                        ),
+-                      );
+-                    },
+-                  ),
+-                  Padding(
+-                    padding: const EdgeInsets.all(16),
+-                    child: FilledButton(
+-                      onPressed: () {
+-                        Navigator.of(ctx).pop();
+-                        final nextPinned = sanitizeCategoryIds(sel.toList());
+-                        onSaved(mode, nextPinned);
+-                        unawaited(persistChipMode(mode));
+-                        unawaited(
+-                          db.persistShowListTagsOnCards(showTagsDraft),
+-                        );
+-                        unawaited(
+-                          db.saveSettings(
+-                            db.settings.copyWith(
+-                              listCompletionBehavior: completionDraft,
+-                            ),
+-                          ),
+-                        );
+-                        if (mode == 'manual') {
+-                          unawaited(persistPinnedChipIds(nextPinned));
+-                          if (filterCategoryId != null &&
+-                              !nextPinned.contains(filterCategoryId)) {
+-                            onFilterChanged(null);
+-                          }
+-                        }
+-                        unawaited(reload());
+-                      },
+-                      child: Text(t(locale, 'save')),
+-                    ),
+-                  ),
+-                ],
+-              ),
+-            ),
+-          );
+-        },
+-      );
+-    },
+-  );
+-}
+\ No newline at end of file
+diff --git a/lib/features/lists/lists_view.dart b/lib/features/lists/lists_view.dart
+index ba4f540..61a3522 100644
+--- a/lib/features/lists/lists_view.dart
++++ b/lib/features/lists/lists_view.dart
+@@ -2,7 +2,6 @@
+ // LISTS / BACKLOG — Undated plans ([PlanningTask.startTime] == null). UI_ISOLATION.
+ // ---------------------------------------------------------------------------
+ import 'dart:async';
+-import 'dart:convert';
+ import 'dart:math' as math;
+ import 'package:counter/core/app_snackbar.dart';
+ import 'package:counter/core/shell_layout_state.dart';
+@@ -23,6 +22,8 @@ import 'package:counter/core/widgets/app_loading.dart';
+ import 'package:counter/core/widgets/app_state_views.dart';
+ import 'package:counter/features/lists/lists_card.dart';
+ import 'package:counter/features/lists/notes_library_preferences.dart';
++import 'package:counter/features/lists/notes_pinned_categories_preferences.dart';
++import 'package:counter/features/lists/lists_chip_bar_settings_sheet.dart';
+ import 'package:counter/features/lists/lists_export.dart';
+ import 'package:counter/features/lists/lists_bulk_actions.dart';
+ import 'package:counter/features/lists/lists_empty_state.dart';
+@@ -56,10 +57,8 @@ class _ListsPageState extends State<ListsPage>
+     with AutomaticKeepAliveClientMixin {
+   @override
+   bool get wantKeepAlive => true;
+-  static const String _prefsKeyListsCategoryId = 'last_lists_category_id';
+-  static const String _prefsKeyChipMode = 'list_chip_mode';
+-  static const String _prefsKeyPinnedIds = 'list_pinned_ids';
+-  static const String _legacyPrefsKeyPinnedListChipIds = 'pinned_list_chip_ids';
++  late final Stream<UserSettings> _userSettingsStream =
++      DatabaseService.instance.userSettingsStream;
+   /// Full backlog snapshot for frequency-based chips (same rules as [fetchBacklogPlans] with no filter).
+   List<PlanningTask> _allBacklogForFrequency = [];
+   bool _loading = true;
+@@ -68,7 +67,7 @@ class _ListsPageState extends State<ListsPage>
+   List<Tag> _listTagsForFilter = const [];
+   /// `'manual'` = user-pinned IDs; `'frequent'` = top categories by local backlog counts.
+   String _chipMode = 'frequent';
+-  /// Manual mode: category IDs persisted under [_prefsKeyPinnedIds].
++  /// Manual mode: category IDs from the shared device-local preferences.
+   List<int> _pinnedChipIds = [];
+   StreamSubscription<void>? _planRefreshSub;
+   StreamSubscription<void>? _tagsCatalogSub;
+@@ -284,9 +283,8 @@ class _ListsPageState extends State<ListsPage>
+     _inlineController = TextEditingController();
+     NotesLibraryPreferences.mode.addListener(_onSharedNotesViewChanged);
+     NotesLibraryPreferences.checkboxMode.addListener(_onSharedCheckboxModeChanged);
+-    NotesLibraryPreferences.categoryBarRequests.addListener(
+-      _onCategoryBarRequested,
+-    );
++    NotesPinnedCategoriesPreferences.current.addListener(_onPinnedPreferencesChanged);
++    NotesPinnedCategoriesPreferences.savedRevision.addListener(_onPinnedPreferencesSaved);
+     final db = DatabaseService.instance;
+     widget.activeTab?.addListener(_onListsTabActivityChanged);
+     _planRefreshSub = db.planningRefreshNotifications.listen((_) {
+@@ -410,87 +408,48 @@ class _ListsPageState extends State<ListsPage>
+   }
+ 
+   Future<void> _loadPersistedFilter() async {
+-    final prefs = await SharedPreferences.getInstance();
+-    final raw = prefs.getInt(_prefsKeyListsCategoryId);
++    final raw = await NotesPinnedCategoriesPreferences.loadFilterId();
+     if (!mounted) return;
+-    setState(() {
+-      if (raw != null &&
+-          raw >= 0 &&
+-          DatabaseService.instance.categoryExists(raw)) {
+-        _filterCategoryId = raw;
+-      }
+-    });
++    if (raw != null && DatabaseService.instance.categoryExists(raw)) {
++      setState(() => _filterCategoryId = raw);
++    }
+   }
+ 
+   Future<void> _loadChipModeAndPinnedIds() async {
+-    final prefs = await SharedPreferences.getInstance();
+-    final modeRaw = prefs.getString(_prefsKeyChipMode)?.trim().toLowerCase();
+-    final mode = (modeRaw == 'manual' || modeRaw == 'frequent')
+-        ? modeRaw!
+-        : 'frequent';
++    await NotesPinnedCategoriesPreferences.load();
++    _onPinnedPreferencesChanged();
++  }
+ 
+-    var rawPinned = prefs.getString(_prefsKeyPinnedIds);
+-    if (rawPinned == null || rawPinned.isEmpty) {
+-      rawPinned = prefs.getString(_legacyPrefsKeyPinnedListChipIds);
+-      if (rawPinned != null && rawPinned.isNotEmpty) {
+-        await prefs.setString(_prefsKeyPinnedIds, rawPinned);
+-      }
+-    }
++  List<int> _sanitizeIntCategoryIds(List<int> ids) =>
++      NotesPinnedCategoriesPreferences.normalize(
++        ids, exists: DatabaseService.instance.categoryExists,
++      );
+ 
+-    final pinned = _decodePinnedIdsList(rawPinned);
++  void _onPinnedPreferencesChanged() {
+     if (!mounted) return;
++    final next = NotesPinnedCategoriesPreferences.current.value;
+     setState(() {
+-      _chipMode = mode;
+-      _pinnedChipIds = pinned;
++      _chipMode = next.mode;
++      // Keep ordered saved IDs even while categories hydrate; rendering
++      // filters unavailable IDs instead of losing pins from the local draft.
++      _pinnedChipIds = List<int>.from(next.pinnedIds);
+     });
+   }
+ 
+-  List<int> _decodePinnedIdsList(String? raw) {
+-    if (raw == null || raw.isEmpty) return [];
+-    try {
+-      final decoded = jsonDecode(raw);
+-      if (decoded is! List) return [];
+-      return _sanitizeCategoryIdsForChips(decoded);
+-    } catch (_) {
+-      return [];
+-    }
+-  }
+-
+-  List<int> _sanitizeCategoryIdsForChips(List<dynamic> decoded) {
+-    final ids = <int>[];
+-    for (final e in decoded) {
+-      final id = e is int ? e : int.tryParse(e.toString());
+-      if (id != null) ids.add(id);
+-    }
+-    return _sanitizeIntCategoryIds(ids);
+-  }
+-
+-  List<int> _sanitizeIntCategoryIds(List<int> ids) {
+-    final db = DatabaseService.instance;
+-    final out = <int>[];
+-    for (final id in ids) {
+-      if (!db.categoryExists(id)) continue;
+-      out.add(id);
+-    }
+-    return out;
+-  }
+-
+-  Future<void> _persistPinnedChipIds(List<int> ids) async {
+-    final prefs = await SharedPreferences.getInstance();
+-    await prefs.setString(_prefsKeyPinnedIds, jsonEncode(ids));
+-  }
+-
+-  Future<void> _persistChipMode(String mode) async {
+-    final prefs = await SharedPreferences.getInstance();
+-    await prefs.setString(_prefsKeyChipMode, mode);
+-  }
+-
+-  Future<void> _persistFilterCategoryId(int? id) async {
+-    final prefs = await SharedPreferences.getInstance();
+-    if (id == null) {
+-      await prefs.remove(_prefsKeyListsCategoryId);
+-    } else {
+-      await prefs.setInt(_prefsKeyListsCategoryId, id);
++  void _onPinnedPreferencesSaved() {
++    if (!mounted) return;
++    final next = NotesPinnedCategoriesPreferences.current.value;
++    if (next.isManual && _filterCategoryId != null &&
++        !next.pinnedIds.contains(_filterCategoryId)) {
++      // The shared owner persists active-filter removal on this same Save.
++      // Keep local display/selection in sync without dispatching a sheet or
++      // fetching network data while this workspace is offstage.
++      setState(() {
++        _filterCategoryId = null;
++        _filterTagPbId = null;
++        _listsSelectMode = false;
++        _selectedListKeys.clear();
++      });
+     }
+   }
+ 
+@@ -579,7 +538,9 @@ class _ListsPageState extends State<ListsPage>
+       _listsSelectMode = false;
+       _selectedListKeys.clear();
+     });
+-    unawaited(_persistFilterCategoryId(id));
++    NotesPinnedCategoriesPreferences.unawaitedWrite(
++      NotesPinnedCategoriesPreferences.setFilterId(id),
++    );
+   }
+ 
+   void _onTagFilterChanged(String? tagPbId) {
+@@ -592,34 +553,38 @@ class _ListsPageState extends State<ListsPage>
+     _scrollChipBarToStart();
+   }
+ 
+-  void _onCategoryBarRequested() {
+-    WidgetsBinding.instance.addPostFrameCallback((_) {
+-      if (mounted) unawaited(_openChipBarSettingsSheet());
+-    });
+-  }
+-
+   Future<void> _openChipBarSettingsSheet() async {
++    final db = DatabaseService.instance;
+     await showListsChipBarSettingsSheet(
+       context: context,
+       locale: currentLocale.value,
+       initialChipMode: _chipMode,
+       initialPinnedChipIds: _pinnedChipIds,
+-      filterCategoryId: _filterCategoryId,
++      initialCompletionBehavior: db.settings.listCompletionBehavior,
++      initialShowTags: db.settings.showListTagsOnCards,
+       displayFlat: _displayFlat,
+       applyCompletionLayout: _listsApplyCompletionLayout,
+       sanitizeCategoryIds: _sanitizeIntCategoryIds,
+-      persistChipMode: _persistChipMode,
+-      persistPinnedChipIds: _persistPinnedChipIds,
+-      onSaved: (mode, pinned) {
+-        setState(() {
+-          _chipMode = mode;
+-          if (mode == 'manual') {
+-            _pinnedChipIds = pinned;
+-          }
+-        });
++      onSaved: (mode, pinned, completion, showTags) async {
++        // Both existing settings owners publish optimistic state before their
++        // asynchronous persistence. Compose current settings, not the sheet's
++        // old UserSettings object; unrelated preference changes are preserved.
++        final pins = NotesPinnedCategoriesPreferences.save(mode, pinned);
++        final tags = db.persistShowListTagsOnCards(showTags);
++        final behavior = db.saveSettings(
++          db.settings.copyWith(listCompletionBehavior: completion),
++        );
++        try {
++          await Future.wait<void>([
++            pins, tags,
++            behavior.then<void>((ok) {
++              if (!ok) throw StateError('Could not save completion behavior');
++            }),
++          ]);
++        } catch (_) {
++          if (mounted) AppSnack.failed();
++        }
+       },
+-      reload: _reload,
+-      onFilterChanged: _onFilterChanged,
+     );
+   }
+ 
+@@ -639,9 +604,8 @@ class _ListsPageState extends State<ListsPage>
+     _tagsCatalogSub?.cancel();
+     NotesLibraryPreferences.mode.removeListener(_onSharedNotesViewChanged);
+     NotesLibraryPreferences.checkboxMode.removeListener(_onSharedCheckboxModeChanged);
+-    NotesLibraryPreferences.categoryBarRequests.removeListener(
+-      _onCategoryBarRequested,
+-    );
++    NotesPinnedCategoriesPreferences.current.removeListener(_onPinnedPreferencesChanged);
++    NotesPinnedCategoriesPreferences.savedRevision.removeListener(_onPinnedPreferencesSaved);
+     _chipBarScrollController.dispose();
+     _tagFilterScrollController.dispose();
+     _inlineController.dispose();
+@@ -802,8 +766,9 @@ class _ListsPageState extends State<ListsPage>
+     final next = List<int>.from(chipIds);
+     final row = next.removeAt(oldIndex);
+     next.insert(ni, row);
+-    setState(() => _pinnedChipIds = _sanitizeIntCategoryIds(next));
+-    unawaited(_persistPinnedChipIds(_pinnedChipIds));
++    NotesPinnedCategoriesPreferences.unawaitedWrite(
++      NotesPinnedCategoriesPreferences.save('manual', _sanitizeIntCategoryIds(next)),
++    );
+   }
+ 
+   Map<String, List<PlanningTask>> _groupByCategoryPath(
+@@ -906,7 +871,7 @@ class _ListsPageState extends State<ListsPage>
+     final filterId = _filterCategoryId;
+ 
+     return StreamBuilder<UserSettings>(
+-      stream: DatabaseService.instance.userSettingsStream,
++      stream: _userSettingsStream,
+       initialData: DatabaseService.instance.settings,
+       builder: (context, settingsSnap) {
+         final listBeh = (settingsSnap.data ?? DatabaseService.instance.settings)
+@@ -947,7 +912,6 @@ class _ListsPageState extends State<ListsPage>
+               body: NotesLibraryProductionShell(
+                 topBar: null,
+                 onNewNote: _submitInline,
+-                onFolderTabsChanged: (ids) => setState(() { _chipMode = 'manual'; _pinnedChipIds = _sanitizeIntCategoryIds(ids); }),
+                 creatingNewNote: _creatingNote,
+                 header: _NotesLibraryHeader(
+                         locale: loc,
+@@ -1020,6 +984,9 @@ class _ListsPageState extends State<ListsPage>
+                         ],
+                         view: _notesView,
+                         checkboxesOn: _notesCheckboxesOn,
++                        showListTagsOnCards: showListTagsOnCards,
++                        tagDisplayMode: (settingsSnap.data ?? DatabaseService.instance.settings)
++                            .tagDisplayMode,
+               selectionMode: _listsSelectMode,
+               selectedKeys: _selectedListKeys,
+               itemKey: _listKey,
+diff --git a/lib/features/lists/notes_library_preferences.dart b/lib/features/lists/notes_library_preferences.dart
+index c0fedc7..c1f5e0b 100644
+--- a/lib/features/lists/notes_library_preferences.dart
++++ b/lib/features/lists/notes_library_preferences.dart
+@@ -8,8 +8,6 @@ abstract final class NotesLibraryPreferences {
+   static const String checkboxModeKey = 'lifeos.notes.checkboxMode';
+   static final ValueNotifier<bool> checkboxMode = ValueNotifier<bool>(false);
+   static final ValueNotifier<String> mode = ValueNotifier<String>('grid');
+-  static final ValueNotifier<int> categoryBarRequests = ValueNotifier<int>(0);
+-  static void requestCategoryBarEditor() => categoryBarRequests.value++;
+ 
+   static Future<void> load() async {
+     final prefs = await SharedPreferences.getInstance();
+diff --git a/lib/features/lists/notes_pinned_categories_editor.dart b/lib/features/lists/notes_pinned_categories_editor.dart
+new file mode 100644
+index 0000000..c999fc2
+--- /dev/null
++++ b/lib/features/lists/notes_pinned_categories_editor.dart
+@@ -0,0 +1,239 @@
++import 'dart:async';
++
++import 'package:counter/core/app_snackbar.dart';
++import 'package:counter/core/widgets/app_button.dart';
++import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/core/widgets/app_text_field.dart';
++import 'package:counter/data/models.dart';
++import 'package:counter/features/lists/notes_pinned_categories_preferences.dart';
++import 'package:counter/l10n/category_db_display.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
++import 'package:counter/shared/categories/tree/category_tree_body.dart';
++import 'package:counter/shared/categories/tree/category_tree_filter.dart';
++import 'package:flutter/material.dart';
++
++String notesPinnedCategoriesTitle() => currentLocale.value.startsWith('ru')
++    ? 'Закреплённые категории и фильтры'
++    : 'Pinned categories and filters';
++
++/// Content-only leaf for Settings. The shared Settings shell owns the header,
++/// scroll viewport and Back; this component owns only the unsaved draft.
++class NotesPinnedCategoriesEditor extends StatefulWidget {
++  const NotesPinnedCategoriesEditor({super.key, required this.onDone});
++  final VoidCallback onDone;
++
++  @override
++  State<NotesPinnedCategoriesEditor> createState() =>
++      _NotesPinnedCategoriesEditorState();
++}
++
++class _NotesPinnedCategoriesEditorState
++    extends State<NotesPinnedCategoriesEditor> {
++  final _search = TextEditingController();
++  String _mode = 'frequent';
++  List<int> _selected = [];
++  List<CategoryRule> _roots = const [];
++  List<CategoryRule> _visibleRoots = const [];
++  StreamSubscription<List<CategoryRule>>? _categorySub;
++  bool _loading = true;
++  bool _saving = false;
++
++  bool get _ru => currentLocale.value.startsWith('ru');
++
++  @override
++  void initState() {
++    super.initState();
++    _search.addListener(_searchChanged);
++    _roots = CategoryTreeSource.childrenOf(null);
++    _visibleRoots = _roots;
++    _categorySub = CategoryTreeSource.watchCategories().listen((_) {
++      if (!mounted) return;
++      setState(() {
++        _roots = CategoryTreeSource.childrenOf(null);
++        _filter();
++      });
++    });
++    unawaited(_load());
++  }
++
++  Future<void> _load() async {
++    try {
++      final current = await NotesPinnedCategoriesPreferences.load();
++      if (!mounted) return;
++      setState(() {
++        _mode = current.mode;
++        _selected = NotesPinnedCategoriesPreferences.normalize(
++          current.pinnedIds,
++          exists: _roots.isEmpty ? null : CategoryTreeSource.exists,
++        );
++        _loading = false;
++      });
++    } catch (_) {
++      if (!mounted) return;
++      setState(() => _loading = false);
++      AppSnack.failed();
++    }
++  }
++
++  String _label(CategoryRule rule) {
++    final locale = currentLocale.value;
++    final name =
++        rule.localizedNames?[locale] ?? rule.localizedNames?['en'] ?? rule.name;
++    return localizeCategoryDbSegment(name.trim(), locale);
++  }
++
++  void _filter() {
++    _visibleRoots = _search.text.trim().isEmpty
++        ? _roots
++        : filterCategoryRootsForPickerSearch(_roots, _search.text, _label);
++  }
++
++  void _searchChanged() {
++    if (mounted) setState(_filter);
++  }
++
++  void _toggle(int id, [bool? checked]) {
++    if (_saving) return;
++    if (!CategoryTreeSource.exists(id)) return;
++    setState(() {
++      final pick = checked ?? !_selected.contains(id);
++      if (pick && !_selected.contains(id)) _selected.add(id);
++      if (!pick) _selected.remove(id);
++    });
++  }
++
++  Future<void> _save() async {
++    if (_saving || _loading) return;
++    setState(() => _saving = true);
++    try {
++      final ids = NotesPinnedCategoriesPreferences.normalize(
++        _selected,
++        exists: _roots.isEmpty ? null : CategoryTreeSource.exists,
++      );
++      await NotesPinnedCategoriesPreferences.save(_mode, ids);
++      if (mounted) widget.onDone();
++    } catch (_) {
++      if (mounted) AppSnack.failed();
++    } finally {
++      if (mounted) setState(() => _saving = false);
++    }
++  }
++
++  @override
++  void dispose() {
++    _categorySub?.cancel();
++    _search.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) => Column(
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      AppSettingsNavigationGroup(
++        children: [
++          AppSettingsSelectionRow(
++            key: const ValueKey('notes-pins-automatic'),
++            title: _ru ? 'Автоматически' : 'Automatically',
++            selected: _mode == 'frequent',
++            onTap: _loading || _saving
++                ? null
++                : () => setState(() => _mode = 'frequent'),
++          ),
++          AppSettingsSelectionRow(
++            key: const ValueKey('notes-pins-manual'),
++            title: _ru ? 'Вручную' : 'Manually',
++            selected: _mode == 'manual',
++            onTap: _loading || _saving
++                ? null
++                : () => setState(() => _mode = 'manual'),
++          ),
++        ],
++      ),
++      if (_mode == 'manual') ...[
++        const SizedBox(height: 12),
++        AppTextField(
++          controller: _search,
++          variant: AppTextFieldVariant.search,
++          hintText: t(currentLocale.value, 'category_label'),
++          enabled: !_saving,
++        ),
++        const SizedBox(height: 8),
++        if (_visibleRoots.isNotEmpty)
++          CategoryTreeBody(
++            roots: _visibleRoots,
++            selectedCategoryId: null,
++            checkedCategoryIds: _selected.toSet(),
++            onCheckedChanged: _toggle,
++            expandAll: categoryPickerSearchExpandsFilteredTree(
++              _search.text.trim(),
++            ),
++            onSelect: _toggle,
++            showEditChrome: false,
++            showPickerCreateChrome: false,
++          )
++        else
++          Text(t(currentLocale.value, 'category_picker_empty_hint')),
++      ],
++      const SizedBox(height: 16),
++      Row(
++        children: [
++          Expanded(
++            child: AppButton.ghost(
++              label: t(currentLocale.value, 'cancel'),
++              onPressed: _saving ? null : widget.onDone,
++            ),
++          ),
++          const SizedBox(width: 8),
++          Expanded(
++            child: AppButton.primary(
++              label: t(currentLocale.value, 'save'),
++              loading: _saving,
++              onPressed: _loading || _saving ? null : () => unawaited(_save()),
++            ),
++          ),
++        ],
++      ),
++    ],
++  );
++}
++
++/// Compatibility entry point for the standalone Notes preferences page. The
++/// unified Settings tab instead embeds [NotesPinnedCategoriesEditor] directly
++/// in its shell-local leaf host; no workspace switch or hidden sheet dispatch.
++Future<void> openNotesPinnedCategoriesEditor(BuildContext context) async {
++  await showModalBottomSheet<void>(
++    context: context,
++    isScrollControlled: true,
++    showDragHandle: true,
++    useSafeArea: true,
++    backgroundColor: settingsNeutralTheme(
++      context,
++    ).colorScheme.surfaceContainerLowest,
++    builder: (sheetContext) => Theme(
++      data: settingsNeutralTheme(sheetContext),
++      child: SizedBox(
++        height: (MediaQuery.sizeOf(sheetContext).height * .88)
++            .clamp(320.0, 760.0)
++            .toDouble(),
++        child: AppSettingsPageBody(
++          children: [
++            AppSettingsBackHeader(
++              parentLabel: currentLocale.value.startsWith('ru')
++                  ? 'Назад к заметкам'
++                  : 'Back to Notes',
++              title: notesPinnedCategoriesTitle(),
++              onBack: () => Navigator.of(sheetContext).pop(),
++            ),
++            const SizedBox(height: 12),
++            NotesPinnedCategoriesEditor(
++              onDone: () => Navigator.of(sheetContext).pop(),
++            ),
++          ],
++        ),
++      ),
++    ),
++  );
++}
+diff --git a/lib/features/lists/notes_pinned_categories_preferences.dart b/lib/features/lists/notes_pinned_categories_preferences.dart
+new file mode 100644
+index 0000000..2939c99
+--- /dev/null
++++ b/lib/features/lists/notes_pinned_categories_preferences.dart
+@@ -0,0 +1,205 @@
++import 'dart:convert';
++
++import 'package:flutter/foundation.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++/// Device-local ordered category-bar choices, shared by Notes and Settings.
++/// Persisted local IDs and existing preference keys remain unchanged.
++@immutable
++class NotesPinnedCategories {
++  NotesPinnedCategories(this.mode, Iterable<int> ids)
++    : pinnedIds = List<int>.unmodifiable(ids);
++
++  final String mode;
++  final List<int> pinnedIds;
++
++  bool get isManual => mode == 'manual';
++
++  @override
++  bool operator ==(Object other) =>
++      other is NotesPinnedCategories &&
++      other.mode == mode &&
++      listEquals(other.pinnedIds, pinnedIds);
++
++  @override
++  int get hashCode => Object.hash(mode, Object.hashAll(pinnedIds));
++}
++
++/// One persistence and live-state owner for the three device-local Notes
++/// category-bar keys. No PocketBase writes or user identity migration.
++abstract final class NotesPinnedCategoriesPreferences {
++  static const modeKey = 'list_chip_mode';
++  static const pinnedIdsKey = 'list_pinned_ids';
++  static const legacyPinnedIdsKey = 'pinned_list_chip_ids';
++  static const filterIdKey = 'last_lists_category_id';
++
++  static final current = ValueNotifier<NotesPinnedCategories>(
++    NotesPinnedCategories('frequent', const []),
++  );
++  static final savedRevision = ValueNotifier<int>(0);
++  static int _revision = 0;
++  static Future<void>? _writes;
++
++  static List<int> normalize(
++    Iterable<dynamic> values, {
++    bool Function(int)? exists,
++  }) {
++    final seen = <int>{};
++    return [
++      for (final value in values)
++        if ((value is int ? value : int.tryParse(value.toString()))
++            case final int id)
++          if (id >= 0 && (exists == null || exists(id)) && seen.add(id)) id,
++    ];
++  }
++
++  /// Keep order of retained pins, then append newly picked IDs in selection
++  /// order; removing and selecting a category later adds it to the end.
++  static List<int> mergeSelection(Iterable<int> before, Iterable<int> picked) {
++    final selected = normalize(picked).toSet();
++    return [
++      for (final id in normalize(before))
++        if (selected.remove(id)) id,
++      ...selected,
++    ];
++  }
++
++  static List<int> _decode(String? raw) {
++    if (raw == null || raw.isEmpty) return [];
++    try {
++      final values = jsonDecode(raw);
++      return values is List ? normalize(values) : [];
++    } catch (_) {
++      return [];
++    }
++  }
++
++  static Future<NotesPinnedCategories> load() async {
++    final revision = _revision;
++    final pending = _writes;
++    if (pending != null) await pending;
++    final prefs = await SharedPreferences.getInstance();
++    final mode = prefs.getString(modeKey)?.trim().toLowerCase() == 'manual'
++        ? 'manual'
++        : 'frequent';
++    var raw = prefs.getString(pinnedIdsKey);
++    if (raw == null || raw.isEmpty) {
++      final legacy = prefs.getString(legacyPinnedIdsKey);
++      if (legacy != null && legacy.isNotEmpty) {
++        raw = legacy;
++        // Don't let an asynchronous legacy migration overwrite a newer Save.
++        if (revision == _revision) {
++          unawaitedWrite(
++            _enqueue(() async {
++              if (revision == _revision &&
++                  (prefs.getString(pinnedIdsKey)?.isNotEmpty != true)) {
++                await prefs.setString(pinnedIdsKey, legacy);
++              }
++            }),
++          );
++        }
++      }
++    }
++    if (revision == _revision) {
++      current.value = NotesPinnedCategories(mode, _decode(raw));
++    }
++    return current.value;
++  }
++
++  static Future<int?> loadFilterId() async =>
++      (await SharedPreferences.getInstance()).getInt(filterIdKey);
++
++  static Future<void> setFilterId(int? id) => _enqueue(() async {
++    final prefs = await SharedPreferences.getInstance();
++    final ok = id == null
++        ? await prefs.remove(filterIdKey)
++        : await prefs.setInt(filterIdKey, id);
++    if (!ok) throw StateError('Could not save Notes category filter');
++  });
++
++  /// Synchronous local snapshot first; serialized device persistence follows.
++  /// If frequent is selected, retain manual pins for the next manual edit.
++  static Future<void> save(String mode, Iterable<int> ids) {
++    final previous = current.value;
++    final normalizedMode = mode == 'manual' ? 'manual' : 'frequent';
++    final next = NotesPinnedCategories(
++      normalizedMode,
++      normalizedMode == 'manual' ? normalize(ids) : previous.pinnedIds,
++    );
++    final revision = ++_revision;
++    current.value = next;
++    savedRevision.value++;
++    return _enqueue(() async {
++      final prefs = await SharedPreferences.getInstance();
++      final oldMode = prefs.getString(modeKey);
++      final oldPins = prefs.getString(pinnedIdsKey);
++      final oldFilter = prefs.getInt(filterIdKey);
++      try {
++        if (next.isManual) {
++          if (!(await prefs.setString(
++            pinnedIdsKey,
++            jsonEncode(next.pinnedIds),
++          ))) {
++            throw StateError('Could not save Notes pinned categories');
++          }
++          final active = prefs.getInt(filterIdKey);
++          if (active != null && !next.pinnedIds.contains(active)) {
++            if (!(await prefs.remove(filterIdKey))) {
++              throw StateError(
++                'Could not clear obsolete Notes category filter',
++              );
++            }
++          }
++        }
++        if (!(await prefs.setString(modeKey, next.mode))) {
++          throw StateError('Could not save Notes category mode');
++        }
++      } catch (_) {
++        // SharedPreferences has no multi-key transaction; restore the prior
++        // tuple best-effort before reporting a failed explicit Save.
++        try {
++          if (oldMode == null) {
++            await prefs.remove(modeKey);
++          } else {
++            await prefs.setString(modeKey, oldMode);
++          }
++          if (oldPins == null) {
++            await prefs.remove(pinnedIdsKey);
++          } else {
++            await prefs.setString(pinnedIdsKey, oldPins);
++          }
++          if (oldFilter == null) {
++            await prefs.remove(filterIdKey);
++          } else {
++            await prefs.setInt(filterIdKey, oldFilter);
++          }
++        } catch (_) {}
++        rethrow;
++      }
++    }).catchError((Object error, StackTrace stack) {
++      if (_revision == revision) current.value = previous;
++      Error.throwWithStackTrace(error, stack);
++    });
++  }
++
++  static Future<void> _enqueue(Future<void> Function() work) {
++    final previous = _writes;
++    final next = previous == null
++        ? Future<void>.sync(work)
++        : previous.then((_) => work());
++    final settled = next.catchError((Object _) {});
++    _writes = settled;
++    // Do not retain an already-settled queue forever. While there is an
++    // in-flight write, subsequent operations still serialize behind it.
++    settled.then<void>((_) {
++      if (identical(_writes, settled)) _writes = null;
++    });
++    return next;
++  }
++
++  /// Best-effort background local writes have no second UI owner. Explicit
++  /// settings saves await [save] and display errors through their editor.
++  static void unawaitedWrite(Future<void> write) {
++    write.catchError((Object _) {});
++  }
++}
+diff --git a/lib/features/notes/widgets/note_card.dart b/lib/features/notes/widgets/note_card.dart
+index 15cea01..ab3413e 100644
+--- a/lib/features/notes/widgets/note_card.dart
++++ b/lib/features/notes/widgets/note_card.dart
+@@ -7,6 +7,7 @@ import 'dart:ui' show FontFeature;
+ import 'package:counter/data/models.dart';
+ import 'package:counter/features/notes/notes_glm_surface.dart';
+ import 'package:counter/features/notes/notes_visual_tokens.dart';
++import 'package:counter/features/notes/widgets/note_card_tags.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+ 
+@@ -44,6 +45,8 @@ class NoteCard extends StatelessWidget {
+     required this.onLongPress,
+     required this.onOpenMenu,
+     this.selected = false,
++    this.showListTagsOnCards = false,
++    this.tagDisplayMode = CategoryDisplayMode.letterChip,
+   });
+ 
+   final NoteCardData data;
+@@ -55,11 +58,19 @@ class NoteCard extends StatelessWidget {
+   final VoidCallback onLongPress;
+   final ValueChanged<Offset> onOpenMenu;
+   final bool selected;
++  final bool showListTagsOnCards;
++  final CategoryDisplayMode tagDisplayMode;
+ 
+   @override
+-  Widget build(BuildContext context) => view == NotesLibraryView.grid
++  Widget build(BuildContext context) {
++    final tags = showListTagsOnCards
++        ? noteListTagsForCard(data.task)
++        : const <Tag>[];
++    return view == NotesLibraryView.grid
+       ? _GridCard(
+           data: data,
++          listTags: tags,
++          tagDisplayMode: tagDisplayMode,
+           checkboxesOn: checkboxesOn,
+           selected: selected,
+           onOpen: onOpen,
+@@ -69,6 +80,8 @@ class NoteCard extends StatelessWidget {
+         )
+       : _ListRow(
+           data: data,
++          listTags: tags,
++          tagDisplayMode: tagDisplayMode,
+           checkboxesOn: checkboxesOn,
+           selected: selected,
+           onOpen: onOpen,
+@@ -76,6 +89,7 @@ class NoteCard extends StatelessWidget {
+           onLongPress: onLongPress,
+           onOpenMenu: onOpenMenu,
+         );
++  }
+ }
+ 
+ NotesSectionPalette _categoryPalette(NoteCardData data) =>
+@@ -84,6 +98,8 @@ NotesSectionPalette _categoryPalette(NoteCardData data) =>
+ class _GridCard extends StatelessWidget {
+   const _GridCard({
+     required this.data,
++    required this.listTags,
++    required this.tagDisplayMode,
+     required this.checkboxesOn,
+     required this.selected,
+     required this.onOpen,
+@@ -93,6 +109,8 @@ class _GridCard extends StatelessWidget {
+   });
+ 
+   final NoteCardData data;
++  final List<Tag> listTags;
++  final CategoryDisplayMode tagDisplayMode;
+   final bool checkboxesOn;
+   final bool selected;
+   final VoidCallback onOpen;
+@@ -200,6 +218,11 @@ class _GridCard extends StatelessWidget {
+                 ),
+               ),
+             ),
++            if (listTags.isNotEmpty)
++              Opacity(
++                opacity: isDone ? 0.60 : 1,
++                child: NoteCardTags(tags: listTags, mode: tagDisplayMode),
++              ),
+             const Spacer(),
+             const SizedBox(height: 6),
+             SizedBox(
+@@ -222,6 +245,8 @@ class _GridCard extends StatelessWidget {
+ class _ListRow extends StatelessWidget {
+   const _ListRow({
+     required this.data,
++    required this.listTags,
++    required this.tagDisplayMode,
+     required this.checkboxesOn,
+     required this.selected,
+     required this.onOpen,
+@@ -231,6 +256,8 @@ class _ListRow extends StatelessWidget {
+   });
+ 
+   final NoteCardData data;
++  final List<Tag> listTags;
++  final CategoryDisplayMode tagDisplayMode;
+   final bool checkboxesOn;
+   final bool selected;
+   final VoidCallback onOpen;
+@@ -238,6 +265,17 @@ class _ListRow extends StatelessWidget {
+   final VoidCallback onLongPress;
+   final ValueChanged<Offset> onOpenMenu;
+ 
++  Widget _titleWithTags(Widget title) => listTags.isEmpty
++      ? title
++      : Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            title,
++            NoteCardTags(tags: listTags, mode: tagDisplayMode),
++          ],
++        );
++
+   @override
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+@@ -344,6 +382,8 @@ class _ListRow extends StatelessWidget {
+                               _StatusMeta(data: data),
+                             ],
+                           ),
++                          if (listTags.isNotEmpty)
++                            NoteCardTags(tags: listTags, mode: tagDisplayMode),
+                         ],
+                       ),
+                     ),
+@@ -397,16 +437,18 @@ class _ListRow extends StatelessWidget {
+                   flex: mid ? 145 : 160,
+                   child: Opacity(
+                     opacity: isDone ? 0.60 : 1,
+-                    child: _LifeSelectableText(
+-                      title,
+-                      onTap: onOpen,
+-                      maxLines: 1,
+-                      style: TextStyle(
+-                        fontSize: 14,
+-                        height: 1.3,
+-                        fontWeight: FontWeight.w600,
+-                        decoration: isDone ? TextDecoration.lineThrough : null,
+-                        color: scheme.onSurface,
++                    child: _titleWithTags(
++                      _LifeSelectableText(
++                        title,
++                        onTap: onOpen,
++                        maxLines: 1,
++                        style: TextStyle(
++                          fontSize: 14,
++                          height: 1.3,
++                          fontWeight: FontWeight.w600,
++                          decoration: isDone ? TextDecoration.lineThrough : null,
++                          color: scheme.onSurface,
++                        ),
+                       ),
+                     ),
+                   ),
+diff --git a/lib/features/notes/widgets/note_card_tags.dart b/lib/features/notes/widgets/note_card_tags.dart
+new file mode 100644
+index 0000000..42a269e
+--- /dev/null
++++ b/lib/features/notes/widgets/note_card_tags.dart
+@@ -0,0 +1,71 @@
++import 'package:counter/core/tag_contrast.dart';
++import 'package:counter/core/widgets/chip_component.dart';
++import 'package:counter/data/models.dart';
++import 'package:flutter/gestures.dart' show PointerDeviceKind;
++import 'package:flutter/material.dart';
++
++/// Notes are list-domain tasks. Preserve their existing saved order and
++/// ignore planning-domain tags, even if a stale payload contains both.
++List<Tag> noteListTagsForCard(PlanningTask task) => [
++  for (final tag in task.tags)
++    if (tag.rendersAsChip && TagCatalogScope.list.matchesTag(tag)) tag,
++];
++
++/// Current shared tag-chip visual modes, one horizontally scrollable row.
++/// No new pill style, title, small label or extra space when empty.
++class NoteCardTags extends StatelessWidget {
++  const NoteCardTags({super.key, required this.tags, required this.mode});
++
++  final List<Tag> tags;
++  final CategoryDisplayMode mode;
++
++  static const double verticalGap = 6;
++  static double slotExtent(CategoryDisplayMode mode) =>
++      CategoryChip.compactVisualExtent(mode) + verticalGap;
++
++  @override
++  Widget build(BuildContext context) {
++    if (tags.isEmpty) return const SizedBox.shrink();
++    final scheme = Theme.of(context).colorScheme;
++    return Padding(
++      padding: const EdgeInsets.only(top: verticalGap),
++      child: SizedBox(
++        height: CategoryChip.compactVisualExtent(mode),
++        child: ScrollConfiguration(
++          // Use the app's same mouse/trackpad drag behavior as tag pickers.
++          behavior: ScrollConfiguration.of(context).copyWith(
++            dragDevices: const {
++              PointerDeviceKind.touch,
++              PointerDeviceKind.mouse,
++              PointerDeviceKind.trackpad,
++              PointerDeviceKind.stylus,
++            },
++            scrollbars: false,
++          ),
++          child: SingleChildScrollView(
++            scrollDirection: Axis.horizontal,
++            child: Row(
++              mainAxisSize: MainAxisSize.min,
++              children: [
++                for (var index = 0; index < tags.length; index++) ...[
++                  if (index > 0) const SizedBox(width: 6),
++                  CategoryChip(
++                    mode: mode,
++                    label: tags[index].name.trim().isNotEmpty
++                        ? tags[index].name.trim()
++                        : '#${tags[index].tagId != 0 ? tags[index].tagId : tags[index].wrapperRowId}',
++                    color:
++                        parseTagHexColor(tags[index].color) ?? scheme.primary,
++                    icon: iconForTagKey(tags[index].icon),
++                    compactGlyphLayout: true,
++                    syntheticNoTagsMonochrome: tags[index].tagId == -1,
++                  ),
++                ],
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/features/notes/widgets/notes_library_body.dart b/lib/features/notes/widgets/notes_library_body.dart
+index e9c8b2d..70d2541 100644
+--- a/lib/features/notes/widgets/notes_library_body.dart
++++ b/lib/features/notes/widgets/notes_library_body.dart
+@@ -9,6 +9,8 @@ import 'package:counter/features/notes/note_editor_page.dart';
+ import 'package:counter/features/notes/notes_glm_surface.dart';
+ import 'package:counter/features/notes/notes_visual_tokens.dart';
+ import 'package:counter/features/notes/widgets/note_card.dart';
++import 'package:counter/features/notes/widgets/note_card_tags.dart';
++import 'package:flutter/foundation.dart' show listEquals;
+ import 'package:counter/features/notes/widgets/notes_editor_screen.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+@@ -24,6 +26,8 @@ class NotesLibraryBody extends StatefulWidget {
+     required this.tasks,
+     required this.view,
+     required this.checkboxesOn,
++    this.showListTagsOnCards = false,
++    this.tagDisplayMode = CategoryDisplayMode.letterChip,
+     required this.onTap,
+     required this.onLongPress,
+     this.selectionMode = false,
+@@ -37,6 +41,8 @@ class NotesLibraryBody extends StatefulWidget {
+   final List<PlanningTask> tasks;
+   final NotesLibraryView view;
+   final bool checkboxesOn;
++  final bool showListTagsOnCards;
++  final CategoryDisplayMode tagDisplayMode;
+   final void Function(PlanningTask task) onTap;
+   final void Function(PlanningTask task) onLongPress;
+   final bool selectionMode;
+@@ -66,7 +72,7 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
+   @override
+   void didUpdateWidget(covariant NotesLibraryBody oldWidget) {
+     super.didUpdateWidget(oldWidget);
+-    if (widget.tasks.any(
++    if (!listEquals(oldWidget.tasks, widget.tasks) && widget.tasks.any(
+       (task) => task.createdAt == null || task.updatedAt == null,
+     )) {
+       unawaited(_hydrateTimestamps());
+@@ -249,6 +255,16 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
+ 
+     if (view == NotesLibraryView.grid) {
+       final count = _gridColumnCount(availableWidth);
++      final aspect = availableWidth <= 520 ? 0.82 : 1.0;
++      final hasTags = widget.showListTagsOnCards && cards.any(
++        (card) => noteListTagsForCard(card.task).isNotEmpty,
++      );
++      // Equal-height tiles retain the exact existing preview/content room
++      // when a row of real chips is present. No tag strip for zero-tag cards.
++      final cellWidth = (availableWidth - (count - 1) * 12) / count;
++      final extraHeight = hasTags
++          ? cellWidth / aspect + NoteCardTags.slotExtent(widget.tagDisplayMode)
++          : null;
+       return GridView.builder(
+         physics: const AlwaysScrollableScrollPhysics(),
+         padding: EdgeInsets.only(
+@@ -260,7 +276,8 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
+           crossAxisCount: count,
+           mainAxisSpacing: 12,
+           crossAxisSpacing: 12,
+-          childAspectRatio: availableWidth <= 520 ? 0.82 : 1,
++          childAspectRatio: aspect,
++          mainAxisExtent: extraHeight,
+         ),
+         itemCount: cards.length,
+         itemBuilder: (context, index) => _card(
+@@ -329,6 +346,8 @@ class _NotesLibraryBodyState extends State<NotesLibraryBody> {
+       data: data,
+       view: view,
+       checkboxesOn: widget.checkboxesOn,
++      showListTagsOnCards: widget.showListTagsOnCards,
++      tagDisplayMode: widget.tagDisplayMode,
+       selected: selected || bulkSelected,
+       onOpen: () {
+         if (widget.selectionMode) {
+diff --git a/lib/features/notes/widgets/notes_library_production_shell.dart b/lib/features/notes/widgets/notes_library_production_shell.dart
+index 5056480..09c347c 100644
+--- a/lib/features/notes/widgets/notes_library_production_shell.dart
++++ b/lib/features/notes/widgets/notes_library_production_shell.dart
+@@ -1,10 +1,10 @@
+ // Production Notes library shell; Lists/Brain own data and mutations.
+ 
+ import 'dart:async';
+-import 'dart:convert';
+ 
+ import 'package:counter/core/category_icon_system.dart';
+ import 'package:counter/data/models.dart';
++import 'package:counter/features/lists/notes_pinned_categories_preferences.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/core/widgets/app_icon_button.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+@@ -17,10 +17,6 @@ import 'package:counter/features/notes/notes_glm_surface.dart';
+ import 'package:counter/features/notes/widgets/note_card.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+-import 'package:shared_preferences/shared_preferences.dart';
+-
+-const String _kChipModePrefsKey = 'list_chip_mode';
+-const String _kPinnedIdsPrefsKey = 'list_pinned_ids';
+ 
+ // Folder tabs retain the user's saved order on selection. If a category was
+ // opened externally but is not pinned, append it without displacing other tabs.
+@@ -448,7 +444,7 @@ class _MobileNotesViewMenu extends StatelessWidget {
+               title: Text(adapter.locale == 'ru' ? 'Все настройки заметок' : 'All Notes settings'),
+               onTap: () {
+                 Navigator.of(sheetContext).pop();
+-                openLifeOsNotesSettings(context, onOpenCategoryBar: adapter.onOpenSettings);
++                openLifeOsNotesSettings(context);
+               },
+             ),
+           ]),
+@@ -1065,7 +1061,8 @@ class _NotesPhysicalFolderTabsState extends State<_NotesPhysicalFolderTabs> {
+     super.didUpdateWidget(oldWidget);
+     final local = _localChipIds;
+     if (local == null) return;
+-    if (_sameIds(local, widget.adapter.chipIds)) {
++    if (!_sameIds(oldWidget.adapter.chipIds, widget.adapter.chipIds) ||
++        _sameIds(local, widget.adapter.chipIds)) {
+       _localChipIds = null;
+     }
+   }
+@@ -1086,20 +1083,16 @@ class _NotesPhysicalFolderTabsState extends State<_NotesPhysicalFolderTabs> {
+     );
+     if (!mounted || picked == null) return;
+ 
+-    final selected = Set<int>.from(picked);
+-    final next = <int>[
+-      for (final id in current)
+-        if (selected.remove(id)) id,
+-      ...selected,
+-    ];
+-
+-    final prefs = await SharedPreferences.getInstance();
+-    await prefs.setString(_kChipModePrefsKey, 'manual');
+-    await prefs.setString(_kPinnedIdsPrefsKey, jsonEncode(next));
+-    if (!mounted) return;
+-
++    final next = NotesPinnedCategoriesPreferences.normalize(
++      NotesPinnedCategoriesPreferences.mergeSelection(current, picked),
++      exists: DatabaseService.instance.categoryExists,
++    );
++    // The local view and shared owner update before device persistence.
+     setState(() => _localChipIds = next);
+     widget.onChanged?.call(next);
++    NotesPinnedCategoriesPreferences.unawaitedWrite(
++      NotesPinnedCategoriesPreferences.save('manual', next),
++    );
+     final active = widget.adapter.filterCategoryId;
+     if (active != null && !next.contains(active)) {
+       widget.adapter.onFilterChanged(null);
+diff --git a/lib/features/profile/menu/life_os_notes_settings_page.dart b/lib/features/profile/menu/life_os_notes_settings_page.dart
+index c8c4c2c..0c85d02 100644
+--- a/lib/features/profile/menu/life_os_notes_settings_page.dart
++++ b/lib/features/profile/menu/life_os_notes_settings_page.dart
+@@ -6,13 +6,13 @@ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+ import 'package:counter/features/lists/notes_library_preferences.dart';
++import 'package:counter/features/lists/notes_pinned_categories_editor.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:flutter/material.dart';
+ 
+ /// Real Notes/List preferences shared with the existing local Notes controls.
+ class LifeOsNotesSettingsPage extends StatefulWidget {
+-  const LifeOsNotesSettingsPage({super.key, required this.onOpenCategoryBar});
+-  final VoidCallback onOpenCategoryBar;
++  const LifeOsNotesSettingsPage({super.key});
+ 
+   @override
+   State<LifeOsNotesSettingsPage> createState() =>
+@@ -223,7 +223,7 @@ class _LifeOsNotesSettingsPageState extends State<LifeOsNotesSettingsPage> {
+                         : 'Pinned categories and filters',
+                       leading: AppSettingsMenuIcon(
+                         icon: AppMenuIcons.icon(AppMenuIconRole.folder)),
+-                      onTap: widget.onOpenCategoryBar,
++                      onTap: () => unawaited(openNotesPinnedCategoriesEditor(context)),
+                     ),
+                   ]),
+                   if (_saving) const LinearProgressIndicator(minHeight: 2),
+@@ -244,18 +244,8 @@ class _LifeOsNotesSettingsPageState extends State<LifeOsNotesSettingsPage> {
+ 
+ 
+ /// One canonical Notes settings page, shared by main Menu and contextual views.
+-void openLifeOsNotesSettings(
+-  BuildContext context, {
+-  required VoidCallback onOpenCategoryBar,
+-}) {
++void openLifeOsNotesSettings(BuildContext context) {
+   Navigator.of(context).push<void>(
+-    MaterialPageRoute<void>(
+-      builder: (settingsContext) => LifeOsNotesSettingsPage(
+-        onOpenCategoryBar: () {
+-          Navigator.of(settingsContext).pop();
+-          onOpenCategoryBar();
+-        },
+-      ),
+-    ),
++    MaterialPageRoute<void>(builder: (_) => const LifeOsNotesSettingsPage()),
+   );
+ }
+diff --git a/test/notes_list_tags_owner_preference_test.dart b/test/notes_list_tags_owner_preference_test.dart
+new file mode 100644
+index 0000000..fa3ce67
+--- /dev/null
++++ b/test/notes_list_tags_owner_preference_test.dart
+@@ -0,0 +1,98 @@
++import 'dart:convert';
++
++import 'package:counter/data/database_service.dart';
++import 'package:counter/data/local_sync/sync_manager.dart';
++import 'package:flutter/foundation.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:http/http.dart' as http;
++import 'package:http/testing.dart';
++import 'package:pocketbase/pocketbase.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  test(
++    'list-tag visibility reloads by owner; rapid writes retain last value',
++    () async {
++      const a = 'notesowner00001';
++      const b = 'notesowner00002';
++      final expiry =
++          DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
++          1000;
++      Map<String, dynamic> profile(String owner) => {
++        'id': owner,
++        'user_id': owner,
++        'preferred_timezone': 'UTC',
++      };
++      String tokenFor(String owner) =>
++          'fixture.${base64Url.encode(utf8.encode(jsonEncode({'id': owner, 'exp': expiry})))}.unused';
++      SharedPreferences.setMockInitialValues({});
++      final db = DatabaseService.instance;
++      debugDefaultTargetPlatformOverride = TargetPlatform.android;
++      addTearDown(() async {
++        await SyncManager.instance.dispose();
++        db.clearLocalStateOnSignOut();
++        db.onSessionInvalid = null;
++        debugDefaultTargetPlatformOverride = null;
++      });
++      await http.runWithClient(
++        () async {
++          await db.ensurePocketBaseReady(verifyReachability: false);
++          Future<void> login(String owner) async {
++            await SyncManager.instance.dispose();
++            db.clearLocalStateOnSignOut();
++            await Future<void>.delayed(const Duration(milliseconds: 100));
++            db.pocketBase.authStore.save(
++              tokenFor(owner),
++              RecordModel.fromJson(profile(owner)),
++            );
++            expect(await db.loadInitialData(owner), isTrue);
++            await SyncManager.instance.dispose();
++            await Future<void>.delayed(const Duration(milliseconds: 100));
++            expect(db.pocketBase.authStore.record?.id, owner);
++            expect(db.settings.userId, owner);
++          }
++
++          await login(a);
++          expect(db.settings.showListTagsOnCards, isTrue);
++          await Future.wait([
++            db.persistShowListTagsOnCards(false),
++            db.persistShowListTagsOnCards(true),
++            db.persistShowListTagsOnCards(false),
++          ]);
++          expect(db.settings.showListTagsOnCards, isFalse);
++          final prefs = await SharedPreferences.getInstance();
++          expect(prefs.getBool('lists_show_tags_on_cards_$a'), isFalse);
++          await login(b);
++          expect(db.settings.showListTagsOnCards, isTrue);
++          await db.persistShowListTagsOnCards(true);
++          await login(a);
++          expect(db.settings.showListTagsOnCards, isFalse);
++          expect(prefs.getBool('lists_show_tags_on_cards_$b'), isTrue);
++        },
++        () => MockClient((req) async {
++          http.Response ok(Object body) => http.Response(jsonEncode(body), 200);
++          final path = req.url.path;
++          if (path == '/api/health') return ok({'code': 200, 'message': 'ok'});
++          if (path.endsWith('/profiles/auth-refresh')) {
++            final auth = req.headers['authorization'];
++            final owner = [a, b].singleWhere((id) => tokenFor(id) == auth);
++            return ok({'token': tokenFor(owner), 'record': profile(owner)});
++          }
++          if (path.endsWith('/profiles/records/$a')) return ok(profile(a));
++          if (path.endsWith('/profiles/records/$b')) return ok(profile(b));
++          if (path == '/api/realtime') return http.Response('{}', 404);
++          if (path.startsWith('/api/collections/'))
++            return ok({
++              'items': [],
++              'page': 1,
++              'perPage': 100,
++              'totalItems': 0,
++              'totalPages': 0,
++            });
++          fail('Unexpected fixture request: ${req.method} $path');
++        }),
++      );
++    },
++  );
++}
+diff --git a/test/notes_pinned_categories_preferences_test.dart b/test/notes_pinned_categories_preferences_test.dart
+new file mode 100644
+index 0000000..a8f4fc0
+--- /dev/null
++++ b/test/notes_pinned_categories_preferences_test.dart
+@@ -0,0 +1,302 @@
++import 'package:counter/core/theme.dart';
++import 'package:counter/data/models.dart';
++import 'package:counter/features/lists/lists_chip_bar_settings_sheet.dart';
++import 'package:counter/features/lists/notes_pinned_categories_editor.dart';
++import 'package:counter/features/lists/notes_pinned_categories_preferences.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
++import 'package:counter/shared/categories/tree/category_tree_body.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++final roots = [
++  CategoryRule(
++    id: 1,
++    name: 'Work',
++    children: [
++      CategoryRule(id: 2, name: 'Meetings'),
++      CategoryRule(id: 3, name: 'Writing'),
++    ],
++  ),
++  CategoryRule(id: 4, name: 'Health'),
++];
++
++void wireTree() {
++  CategoryTreeSource.getChildrenOf = (id) => id == null
++      ? roots
++      : id == 1
++      ? roots.first.children!
++      : [];
++  CategoryTreeSource.categoryStream = () => Stream.value(roots);
++  CategoryTreeSource.categoryExists = (id) => [1, 2, 3, 4].contains(id);
++  CategoryTreeSource.pathFromRootToLocalId = (id) =>
++      id == 2 || id == 3 ? [1, id] : [id];
++  CategoryTreeSource.getCategoryPath = (id) =>
++      {1: 'Work', 2: 'Work > Meetings', 3: 'Work > Writing', 4: 'Health'}[id] ??
++      '';
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  setUpAll(() async {
++    final font = FontLoader('Onest');
++    font.addFont(rootBundle.load('assets/fonts/Onest-Variable.ttf'));
++    await font.load();
++  });
++  setUp(() {
++    currentLocale.value = 'en';
++    wireTree();
++  });
++  tearDown(() {
++    CategoryTreeSource.getChildrenOf = null;
++    CategoryTreeSource.categoryStream = null;
++    CategoryTreeSource.categoryExists = null;
++    CategoryTreeSource.pathFromRootToLocalId = null;
++    CategoryTreeSource.getCategoryPath = null;
++  });
++
++  test(
++    'existing device keys, legacy migration, order and manual filter invalidation',
++    () async {
++      SharedPreferences.setMockInitialValues({
++        NotesPinnedCategoriesPreferences.modeKey: 'manual',
++        NotesPinnedCategoriesPreferences.legacyPinnedIdsKey: '[3,"1",3,2]',
++        NotesPinnedCategoriesPreferences.filterIdKey: 1,
++      });
++      final initial = await NotesPinnedCategoriesPreferences.load();
++      expect(initial.pinnedIds, [3, 1, 2]);
++      final save = NotesPinnedCategoriesPreferences.save('manual', [
++        3,
++        2,
++        4,
++        2,
++      ]);
++      expect(NotesPinnedCategoriesPreferences.current.value.pinnedIds, [
++        3,
++        2,
++        4,
++      ]);
++      await save;
++      final prefs = await SharedPreferences.getInstance();
++      expect(
++        prefs.getString(NotesPinnedCategoriesPreferences.pinnedIdsKey),
++        '[3,2,4]',
++      );
++      expect(
++        prefs.getString(NotesPinnedCategoriesPreferences.modeKey),
++        'manual',
++      );
++      expect(
++        prefs.getInt(NotesPinnedCategoriesPreferences.filterIdKey),
++        isNull,
++      );
++
++      await NotesPinnedCategoriesPreferences.save('frequent', [1]);
++      expect(NotesPinnedCategoriesPreferences.current.value.pinnedIds, [
++        3,
++        2,
++        4,
++      ]);
++      expect(
++        prefs.getString(NotesPinnedCategoriesPreferences.pinnedIdsKey),
++        '[3,2,4]',
++      );
++      await prefs.reload();
++      final restored = await NotesPinnedCategoriesPreferences.load();
++      expect(restored.mode, 'frequent');
++      expect(restored.pinnedIds, [3, 2, 4]);
++    },
++  );
++
++  test(
++    'serialized rapid saves and reload retain newest order without stale overwrite',
++    () async {
++      SharedPreferences.setMockInitialValues({
++        NotesPinnedCategoriesPreferences.modeKey: 'manual',
++        NotesPinnedCategoriesPreferences.pinnedIdsKey: '[2,4]',
++      });
++      await NotesPinnedCategoriesPreferences.load();
++      final stale = NotesPinnedCategoriesPreferences.load();
++      final one = NotesPinnedCategoriesPreferences.save('manual', [4, 3]);
++      final two = NotesPinnedCategoriesPreferences.save('frequent', []);
++      final three = NotesPinnedCategoriesPreferences.save('manual', [3, 1, 4]);
++      expect(NotesPinnedCategoriesPreferences.current.value.pinnedIds, [
++        3,
++        1,
++        4,
++      ]);
++      await Future.wait<void>([one, two, three]);
++      await stale;
++      final prefs = await SharedPreferences.getInstance();
++      expect(
++        prefs.getString(NotesPinnedCategoriesPreferences.modeKey),
++        'manual',
++      );
++      expect(
++        prefs.getString(NotesPinnedCategoriesPreferences.pinnedIdsKey),
++        '[3,1,4]',
++      );
++      expect((await NotesPinnedCategoriesPreferences.load()).pinnedIds, [
++        3,
++        1,
++        4,
++      ]);
++    },
++  );
++
++  testWidgets('actual pinned editor tree Save/Cancel and parent return', (
++    tester,
++  ) async {
++    SharedPreferences.setMockInitialValues({
++      NotesPinnedCategoriesPreferences.modeKey: 'manual',
++      NotesPinnedCategoriesPreferences.pinnedIdsKey: '[2,4]',
++      NotesPinnedCategoriesPreferences.filterIdKey: 2,
++    });
++    await tester.runAsync(() async {
++      final loaded = await NotesPinnedCategoriesPreferences.load();
++      expect(loaded.mode, 'manual');
++      expect(loaded.pinnedIds, [2, 4]);
++    });
++    tester.view.physicalSize = const Size(390, 844);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetPhysicalSize);
++    addTearDown(tester.view.resetDevicePixelRatio);
++    await tester.pumpWidget(
++      MaterialApp(
++        theme: appLightTheme,
++        home: Scaffold(
++          body: Builder(
++            builder: (context) => TextButton(
++              child: const Text('Notes settings'),
++              onPressed: () => openNotesPinnedCategoriesEditor(context),
++            ),
++          ),
++        ),
++      ),
++    );
++    await tester.tap(find.text('Notes settings'));
++    await tester.pumpAndSettle();
++    expect(find.byType(NotesPinnedCategoriesEditor), findsOneWidget);
++    for (var i = 0; i < 10; i++) {
++      await tester.runAsync(
++        () => Future<void>.delayed(const Duration(milliseconds: 10)),
++      );
++      await tester.pump(const Duration(milliseconds: 20));
++      if (find.byType(CategoryTreeBody).evaluate().isNotEmpty) break;
++    }
++    expect(find.byType(CategoryTreeBody), findsOneWidget);
++    expect(find.text(t('en', 'lists_export_text')), findsNothing);
++    expect(find.text(t('en', 'lists_manage_tags')), findsNothing);
++    expect(find.text(t('en', 'lists_show_list_tags')), findsNothing);
++    await tester.tap(find.byIcon(Icons.chevron_right_rounded).first);
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Meetings').last);
++    await tester.pump();
++    await tester.tap(find.text('Writing').last);
++    await tester.pump();
++    await tester.ensureVisible(find.text(t('en', 'save')).last);
++    await tester.tap(find.text(t('en', 'save')).last);
++    for (var i = 0; i < 30; i++) {
++      await tester.pump(const Duration(milliseconds: 20));
++      await tester.runAsync(
++        () => Future<void>.delayed(const Duration(milliseconds: 10)),
++      );
++      if (find.byType(NotesPinnedCategoriesEditor).evaluate().isEmpty) break;
++    }
++    await tester.pump(const Duration(milliseconds: 350));
++    expect(find.byType(NotesPinnedCategoriesEditor), findsNothing);
++    expect(find.text('Notes settings'), findsOneWidget);
++    final prefs = await SharedPreferences.getInstance();
++    expect(
++      prefs.getString(NotesPinnedCategoriesPreferences.pinnedIdsKey),
++      '[4,3]',
++    );
++    expect(prefs.getInt(NotesPinnedCategoriesPreferences.filterIdKey), isNull);
++
++    await tester.tap(find.text('Notes settings'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Work').last);
++    await tester.pump();
++    await tester.ensureVisible(find.text(t('en', 'cancel')).last);
++    await tester.tap(find.text(t('en', 'cancel')).last);
++    await tester.pumpAndSettle();
++    expect(
++      prefs.getString(NotesPinnedCategoriesPreferences.pinnedIdsKey),
++      '[4,3]',
++    );
++    expect(NotesPinnedCategoriesPreferences.current.value.pinnedIds, [4, 3]);
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets(
++    'mixed Lists menu draft retained across mode changes, save callback exact',
++    (tester) async {
++      tester.view.physicalSize = const Size(320, 640);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetPhysicalSize);
++      addTearDown(tester.view.resetDevicePixelRatio);
++      (String, List<int>, String, bool)? saved;
++      await tester.pumpWidget(
++        MaterialApp(
++          theme: appLightTheme,
++          home: Scaffold(
++            body: Builder(
++              builder: (context) => TextButton(
++                child: const Text('Open local menu'),
++                onPressed: () => showListsChipBarSettingsSheet(
++                  context: context,
++                  locale: 'en',
++                  initialChipMode: 'frequent',
++                  initialPinnedChipIds: [2, 4],
++                  initialCompletionBehavior: 'hide',
++                  initialShowTags: false,
++                  displayFlat: [],
++                  applyCompletionLayout: (rows, _) => rows,
++                  sanitizeCategoryIds: (ids) => ids,
++                  onSaved: (mode, ids, completion, showTags) async {
++                    saved = (mode, ids, completion, showTags);
++                  },
++                ),
++              ),
++            ),
++          ),
++        ),
++      );
++      await tester.tap(find.text('Open local menu'));
++      await tester.pumpAndSettle();
++      final dropdown = find.byType(DropdownButtonFormField<String>);
++      await tester.ensureVisible(dropdown);
++      await tester.tap(dropdown);
++      await tester.pumpAndSettle();
++      await tester.tap(find.text(t('en', 'lists_completion_bottom')).last);
++      await tester.pumpAndSettle();
++      final tags = find.byType(Switch);
++      await tester.ensureVisible(tags);
++      await tester.tap(tags);
++      await tester.pumpAndSettle();
++      expect(tester.widget<Switch>(tags).value, isTrue);
++      final manual = find.text(t('en', 'lists_chip_mode_manual')).last;
++      await tester.ensureVisible(manual);
++      await tester.tap(manual);
++      await tester.pumpAndSettle();
++      final auto = find.text(t('en', 'lists_chip_mode_frequent')).last;
++      await tester.ensureVisible(auto);
++      await tester.tap(auto);
++      await tester.pumpAndSettle();
++      expect(tester.widget<Switch>(tags).value, isTrue);
++      expect(find.text(t('en', 'lists_export_text')), findsOneWidget);
++      expect(find.text(t('en', 'lists_manage_tags')), findsOneWidget);
++      final save = find.text(t('en', 'save')).last;
++      await tester.ensureVisible(save);
++      await tester.tap(save);
++      await tester.pumpAndSettle();
++      expect(saved?.$1, 'frequent');
++      expect(saved?.$2, [2, 4]);
++      expect(saved?.$3, 'bottom');
++      expect(saved?.$4, isTrue);
++      expect(tester.takeException(), isNull);
++    },
++  );
++}
+diff --git a/test/notes_show_list_tags_on_cards_test.dart b/test/notes_show_list_tags_on_cards_test.dart
+new file mode 100644
+index 0000000..c6aafa9
+--- /dev/null
++++ b/test/notes_show_list_tags_on_cards_test.dart
+@@ -0,0 +1,281 @@
++import 'package:counter/core/shell_layout_state.dart';
++import 'package:counter/core/theme.dart';
++import 'package:counter/core/widgets/chip_component.dart';
++import 'package:counter/data/database_service.dart';
++import 'package:counter/data/models.dart';
++import 'package:counter/features/lists/lists_view.dart';
++import 'package:counter/features/notes/note_editor_page.dart';
++import 'package:counter/features/notes/widgets/note_card.dart';
++import 'package:counter/features/notes/widgets/note_card_tags.dart';
++import 'package:counter/features/notes/widgets/notes_library_body.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:intl/date_symbol_data_local.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++const listA = Tag(
++  tagId: 1,
++  name: 'First',
++  color: '#205DBA',
++  icon: 'work',
++  domain: 'list',
++);
++const listB = Tag(
++  tagId: 2,
++  name: 'Second',
++  color: '#D64F55',
++  icon: 'star',
++  domain: 'list',
++);
++const planOnly = Tag(
++  tagId: 3,
++  name: 'Plan only',
++  color: '#3A913F',
++  icon: 'work',
++  domain: 'plan',
++);
++
++PlanningTask note(String id, {List<Tag> tags = const []}) => PlanningTask(
++  id: id == 'fixture-note' ? 1 : 2,
++  title: id == 'fixture-note' ? 'Example' : 'No tags',
++  categoryId: 1,
++  dateKey: '',
++  planRowId: id,
++  notesDeltaJson: const NoteDocument(
++    blocks: [
++      NoteBlock(
++        id: 'body',
++        type: NoteBlockType.paragraph,
++        text: 'Note contents',
++      ),
++    ],
++  ).encode(),
++  tags: tags,
++  createdAt: DateTime.utc(2026, 12, 30, 9, 0),
++  updatedAt: DateTime.utc(2026, 12, 30, 10, 0),
++);
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  setUpAll(() async {
++    final font = FontLoader('Onest');
++    font.addFont(rootBundle.load('assets/fonts/Onest-Variable.ttf'));
++    await font.load();
++    await initializeDateFormatting('en_US');
++    await initializeDateFormatting('ru_RU');
++    final messenger =
++        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
++    messenger.setMockMethodCallHandler(
++      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
++      (call) async => ['none'],
++    );
++    messenger.setMockMethodCallHandler(
++      const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
++      (call) async => null,
++    );
++  });
++  setUp(() {
++    currentLocale.value = 'en';
++    SharedPreferences.setMockInitialValues({});
++    DatabaseService.instance.clearLocalStateOnSignOut();
++  });
++  tearDown(() {
++    DatabaseService.debugAuthUserIdForTests = null;
++    DatabaseService.instance.debugResetRecordBrainTestHarness();
++    DatabaseService.instance.clearLocalStateOnSignOut();
++  });
++
++  test('list-domain only, no empty/plan-domain tag strip', () {
++    final task = note('fixture-note', tags: [listA, planOnly, listB]);
++    expect(noteListTagsForCard(task), [listA, listB]);
++    expect(noteListTagsForCard(note('zero', tags: [planOnly])), isEmpty);
++    expect(noteListTagsForCard(note('zero')), isEmpty);
++  });
++
++  testWidgets(
++    'actual ListsPage settings stream drives visible tags immediately',
++    (t) async {
++      t.view.physicalSize = const Size(390, 844);
++      t.view.devicePixelRatio = 1;
++      addTearDown(t.view.resetPhysicalSize);
++      addTearDown(t.view.resetDevicePixelRatio);
++      final db = DatabaseService.instance;
++      // Keep initial fixture offline; no auth/client or real network access.
++      db.applyOptimisticPlanningTask(
++        note('fixture-note', tags: [listA, planOnly, listB]),
++      );
++      db.applyOptimisticPlanningTask(note('zero'));
++      expect(db.getBacklogPlansSnapshot(includeCompleted: true).length, 2);
++      await t.runAsync(() async {
++        await SharedPreferences.getInstance();
++      });
++      final shell = ShellLayoutController()..applyShellFrame(3);
++      final active = ValueNotifier<int>(3);
++      addTearDown(shell.dispose);
++      addTearDown(active.dispose);
++      await t.pumpWidget(
++        MaterialApp(
++          theme: appLightTheme,
++          home: ShellLayoutScope(
++            controller: shell,
++            child: ListsPage(activeTab: active),
++          ),
++        ),
++      );
++      for (var i = 0; i < 20; i++) {
++        await t.runAsync(
++          () => Future<void>.delayed(const Duration(milliseconds: 10)),
++        );
++        await t.pump(const Duration(milliseconds: 20));
++        if (find.byType(NotesLibraryBody).evaluate().isNotEmpty) break;
++      }
++      expect(find.byType(NotesLibraryBody), findsOneWidget);
++      expect(find.byType(NoteCardTags), findsOneWidget);
++      expect(find.text('First'), findsOneWidget);
++      expect(find.text('Second'), findsOneWidget);
++      expect(find.text('Plan only'), findsNothing);
++      DatabaseService.debugAuthUserIdForTests = 'testowner000001';
++      final off = db.persistShowListTagsOnCards(false);
++      await t.pump(const Duration(milliseconds: 40));
++      expect(find.byType(NoteCardTags), findsNothing);
++      expect(find.text('Example'), findsOneWidget);
++      await t.pump();
++      await off;
++      final a = db.persistShowListTagsOnCards(true);
++      final b = db.persistShowListTagsOnCards(false);
++      final c = db.persistShowListTagsOnCards(true);
++      await t.pump(const Duration(milliseconds: 40));
++      expect(find.byType(NoteCardTags), findsOneWidget);
++      await t.pump();
++      await Future.wait([a, b, c]);
++      final prefs = await SharedPreferences.getInstance();
++      expect(prefs.getBool('lists_show_tags_on_cards_testowner000001'), isTrue);
++      expect(t.takeException(), isNull);
++      await t.pumpWidget(const SizedBox.shrink());
++      DatabaseService.debugAuthUserIdForTests = null;
++      db.clearLocalStateOnSignOut();
++      await t.pump(const Duration(milliseconds: 500));
++      await t.pump(const Duration(seconds: 3));
++    },
++  );
++
++  testWidgets(
++    'actual library grid/list retains appearance for every chip mode, no blank strip',
++    (t) async {
++      final db = DatabaseService.instance;
++      db.debugActivateRecordBrainTestHarness(
++        userId: 'fixture',
++        categories: [CategoryRule(id: 1, name: 'Work', iconKey: 'work')],
++      );
++      final tasks = [
++        note('fixture-note', tags: [listA, planOnly, listB]),
++        note('zero'),
++      ];
++      for (final width in [320.0, 390.0, 900.0, 1440.0]) {
++        t.view.physicalSize = Size(width, 900);
++        t.view.devicePixelRatio = 1;
++        for (final view in NotesLibraryView.values) {
++          for (final theme in [appLightTheme, appDarkTheme]) {
++            for (final mode in CategoryDisplayMode.values) {
++              Widget tree(bool visible) => MaterialApp(
++                theme: theme,
++                home: Scaffold(
++                  body: NotesLibraryBody(
++                    tasks: tasks,
++                    view: view,
++                    checkboxesOn: true,
++                    showListTagsOnCards: visible,
++                    tagDisplayMode: mode,
++                    onTap: (_) {},
++                    onLongPress: (_) {},
++                  ),
++                ),
++              );
++              await t.pumpWidget(tree(true));
++              await t.pump();
++              expect(find.byType(NoteCardTags), findsOneWidget);
++              final strip = find.byType(NoteCardTags);
++              final chips = t.widgetList<CategoryChip>(
++                find.descendant(of: strip, matching: find.byType(CategoryChip)),
++              );
++              expect(chips.map((c) => c.label).toList(), ['First', 'Second']);
++              expect(chips.every((c) => c.mode == mode), isTrue);
++              expect(
++                t.takeException(),
++                isNull,
++                reason: 'ON $width/$view/$mode/${theme.brightness}',
++              );
++              await t.pumpWidget(tree(false));
++              await t.pump();
++              expect(find.byType(NoteCardTags), findsNothing);
++              expect(find.text('Example'), findsOneWidget);
++              expect(
++                t.takeException(),
++                isNull,
++                reason: 'OFF $width/$view/$mode',
++              );
++            }
++          }
++        }
++      }
++      await t.pumpWidget(const SizedBox.shrink());
++      t.view.resetPhysicalSize();
++      t.view.resetDevicePixelRatio();
++    },
++  );
++
++  testWidgets(
++    'desktop selected editor stays mounted, sidebar shares tag preference',
++    (t) async {
++      t.view.physicalSize = const Size(1440, 900);
++      t.view.devicePixelRatio = 1;
++      addTearDown(t.view.resetPhysicalSize);
++      addTearDown(t.view.resetDevicePixelRatio);
++      final db = DatabaseService.instance;
++      db.debugActivateRecordBrainTestHarness(
++        userId: 'fixture',
++        categories: [CategoryRule(id: 1, name: 'Work', iconKey: 'work')],
++      );
++      final task = note('fixture-note', tags: [listA, listB, planOnly]);
++      final visible = ValueNotifier(true);
++      addTearDown(visible.dispose);
++      await t.pumpWidget(
++        MaterialApp(
++          theme: appLightTheme,
++          home: Scaffold(
++            body: ValueListenableBuilder<bool>(
++              valueListenable: visible,
++              builder: (context, show, _) => NotesLibraryBody(
++                tasks: [task, note('zero')],
++                view: NotesLibraryView.grid,
++                checkboxesOn: false,
++                showListTagsOnCards: show,
++                onTap: (_) {},
++                onLongPress: (_) {},
++              ),
++            ),
++          ),
++        ),
++      );
++      await t.pump();
++      await t.tap(find.text('Example').first);
++      await t.pump();
++      await t.pump(const Duration(milliseconds: 300));
++      expect(find.byType(NoteEditorPage), findsOneWidget);
++      final editorState = t.state(find.byType(NoteEditorPage));
++      expect(find.byType(NoteCardTags), findsOneWidget);
++      visible.value = false;
++      await t.pump();
++      expect(find.byType(NoteCardTags), findsNothing);
++      expect(t.state(find.byType(NoteEditorPage)), same(editorState));
++      visible.value = true;
++      await t.pump();
++      expect(find.byType(NoteCardTags), findsOneWidget);
++      expect(t.state(find.byType(NoteEditorPage)), same(editorState));
++      expect(t.takeException(), isNull);
++      await t.pumpWidget(const SizedBox.shrink());
++    },
++  );
++}

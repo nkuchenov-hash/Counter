@@ -1,0 +1,7 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/picker-review/test/component_library_category_icon_picker_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: review store normalizes existing artwork aliases and empty favorites
+00:00 +1: actual picker 390: search, favorite, fill, cancel, apply; no plugin
+00:11 +2: actual picker 1440: search, favorite, fill, cancel, apply; no plugin
+00:19 +3: (tearDownAll)
+00:20 +3: All tests passed!

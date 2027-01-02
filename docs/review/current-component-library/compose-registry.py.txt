@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Conservative resolved widget composition; do not follow data/service callback graphs."""
+from pathlib import Path
+from collections import defaultdict,deque,Counter
+import json,re,hashlib
+D=Path(__file__).parent
+U=json.loads((D/'registry-usage.json').read_text()); G=json.loads((D/'resolved-graph.json').read_text())
+N={n['id']:n for n in G['nodes']}; O=defaultdict(list)
+for e in G['edges']:O[e['from']].append(e)
+rows=U['declarations']; R={r['declaration']['id']:r for r in rows if r.get('declaration') and r['kind'] in ('widget','entry')}
+widgets={i for i,n in N.items() if n['kind']=='CLASS' and 'Widget' in n.get('supertypes',[])}
+states={i for i,n in N.items() if n['kind']=='CLASS' and 'State' in n.get('supertypes',[])}
+state_owner={}
+for e in G['edges']:
+ if e['kind']=='instantiate' and e['to'] in states and N[e['from']]['name']=='createState':
+  owner=N[e['from']].get('owner')
+  if owner in widgets:state_owner[e['to']]=owner
+
+def own(i):
+ n=N[i]; o=n.get('owner') or i
+ return state_owner.get(o,o)
+def loc(e):return {'path':e['file'],'line':e['line'],'kind':e['kind'],'sourceOwner':(N[e['from']].get('enclosing') or '')+'.'+N[e['from']]['name'],'guards':e['guards']}
+repo=Path('/tmp/lifeos-button-baseline-checkout'); sources={}
+for n in N.values():
+ f=n['file']
+ if f not in sources:sources[f]=(repo/f).read_text()
+# Explicit widget-returning top-level helpers are permitted; arbitrary data methods are not.
+def ui_helper(i):
+ n=N[i]
+ if n['kind'] not in ('FUNCTION','METHOD','GETTER'):return False
+ f=n['file']
+ if not f.startswith(('lib/features/','lib/core/widgets/','lib/shared/','lib/app/shell/')):return False
+ p=n.get('declarationOffset',n['offset']); prefix=sources[f][p:n['offset']]
+ return bool(re.search(r'\b(?:Widget|StatelessWidget|StatefulWidget|[A-Za-z]+Widget|List\s*<\s*Widget\s*>|Future\s*<\s*Widget\s*>)\s+(?:get\s+)?$',prefix.strip()+' '))
+all_roots=widgets|set(i for i,r in R.items() if r['kind']=='entry')
+DIRE=defaultdict(dict); visited_owners={}
+for root in all_roots:
+ owner=root; todo=deque([root]);seen=set()
+ while todo:
+  x=todo.popleft()
+  if x in seen:continue
+  seen.add(x)
+  for e in O[x]:
+   t=e['to'];k=e['kind'];n=N[t]
+   if (k=='instantiate' or k=='constructor tear-off') and t in widgets and t!=root:
+    DIRE[root][(t,e['file'],e['offset'])]=(t,loc(e));continue
+   if k in ('invoke','reference') and t in R and R[t]['kind']=='entry' and t!=root:
+    DIRE[root][(t,e['file'],e['offset'])]=(t,loc(e));continue
+   if k in ('instantiate','framework lifecycle','initializer','invoke','reference','constructor','construct class','super constructor') and own(t)==owner:
+    todo.append(t);continue
+   if k in ('invoke','reference') and ui_helper(t) and n['file']==N[root]['file']:
+    todo.append(t)
+ visited_owners[root]=seen
+# Nearest catalog component through local widget wrappers. Preserve each call site and wrapper identity.
+C={};REV=defaultdict(list)
+for root in all_roots:
+ queue=deque([(root,[])]); visited={root}; found={}; local={}
+ while queue:
+  current,via=queue.popleft()
+  for t,e in DIRE[current].values():
+   if t==root:continue
+   if t in R:
+    key=(t,e['path'],e['line'],e['kind']);found.setdefault(key,{'target':t,**e,'via':via});continue
+   if t not in local:local[t]={'name':N[t]['name'],'file':N[t]['file'],'call':e}
+   if t not in visited:
+    visited.add(t);queue.append((t,via+[{'name':N[t]['name'],'file':N[t]['file']}]))
+ C[root]={'children':list(found.values()),'localWrappers':list(local.values())}
+ if root in R:
+  for e in found.values():REV[e['target']].append({'parent':root,**{k:v for k,v in e.items() if k!='target'}})
+# Route composition only: do not walk into a different registered screen root.
+route_roots={x['root']:label for label,x in U['summary']['routes'].items() if x['verified']}
+route_paths=defaultdict(dict)
+for root,label in route_roots.items():
+ q=deque([(root,[])]) ; seen={root}
+ while q:
+  x,path=q.popleft()
+  if x in R:route_paths[x][label]=path
+  for e in C.get(x,{}).get('children',[]):
+   t=e['target']
+   if t in seen or (t in route_roots and t!=root):continue
+   seen.add(t);q.append((t,path+[e]))
+# SDK calls intentionally separate syntactic evidence; exact locations from declaration source spans.
+rawpat=re.compile(r'\b(ListTile|ExpansionTile|ElevatedButton|OutlinedButton|FilledButton|TextButton|IconButton|TextField|TextFormField|CheckboxListTile|Checkbox|RadioListTile|Radio|SwitchListTile|Switch|Slider|RangeSlider|DropdownButtonFormField|DropdownButton|DropdownMenu|PopupMenuButton|SegmentedButton|CalendarDatePicker|AlertDialog|SimpleDialog|InputChip|FilterChip|ChoiceChip|ActionChip|Chip|InkWell|GestureDetector|Card|AppBar|BottomNavigationBar|NavigationBar|NavigationRail|TabBar)\s*(?:<[^>\n]+>)?\s*(?:\.\w+)?\s*\(')
+byfile=defaultdict(list)
+for i,n in N.items():
+ if n['kind'] in ('FUNCTION','METHOD','CONSTRUCTOR','GETTER','SETTER','FIELD','CLASS','MIXIN'):byfile[n['file']].append((n.get('declarationOffset',n['offset']),i))
+import bisect
+raw_by_owner=defaultdict(list)
+for f,seq in byfile.items():
+ seq.sort();offs=[v[0] for v in seq];src=sources[f]
+ for m in rawpat.finditer(src):
+  ix=bisect.bisect_right(offs,m.start())-1
+  if ix<0:continue
+  n=seq[ix][1];own_id=own(n)
+  if own_id in all_roots or n in all_roots:
+   raw_by_owner[own_id].append({'primitive':m.group(1),'path':f,'line':src.count('\n',0,m.start())+1,'kind':'source-syntactic SDK candidate; not resolver proof'})
+# Machine friendly, IDs exact source+name not unstable line in candidate.
+def key(i):return N[i]['file']+'::'+N[i]['name']
+def short(e,field):
+ return {field:key(e[field]),'path':e['path'],'line':e['line'],'kind':e['kind'],'sourceOwner':e['sourceOwner'],**({'via':e['via']} if e.get('via') else {}),**({'guards':e['guards']} if e.get('guards') else {})}
+entries=[]
+for i,r in R.items():
+ child=C.get(i,{}).get('children',[])
+ entries.append({'id':key(i),'name':r['name'],'file':r['file'],'classification':r['classification'],'family':r['designFamily'],'children':[short(e,'target') for e in child],'parents':[short(e,'parent') for e in REV[i]],'routes':{label:[short(e,'target') for e in path] for label,path in route_paths[i].items()},'localWrappers':C.get(i,{}).get('localWrappers',[]),'sdkPrimitiveCandidates':raw_by_owner[i]})
+byid={x['id']:x for x in entries}
+# Visibility keeps all audited rows; actual per-screen component relations use the composition graph above.
+vis=[]
+for r in rows:
+ id=r['file']+'::'+r['name'];c=byid.get(id,{})
+ proof=r.get('regularProof') or r.get('conditionalProof') or r.get('adminProof') or {}
+ refs=r.get('runtimeRefs',[])
+ vis.append({'id':id,'name':r['name'],'file':r['file'],'line':r.get('declaration',{}).get('line',r['indexLine']),'classification':r['classification'],'kind':r['kind'],'family':r['designFamily'],'defaultVisible':r['defaultVisible'],'familyVariant':r.get('visibleInDefaultFamilyVariants',False),'visualReference':r['visualReference'],'proof':(proof.get('edges') or [None])[-1], 'directReferences':len(refs),'routes':list(c.get('routes',{})),'children':sorted(set(e['target'] for e in c.get('children',[]))),'parents':sorted(set(e['parent'] for e in c.get('parents',[])))})
+meta={'baseline':U['summary']['baseline'],'counts':U['summary']['classifications'],'defaultVisualFamilies':U['summary']['defaultVisibleFamilies'],'routeSemantics':'Conservative resolved UI-only composition; stops at other screen roots and data callback graph. Empty route list is not proof of no runtime usage; reachability classification independent. SDK primitive candidates source-only, separate.','entries':vis}
+(D/'registry-visibility.json').write_text(json.dumps(meta,ensure_ascii=False,separators=(',',':')))
+(D/'registry-composition.json').write_text(json.dumps({'baseline':U['summary']['baseline'],'entries':entries,'routes':U['summary']['routes'],'limits':meta['routeSemantics']},ensure_ascii=False,indent=2))
+print('composition',len(entries),'roots',len(all_roots),'state owners',len(state_owner),'relations',sum(len(e['children']) for e in entries),'reverse',sum(len(e['parents']) for e in entries),'sdk candidates',sum(len(e['sdkPrimitiveCandidates']) for e in entries))
+for label in route_roots.values():print(label, sum(label in x['routes'] for x in entries))
+for n in ['TimelineSwipeWrapper','TimelineDayCardList','LifeOsSettingsTabsPage','AppButton','AppSettingsNavigationGroup','AppSettingsRow']:
+ for x in entries:
+  if x['name']==n:print(n,'children',sorted(set(v['target'].split('::')[-1] for v in x['children'])),'routes',list(x['routes']))

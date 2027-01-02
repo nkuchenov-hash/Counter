@@ -1,0 +1,117 @@
+from pathlib import Path
+import re,json
+r=Path('/tmp/lifeos-component-library-20261230');lib=r/'lib'
+allfiles={p.relative_to(r).as_posix():p.read_text(errors='replace') for p in lib.rglob('*.dart')}
+roots=['lib/core/widgets/','lib/shared/','lib/features/shared/']
+extra=['lib/core/app_control_tokens.dart','lib/core/app_colors.dart','lib/core/theme.dart','lib/core/app_semantic_colors.dart','lib/core/category_icon_system.dart','lib/core/category_icon_search.dart','lib/core/shell_adaptive.dart','lib/features/planning/settings/planning_timeline_bounds_sheet.dart','lib/features/settings/categories/category_icon_collection_preference.dart','lib/features/settings/categories/category_icon_picker.dart','lib/app/shell/desktop/shell_side_navigation.dart','lib/app/shell/phone/shell_bottom_navigation.dart','lib/app/shell/phone/phone_shell_frame.dart','lib/features/notes/widgets/notes_canonical_components.dart','lib/features/dev/component_lab_view.dart']
+# Explicitly catalog actual public Widget declarations from shared layers. Library
+# subcomponents in part files are identified as such; they are not falsely
+# presented as independent canonical controls.
+selected={p:s for p,s in allfiles.items() if any(p.startswith(prefix) for prefix in roots) or p in extra}
+public_widgets=[]
+for p,s in selected.items():
+ for m in re.finditer(r'^class ([A-Z]\w+)\s+extends\s+(\w+)',s,re.M):
+  if m[2] not in ('StatefulWidget','StatelessWidget','InheritedWidget','ProxyWidget','SingleChildRenderObjectWidget','MultiChildRenderObjectWidget','RenderObjectWidget','PreferredSizeWidget','ReorderableDragStartListener'):continue
+  public_widgets.append((m[1],p,m.start(),m.group(0),'widget'))
+# prior known exported entry points and owner concepts, explicitly distinguished.
+helpers=['showConfirmDialog','showAppDateOnlyPicker','showAppTimeOnlyPicker','showOmniDateTimePickerDialog','showCategoryTreeSheet','showCategoryIconPicker','showTimezoneQuickPicker','CategoryIconStore','CategorySvgIcon','AppControlTokens','AppColors','AppMenuIcons','PlanCardGeom','CategoryDisplayMode','appLightTheme','appDarkTheme','shellReadableContentMaxWidth','settingsContentMaxWidth']
+for n in helpers:
+ if any(x[0]==n for x in public_widgets):continue
+ # Resolve declarations, never a use in a ThemeData getter/return expression.
+ cls=re.compile(r'^(?:abstract\s+|final\s+|sealed\s+|base\s+|interface\s+)*(?:class|enum|typedef)\s+'+re.escape(n)+r'\b[^\n]*',re.M)
+ func=re.compile(r'^(?:Future(?:<[^>\n]+>)?|Widget|ThemeData|double)\s+(?:get\s+)?'+re.escape(n)+r'\s*(?:\(|=>|\{)[^\n]*',re.M)
+ found=None
+ for expression in (cls,func):
+  for p,s in allfiles.items():
+   m=expression.search(s)
+   if m:found=(p,m);break
+  if found:break
+ if found:
+  p,m=found;kind='widget' if n=='CategorySvgIcon' else 'entry' if n.startswith('show') else 'token'
+  public_widgets.append((n,p,m.start(),m.group(0).strip(),kind))
+# Actual exported widgets in feature sources needed for settings / shared app.
+def classify(n,p,k):
+ if k=='token':return 'Токены и владельцы'
+ if k=='entry' or any(z in n for z in ('Picker','CategoryTree','IconCollection')):return 'Пикеры и категории'
+ if p.startswith('lib/app/shell') or any(z in n for z in ('Header','BackHeader','BreadcrumbBar','ShellBack','GlassEdgeFade','FrostedNavigation','BarLiveClock','CompactTextTab','CompactSegmentLabel','TextModeTab','DesktopSectionControlRow')):return 'Навигация и оболочка'
+ if 'plan_time_task_card/' in p or n in ('PlanCard','PlanTimeTaskCard','LifeCard','AppTaskCard','AppPhysicalDragVisual','AppPhysicalDragSurface'):return 'Карточки и таймлайн'
+ if p.startswith('lib/features/shared') or n.startswith('EditorV45') or 'EditSheet' in n:return 'Редакторы'
+ if any(z in n for z in ('AppButton','AppIconButton','AppTextField','QuickEntry','Hotkey','MicLevel','SwitchRow','ControlRow','SelectionRow','ThemeModePicker')):return 'Контролы и поля'
+ if any(z in n for z in ('AppLoading','AppEmptyState','AppErrorState')):return 'Состояния'
+ if any(z in n for z in ('CategoryChip','TagQuickPick','CategoryBreadcrumb','TagDisplayModeScope','MenuIcon','TimezoneIcon','CategorySvgIcon')):return 'Иконки и теги'
+ if n.startswith('AppSettings') or n.startswith('AppMenu'):return 'Строки и группы'
+ return 'Другие общие компоненты'
+# Supported actual widget specimens; remaining are named, inspectable, and
+# honestly marked dependent on feature context. The Dart story switch below
+# is the executable source for this list.
+live=set('AppButton AppIconButton AppLoading AppEmptyState AppErrorState AppTextField AppSettingsNavigationRow AppSettingsNavigationGroup AppSettingsControlRow AppSettingsSwitchRow AppSettingsSelectionRow AppSettingsInfoRow AppSettingsSectionCard AppSettingsActionRow AppSettingsMenuIcon AppMenuActionTile AppSettingsCardGrid AppSettingsGridCard AppSettingsPageBody AppSettingsThemeModePicker AppHotkeyKeycaps AppSettingsBackHeader AppSettingsBreadcrumbBar AppCompactSegmentLabel AppCompactTextTab AppTextModeTab AppDesktopSectionControlRow AppQuickEntryRow AppGlassEdgeFade AppFrostedNavigationPanel AppTimezoneIcon CategoryBreadcrumb CategoryChip TagQuickPickStrip LifeCard AppTaskCard PlanCard PlanTimeTaskCard PlanCardCheckbox PlanCardPlayButton PlanCardRecurringGlyph PlanCardMenuButton PlanCardTitleRow AppMicLevelBars CategoryTreeBody CategoryTreeFormField showCategoryTreeSheet showAppDateOnlyPicker showAppTimeOnlyPicker showOmniDateTimePickerDialog showConfirmDialog CategorySvgIcon PlanningTimelineBoundsSheet TimezonePickerField AppBarLiveClock AppEditSheetSurface AppEditSheetTimeButton EditorV45Title EditorV45MetadataRow EditorV45Actions EditorV45Collapsible EditorV45ActionOverlay LazyIndexedStack AppReorderHandle'.split())
+# Balanced lexical class-body extraction, including exact public widget State
+# implementation; ignore braces inside comments/strings.
+def brace_end(s,a):
+    i=a;depth=0
+    while i<len(s):
+        if s.startswith('//',i):
+            j=s.find('\n',i);i=len(s) if j<0 else j+1;continue
+        if s.startswith('/*',i):
+            j=s.find('*/',i+2);i=len(s) if j<0 else j+2;continue
+        if s[i] in ("'",'"'):
+            quote=s[i];triple=quote*3
+            if s.startswith(triple,i):
+                j=s.find(triple,i+3);i=len(s) if j<0 else j+3;continue
+            i+=1
+            while i<len(s):
+                if s[i]=='\\':i+=2;continue
+                if s[i]==quote:i+=1;break
+                i+=1
+            continue
+        if s[i]=='{':depth+=1
+        if s[i]=='}':
+            depth-=1
+            if depth==0:return i+1
+        i+=1
+    return len(s)
+entries=[]
+for n,p,at,decl,k in public_widgets:
+ s=allfiles[p];line=s.count('\n',0,at)+1
+ # Exact class body and actual private State implementation where present.
+ segments=[]
+ if k=='widget' or re.search(r'\b(class|enum)\b',decl):
+    opening=s.find('{',at);end=brace_end(s,opening) if opening>=0 else at+len(decl)
+    segments.append((at,s[at:end]))
+    for state in re.finditer(r'^class\s+\w+\s+extends\s+State<'+re.escape(n)+r'>[^\{]*\{',s,re.M):
+        segments.append((state.start(),s[state.start():brace_end(s,state.end()-1)]))
+ else:
+    # Top-level entries/token functions: source declaration only (no unrelated
+    # class content inferred). Entry widgets are demoed by invoking actual API.
+    end=s.find('\n}',at);end=end+2 if end>=0 else min(len(s),at+1200)
+    segments.append((at,s[at:end]))
+ block='\n'.join(z for _,z in segments)
+ ctor='';mt=re.search(r'(?:const\s+|factory\s+)?'+re.escape(n)+r'(?:\.\w+)?\(',segments[0][1])
+ if mt and k=='widget':
+    a=mt.start();b=segments[0][1].find(';',a);ctor=segments[0][1][a:b+1][:3600] if b>=0 else ''
+ refs=[];lab=[]
+ for f,source in allfiles.items():
+  if f==p:continue
+  if re.search(r'\b'+re.escape(n)+r'\b',source):
+   (lab if '/dev/' in f else refs).append(f)
+ tokens=sorted(set(re.findall(r'\b(?:AppControlTokens|AppColors|AppNeutralTones|PlanCardGeom)\.[A-Za-z_]\w*|\b(?:kApp|kShell|kPlan)[A-Z]\w*|\btextTheme\.[A-Za-z_]\w*|\bcolorScheme\.[A-Za-z_]\w*',block)))
+ source_lines=[]
+ for offset,seg in segments:
+  first_line=s.count('\n',0,offset)+1
+  for i,ln in enumerate(seg.splitlines()):
+   if re.search(r'fontSize:|fontWeight:|letterSpacing:|lineHeight:|height:|width:|radius:|Radius\.circular|BorderRadius\.circular|padding:|EdgeInsets\.|minHeight:|minWidth:|spacing:|strokeWidth:|size:|AppControlTokens\.|AppColors\.|static const|Colors\.|Color\(0x|=>\s*[0-9]+[;,]',ln):
+    t=ln.strip()
+    if t and not t.startswith('//'):source_lines.append({'line':first_line+i,'code':t[:230]})
+ status='Найдено в коде приложения' if refs else ('Только ссылки в Lab' if lab else 'Нет ссылок вне файла определения')
+ entries.append({'name':n,'family':classify(n,p,k),'file':p,'line':line,'kind':k,'decl':decl,'ctor':ctor,'tokens':tokens[:40],'spec':source_lines[:24],'consumers':sorted(refs),'lab':sorted(lab),'status':status,'scope':('Административная страница; не UI-примитив' if '/dev/' in p else 'Часть карточного layout, не самостоятельный канон' if 'plan_time_task_card/' in p else 'Общий core' if p.startswith('lib/core/') else 'Общий shared contract' if p.startswith('lib/shared/') else 'Особый feature/shell-владелец; не считать универсальным'), 'live':n in live,'reason':('Отдельный preview требует feature state/callback/router; не подменяем макетом.' if k=='widget' else 'Не виджет: см. источник и связанные визуальные компоненты.')})
+# Confirm actual gaps rather than treating imaginary canonical symbols as live.
+for n,why in [('AppSheetScaffold','Общее имя упоминается в старом inventory; определения на main не найдено.'),('AppSegmentedTabs','ComponentLabPage показывает название как placeholder; реализации с этим именем нет.'),('AppSettingsSelectorRow','На production main не существует; отдельные Dropdown/SegmentedButton в feature-коде.'),('AppControlTarget','На production main не существует: поведение взаимодействия распределено по нескольким виджетам.'),('AppIconSelectionTile','На production main не существует: две самостоятельные реализации в category_icon_picker и category_icon_collection_preference.')]:
+ entries.append({'name':n,'family':'Отсутствуют / дубликаты','file':'','line':0,'kind':'gap','decl':'','ctor':'','tokens':[],'spec':[],'consumers':[],'lab':[],'status':'Нет общей реализации на current main','scope':'Отсутствующее единое определение','live':False,'reason':why})
+entries.sort(key=lambda e:(e['family'],e['name']))
+blob=json.dumps(entries,ensure_ascii=False,separators=(',',':'))
+(r/'build/web/assets/component_library_index.json').write_text(blob)
+(r/'lib/component_library_index.dart').write_text("import 'dart:convert';\nimport 'package:flutter/services.dart';\nlate final List<Map<String,dynamic>> componentIndex;\nFuture<void> loadComponentIndex() async {componentIndex=(jsonDecode(await rootBundle.loadString('component_library_index.json')) as List).cast<Map<String,dynamic>>();}\n")
+(r/'review-evidence/component-index.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2))
+from collections import Counter
+print('TOTAL',len(entries),'live intended',sum(e['live'] for e in entries),'types',Counter(e['kind'] for e in entries))
+print('families',Counter(e['family'] for e in entries))

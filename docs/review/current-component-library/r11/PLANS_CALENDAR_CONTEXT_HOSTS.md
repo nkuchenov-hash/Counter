@@ -1,0 +1,44 @@
+# R11 Plans / Calendar contextual host evidence
+
+Scope: user approval 2027-01-01 22:24:31 UTC (all screens, actual composition, source-ordered contexts, real interactions, no placeholders). This is an isolated review fixture, not a production UI change or release. No compact Calendar redesign applied.
+
+## Actual widgets and route mapping
+
+| Context | Actual runtime component | Existing source | Isolated binding / interaction |
+|---|---|---|---|
+| Calendar | CalendarView, CalendarChromeHeader, private year/events/agenda children, month, week and focused-day views | `lib/features/calendar/calendar_view.dart` and children | Explicit CalendarDataSource scoped to one host; actual view switching, selected day, search, day-to-Plans routing, edit/add, group sheet, card toggle/start. Existing live adapter calls original DatabaseService methods verbatim. |
+| Month drag / week drag | CalendarPlanDraggable / CalendarWeekTimeViewDrag | `calendar_drag_and_reschedule.dart`, week grid | Same actual physical drag and existing `computeTimeViewInsertionCascade` and bulk patch logic. Synthetic memory applies patches; exact 5 min preserved. No fake back-end acknowledgement. |
+| Plans chrome | PlanningSortModeBar, PlanningQuickAddChrome, PlanningQuickAddTagStrip, PlanningDaySwipeRegion | `lib/features/planning/widgets/` | Local persisted mode (memory only), actual tag picker/reorder/quick-entry, same real child region and adjacent day gesture. |
+| Plans lists | PlanningCategoryGroupedList, PlanningTagGroupedList, PlanCard | `lib/features/planning/widgets/`, shared PlanCard | Actual grouping functions, source order/reorder, actual card menu, edit/select/delete/complete/start. Custom list fixture owns memory selection and order. |
+| Time | PlanningFrozenTimeCanvas + actual TimelinePlanInteractionBlock | `planning_frozen_day_list.dart`, `time_view/time_view_interaction_block.dart` | Actual shared proportional projection/layout and card, actual pointer events; local move uses real Calendar/Time cascade, resize uses `cascadeScheduledPlansAfterManualResize`. Adjacent read-only list and canvas actual. Not equivalent to full live PlanningTimeViewCoordinator edge-scroll/preview/recurrence/clock behavior; that remains a separate blocked full controller context. |
+| Plan edit | PlanningTaskEditSheet, AppHeader.editor, EditorV45TagStrip, actual embedded NoteEditorPage, BacklogSubItemsPanel | `lib/features/shared/` | Explicit PlanningEditorSource, NotesContextData and child source. Real title/category/time/repeat/notes/tag/child draft, optimistic local callbacks, explicit create/close/delete. Production persistence untouched. |
+| Bulk | Actual bulk planning edit sheet and its private body, PlanningBulkBottomBar | `bulk_planning_edit_sheet.dart`, `planning_bulk_bar.dart` | Actual date/time picker and existing sequential bulk placement and destination conflict helpers; patches apply to memory. |
+| Gear | LifeOsPlanningSettingsPage + real bounds, opening, fixed-tag and record-link/no-tags blocks, default-times category editor | `lib/features/profile/menu/life_os_planning_settings_page.dart`, `lib/features/planning/settings/` | Explicit PlanningSettingsContextData; real controls and memory persisted values; range changes contextual timeline, placement/default time changes local create, fixed tags affect actual drag cascade. |
+| Tags | Actual TagSettingsHub, TagManagerPage, TagSettingsView, TagDefaultDurationSettingsView | `lib/features/profile/` | Shared TagSettingsDataSource extends TagManagerDataSource; three real tabs with CRUD, appearance and default-duration local state, stable tag keys and updates to local plan tags. |
+| Direct standalone Calendar/Planning legacy specimens | Existing CalendarContextStand / PlanningContextStand | `lib/component_library_*_context_stands.dart` | Local data instead of empty task bypass and no-op callbacks. Actual editor/group/bulk/radial menu and calendar cascade. Separate API matrix still needed to cover every property. |
+
+## Verified vs pending
+
+- Native first full matrix (before gear/tag/bulk/legacy additions): **12/12 passing** (320/390/1440, light/dark). Calendar actual month physical touch/mouse 5-minute drag and actual week switch; Plans actual cards, actual editor open, title edit, production persisted action “Закрыть”, updated card. Native screenshots generated but first run did not load Fluent icon font, so not final visual evidence.
+- Integrated targeted analyzer after gear/tag/legacy additions: **zero errors**, warnings/lints only. Final expanded native matrix adds genuine Fluent font assets, Time interaction context, real gear/fixed-tags and tag-duration route, plus local state roundtrip; pending.
+- Browser privacy/guarded build, no external/storage/IDB/WS requests, all standalone API variants and full cross-route navigation still pending independent integrated R11 review.
+- Full `PlanningPage` and `PlanningSwipeWrapper` controllers are not mounted; they still have many authenticated Brain/preference dependencies. Do not equate actual child-widget host with that full runtime controller. Active contextual time canvas uses actual layout/body/gesture and shared pure helpers, but not exact live coordinator edge-scroll, recurrence change dialog behavior, or live record-link engine. Recorded as actual limitations, not ready claims.
+- The in-memory host deliberately has no physical-device / authenticated-record sync and no production data, no backend write. Local Start changes running state rather than executing authenticated Records service; Records and Plans contexts can share synthetic store through explicit constructor API (owner disposes).
+- No release/merge or production UI changes. No standalone fake visual cards for private layout helpers.
+
+## Test command
+
+```sh
+PUB_CACHE=/tmp/lifeos-pub-cache ../sdk-bootstrap/cache/flutter/bin/flutter test --no-pub test/r11_plans_calendar_hosts_test.dart --dart-define=R11_PLAN_EVIDENCE=/workspace/scratch/95ef00e2bb28/lifeos-ds-r11-catalog-review/review-evidence/r11-plans-calendar --reporter expanded
+```
+
+### Expanded integration, 22:45 UTC
+
+- Combined native run: Atomic taxonomy 8/8; actual calendar 6/6 physical drag + week; isolated tag/Planning Settings values 1/1. All six expanded Plans runs reached real title save, real Time canvas, gear, real fixed-tag save and real TagSettingsHub route without widget exception. The screenshot then failed because the fixture's original home RepaintBoundary was offstage under pushed Navigator route. Corrected **test-only** capture to wrap the Navigator; rerun required.
+- Current validated Fluent+Onest scoped screenshots: Plans list Library `libfile_42ed8e61abec8191806f88777a9eff25`; current actual Calendar month `libfile_90fbcec498288191baf28243ee3ef65c`; Time interaction-context canvas `libfile_0517997134388191a3913ec561bd7301`. No app-wide/production-ready claim.
+- Editor source now has optional owning-store `isPersisted` predicate (review only): an id0 draft must not be considered persisted by the opaque string fallback. Native exact new-draft Create test added. Existing default production predicate not edited; underlying default-path id0 semantics are separate evidence to investigate, not silently changed.
+- Exact existing Calendar search sheet extracted once to `calendar_search_sheet.dart` and reused by standalone CalendarChromeHeader; no fake search field/route.
+- Test now covers actual Calendar focus/day-panel callback, events/search/year and actual touch/mouse Time gesture; awaiting compile slot and final verified results.
+- Independent Settings agent confirmed pre-existing actual TagManagerPage/People modal controller lifetime crash after route interaction. Because aggregate TagSettingsHub now uses the genuine TagManagerPage, tag manager modal create/edit interaction remains a real blocker; no source fix applied without separate visual/behavior acceptance. Local repository CRUD roundtrip is not the same as complete modal coverage.
+- Recurrence: actual editor controls and recurrence-scope dialog use original widgets, but synthetic memory fixture does not expand RRULE instances or implement entire-series persistence. Existing app path remains original. Treat recurrence series/occurrence propagation as not fully tested, not a local-backend equivalence claim.
+- Remaining direct standalone API controls to exhaust beyond contextual route: CalendarMonthGrid `showEventPills/browsing`, CalendarDayEventList `presentation/showPills/outsideMonth/enableDrag`, CalendarWeekPlannerGrid `showEventPills`, CalendarWeekTimeViewDrag `height/task cardinality`. Actual adaptive/compact route paths exercise several of these; standalone selector completeness is not proven. The calendar direct contexts now use real data and callbacks, but these exact parameter combinations need a further verified pass.

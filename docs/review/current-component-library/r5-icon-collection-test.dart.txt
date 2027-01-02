@@ -1,0 +1,141 @@
+import 'package:counter/component_library_category_icon_picker.dart';
+import 'package:counter/core/app_ui_icons.dart';
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/features/settings/categories/category_icon_collection_preference.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'review_picker_storage_guard_stub.dart'
+    if (dart.library.js_interop) 'review_picker_storage_guard_web.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    if (kIsWeb) return;
+    await (FontLoader(
+      'Onest',
+    )..addFont(rootBundle.load('assets/fonts/Onest-Variable.ttf'))).load();
+    for (final family in [
+      'FluentSystemIcons-Regular',
+      'FluentSystemIcons-Filled',
+    ]) {
+      await (FontLoader('packages/fluentui_system_icons/$family')..addFont(
+            rootBundle.load('packages/fluentui_system_icons/fonts/$family.ttf'),
+          ))
+          .load();
+    }
+  });
+
+  for (final size in [const Size(390, 844), const Size(1440, 960)]) {
+    testWidgets(
+      'actual collection preference and editor ${size.width.toInt()}: search/add/remove/save/default/cancel, no storage',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final storageCalls = <String>[];
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const prefsChannel = MethodChannel(
+          'plugins.flutter.io/shared_preferences',
+        );
+        messenger.setMockMethodCallHandler(prefsChannel, (call) async {
+          storageCalls.add(call.method);
+          throw StateError('Review must not access shared preferences');
+        });
+        final browserStorage = ReviewPickerStorageGuard();
+        addTearDown(browserStorage.restore);
+        final store = ReviewIconPickerFavorites(initialKeys: ['dog']);
+        Finder key(String value) => find.byKey(ValueKey(value));
+        Future<void> tap(Finder finder) async {
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: const ValueKey('collection-review-frame'),
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: size.width < 700 ? appLightTheme : appDarkTheme,
+              locale: const Locale('ru'),
+              supportedLocales: const [Locale('ru'), Locale('en')],
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: 600,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: CategoryIconCollectionPreference(
+                        isRussian: true,
+                        favorites: store,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(key('manage-category-icons'), findsOneWidget);
+        expect(store.quickKeys, ['dog']);
+        await tap(key('manage-category-icons'));
+        expect(
+          size.width < 700 ? find.byType(BottomSheet) : find.byType(Dialog),
+          findsOneWidget,
+        );
+        expect(key('selected-icon-catalog'), findsOneWidget);
+        expect(key('custom-icon-dog'), findsOneWidget);
+        await tester.enterText(find.byType(TextField).last, 'туалет');
+        await tester.pumpAndSettle();
+        await tap(key('custom-icon-fluent__toilet'));
+        // Draft editing must never persist before Done.
+        expect(store.quickKeys, ['dog']);
+        await tap(key('save-icon-collection'));
+        expect(store.quickKeys, ['dog', 'fluent__toilet']);
+        await tap(key('manage-category-icons'));
+        expect(key('custom-icon-dog'), findsOneWidget);
+        expect(key('custom-icon-fluent__toilet'), findsOneWidget);
+        if (!kIsWeb)
+          await expectLater(
+            key('collection-review-frame'),
+            matchesGoldenFile(
+              'goldens/review-icon-collection-${size.width.toInt()}.png',
+            ),
+          );
+        await tap(key('custom-icon-dog'));
+        expect(key('custom-icon-dog'), findsNothing);
+        expect(store.quickKeys, ['dog', 'fluent__toilet']);
+        // Existing editor closes without committing its draft.
+        await tap(find.byIcon(AppUiIcons.dismiss).first);
+        expect(store.quickKeys, ['dog', 'fluent__toilet']);
+        await tap(key('manage-category-icons'));
+        await tap(key('custom-icon-dog'));
+        await tap(key('save-icon-collection'));
+        expect(store.quickKeys, ['fluent__toilet']);
+        await tap(key('manage-category-icons'));
+        await tap(key('reset-default-icons'));
+        expect(store.quickKeys, ['fluent__toilet']);
+        await tap(key('save-icon-collection'));
+        expect(store.quickKeys.toSet(), kDefaultCategoryIconKeys.toSet());
+        await tap(key('manage-category-icons'));
+        await tap(key('clear-icon-collection'));
+        expect(store.quickKeys, isNotEmpty);
+        await tap(key('save-icon-collection'));
+        expect(store.quickKeys, isEmpty);
+        expect(storageCalls, isEmpty);
+        expect(browserStorage.calls, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        messenger.setMockMethodCallHandler(prefsChannel, null);
+        store.dispose();
+      },
+    );
+  }
+}

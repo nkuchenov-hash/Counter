@@ -1,0 +1,243 @@
+{
+  "sourceCommit": "b3eff6c17205c3f34aa686e435ee9c0591d4ab18",
+  "pagesCommit": "3a0b1068236a4294b824e06018da31d7477cb8bc",
+  "results": [
+    {
+      "width": 320,
+      "safe_requests": 86,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "width": 390,
+      "safe_requests": 86,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "width": 1440,
+      "safe_requests": 86,
+      "external": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "ws": [],
+      "console_errors": [],
+      "safety_events": [],
+      "safety": [
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        },
+        {
+          "storage": [],
+          "idb": [],
+          "serviceWorker": [],
+          "websocket": []
+        }
+      ],
+      "result": "PASS"
+    }
+  ]
+}

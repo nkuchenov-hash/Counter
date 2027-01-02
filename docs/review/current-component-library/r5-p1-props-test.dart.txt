@@ -1,0 +1,66 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:counter/component_library_main.dart';
+import 'package:counter/core/category_color_palette.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/core/widgets/day_content_strip.dart';
+import 'package:counter/core/widgets/lazy_indexed_stack.dart';
+import 'package:counter/core/widgets/tag_display_mode_scope.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
+import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const families=['CategoryBreadcrumb','TagQuickPickStrip','EditorV45TagStrip','AppSettingsPageBody','LazyIndexedStack','EagerDayContentStrip','PlanningTimelineBoundsSheet'];
+Future<void> frame(WidgetTester t)async{await t.pump();await t.pump(const Duration(milliseconds:220));expect(t.takeException(),isNull);}
+Future<void> show(WidgetTester t,String name,{double width=390,ThemeData? theme})async{
+ t.view.physicalSize=Size(width,width<500?844:900);t.view.devicePixelRatio=1;
+ await t.pumpWidget(MaterialApp(key:ValueKey('$name:$width:${theme?.brightness}'),locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,theme:theme??appLightTheme,home:Scaffold(body:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Story(key:ValueKey(name),name:name)))));await frame(t);
+}
+PlaygroundSelector control(WidgetTester t,String label)=>t.widget<PlaygroundSelector>(find.byWidgetPredicate((w)=>w is PlaygroundSelector&&w.label==label));
+Future<void> select(WidgetTester t,String label,String v)async{final p=control(t,label);expect(p.options.containsKey(v),isTrue);p.onChanged(v);await frame(t);}
+Finder row(String label)=>find.byWidgetPredicate((w)=>w is PlaygroundRow&&w.label==label);
+Future<void> toggle(WidgetTester t,String label,bool v)async{final f=find.descendant(of:row(label),matching:find.byType(Switch));expect(f,findsOneWidget);t.widget<Switch>(f).onChanged!(v);await frame(t);}
+Future<void> text(WidgetTester t,String label,String value)async{final f=find.descendant(of:row(label),matching:find.byType(AppTextField));final w=t.widget<AppTextField>(f);w.controller?.text=value;w.onChanged?.call(value);await frame(t);}
+Future<void> font(String name,String path)async{final f=File(path);if(!f.existsSync())return;final l=FontLoader(name)..addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));await l.load();}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{currentLocale.value='ru';await font('Onest','assets/fonts/Onest-Variable.ttf');for(final suffix in ['Regular','Filled'])await font('packages/fluentui_system_icons/FluentSystemIcons-$suffix','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-$suffix.ttf');});
+ tearDown((){});
+ testWidgets('seven actual default stands render all widths and themes',(t)async{
+  for(final theme in [appLightTheme,appDarkTheme])for(final w in [320.0,390.0,1440.0])for(final n in families)await show(t,n,width:w,theme:theme);
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('breadcrumb control wiring: path, semantic color, plate and icon',(t)async{
+  await show(t,'CategoryBreadcrumb'); await text(t,'Путь','Дом > Уборка');await select(t,'Цвет','movement');await toggle(t,'Подложка',false);await toggle(t,'С иконкой',true);
+  final w=t.widget<CategoryBreadcrumb>(find.byType(CategoryBreadcrumb));expect(w.breadcrumbPath,'Дом > Уборка');expect(w.accentColor,kNordicMovement[500]);expect(w.showPlate,false);expect(w.leadingIcon,isNotNull);
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('real tag strip variant, state, actual reorder and selection',(t)async{
+  await show(t,'TagQuickPickStrip');await select(t,'Теги','3');await select(t,'Вид тегов','iconCircle');await select(t,'Вариант','largePicker');await select(t,'Цвет без тега','health');await toggle(t,'Крупнее',true);await toggle(t,'Отдельное выделение',true);await toggle(t,'Редактор',true);await toggle(t,'Перестановка',true);
+  var w=t.widget<TagQuickPickStrip>(find.byType(TagQuickPickStrip));expect(w.tags.length,3);expect(w.variant,CategoryChipVariant.largePicker);expect(w.fallbackColor,kNordicHealth[500]);expect(w.prominentVisuals&&w.externalSelectionRing&&w.editorInteraction,true);expect(t.widget<TagDisplayModeScope>(find.byType(TagDisplayModeScope)).mode,CategoryDisplayMode.iconCircle);expect(w.onReorder,isNotNull);
+  final first=w.tags.first;w.onToggle(first);await frame(t);w=t.widget<TagQuickPickStrip>(find.byType(TagQuickPickStrip));expect(w.selected.contains(first),true);w.onReorder!(0,3);await frame(t);w=t.widget<TagQuickPickStrip>(find.byType(TagQuickPickStrip));expect(w.tags.last,first);
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('editor tags has actual empty, loading, retry, create and populated state',(t)async{
+  await show(t,'EditorV45TagStrip');await toggle(t,'Каталог пуст',true);await toggle(t,'Загрузка',true);var w=t.widget<EditorV45TagStrip>(find.byType(EditorV45TagStrip));expect(w.tags,isEmpty);expect(w.loading,true);await toggle(t,'Загрузка',false);await toggle(t,'Каталог загружен',false);w=t.widget<EditorV45TagStrip>(find.byType(EditorV45TagStrip));expect(w.catalogKnown,false);w.onRetry();await frame(t);w=t.widget<EditorV45TagStrip>(find.byType(EditorV45TagStrip));expect(w.catalogKnown,true);w.onCreate();await frame(t);w=t.widget<EditorV45TagStrip>(find.byType(EditorV45TagStrip));expect(w.tags.single.name,'Новая метка');
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('actual page-body and lazy tabs supported properties',(t)async{
+  await show(t,'AppSettingsPageBody');await toggle(t,'Прозрачный фон',true);await select(t,'Карточки','6');final body=t.widget<AppSettingsPageBody>(find.byType(AppSettingsPageBody));expect(body.transparentBackground,true);expect(body.children.length,6);
+  await show(t,'LazyIndexedStack');await select(t,'Экраны','3');await select(t,'Активный экран','2');final stack=t.widget<LazyIndexedStack>(find.byType(LazyIndexedStack));expect(stack.index,2);expect(stack.children.length,3);expect(find.text('Не удалось загрузить'),findsOneWidget);
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('actual day strip count/index/block and range controls',(t)async{
+  await show(t,'EagerDayContentStrip');await select(t,'Дни','7');await select(t,'Активный день','3');await toggle(t,'Заблокирован',true);await toggle(t,'Последний день недоступен',true);var strip=t.widget<EagerDayContentStrip>(find.byType(EagerDayContentStrip));expect(strip.dates.length,7);expect(strip.activeIndex,3);expect(strip.scrollLocked,true);expect(strip.canRevealDate!(strip.dates.last),false);await select(t,'Активный день','6');strip=t.widget<EagerDayContentStrip>(find.byType(EagerDayContentStrip));expect(strip.activeIndex,3);
+  await show(t,'PlanningTimelineBoundsSheet');await select(t,'Начало','5');await select(t,'Конец','25');await toggle(t,'Встроенный',false);await toggle(t,'Заголовок',true);await text(t,'Название','Диапазон');await text(t,'Прошлый день','предыдущий');var range=t.widget<PlanningTimelineBoundsSheet>(find.byType(PlanningTimelineBoundsSheet));expect(range.initialStart,5);expect(range.initialEnd,25);expect(range.embedded,false);expect(range.header,isNotNull);expect(range.title,'Диапазон');expect(range.prevDayMarker,'предыдущий');final slider=t.widget<RangeSlider>(find.byType(RangeSlider));slider.onChanged!(const RangeValues(6,23));await frame(t);expect(control(t,'Начало').value,'6');expect(control(t,'Конец').value,'23');
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+}

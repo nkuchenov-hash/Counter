@@ -1,0 +1,2992 @@
+{
+  "access_time_rounded": {
+    "alias": "AppUiIcons.clock",
+    "oldCodePoint": "0xf51a",
+    "fluentGlyph": "clock_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "account_balance_wallet_outlined": {
+    "alias": "AppUiIcons.wallet",
+    "oldCodePoint": "0xee33",
+    "fluentGlyph": "wallet_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "account_circle_rounded": {
+    "alias": "AppUiIcons.personCircle",
+    "oldCodePoint": "0xf522",
+    "fluentGlyph": "person_circle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "account_tree_outlined": {
+    "alias": "AppUiIcons.organization",
+    "oldCodePoint": "0xee36",
+    "fluentGlyph": "organization_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/widgets/plan_card.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/timeline/timeline_helpers.dart"
+    ],
+    "note": ""
+  },
+  "account_tree_rounded": {
+    "alias": "AppUiIcons.organization",
+    "oldCodePoint": "0xf523",
+    "fluentGlyph": "organization_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/stats/stats_view.dart"
+    ],
+    "note": ""
+  },
+  "add_circle_outline_rounded": {
+    "alias": "AppUiIcons.addCircle",
+    "oldCodePoint": "0xf52c",
+    "fluentGlyph": "add_circle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/lists/lists_filters.dart"
+    ],
+    "note": ""
+  },
+  "add_rounded": {
+    "alias": "AppUiIcons.add",
+    "oldCodePoint": "0xf537",
+    "fluentGlyph": "add_24_regular",
+    "references": 36,
+    "files": [
+      "lib/core/widgets/app_button.dart",
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/calendar/calendar_view.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/notes/widgets/notes_folder_pane.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/paths/widgets/path_stage_card.dart",
+      "lib/features/planning/settings/default_plan_category_search.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/planning/time_view/time_view_canvas.dart",
+      "lib/features/planning/widgets/planning_filter_controls.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/categories/category_row_widget.dart",
+      "lib/features/settings/categories/category_tag_input_field.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+      "lib/features/shared/empty_state_placeholder.dart",
+      "lib/features/wear/wear_timer_screen.dart",
+      "lib/shared/categories/picker/category_picker_models.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "note": ""
+  },
+  "add_task_rounded": {
+    "alias": "AppUiIcons.taskListAdd",
+    "oldCodePoint": "0xf539",
+    "fluentGlyph": "task_list_add_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/timeline/timeline_header_controls.dart"
+    ],
+    "note": ""
+  },
+  "align_horizontal_left_rounded": {
+    "alias": "AppUiIcons.alignLeft",
+    "oldCodePoint": "0xf556",
+    "fluentGlyph": "align_left_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "align_horizontal_right_rounded": {
+    "alias": "AppUiIcons.alignRight",
+    "oldCodePoint": "0xf557",
+    "fluentGlyph": "align_right_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "all_inbox_rounded": {
+    "alias": "AppUiIcons.mailInboxAll",
+    "oldCodePoint": "0xf55b",
+    "fluentGlyph": "mail_inbox_all_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_library_production_shell.dart"
+    ],
+    "note": ""
+  },
+  "alt_route_rounded": {
+    "alias": "AppUiIcons.branchFork",
+    "oldCodePoint": "0xf55e",
+    "fluentGlyph": "branch_fork_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/paths/paths_page.dart"
+    ],
+    "note": ""
+  },
+  "arrow_back_rounded": {
+    "alias": "AppUiIcons.arrowLeftDirectional",
+    "oldCodePoint": "0xf572",
+    "fluentGlyph": "arrow_left_24_regular",
+    "references": 8,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart",
+      "lib/features/planning/settings/default_plan_category_search.dart",
+      "lib/features/planning/settings/default_plan_timezone_search.dart"
+    ],
+    "note": ""
+  },
+  "arrow_drop_down_rounded": {
+    "alias": "AppUiIcons.caretDown",
+    "oldCodePoint": "0xf577",
+    "fluentGlyph": "caret_down_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/timezone_quick_picker.dart",
+      "lib/features/lists/category_filter_tree_field.dart",
+      "lib/shared/categories/picker/category_tree_picker.dart"
+    ],
+    "note": ""
+  },
+  "arrow_forward": {
+    "alias": "AppUiIcons.arrowRightDirectional",
+    "oldCodePoint": "0xe09b",
+    "fluentGlyph": "arrow_right_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_duration_review_dialog.dart"
+    ],
+    "note": ""
+  },
+  "arrow_forward_rounded": {
+    "alias": "AppUiIcons.arrowRightDirectional",
+    "oldCodePoint": "0xf57a",
+    "fluentGlyph": "arrow_right_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/global_app_header.dart"
+    ],
+    "note": ""
+  },
+  "arrow_upward_rounded": {
+    "alias": "AppUiIcons.arrowUp",
+    "oldCodePoint": "0xf57e",
+    "fluentGlyph": "arrow_up_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_composer.dart"
+    ],
+    "note": ""
+  },
+  "auto_awesome_outlined": {
+    "alias": "AppUiIcons.sparkle",
+    "oldCodePoint": "0xeea9",
+    "fluentGlyph": "sparkle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "auto_awesome_rounded": {
+    "alias": "AppUiIcons.sparkle",
+    "oldCodePoint": "0xf596",
+    "fluentGlyph": "sparkle_24_regular",
+    "references": 3,
+    "files": [
+      "lib/app/shell/shared/shell_chrome.dart",
+      "lib/features/profile/profile_view.dart"
+    ],
+    "note": ""
+  },
+  "auto_stories_rounded": {
+    "alias": "AppUiIcons.bookOpen",
+    "oldCodePoint": "0xf59c",
+    "fluentGlyph": "book_open_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "autorenew_rounded": {
+    "alias": "AppUiIcons.arrowSync",
+    "oldCodePoint": "0xf59e",
+    "fluentGlyph": "arrow_sync_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/plan_time_task_card/plan_card_controls.dart"
+    ],
+    "note": ""
+  },
+  "bathtub": {
+    "alias": null,
+    "oldCodePoint": "0xe0cf",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "phosphor__bathtub filled approved SVG"
+  },
+  "bathtub_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xeebf",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "phosphor__bathtub outline approved SVG"
+  },
+  "bed_rounded": {
+    "alias": "AppUiIcons.bed",
+    "oldCodePoint": "0xf5b4",
+    "fluentGlyph": "bed_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "bedtime_outlined": {
+    "alias": "AppUiIcons.weatherMoon",
+    "oldCodePoint": "0xeecb",
+    "fluentGlyph": "weather_moon_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "note": ""
+  },
+  "book_rounded": {
+    "alias": "AppUiIcons.book",
+    "oldCodePoint": "0xf5cc",
+    "fluentGlyph": "book_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "bookmark_rounded": {
+    "alias": "AppUiIcons.bookmarkFilled",
+    "oldCodePoint": "0xf5d1",
+    "fluentGlyph": "bookmark_24_filled",
+    "references": 1,
+    "files": [
+      "lib/core/tag_contrast.dart"
+    ],
+    "note": ""
+  },
+  "brightness_6_outlined": {
+    "alias": "AppUiIcons.circleHalfFill",
+    "oldCodePoint": "0xeef9",
+    "fluentGlyph": "circle_half_fill_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "broken_image_outlined": {
+    "alias": "AppUiIcons.imageOff",
+    "oldCodePoint": "0xeeff",
+    "fluentGlyph": "image_off_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/notes/note_editor_page.dart",
+      "lib/features/notes/widgets/note_editor_block_widgets.dart"
+    ],
+    "note": ""
+  },
+  "business_center_rounded": {
+    "alias": "AppUiIcons.briefcase",
+    "oldCodePoint": "0xf5f7",
+    "fluentGlyph": "briefcase_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "calendar_month_outlined": {
+    "alias": "AppUiIcons.calendarMonth",
+    "oldCodePoint": "0xf051f",
+    "fluentGlyph": "calendar_month_24_regular",
+    "references": 2,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": "Bottom-navigation/calendar menu uses exact calendar_month_24_regular."
+  },
+  "calendar_month_rounded": {
+    "alias": "AppUiIcons.calendarMonthFilled",
+    "oldCodePoint": "0xf06c8",
+    "fluentGlyph": "calendar_month_24_filled",
+    "references": 5,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/features/calendar/calendar_chrome_header.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/settings/people/people_person_editor.dart"
+    ],
+    "note": "All baseline month-selected references use genuine calendar_month_24_filled."
+  },
+  "calendar_today_rounded": {
+    "alias": "AppUiIcons.calendarToday",
+    "oldCodePoint": "0xf5fe",
+    "fluentGlyph": "calendar_today_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/timeline/timeline_continuous_history.dart"
+    ],
+    "note": ""
+  },
+  "calendar_view_month_rounded": {
+    "alias": "AppUiIcons.calendarMonth",
+    "oldCodePoint": "0xf600",
+    "fluentGlyph": "calendar_month_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/calendar/calendar_chrome_header.dart"
+    ],
+    "note": ""
+  },
+  "calendar_view_week_rounded": {
+    "alias": "AppUiIcons.calendarWeekStart",
+    "oldCodePoint": "0xf601",
+    "fluentGlyph": "calendar_week_start_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/calendar/calendar_chrome_header.dart"
+    ],
+    "note": ""
+  },
+  "camera_alt_outlined": {
+    "alias": "AppUiIcons.camera",
+    "oldCodePoint": "0xef1e",
+    "fluentGlyph": "camera_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "cancel_outlined": {
+    "alias": "AppUiIcons.dismissCircle",
+    "oldCodePoint": "0xef28",
+    "fluentGlyph": "dismiss_circle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "card_giftcard_outlined": {
+    "alias": "AppUiIcons.gift",
+    "oldCodePoint": "0xef2d",
+    "fluentGlyph": "gift_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "category_outlined": {
+    "alias": "AppUiIcons.shapes",
+    "oldCodePoint": "0xef37",
+    "fluentGlyph": "shapes_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/lists/lists_empty_state.dart"
+    ],
+    "note": ""
+  },
+  "celebration_outlined": {
+    "alias": "AppUiIcons.balloon",
+    "oldCodePoint": "0xef38",
+    "fluentGlyph": "balloon_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": "Old legacy category palette (no current callers): nearest celebration balloon, no data change."
+  },
+  "chair": {
+    "alias": null,
+    "oldCodePoint": "0xe14d",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original Material chair pictured armchair. Exact pinned Phosphor armchair, normalized to 1.2dp/20.4dp; review-only.",
+    "legacyArtwork": "armchair original Phosphor fill, review-only normalization"
+  },
+  "chair_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xef3d",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original Material chair pictured armchair. Exact pinned Phosphor armchair, normalized to 1.2dp/20.4dp; review-only.",
+    "legacyArtwork": "armchair single normalized Phosphor outline, review-only"
+  },
+  "chat_bubble_outline": {
+    "alias": "AppUiIcons.chat",
+    "oldCodePoint": "0xe155",
+    "fluentGlyph": "chat_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_threads_ui.dart"
+    ],
+    "note": ""
+  },
+  "check": {
+    "alias": "AppUiIcons.checkmark",
+    "oldCodePoint": "0xe156",
+    "fluentGlyph": "checkmark_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "check_box_outline_blank_rounded": {
+    "alias": "AppUiIcons.checkboxUnchecked",
+    "oldCodePoint": "0xf632",
+    "fluentGlyph": "checkbox_unchecked_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart"
+    ],
+    "note": ""
+  },
+  "check_box_outlined": {
+    "alias": "AppUiIcons.checkboxChecked",
+    "oldCodePoint": "0xef46",
+    "fluentGlyph": "checkbox_checked_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": "Notes add checklist button now uses official checkbox_checked_24_regular; original visual meant checked square."
+  },
+  "check_box_rounded": {
+    "alias": "AppUiIcons.checkboxCheckedFilled",
+    "oldCodePoint": "0xf633",
+    "fluentGlyph": "checkbox_checked_24_filled",
+    "references": 2,
+    "files": [
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart"
+    ],
+    "note": ""
+  },
+  "check_circle": {
+    "alias": "AppUiIcons.checkmarkCircleFilled",
+    "oldCodePoint": "0xe159",
+    "fluentGlyph": "checkmark_circle_24_filled",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_icon_collection_preference.dart"
+    ],
+    "note": ""
+  },
+  "check_circle_outline": {
+    "alias": "AppUiIcons.checkmarkCircle",
+    "oldCodePoint": "0xe15a",
+    "fluentGlyph": "checkmark_circle_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/viktor/viktor_chat_page.dart"
+    ],
+    "note": ""
+  },
+  "check_circle_outline_rounded": {
+    "alias": "AppUiIcons.checkmarkCircle",
+    "oldCodePoint": "0xf634",
+    "fluentGlyph": "checkmark_circle_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/life_card.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "check_circle_rounded": {
+    "alias": "AppUiIcons.checkmarkCircleFilled",
+    "oldCodePoint": "0xf635",
+    "fluentGlyph": "checkmark_circle_24_filled",
+    "references": 2,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "check_rounded": {
+    "alias": "AppUiIcons.checkmark",
+    "oldCodePoint": "0xf636",
+    "fluentGlyph": "checkmark_24_regular",
+    "references": 18,
+    "files": [
+      "lib/core/widgets/life_card.dart",
+      "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+      "lib/core/widgets/timezone_quick_picker.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/notes/drawing_canvas_page.dart",
+      "lib/features/notes/note_editor_page.dart",
+      "lib/features/notes/widgets/note_card.dart",
+      "lib/features/notes/widgets/note_editor_block_widgets.dart",
+      "lib/features/notes/widgets/notes_component_text_blocks.dart",
+      "lib/features/notes/widgets/notes_component_tools.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "note": ""
+  },
+  "checklist_outlined": {
+    "alias": "AppUiIcons.taskListLtr",
+    "oldCodePoint": "0xef4a",
+    "fluentGlyph": "task_list_ltr_24_regular",
+    "references": 1,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart"
+    ],
+    "note": ""
+  },
+  "checklist_rounded": {
+    "alias": "AppUiIcons.taskListLtr",
+    "oldCodePoint": "0xf637",
+    "fluentGlyph": "task_list_ltr_24_regular",
+    "references": 13,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/life_card.dart",
+      "lib/core/widgets/plan_card.dart",
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/notes/widgets/note_card.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/planning/widgets/planning_menu_overlay.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/timeline/timeline_helpers.dart"
+    ],
+    "note": "Ordinary checklist regular. Selected bottom navigation uses task_list_ltr_24_filled."
+  },
+  "checkroom": {
+    "alias": null,
+    "oldCodePoint": "0xe15d",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original checkroom glyph depicted hanger; exact Fluent clothes hanger.",
+    "legacyArtwork": "clothes_hanger_24_filled"
+  },
+  "checkroom_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xef4c",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original checkroom glyph depicted hanger; exact Fluent clothes hanger.",
+    "legacyArtwork": "clothes_hanger_24_regular"
+  },
+  "chevron_left_rounded": {
+    "alias": "AppUiIcons.chevronLeftDirectional",
+    "oldCodePoint": "0xf63a",
+    "fluentGlyph": "chevron_left_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/planning/widgets/planning_day_swipe_region.dart",
+      "lib/features/timeline/timeline_workspace_day_arrows.dart"
+    ],
+    "note": ""
+  },
+  "chevron_right_rounded": {
+    "alias": "AppUiIcons.chevronRightDirectional",
+    "oldCodePoint": "0xf63b",
+    "fluentGlyph": "chevron_right_24_regular",
+    "references": 13,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/planning/bulk_planning_edit_sheet.dart",
+      "lib/features/planning/widgets/planning_day_swipe_region.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/profile/tag_default_duration_settings_view.dart",
+      "lib/features/settings/categories/category_appearance_sheet.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/timeline/timeline_workspace_day_arrows.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "note": ""
+  },
+  "child_care_rounded": {
+    "alias": "AppUiIcons.emoji",
+    "oldCodePoint": "0xf63c",
+    "fluentGlyph": "emoji_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": "Old legacy category palette (no current callers): face subject only, not equivalent baby drawing."
+  },
+  "clean_hands_outlined": {
+    "alias": "AppUiIcons.handOpenHeart",
+    "oldCodePoint": "0xef55",
+    "fluentGlyph": "hand_open_heart_20_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": "Old legacy category palette (no current callers): hand/health subject; the exact wash-hands SVG is already available in modern category picker."
+  },
+  "clear_rounded": {
+    "alias": "AppUiIcons.dismiss",
+    "oldCodePoint": "0xf645",
+    "fluentGlyph": "dismiss_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/planning/settings/default_plan_category_search.dart",
+      "lib/features/planning/settings/default_plan_timezone_search.dart"
+    ],
+    "note": ""
+  },
+  "close": {
+    "alias": "AppUiIcons.dismiss",
+    "oldCodePoint": "0xe16a",
+    "fluentGlyph": "dismiss_24_regular",
+    "references": 5,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/categories/category_icon_picker.dart",
+      "lib/features/viktor/viktor_duration_review_dialog.dart"
+    ],
+    "note": ""
+  },
+  "close_rounded": {
+    "alias": "AppUiIcons.dismiss",
+    "oldCodePoint": "0xf647",
+    "fluentGlyph": "dismiss_24_regular",
+    "references": 28,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/calendar/calendar_task_group_sheet.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/lists/lists_bulk_actions.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/drawing_canvas_page.dart",
+      "lib/features/notes/notes_image_tools.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/planning/widgets/planning_menu_overlay.dart",
+      "lib/features/planning/widgets/planning_select_mode_header.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/categories/category_icon_picker.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/voice/desktop_voice_capsule.dart"
+    ],
+    "note": ""
+  },
+  "closed_caption_disabled_rounded": {
+    "alias": "AppUiIcons.closedCaptionOff",
+    "oldCodePoint": "0xf648",
+    "fluentGlyph": "closed_caption_off_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "closed_caption_outlined": {
+    "alias": "AppUiIcons.closedCaption",
+    "oldCodePoint": "0xef5d",
+    "fluentGlyph": "closed_caption_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "cloud_off_outlined": {
+    "alias": "AppUiIcons.cloudOff",
+    "oldCodePoint": "0xef61",
+    "fluentGlyph": "cloud_off_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_chat_layout.dart"
+    ],
+    "note": ""
+  },
+  "cloud_off_rounded": {
+    "alias": "AppUiIcons.cloudOff",
+    "oldCodePoint": "0xf64e",
+    "fluentGlyph": "cloud_off_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart",
+      "lib/main.dart"
+    ],
+    "note": ""
+  },
+  "cloud_outlined": {
+    "alias": "AppUiIcons.cloud",
+    "oldCodePoint": "0xef62",
+    "fluentGlyph": "cloud_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/health/health_connect_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "code_rounded": {
+    "alias": "AppUiIcons.code",
+    "oldCodePoint": "0xf653",
+    "fluentGlyph": "code_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "contacts_rounded": {
+    "alias": "AppUiIcons.contactCard",
+    "oldCodePoint": "0xf66b",
+    "fluentGlyph": "contact_card_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "copy_rounded": {
+    "alias": "AppUiIcons.copy",
+    "oldCodePoint": "0xf66c",
+    "fluentGlyph": "copy_24_regular",
+    "references": 5,
+    "files": [
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "create_new_folder_outlined": {
+    "alias": "AppUiIcons.folderAdd",
+    "oldCodePoint": "0xef8c",
+    "fluentGlyph": "folder_add_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "crop_rounded": {
+    "alias": "AppUiIcons.crop",
+    "oldCodePoint": "0xf689",
+    "fluentGlyph": "crop_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "delete_outline": {
+    "alias": "AppUiIcons.delete",
+    "oldCodePoint": "0xe1bb",
+    "fluentGlyph": "delete_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart"
+    ],
+    "note": ""
+  },
+  "delete_outline_rounded": {
+    "alias": "AppUiIcons.delete",
+    "oldCodePoint": "0xf696",
+    "fluentGlyph": "delete_24_regular",
+    "references": 23,
+    "files": [
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/lists/lists_bulk_actions.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/planning/widgets/planning_bulk_bar.dart",
+      "lib/features/planning/widgets/planning_menu_overlay.dart",
+      "lib/features/profile/tag_manager_page.dart",
+      "lib/features/settings/categories/category_editor_sheet.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/people/people_person_editor.dart",
+      "lib/features/timeline/timeline_record_card.dart"
+    ],
+    "note": ""
+  },
+  "desktop_windows_outlined": {
+    "alias": "AppUiIcons.desktop",
+    "oldCodePoint": "0xefb2",
+    "fluentGlyph": "desktop_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "desktop_windows_rounded": {
+    "alias": "AppUiIcons.desktop",
+    "oldCodePoint": "0xf69f",
+    "fluentGlyph": "desktop_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "directions_bike_rounded": {
+    "alias": "AppUiIcons.vehicleBicycle",
+    "oldCodePoint": "0xf6ad",
+    "fluentGlyph": "vehicle_bicycle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "directions_car_rounded": {
+    "alias": "AppUiIcons.vehicleCar",
+    "oldCodePoint": "0xf6b3",
+    "fluentGlyph": "vehicle_car_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "directions_run_rounded": {
+    "alias": "AppUiIcons.run",
+    "oldCodePoint": "0xf6b8",
+    "fluentGlyph": "run_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "directions_walk_rounded": {
+    "alias": "AppUiIcons.personWalking",
+    "oldCodePoint": "0xf6bd",
+    "fluentGlyph": "person_walking_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "donut_large_rounded": {
+    "alias": "AppUiIcons.dataUsage",
+    "oldCodePoint": "0xf6d5",
+    "fluentGlyph": "data_usage_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/stats/stats_view.dart"
+    ],
+    "note": "Statistics usage ring uses Fluent data_usage ring; exact visual comparison required."
+  },
+  "door_front_door": {
+    "alias": null,
+    "oldCodePoint": "0xe1fc",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Exact door official 20-grid font variant.",
+    "legacyArtwork": "door_20_filled"
+  },
+  "door_front_door_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xefeb",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Exact door official 20-grid font variant.",
+    "legacyArtwork": "door_20_regular"
+  },
+  "download_outlined": {
+    "alias": "AppUiIcons.arrowDownload",
+    "oldCodePoint": "0xeff2",
+    "fluentGlyph": "arrow_download_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/notes_image_tools.dart"
+    ],
+    "note": ""
+  },
+  "download_rounded": {
+    "alias": "AppUiIcons.arrowDownload",
+    "oldCodePoint": "0xf6df",
+    "fluentGlyph": "arrow_download_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "drag_indicator_rounded": {
+    "alias": "AppUiIcons.reOrderDotsVertical",
+    "oldCodePoint": "0xf6e3",
+    "fluentGlyph": "re_order_dots_vertical_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/mouse_drag_scroll_behavior.dart"
+    ],
+    "note": ""
+  },
+  "draw_rounded": {
+    "alias": "AppUiIcons.handDraw",
+    "oldCodePoint": "0xf030c",
+    "fluentGlyph": "hand_draw_24_regular",
+    "references": 6,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/note_editor_block_widgets.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "eco_rounded": {
+    "alias": "AppUiIcons.leafOne",
+    "oldCodePoint": "0xf6f2",
+    "fluentGlyph": "leaf_one_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "edit_outlined": {
+    "alias": "AppUiIcons.edit",
+    "oldCodePoint": "0xf00d",
+    "fluentGlyph": "edit_24_regular",
+    "references": 9,
+    "files": [
+      "lib/features/lists/lists_bulk_actions.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/planning/widgets/planning_bulk_bar.dart",
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "note": ""
+  },
+  "edit_rounded": {
+    "alias": "AppUiIcons.edit",
+    "oldCodePoint": "0xf6fb",
+    "fluentGlyph": "edit_24_regular",
+    "references": 6,
+    "files": [
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/planning/widgets/planning_menu_overlay.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+      "lib/features/shared/edit_sheet/parallel_record_panels.dart"
+    ],
+    "note": ""
+  },
+  "edit_square": {
+    "alias": "AppUiIcons.compose",
+    "oldCodePoint": "0xf085e",
+    "fluentGlyph": "compose_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_threads_ui.dart"
+    ],
+    "note": ""
+  },
+  "error_outline": {
+    "alias": "AppUiIcons.errorCircle",
+    "oldCodePoint": "0xe238",
+    "fluentGlyph": "error_circle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_chat_page.dart"
+    ],
+    "note": ""
+  },
+  "error_outline_rounded": {
+    "alias": "AppUiIcons.errorCircle",
+    "oldCodePoint": "0xf712",
+    "fluentGlyph": "error_circle_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_state_views.dart",
+      "lib/features/voice/desktop_voice_capsule.dart"
+    ],
+    "note": ""
+  },
+  "event_available_rounded": {
+    "alias": "AppUiIcons.calendarCheckmark",
+    "oldCodePoint": "0xf719",
+    "fluentGlyph": "calendar_checkmark_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_state_views.dart"
+    ],
+    "note": ""
+  },
+  "event_note_outlined": {
+    "alias": "AppUiIcons.calendarNoteDirectional",
+    "oldCodePoint": "0xf02e",
+    "fluentGlyph": "calendar_note_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "event_outlined": {
+    "alias": "AppUiIcons.calendar",
+    "oldCodePoint": "0xf02f",
+    "fluentGlyph": "calendar_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/calendar/calendar_view.dart"
+    ],
+    "note": ""
+  },
+  "event_rounded": {
+    "alias": "AppUiIcons.calendar",
+    "oldCodePoint": "0xf71c",
+    "fluentGlyph": "calendar_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/tag_contrast.dart",
+      "lib/features/planning/bulk_planning_edit_sheet.dart",
+      "lib/features/timeline/timeline_header_controls.dart"
+    ],
+    "note": ""
+  },
+  "expand_more_rounded": {
+    "alias": "AppUiIcons.chevronDown",
+    "oldCodePoint": "0xf720",
+    "fluentGlyph": "chevron_down_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "note": ""
+  },
+  "favorite_border_rounded": {
+    "alias": "AppUiIcons.heart",
+    "oldCodePoint": "0xf737",
+    "fluentGlyph": "heart_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "favorite_rounded": {
+    "alias": "AppUiIcons.heartFilled",
+    "oldCodePoint": "0xf738",
+    "fluentGlyph": "heart_24_filled",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/tag_contrast.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "feedback_outlined": {
+    "alias": "AppUiIcons.comment",
+    "oldCodePoint": "0xf04f",
+    "fluentGlyph": "comment_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "filter_alt_off_rounded": {
+    "alias": "AppUiIcons.filterDismiss",
+    "oldCodePoint": "0xf0319",
+    "fluentGlyph": "filter_dismiss_24_regular",
+    "references": 1,
+    "files": [
+      "lib/shared/categories/picker/category_tree_picker.dart"
+    ],
+    "note": ""
+  },
+  "fingerprint_rounded": {
+    "alias": "AppUiIcons.fingerprint",
+    "oldCodePoint": "0xf762",
+    "fluentGlyph": "fingerprint_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/profile/settings/security_settings_section.dart",
+      "lib/main.dart"
+    ],
+    "note": ""
+  },
+  "fitness_center_rounded": {
+    "alias": "AppUiIcons.dumbbell",
+    "oldCodePoint": "0xf767",
+    "fluentGlyph": "dumbbell_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "flag_rounded": {
+    "alias": "AppUiIcons.flagFilled",
+    "oldCodePoint": "0xf768",
+    "fluentGlyph": "flag_24_filled",
+    "references": 1,
+    "files": [
+      "lib/core/tag_contrast.dart"
+    ],
+    "note": ""
+  },
+  "flight_rounded": {
+    "alias": "AppUiIcons.airplane",
+    "oldCodePoint": "0xf772",
+    "fluentGlyph": "airplane_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "folder_off_outlined": {
+    "alias": "AppUiIcons.folderProhibited",
+    "oldCodePoint": "0xf0601",
+    "fluentGlyph": "folder_prohibited_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/paths/paths_page.dart"
+    ],
+    "note": ""
+  },
+  "folder_off_rounded": {
+    "alias": "AppUiIcons.folderProhibited",
+    "oldCodePoint": "0xf0320",
+    "fluentGlyph": "folder_prohibited_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/stats/stats_visual_overview.dart"
+    ],
+    "note": ""
+  },
+  "folder_open_rounded": {
+    "alias": "AppUiIcons.folderOpen",
+    "oldCodePoint": "0xf77d",
+    "fluentGlyph": "folder_open_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/notes/notes_image_tools.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "folder_outlined": {
+    "alias": "AppUiIcons.folder",
+    "oldCodePoint": "0xf091",
+    "fluentGlyph": "folder_24_regular",
+    "references": 5,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart"
+    ],
+    "note": ""
+  },
+  "folder_rounded": {
+    "alias": "AppUiIcons.folder",
+    "oldCodePoint": "0xf77e",
+    "fluentGlyph": "folder_24_regular",
+    "references": 6,
+    "files": [
+      "lib/data/categories/category_crud.dart",
+      "lib/data/models/category.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/settings/categories/create_category_dialog.dart",
+      "lib/shared/categories/picker/create_category_from_picker.dart"
+    ],
+    "note": ""
+  },
+  "format_list_bulleted_outlined": {
+    "alias": "AppUiIcons.textBulletListLtrDirectional",
+    "oldCodePoint": "0xf0a5",
+    "fluentGlyph": "text_bullet_list_ltr_24_regular",
+    "references": 1,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart"
+    ],
+    "note": ""
+  },
+  "format_list_bulleted_rounded": {
+    "alias": "AppUiIcons.textBulletListLtrDirectional",
+    "oldCodePoint": "0xf792",
+    "fluentGlyph": "text_bullet_list_ltr_24_regular",
+    "references": 6,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": "Ordinary bullets regular with original direction behavior. Selected bottom navigation uses text_bullet_list_ltr_24_filled directional."
+  },
+  "format_list_numbered_rounded": {
+    "alias": "AppUiIcons.textNumberListLtr",
+    "oldCodePoint": "0xf793",
+    "fluentGlyph": "text_number_list_ltr_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "format_quote_rounded": {
+    "alias": "AppUiIcons.textQuote",
+    "oldCodePoint": "0xf796",
+    "fluentGlyph": "text_quote_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "forum_outlined": {
+    "alias": "AppUiIcons.chatMultiple",
+    "oldCodePoint": "0xf0b0",
+    "fluentGlyph": "chat_multiple_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/viktor/viktor_chat_layout.dart",
+      "lib/features/viktor/viktor_threads_ui.dart"
+    ],
+    "note": ""
+  },
+  "g_mobiledata": {
+    "alias": "AppUiIcons.arrowEnter",
+    "oldCodePoint": "0xe2ce",
+    "fluentGlyph": "arrow_enter_20_regular",
+    "references": 1,
+    "files": [
+      "lib/features/auth/auth_view.dart"
+    ],
+    "note": "Google sign-in: the translated Google label identifies provider; gesture gets same sign-in arrow as Yandex rather than a faux brand mark. Not a claim of equivalent brand identity."
+  },
+  "gesture_rounded": {
+    "alias": "AppUiIcons.gesture",
+    "oldCodePoint": "0xf7ae",
+    "fluentGlyph": "gesture_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart"
+    ],
+    "note": ""
+  },
+  "graphic_eq_rounded": {
+    "alias": "AppUiIcons.soundWaveCircle",
+    "oldCodePoint": "0xf7bd",
+    "fluentGlyph": "sound_wave_circle_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart",
+      "lib/features/viktor/viktor_chat_layout.dart"
+    ],
+    "note": ""
+  },
+  "grid_view_rounded": {
+    "alias": "AppUiIcons.grid",
+    "oldCodePoint": "0xf7c4",
+    "fluentGlyph": "grid_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart"
+    ],
+    "note": ""
+  },
+  "groups_outlined": {
+    "alias": "AppUiIcons.peopleTeam",
+    "oldCodePoint": "0xf0db",
+    "fluentGlyph": "people_team_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "groups_rounded": {
+    "alias": "AppUiIcons.peopleTeam",
+    "oldCodePoint": "0xf7c8",
+    "fluentGlyph": "people_team_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "note": ""
+  },
+  "help_outline_rounded": {
+    "alias": "AppUiIcons.questionCircleDirectional",
+    "oldCodePoint": "0xf7e4",
+    "fluentGlyph": "question_circle_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "home_outlined": {
+    "alias": "AppUiIcons.home",
+    "oldCodePoint": "0xf107",
+    "fluentGlyph": "home_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "home_rounded": {
+    "alias": "AppUiIcons.home",
+    "oldCodePoint": "0xf7f5",
+    "fluentGlyph": "home_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/tag_contrast.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "horizontal_rule_rounded": {
+    "alias": "AppUiIcons.lineHorizontal1",
+    "oldCodePoint": "0xf7f8",
+    "fluentGlyph": "line_horizontal_1_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "hourglass_top_rounded": {
+    "alias": "AppUiIcons.hourglassHalf",
+    "oldCodePoint": "0xf800",
+    "fluentGlyph": "hourglass_half_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_chat_layout.dart"
+    ],
+    "note": ""
+  },
+  "hub_outlined": {
+    "alias": "AppUiIcons.connected",
+    "oldCodePoint": "0xf0616",
+    "fluentGlyph": "connected_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "hub_rounded": {
+    "alias": "AppUiIcons.connected",
+    "oldCodePoint": "0xf0335",
+    "fluentGlyph": "connected_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/people/people_settings_page_impl.dart"
+    ],
+    "note": ""
+  },
+  "image_outlined": {
+    "alias": "AppUiIcons.image",
+    "oldCodePoint": "0xf120",
+    "fluentGlyph": "image_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/notes/widgets/note_editor_block_widgets.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "image_rounded": {
+    "alias": "AppUiIcons.image",
+    "oldCodePoint": "0xf80d",
+    "fluentGlyph": "image_24_regular",
+    "references": 4,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "inbox_outlined": {
+    "alias": "AppUiIcons.mailInbox",
+    "oldCodePoint": "0xf126",
+    "fluentGlyph": "mail_inbox_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/app_state_views.dart",
+      "lib/core/widgets/life_card.dart",
+      "lib/features/lists/lists_empty_state.dart"
+    ],
+    "note": ""
+  },
+  "info_outline_rounded": {
+    "alias": "AppUiIcons.info",
+    "oldCodePoint": "0xf815",
+    "fluentGlyph": "info_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "note": ""
+  },
+  "key_rounded": {
+    "alias": "AppUiIcons.key",
+    "oldCodePoint": "0xf0343",
+    "fluentGlyph": "key_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "keyboard_alt_outlined": {
+    "alias": "AppUiIcons.keyboard",
+    "oldCodePoint": "0xf13c",
+    "fluentGlyph": "keyboard_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "note": ""
+  },
+  "keyboard_arrow_down_rounded": {
+    "alias": "AppUiIcons.chevronDown",
+    "oldCodePoint": "0xf82b",
+    "fluentGlyph": "chevron_down_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/paths/widgets/path_stage_card.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "keyboard_arrow_up_rounded": {
+    "alias": "AppUiIcons.chevronUp",
+    "oldCodePoint": "0xf82e",
+    "fluentGlyph": "chevron_up_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/calendar/calendar_day_panel.dart",
+      "lib/features/paths/widgets/path_stage_card.dart"
+    ],
+    "note": ""
+  },
+  "kitchen": {
+    "alias": null,
+    "oldCodePoint": "0xe35e",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "fluent__refrigerator filled approved SVG"
+  },
+  "kitchen_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xf149",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "fluent__refrigerator outline approved SVG"
+  },
+  "label_outline_rounded": {
+    "alias": "AppUiIcons.tagDirectional",
+    "oldCodePoint": "0xf83c",
+    "fluentGlyph": "tag_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/lists/lists_filters.dart"
+    ],
+    "note": ""
+  },
+  "label_rounded": {
+    "alias": "AppUiIcons.tagFilledDirectional",
+    "oldCodePoint": "0xf83d",
+    "fluentGlyph": "tag_24_filled",
+    "references": 1,
+    "files": [
+      "lib/core/tag_contrast.dart"
+    ],
+    "note": ""
+  },
+  "language_rounded": {
+    "alias": "AppUiIcons.globe",
+    "oldCodePoint": "0xf83f",
+    "fluentGlyph": "globe_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "laptop_mac_rounded": {
+    "alias": "AppUiIcons.laptop",
+    "oldCodePoint": "0xf841",
+    "fluentGlyph": "laptop_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "layers_outlined": {
+    "alias": "AppUiIcons.layer",
+    "oldCodePoint": "0xf157",
+    "fluentGlyph": "layer_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/timeline/timeline_helpers.dart"
+    ],
+    "note": ""
+  },
+  "lightbulb_outline_rounded": {
+    "alias": "AppUiIcons.lightbulb",
+    "oldCodePoint": "0xf854",
+    "fluentGlyph": "lightbulb_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "link_off_rounded": {
+    "alias": "AppUiIcons.linkDismiss",
+    "oldCodePoint": "0xf859",
+    "fluentGlyph": "link_dismiss_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart"
+    ],
+    "note": ""
+  },
+  "link_rounded": {
+    "alias": "AppUiIcons.link",
+    "oldCodePoint": "0xf85a",
+    "fluentGlyph": "link_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/settings/people/people_sources_section.dart",
+      "lib/features/shared/timeline_record_edit_sheet.dart"
+    ],
+    "note": ""
+  },
+  "local_cafe_rounded": {
+    "alias": "AppUiIcons.drinkCoffee",
+    "oldCodePoint": "0xf866",
+    "fluentGlyph": "drink_coffee_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "local_florist": {
+    "alias": null,
+    "oldCodePoint": "0xe393",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original Material florist pictured stem/flower. Exact semantic pinned Phosphor flower-tulip drawing, normalized; review-only.",
+    "legacyArtwork": "flower-tulip original Phosphor fill, review-only normalization"
+  },
+  "local_florist_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xf17b",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "Original Material florist pictured stem/flower. Exact semantic pinned Phosphor flower-tulip drawing, normalized; review-only.",
+    "legacyArtwork": "flower-tulip single normalized Phosphor outline, review-only"
+  },
+  "local_hospital_outlined": {
+    "alias": "AppUiIcons.doctor",
+    "oldCodePoint": "0xf17e",
+    "fluentGlyph": "doctor_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": "Old legacy category palette: doctor health-care subject, not a literal hospital building; modern semantic keys preserved."
+  },
+  "local_offer_rounded": {
+    "alias": "AppUiIcons.tagFilled",
+    "oldCodePoint": "0xf875",
+    "fluentGlyph": "tag_24_filled",
+    "references": 1,
+    "files": [
+      "lib/core/tag_contrast.dart"
+    ],
+    "note": ""
+  },
+  "location_off_outlined": {
+    "alias": "AppUiIcons.locationOff",
+    "oldCodePoint": "0xf192",
+    "fluentGlyph": "location_off_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "location_on_outlined": {
+    "alias": "AppUiIcons.location",
+    "oldCodePoint": "0xf193",
+    "fluentGlyph": "location_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "lock_clock_outlined": {
+    "alias": "AppUiIcons.clockLock",
+    "oldCodePoint": "0xf195",
+    "fluentGlyph": "clock_lock_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/planning/time_view/time_view_fixed_time_settings.dart"
+    ],
+    "note": ""
+  },
+  "lock_outline_rounded": {
+    "alias": "AppUiIcons.lockClosed",
+    "oldCodePoint": "0xf888",
+    "fluentGlyph": "lock_closed_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/dev/component_lab_view.dart"
+    ],
+    "note": ""
+  },
+  "lock_rounded": {
+    "alias": "AppUiIcons.lockClosedFilled",
+    "oldCodePoint": "0xf889",
+    "fluentGlyph": "lock_closed_24_filled",
+    "references": 1,
+    "files": [
+      "lib/main.dart"
+    ],
+    "note": ""
+  },
+  "login": {
+    "alias": "AppUiIcons.arrowEnter",
+    "oldCodePoint": "0xe3b2",
+    "fluentGlyph": "arrow_enter_20_regular",
+    "references": 1,
+    "files": [
+      "lib/features/auth/auth_view.dart"
+    ],
+    "note": ""
+  },
+  "logout_rounded": {
+    "alias": "AppUiIcons.signOut",
+    "oldCodePoint": "0xf88b",
+    "fluentGlyph": "sign_out_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/account_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "mail_outline_rounded": {
+    "alias": "AppUiIcons.mail",
+    "oldCodePoint": "0xf89b",
+    "fluentGlyph": "mail_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/security_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "manage_accounts_rounded": {
+    "alias": "AppUiIcons.personSettings",
+    "oldCodePoint": "0xf89e",
+    "fluentGlyph": "person_settings_20_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "map_outlined": {
+    "alias": "AppUiIcons.map",
+    "oldCodePoint": "0xf1ae",
+    "fluentGlyph": "map_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart"
+    ],
+    "note": ""
+  },
+  "medical_services_outlined": {
+    "alias": "AppUiIcons.briefcaseMedical",
+    "oldCodePoint": "0xf1be",
+    "fluentGlyph": "briefcase_medical_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "menu_book_outlined": {
+    "alias": "AppUiIcons.bookOpen",
+    "oldCodePoint": "0xf1c2",
+    "fluentGlyph": "book_open_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "menu_open_rounded": {
+    "alias": "AppUiIcons.panelLeftExpand",
+    "oldCodePoint": "0xf8b5",
+    "fluentGlyph": "panel_left_expand_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_library_production_shell.dart"
+    ],
+    "note": ""
+  },
+  "mic_none_outlined": {
+    "alias": "AppUiIcons.mic",
+    "oldCodePoint": "0xf1c9",
+    "fluentGlyph": "mic_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "note": ""
+  },
+  "mic_none_rounded": {
+    "alias": "AppUiIcons.mic",
+    "oldCodePoint": "0xf8bb",
+    "fluentGlyph": "mic_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/viktor/viktor_composer.dart"
+    ],
+    "note": ""
+  },
+  "mic_off_rounded": {
+    "alias": "AppUiIcons.micOff",
+    "oldCodePoint": "0xf8bc",
+    "fluentGlyph": "mic_off_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/settings/voice/desktop_voice_attempt_dialog.dart"
+    ],
+    "note": ""
+  },
+  "mic_rounded": {
+    "alias": "AppUiIcons.mic",
+    "oldCodePoint": "0xf8bd",
+    "fluentGlyph": "mic_24_regular",
+    "references": 5,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart",
+      "lib/features/voice/desktop_voice_capsule.dart"
+    ],
+    "note": ""
+  },
+  "microwave": {
+    "alias": null,
+    "oldCodePoint": "0xe3e6",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "fluent__microwave filled approved SVG"
+  },
+  "microwave_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xf1cc",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "fluent__microwave outline approved SVG"
+  },
+  "more_horiz_rounded": {
+    "alias": "AppUiIcons.moreHorizontal",
+    "oldCodePoint": "0xf8d9",
+    "fluentGlyph": "more_horizontal_24_regular",
+    "references": 11,
+    "files": [
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/lists/lists_card.dart",
+      "lib/features/notes/widgets/note_card.dart",
+      "lib/features/notes/widgets/note_editor_block_widgets.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart",
+      "lib/features/paths/widgets/path_edit_sheet.dart",
+      "lib/features/settings/categories/category_list_view.dart",
+      "lib/features/settings/people/people_person_editor.dart"
+    ],
+    "note": ""
+  },
+  "more_vert_rounded": {
+    "alias": "AppUiIcons.moreVertical",
+    "oldCodePoint": "0xf8dc",
+    "fluentGlyph": "more_vertical_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+      "lib/features/calendar/calendar_chrome_header.dart"
+    ],
+    "note": ""
+  },
+  "movie_outlined": {
+    "alias": "AppUiIcons.moviesAndTv",
+    "oldCodePoint": "0xf1f5",
+    "fluentGlyph": "movies_and_tv_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "music_note_rounded": {
+    "alias": "AppUiIcons.musicNote2",
+    "oldCodePoint": "0xf8ed",
+    "fluentGlyph": "music_note_2_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "nightlight_rounded": {
+    "alias": "AppUiIcons.weatherMoon",
+    "oldCodePoint": "0xf0007",
+    "fluentGlyph": "weather_moon_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "north_rounded": {
+    "alias": "AppUiIcons.arrowUp",
+    "oldCodePoint": "0xf001a",
+    "fluentGlyph": "arrow_up_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/shared/empty_state_placeholder.dart"
+    ],
+    "note": ""
+  },
+  "note_add_outlined": {
+    "alias": "AppUiIcons.noteAdd",
+    "oldCodePoint": "0xf22e",
+    "fluentGlyph": "note_add_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/lists/lists_view.dart"
+    ],
+    "note": ""
+  },
+  "notes_rounded": {
+    "alias": "AppUiIcons.note",
+    "oldCodePoint": "0xf0023",
+    "fluentGlyph": "note_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/life_card.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart"
+    ],
+    "note": ""
+  },
+  "notifications_active_outlined": {
+    "alias": "AppUiIcons.alertOn",
+    "oldCodePoint": "0xf234",
+    "fluentGlyph": "alert_on_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/notification_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "notifications_none_rounded": {
+    "alias": "AppUiIcons.alert",
+    "oldCodePoint": "0xf0027",
+    "fluentGlyph": "alert_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "open_in_new_rounded": {
+    "alias": "AppUiIcons.openDirectional",
+    "oldCodePoint": "0xf0034",
+    "fluentGlyph": "open_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/people/people_person_editor.dart"
+    ],
+    "note": ""
+  },
+  "palette_outlined": {
+    "alias": "AppUiIcons.color",
+    "oldCodePoint": "0xf24f",
+    "fluentGlyph": "color_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "note": ""
+  },
+  "park_outlined": {
+    "alias": "AppUiIcons.treeDeciduous",
+    "oldCodePoint": "0xf25c",
+    "fluentGlyph": "tree_deciduous_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "pause_rounded": {
+    "alias": "AppUiIcons.pauseFilled",
+    "oldCodePoint": "0xf0056",
+    "fluentGlyph": "pause_24_filled",
+    "references": 2,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart"
+    ],
+    "note": ""
+  },
+  "people_alt_rounded": {
+    "alias": "AppUiIcons.people",
+    "oldCodePoint": "0xf005c",
+    "fluentGlyph": "people_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/profile/settings/account_settings_section.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart"
+    ],
+    "note": ""
+  },
+  "people_outline_rounded": {
+    "alias": "AppUiIcons.people",
+    "oldCodePoint": "0xf005d",
+    "fluentGlyph": "people_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "person_add_alt_1_rounded": {
+    "alias": "AppUiIcons.personAdd",
+    "oldCodePoint": "0xf0067",
+    "fluentGlyph": "person_add_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_settings_page_impl.dart"
+    ],
+    "note": ""
+  },
+  "person_off_outlined": {
+    "alias": "AppUiIcons.personProhibited",
+    "oldCodePoint": "0xf279",
+    "fluentGlyph": "person_prohibited_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/profile_hydration_status_bar.dart"
+    ],
+    "note": ""
+  },
+  "person_outline_rounded": {
+    "alias": "AppUiIcons.person",
+    "oldCodePoint": "0xf006c",
+    "fluentGlyph": "person_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "person_rounded": {
+    "alias": "AppUiIcons.person",
+    "oldCodePoint": "0xf0071",
+    "fluentGlyph": "person_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "pets_rounded": {
+    "alias": "AppUiIcons.animalPawPrint",
+    "oldCodePoint": "0xf0077",
+    "fluentGlyph": "animal_paw_print_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "phone_iphone_rounded": {
+    "alias": "AppUiIcons.phone",
+    "oldCodePoint": "0xf007f",
+    "fluentGlyph": "phone_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "photo_camera_back_rounded": {
+    "alias": "AppUiIcons.cameraSwitch",
+    "oldCodePoint": "0xf008b",
+    "fluentGlyph": "camera_switch_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_person_editor.dart"
+    ],
+    "note": ""
+  },
+  "photo_camera_outlined": {
+    "alias": "AppUiIcons.camera",
+    "oldCodePoint": "0xf29b",
+    "fluentGlyph": "camera_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/notes_image_tools.dart"
+    ],
+    "note": ""
+  },
+  "photo_library_outlined": {
+    "alias": "AppUiIcons.imageMultiple",
+    "oldCodePoint": "0xf29d",
+    "fluentGlyph": "image_multiple_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/notes_image_tools.dart"
+    ],
+    "note": ""
+  },
+  "place_outlined": {
+    "alias": "AppUiIcons.location",
+    "oldCodePoint": "0xf2ac",
+    "fluentGlyph": "location_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/context_awareness_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "play_arrow_rounded": {
+    "alias": "AppUiIcons.playFilled",
+    "oldCodePoint": "0xf00a0",
+    "fluentGlyph": "play_24_filled",
+    "references": 5,
+    "files": [
+      "lib/features/dev/component_lab_inputs_demo.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/timeline/timeline_header_controls.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "note": ""
+  },
+  "psychology_outlined": {
+    "alias": "AppUiIcons.brain",
+    "oldCodePoint": "0xf2d2",
+    "fluentGlyph": "brain_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "public_rounded": {
+    "alias": "AppUiIcons.earth",
+    "oldCodePoint": "0xf00c6",
+    "fluentGlyph": "earth_24_regular",
+    "references": 4,
+    "files": [
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/planning/time_view/time_view_search_delegate.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "push_pin_outlined": {
+    "alias": "AppUiIcons.pin",
+    "oldCodePoint": "0xf2d7",
+    "fluentGlyph": "pin_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/lists/lists_card.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart"
+    ],
+    "note": ""
+  },
+  "push_pin_rounded": {
+    "alias": "AppUiIcons.pinFilled",
+    "oldCodePoint": "0xf00c9",
+    "fluentGlyph": "pin_24_filled",
+    "references": 3,
+    "files": [
+      "lib/features/lists/lists_card.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart"
+    ],
+    "note": ""
+  },
+  "radio_button_checked_rounded": {
+    "alias": "AppUiIcons.radioButton",
+    "oldCodePoint": "0xf00d7",
+    "fluentGlyph": "radio_button_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/widgets/app_settings_layout.dart",
+      "lib/core/widgets/life_card.dart",
+      "lib/features/lists/lists_card.dart"
+    ],
+    "note": ""
+  },
+  "radio_button_unchecked_rounded": {
+    "alias": "AppUiIcons.circle",
+    "oldCodePoint": "0xf00d8",
+    "fluentGlyph": "circle_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/app_settings_layout.dart",
+      "lib/features/lists/lists_card.dart"
+    ],
+    "note": ""
+  },
+  "redo_rounded": {
+    "alias": "AppUiIcons.arrowRedoDirectional",
+    "oldCodePoint": "0xf00e7",
+    "fluentGlyph": "arrow_redo_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart"
+    ],
+    "note": ""
+  },
+  "refresh": {
+    "alias": "AppUiIcons.arrowClockwise",
+    "oldCodePoint": "0xe514",
+    "fluentGlyph": "arrow_clockwise_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/profile/profile_view.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart"
+    ],
+    "note": ""
+  },
+  "refresh_rounded": {
+    "alias": "AppUiIcons.arrowClockwise",
+    "oldCodePoint": "0xf00e9",
+    "fluentGlyph": "arrow_clockwise_24_regular",
+    "references": 8,
+    "files": [
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/paths/paths_page.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/settings/people/people_settings_page_impl.dart",
+      "lib/features/voice/desktop_voice_capsule.dart"
+    ],
+    "note": ""
+  },
+  "remove_done_rounded": {
+    "alias": "AppUiIcons.checkboxUnchecked",
+    "oldCodePoint": "0xf00ed",
+    "fluentGlyph": "checkbox_unchecked_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": "Uncheck-all Notes command uses empty checkbox (command semantics), not pretending to have original two-tick-with-slash."
+  },
+  "remove_rounded": {
+    "alias": "AppUiIcons.subtract",
+    "oldCodePoint": "0xf00f1",
+    "fluentGlyph": "subtract_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "repeat_rounded": {
+    "alias": "AppUiIcons.arrowRepeatAll",
+    "oldCodePoint": "0xf00f7",
+    "fluentGlyph": "arrow_repeat_all_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/life_card.dart"
+    ],
+    "note": ""
+  },
+  "restaurant_rounded": {
+    "alias": "AppUiIcons.food",
+    "oldCodePoint": "0xf0108",
+    "fluentGlyph": "food_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "savings_outlined": {
+    "alias": "AppUiIcons.savings",
+    "oldCodePoint": "0xf336",
+    "fluentGlyph": "savings_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "schedule_rounded": {
+    "alias": "AppUiIcons.clock",
+    "oldCodePoint": "0xf012b",
+    "fluentGlyph": "clock_24_regular",
+    "references": 13,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/core/widgets/life_card.dart",
+      "lib/features/planning/bulk_planning_edit_sheet.dart",
+      "lib/features/planning/settings/default_plan_times_settings_block.dart",
+      "lib/features/planning/time_view/time_view_search_delegate.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/shared/planning_task_edit_sheet.dart",
+      "lib/features/timeline/timeline_day_page.dart",
+      "lib/features/timeline/unfilled_time_gap_banner.dart"
+    ],
+    "note": ""
+  },
+  "school_rounded": {
+    "alias": "AppUiIcons.hatGraduation",
+    "oldCodePoint": "0xf012e",
+    "fluentGlyph": "hat_graduation_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "search_off_rounded": {
+    "alias": "AppUiIcons.search",
+    "oldCodePoint": "0xf013c",
+    "fluentGlyph": "search_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/lists/lists_view.dart"
+    ],
+    "note": "No-results message keeps search glyph while negative state is conveyed by actual message text; no fabricated slash."
+  },
+  "search_rounded": {
+    "alias": "AppUiIcons.search",
+    "oldCodePoint": "0xf013d",
+    "fluentGlyph": "search_24_regular",
+    "references": 5,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/core/widgets/app_text_field.dart",
+      "lib/features/calendar/calendar_chrome_header.dart",
+      "lib/features/notes/notes_glm_surface.dart"
+    ],
+    "note": ""
+  },
+  "self_improvement": {
+    "alias": null,
+    "oldCodePoint": "0xe56f",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "health__exercise_yoga filled prepared SVG"
+  },
+  "self_improvement_outlined": {
+    "alias": null,
+    "oldCodePoint": "0xf352",
+    "fluentGlyph": null,
+    "references": 1,
+    "files": [
+      "lib/core/category_icon_catalog_generated.g.dart"
+    ],
+    "note": "",
+    "legacyArtwork": "health__exercise_yoga outline approved SVG"
+  },
+  "sell_outlined": {
+    "alias": "AppUiIcons.tag",
+    "oldCodePoint": "0xf353",
+    "fluentGlyph": "tag_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/profile/tag_manager_page.dart"
+    ],
+    "note": ""
+  },
+  "sell_rounded": {
+    "alias": "AppUiIcons.tagFilled",
+    "oldCodePoint": "0xf0145",
+    "fluentGlyph": "tag_24_filled",
+    "references": 1,
+    "files": [
+      "lib/core/tag_contrast.dart"
+    ],
+    "note": ""
+  },
+  "send_rounded": {
+    "alias": "AppUiIcons.sendDirectional",
+    "oldCodePoint": "0xf0147",
+    "fluentGlyph": "send_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "settings_outlined": {
+    "alias": "AppUiIcons.settings",
+    "oldCodePoint": "0xf36e",
+    "fluentGlyph": "settings_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/profile/settings/context_awareness_settings_section.dart",
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "settings_rounded": {
+    "alias": "AppUiIcons.settings",
+    "oldCodePoint": "0xf0164",
+    "fluentGlyph": "settings_24_regular",
+    "references": 4,
+    "files": [
+      "lib/features/lists/lists_filters.dart",
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/planning/widgets/planning_filter_controls.dart",
+      "lib/shared/categories/tree/category_tree_body.dart"
+    ],
+    "note": ""
+  },
+  "settings_suggest_rounded": {
+    "alias": "AppUiIcons.settingsCogMultiple",
+    "oldCodePoint": "0xf0165",
+    "fluentGlyph": "settings_cog_multiple_24_regular",
+    "references": 1,
+    "files": [
+      "lib/core/widgets/app_settings_layout.dart"
+    ],
+    "note": ""
+  },
+  "settings_voice_outlined": {
+    "alias": "AppUiIcons.micSettings",
+    "oldCodePoint": "0xf375",
+    "fluentGlyph": "mic_settings_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "note": ""
+  },
+  "share_outlined": {
+    "alias": "AppUiIcons.share",
+    "oldCodePoint": "0xf378",
+    "fluentGlyph": "share_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_screen.dart"
+    ],
+    "note": ""
+  },
+  "shield_outlined": {
+    "alias": "AppUiIcons.shield",
+    "oldCodePoint": "0xf379",
+    "fluentGlyph": "shield_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart"
+    ],
+    "note": ""
+  },
+  "shopping_bag_outlined": {
+    "alias": "AppUiIcons.shoppingBag",
+    "oldCodePoint": "0xf37d",
+    "fluentGlyph": "shopping_bag_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "shopping_cart_outlined": {
+    "alias": "AppUiIcons.cart",
+    "oldCodePoint": "0xf37f",
+    "fluentGlyph": "cart_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "space_dashboard_outlined": {
+    "alias": "AppUiIcons.layoutColumnTwo",
+    "oldCodePoint": "0xf3bd",
+    "fluentGlyph": "layout_column_two_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_library_production_shell.dart"
+    ],
+    "note": ""
+  },
+  "star_outline_rounded": {
+    "alias": "AppUiIcons.star",
+    "oldCodePoint": "0xf01d1",
+    "fluentGlyph": "star_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "star_rounded": {
+    "alias": "AppUiIcons.starFilled",
+    "oldCodePoint": "0xf01d4",
+    "fluentGlyph": "star_24_filled",
+    "references": 2,
+    "files": [
+      "lib/core/tag_contrast.dart",
+      "lib/features/profile/tag_settings_view.dart"
+    ],
+    "note": ""
+  },
+  "sticky_note_2_outlined": {
+    "alias": "AppUiIcons.note",
+    "oldCodePoint": "0xf3e8",
+    "fluentGlyph": "note_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/core/widgets/plan_card.dart",
+      "lib/features/timeline/timeline_helpers.dart"
+    ],
+    "note": ""
+  },
+  "stop_circle_outlined": {
+    "alias": "AppUiIcons.recordStop",
+    "oldCodePoint": "0xf3e9",
+    "fluentGlyph": "record_stop_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/viktor/viktor_composer.dart"
+    ],
+    "note": ""
+  },
+  "stop_rounded": {
+    "alias": "AppUiIcons.stopFilled",
+    "oldCodePoint": "0xf01dc",
+    "fluentGlyph": "stop_24_filled",
+    "references": 6,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+      "lib/features/shared/edit_sheet/parallel_record_panels.dart",
+      "lib/features/timeline/timeline_record_card.dart"
+    ],
+    "note": ""
+  },
+  "subdirectory_arrow_right_rounded": {
+    "alias": "AppUiIcons.arrowTurnRight",
+    "oldCodePoint": "0xf01ea",
+    "fluentGlyph": "arrow_turn_right_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "sync_alt_rounded": {
+    "alias": "AppUiIcons.arrowBidirectionalLeftRight",
+    "oldCodePoint": "0xf0204",
+    "fluentGlyph": "arrow_bidirectional_left_right_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_settings_page_impl.dart"
+    ],
+    "note": ""
+  },
+  "sync_rounded": {
+    "alias": "AppUiIcons.arrowSync",
+    "oldCodePoint": "0xf0207",
+    "fluentGlyph": "arrow_sync_24_regular",
+    "references": 6,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+      "lib/features/settings/health/health_connect_settings_section.dart",
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "table_chart_outlined": {
+    "alias": "AppUiIcons.table",
+    "oldCodePoint": "0xf41d",
+    "fluentGlyph": "table_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "table_chart_rounded": {
+    "alias": "AppUiIcons.table",
+    "oldCodePoint": "0xf020f",
+    "fluentGlyph": "table_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "text_fields_rounded": {
+    "alias": "AppUiIcons.textFont",
+    "oldCodePoint": "0xf021e",
+    "fluentGlyph": "text_font_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "timeline_outlined": {
+    "alias": "AppUiIcons.timeline",
+    "oldCodePoint": "0xf444",
+    "fluentGlyph": "timeline_24_regular",
+    "references": 2,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": ""
+  },
+  "timeline_rounded": {
+    "alias": "AppUiIcons.timeline",
+    "oldCodePoint": "0xf0236",
+    "fluentGlyph": "timeline_24_regular",
+    "references": 2,
+    "files": [
+      "lib/app/shell/phone/shell_bottom_navigation.dart",
+      "lib/core/widgets/app_menu_icons.dart"
+    ],
+    "note": "Ordinary timeline role uses regular. Selected bottom nav uses genuine timeline_24_filled."
+  },
+  "timer_outlined": {
+    "alias": "AppUiIcons.timer",
+    "oldCodePoint": "0xf44a",
+    "fluentGlyph": "timer_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/core/widgets/life_card.dart"
+    ],
+    "note": ""
+  },
+  "title_rounded": {
+    "alias": "AppUiIcons.textT",
+    "oldCodePoint": "0xf023d",
+    "fluentGlyph": "text_t_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/dev/component_lab_notes_demo.dart",
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "today_rounded": {
+    "alias": "AppUiIcons.calendarToday",
+    "oldCodePoint": "0xf023f",
+    "fluentGlyph": "calendar_today_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/calendar/calendar_chrome_header.dart",
+      "lib/features/calendar/calendar_view.dart"
+    ],
+    "note": ""
+  },
+  "track_changes_rounded": {
+    "alias": "AppUiIcons.target",
+    "oldCodePoint": "0xf0248",
+    "fluentGlyph": "target_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/planning/widgets/planning_empty_states.dart"
+    ],
+    "note": ""
+  },
+  "train_rounded": {
+    "alias": "AppUiIcons.driveTrain",
+    "oldCodePoint": "0xf024a",
+    "fluentGlyph": "drive_train_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "tune_rounded": {
+    "alias": "AppUiIcons.options",
+    "oldCodePoint": "0xf0258",
+    "fluentGlyph": "options_24_regular",
+    "references": 7,
+    "files": [
+      "lib/core/widgets/app_menu_icons.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/settings/categories/category_icon_collection_preference.dart",
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart",
+      "lib/features/viktor/viktor_chat_layout.dart"
+    ],
+    "note": ""
+  },
+  "undo_rounded": {
+    "alias": "AppUiIcons.arrowUndoDirectional",
+    "oldCodePoint": "0xf0261",
+    "fluentGlyph": "arrow_undo_24_regular",
+    "references": 4,
+    "files": [
+      "lib/features/notes/widgets/notes_component_media_blocks.dart",
+      "lib/features/notes/widgets/notes_editor_navigation_header.dart",
+      "lib/features/notes/widgets/notes_editor_screen.dart"
+    ],
+    "note": ""
+  },
+  "unfold_less_rounded": {
+    "alias": "AppUiIcons.chevronDownUp",
+    "oldCodePoint": "0xf0262",
+    "fluentGlyph": "chevron_down_up_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "unfold_more_rounded": {
+    "alias": "AppUiIcons.chevronUpDown",
+    "oldCodePoint": "0xf0263",
+    "fluentGlyph": "chevron_up_down_24_regular",
+    "references": 2,
+    "files": [
+      "lib/features/settings/categories/category_list_view.dart"
+    ],
+    "note": ""
+  },
+  "upload_file_rounded": {
+    "alias": "AppUiIcons.documentArrowUp",
+    "oldCodePoint": "0xf026a",
+    "fluentGlyph": "document_arrow_up_20_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/people/people_sources_section.dart"
+    ],
+    "note": ""
+  },
+  "vertical_align_bottom_rounded": {
+    "alias": "AppUiIcons.alignBottom",
+    "oldCodePoint": "0xf0270",
+    "fluentGlyph": "align_bottom_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "vertical_align_top_rounded": {
+    "alias": "AppUiIcons.alignTop",
+    "oldCodePoint": "0xf0272",
+    "fluentGlyph": "align_top_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "video_call_rounded": {
+    "alias": "AppUiIcons.videoAdd",
+    "oldCodePoint": "0xf0276",
+    "fluentGlyph": "video_add_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/calendar_integrations/calendar_integrations_section.dart"
+    ],
+    "note": ""
+  },
+  "view_agenda_outlined": {
+    "alias": "AppUiIcons.layoutRowTwo",
+    "oldCodePoint": "0xf48f",
+    "fluentGlyph": "layout_row_two_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/calendar/calendar_chrome_header.dart"
+    ],
+    "note": ""
+  },
+  "view_column_outlined": {
+    "alias": "AppUiIcons.layoutColumnTwo",
+    "oldCodePoint": "0xf492",
+    "fluentGlyph": "layout_column_two_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/notes/widgets/notes_editor_tools.dart"
+    ],
+    "note": ""
+  },
+  "view_list_rounded": {
+    "alias": "AppUiIcons.listDirectional",
+    "oldCodePoint": "0xf028a",
+    "fluentGlyph": "list_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/lists/lists_view.dart",
+      "lib/features/notes/widgets/notes_library_production_shell.dart",
+      "lib/features/profile/menu/life_os_settings_tabs_page.dart"
+    ],
+    "note": ""
+  },
+  "visibility_off_outlined": {
+    "alias": "AppUiIcons.eyeOff",
+    "oldCodePoint": "0xf4a0",
+    "fluentGlyph": "eye_off_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/auth/auth_view.dart"
+    ],
+    "note": ""
+  },
+  "visibility_off_rounded": {
+    "alias": "AppUiIcons.eyeOff",
+    "oldCodePoint": "0xf0292",
+    "fluentGlyph": "eye_off_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/security_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "visibility_outlined": {
+    "alias": "AppUiIcons.eye",
+    "oldCodePoint": "0xf4a1",
+    "fluentGlyph": "eye_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/auth/auth_view.dart"
+    ],
+    "note": ""
+  },
+  "visibility_rounded": {
+    "alias": "AppUiIcons.eye",
+    "oldCodePoint": "0xf0293",
+    "fluentGlyph": "eye_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/profile/settings/security_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "warning_amber_rounded": {
+    "alias": "AppUiIcons.warning",
+    "oldCodePoint": "0xf02a0",
+    "fluentGlyph": "warning_24_regular",
+    "references": 2,
+    "files": [
+      "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+      "lib/features/settings/health/health_connect_settings_section.dart"
+    ],
+    "note": ""
+  },
+  "wb_sunny_outlined": {
+    "alias": "AppUiIcons.weatherSunny",
+    "oldCodePoint": "0xf4bc",
+    "fluentGlyph": "weather_sunny_24_regular",
+    "references": 3,
+    "files": [
+      "lib/features/settings/categories/category_helpers.dart",
+      "lib/features/timeline/timeline_morning_start.dart"
+    ],
+    "note": ""
+  },
+  "widgets_outlined": {
+    "alias": "AppUiIcons.apps",
+    "oldCodePoint": "0xf4c7",
+    "fluentGlyph": "apps_24_regular",
+    "references": 1,
+    "files": [
+      "lib/features/settings/voice/desktop_voice_settings_desktop.dart"
+    ],
+    "note": ""
+  },
+  "work_outline_rounded": {
+    "alias": "AppUiIcons.briefcase",
+    "oldCodePoint": "0xf02c6",
+    "fluentGlyph": "briefcase_24_regular",
+    "references": 4,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/features/dev/component_lab_view.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  },
+  "work_rounded": {
+    "alias": "AppUiIcons.briefcase",
+    "oldCodePoint": "0xf02c7",
+    "fluentGlyph": "briefcase_24_regular",
+    "references": 3,
+    "files": [
+      "lib/core/category_icon_system.dart",
+      "lib/core/tag_contrast.dart",
+      "lib/features/settings/categories/category_helpers.dart"
+    ],
+    "note": ""
+  }
+}

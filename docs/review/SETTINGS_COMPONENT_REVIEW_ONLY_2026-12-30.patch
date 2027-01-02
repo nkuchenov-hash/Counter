@@ -1,0 +1,3833 @@
+diff --git a/lib/core/widgets/app_settings_layout.dart b/lib/core/widgets/app_settings_layout.dart
+index 392c6c5..9b598be 100644
+--- a/lib/core/widgets/app_settings_layout.dart
++++ b/lib/core/widgets/app_settings_layout.dart
+@@ -2,10 +2,38 @@ import 'package:counter/core/shell_adaptive.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/core/app_colors.dart';
+ import 'package:flutter/material.dart';
++import 'package:counter/core/widgets/app_control_target.dart';
++import 'package:counter/core/app_control_tokens.dart';
+ 
+ /// Max content width for settings screens by form factor.
+-double settingsContentMaxWidth(BuildContext context) =>
+-    shellReadableContentMaxWidth(MediaQuery.sizeOf(context).width);
++/// The approved glass geometry is fixed. Reserve the initial detail heading
++/// near its nearly transparent tail instead of painting text behind the blur.
++abstract final class AppSettingsSpacing {
++  static const compactPageTop = 20.0;
++  static const groupHeadingTop = 12.0;
++  static const pinnedFeatherHeight = 162.0;
++  static const readableDetailStart = pinnedFeatherHeight * .95;
++  static const compactDetailSpacer =
++      readableDetailStart - compactPageTop - groupHeadingTop;
++}
++
++enum AppSettingsColumnWidth { standard, preferences }
++
++double settingsContentMaxWidth(
++  BuildContext context, {
++  AppSettingsColumnWidth width = AppSettingsColumnWidth.standard,
++}) {
++  final view = MediaQuery.sizeOf(context).width;
++  final normal = shellReadableContentMaxWidth(view);
++  if (width == AppSettingsColumnWidth.preferences &&
++      shellUsesSideNavigation(view)) {
++    // Preserve the established 720px preference-card content width. The
++    // envelope includes the existing canonical desktop gutters once.
++    final preferenceEnvelope = 720 + 2 * kShellDesktopContentHorizontalPadding;
++    return normal < preferenceEnvelope ? normal : preferenceEnvelope;
++  }
++  return normal;
++}
+ 
+ bool settingsIsWideDesktop(BuildContext context) =>
+     MediaQuery.sizeOf(context).width >= 960;
+@@ -59,6 +87,7 @@ ThemeData settingsNeutralTheme(BuildContext context) {
+     ),
+   );
+ }
++
+ /// Visual keycap row for hotkey display (Ctrl + Shift + Space).
+ ///
+ /// Desktop: single [Row] with fixed keycap widths — no [Wrap], no [Expanded].
+@@ -74,6 +103,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+     if (text.trim().length == 1) return 52;
+     return 72;
+   }
++
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+@@ -116,6 +146,7 @@ class AppHotkeyKeycaps extends StatelessWidget {
+     );
+   }
+ }
++
+ class _Keycap extends StatelessWidget {
+   const _Keycap({
+     required this.text,
+@@ -152,21 +183,29 @@ class _Keycap extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Neutral settings page shell: soft background + centered max width.
+ class AppSettingsPageBody extends StatelessWidget {
+-  const AppSettingsPageBody({super.key, required this.children,
+-    this.transparentBackground = false});
++  const AppSettingsPageBody({
++    super.key,
++    required this.children,
++    this.transparentBackground = false,
++    this.columnWidth = AppSettingsColumnWidth.standard,
++  });
+   final List<Widget> children;
+   final bool transparentBackground;
++  final AppSettingsColumnWidth columnWidth;
+   @override
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+     return ColoredBox(
+-      color: transparentBackground ? AppNeutralTones.transparent : scheme.surfaceContainerLowest,
++      color: transparentBackground
++          ? AppNeutralTones.transparent
++          : scheme.surfaceContainerLowest,
+       child: ListView(
+         padding: EdgeInsets.only(
+-          top: desktop ? 16 : 20,
++          top: desktop ? 16 : AppSettingsSpacing.compactPageTop,
+           bottom: 24 + MediaQuery.paddingOf(context).bottom,
+         ),
+         children: [
+@@ -174,7 +213,7 @@ class AppSettingsPageBody extends StatelessWidget {
+             alignment: Alignment.topCenter,
+             child: ConstrainedBox(
+               constraints: BoxConstraints(
+-                maxWidth: settingsContentMaxWidth(context),
++                maxWidth: settingsContentMaxWidth(context, width: columnWidth),
+               ),
+               child: Padding(
+                 padding: EdgeInsets.symmetric(
+@@ -194,7 +233,87 @@ class AppSettingsPageBody extends StatelessWidget {
+     );
+   }
+ }
+-/// White card section for settings groups.
++
++/// Preferences tabs: the existing color family and selected state, one wrap.
++class AppSettingsTabItem {
++  const AppSettingsTabItem({
++    required this.label,
++    required this.icon,
++    required this.family,
++    required this.onSelected,
++    required this.selected,
++  });
++  final String label;
++  final IconData icon;
++  final MaterialColor family;
++  final VoidCallback onSelected;
++  final bool selected;
++}
++
++class AppSettingsTabBar extends StatelessWidget {
++  const AppSettingsTabBar({super.key, required this.items});
++  final List<AppSettingsTabItem> items;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context), dark = theme.brightness == Brightness.dark;
++    return Wrap(
++      spacing: 8,
++      runSpacing: 8,
++      children: [
++        for (final tab in items)
++          ChoiceChip(
++            label: Text(tab.label),
++            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
++            avatar: Icon(
++              tab.icon,
++              size: 18,
++              color: dark ? tab.family[200] : tab.family[700],
++            ),
++            selected: tab.selected,
++            showCheckmark: false,
++            selectedColor: dark
++                ? Color.alphaBlend(
++                    tab.family[500]!.withValues(alpha: .18),
++                    theme.colorScheme.surfaceContainerHigh,
++                  )
++                : tab.family[100],
++            side: BorderSide(
++              color: tab.selected
++                  ? (dark ? tab.family[400]! : tab.family[500]!)
++                  : theme.colorScheme.outlineVariant,
++            ),
++            onSelected: (_) => tab.onSelected(),
++          ),
++      ],
++    );
++  }
++}
++
++/// A Settings group's single heading; same role for forms and navigation.
++class AppSettingsGroupHeading extends StatelessWidget {
++  const AppSettingsGroupHeading({super.key, required this.title});
++  final String title;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(
++        4,
++        AppSettingsSpacing.groupHeadingTop,
++        0,
++        8,
++      ),
++      child: Text(
++        title,
++        style: theme.textTheme.titleMedium?.copyWith(
++          fontWeight: FontWeight.w600,
++          color: theme.colorScheme.onSurfaceVariant,
++        ),
++      ),
++    );
++  }
++}
++
+ class AppSettingsSectionCard extends StatelessWidget {
+   const AppSettingsSectionCard({
+     super.key,
+@@ -208,48 +327,128 @@ class AppSettingsSectionCard extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+-    final scheme = theme.colorScheme;
+-    return Card(
+-      elevation: 0,
+-      margin: const EdgeInsets.only(bottom: 20),
+-      color: scheme.surfaceContainerHigh,
+-      shape: RoundedRectangleBorder(
+-        borderRadius: BorderRadius.circular(22),
+-        side: BorderSide(
+-          color: scheme.outlineVariant.withValues(alpha: 0.7),
+-          width: 0.7,
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        if (title.isNotEmpty) AppSettingsGroupHeading(title: title),
++        Material(
++          color: theme.colorScheme.surfaceContainerHigh,
++          borderRadius: BorderRadius.circular(20),
++          clipBehavior: Clip.antiAlias,
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                if (subtitle?.isNotEmpty == true) ...[
++                  Text(
++                    subtitle!,
++                    style: theme.textTheme.bodyMedium?.copyWith(
++                      color: theme.colorScheme.onSurfaceVariant,
++                    ),
++                  ),
++                  const SizedBox(height: 8),
++                ],
++                child,
++              ],
++            ),
++          ),
+         ),
++        const SizedBox(height: 16),
++      ],
++    );
++  }
++}
++
++/// Central row layout; rows without an icon do not reserve an empty icon slot.
++abstract final class _SettingsRowTokens {
++  static const double inset = 24,
++      icon = 42,
++      gap = 16,
++      full = 74,
++      compact = 56,
++      edge = 8;
++  static double divider(Widget row) {
++    final leading = switch (row) {
++      AppSettingsNavigationRow(:final leading) => leading,
++      AppSettingsControlRow(:final leading) => leading,
++      AppSettingsSelectorRow(:final leading) => leading,
++      _ => null,
++    };
++    return inset + (leading == null ? 0 : icon + gap);
++  }
++
++  static TextStyle? title(ThemeData t) => t.textTheme.bodyLarge?.copyWith(
++    fontSize: 16,
++    fontWeight: FontWeight.w500,
++    letterSpacing: 0,
++    height: 1.38,
++  );
++}
++
++class _SettingsRowContent extends StatelessWidget {
++  const _SettingsRowContent({
++    required this.title,
++    this.subtitle,
++    this.leading,
++    this.trailing,
++    this.compact = false,
++  });
++  final String title;
++  final String? subtitle;
++  final Widget? leading, trailing;
++  final bool compact;
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return ConstrainedBox(
++      constraints: BoxConstraints(
++        minHeight: leading == null || compact
++            ? _SettingsRowTokens.compact
++            : _SettingsRowTokens.full,
+       ),
+       child: Padding(
+-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+-        child: Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
++        padding: const EdgeInsets.symmetric(
++          horizontal: _SettingsRowTokens.inset,
++          vertical: 8,
++        ),
++        child: Row(
++          crossAxisAlignment: CrossAxisAlignment.center,
+           children: [
+-            if (title.isNotEmpty) Text(
+-                title,
+-                style: theme.textTheme.titleMedium?.copyWith(
+-                  fontWeight: FontWeight.w600,
+-                  fontSize: 18,
+-                ),
+-              ),
+-            if (subtitle != null && subtitle!.isNotEmpty) ...[
+-              const SizedBox(height: 4),
+-              Text(
+-                subtitle!,
+-                style: theme.textTheme.bodyMedium?.copyWith(
+-                  color: scheme.onSurfaceVariant,
+-                  height: 1.35,
+-                ),
++            if (leading != null) ...[
++              SizedBox(
++                width: _SettingsRowTokens.icon,
++                height: _SettingsRowTokens.icon,
++                child: Center(child: leading),
+               ),
++              const SizedBox(width: _SettingsRowTokens.gap),
+             ],
+-            if (title.isNotEmpty || (subtitle?.isNotEmpty ?? false)) const SizedBox(height: 16),
+-            child,
++            Expanded(
++              child: Column(
++                mainAxisSize: MainAxisSize.min,
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Text(title, style: _SettingsRowTokens.title(theme)),
++                  if (subtitle?.isNotEmpty == true)
++                    Text(
++                      subtitle!,
++                      style: theme.textTheme.bodyMedium?.copyWith(
++                        fontSize: 14,
++                        fontWeight: FontWeight.w400,
++                        color: theme.colorScheme.onSurfaceVariant,
++                      ),
++                    ),
++                ],
++              ),
++            ),
++            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+           ],
+         ),
+       ),
+     );
+   }
+ }
++
+ /// Standard settings switch row (min 48px tap target).
+ class AppSettingsSwitchRow extends StatelessWidget {
+   const AppSettingsSwitchRow({
+@@ -281,6 +480,7 @@ class AppSettingsSwitchRow extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Label + value info row.
+ class AppSettingsInfoRow extends StatelessWidget {
+   const AppSettingsInfoRow({
+@@ -321,6 +521,7 @@ class AppSettingsInfoRow extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Inline action buttons — content width, not full-width bars.
+ class AppSettingsActionRow extends StatelessWidget {
+   const AppSettingsActionRow({super.key, required this.children});
+@@ -330,6 +531,7 @@ class AppSettingsActionRow extends StatelessWidget {
+     return Wrap(spacing: 8, runSpacing: 8, children: children);
+   }
+ }
++
+ /// Two-column card grid on wide desktop; single column otherwise.
+ class AppSettingsCardGrid extends StatelessWidget {
+   const AppSettingsCardGrid({super.key, required this.children});
+@@ -357,6 +559,7 @@ class AppSettingsCardGrid extends StatelessWidget {
+     );
+   }
+ }
++
+ /// Compact card shell (title optional) for desktop grid cells.
+ class AppSettingsGridCard extends StatelessWidget {
+   const AppSettingsGridCard({
+@@ -441,100 +644,56 @@ class AppSettingsNavigationRow extends StatelessWidget {
+     this.subtitle,
+     this.leading,
+     this.value,
+-    this.showDivider = false, this.compact = false,
++    this.showDivider = false,
++    this.compact = false,
+   });
+   final String title;
+-  final String? subtitle;
++  final String? subtitle, value;
+   final Widget? leading;
+-  final String? value;
+   final VoidCallback? onTap;
+   final bool showDivider, compact;
+   @override
+   Widget build(BuildContext context) {
+-    final theme = Theme.of(context);
+-    final scheme = theme.colorScheme;
++    final theme = Theme.of(context), scheme = theme.colorScheme;
+     final grouped = _AppSettingsRowPosition.maybeOf(context) != null;
+-    return Column(
+-      mainAxisSize: MainAxisSize.min,
+-      children: [
+-        ListTile(
+-          // Explicit group height: default ListTile density made adjacent icons
+-          // nearly touch. Card-edge breathing room belongs to the group below.
+-          contentPadding: grouped
+-              ? const EdgeInsets.symmetric(horizontal: 24)
+-              : const EdgeInsets.fromLTRB(24, 10, 24, 10),
+-          minTileHeight: grouped ? (compact ? 56 : 74) : null,
+-          minVerticalPadding: 8,
+-          leading: leading,
+-          title: Text(title, style: theme.textTheme.bodyLarge?.copyWith(
+-            fontSize: 16,
+-            fontWeight: FontWeight.w500,
+-            letterSpacing: 0,
+-            height: 1.38,
+-          )),
+-          subtitle: subtitle == null ? null : Text(
+-            subtitle!,
+-            maxLines: 2,
+-            overflow: TextOverflow.ellipsis,
+-            style: theme.textTheme.bodyMedium?.copyWith(
+-              fontSize: 14,
+-              fontWeight: FontWeight.w400,
+-              height: 1.35,
+-              color: scheme.onSurfaceVariant,
+-            ),
+-          ),
+-          trailing: Row(
+-            mainAxisSize: MainAxisSize.min,
+-            children: [
+-              if (value != null) ...[
+-                ConstrainedBox(
+-                  constraints: const BoxConstraints(maxWidth: 150),
+-                  child: Text(
+-                    value!,
+-                    maxLines: 1,
+-                    overflow: TextOverflow.ellipsis,
+-                    style: theme.textTheme.bodyMedium?.copyWith(
+-                      color: scheme.onSurfaceVariant,
+-                    ),
+-                  ),
++    final child = _SettingsRowContent(
++      title: title,
++      subtitle: subtitle,
++      leading: leading,
++      compact: compact,
++      trailing: Row(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          if (value != null) ...[
++            ConstrainedBox(
++              constraints: BoxConstraints(
++                maxWidth: MediaQuery.sizeOf(context).width < 400 ? 112 : 150,
++              ),
++              child: Text(
++                value!,
++                style: theme.textTheme.bodyMedium?.copyWith(
++                  color: scheme.onSurfaceVariant,
+                 ),
+-                const SizedBox(width: 8),
+-              ],
+-              Icon(
+-                AppMenuIcons.icon(AppMenuIconRole.arrow),
+-                size: 20,
+-                color: scheme.brightness == Brightness.dark
+-                    ? AppColors.darkSettingsChevron
+-                    : AppColors.settingsChevron,
++                textAlign: TextAlign.end,
+               ),
+-            ],
++            ),
++            const SizedBox(width: 8),
++          ],
++          Icon(
++            AppMenuIcons.icon(AppMenuIconRole.arrow),
++            size: 20,
++            color: scheme.brightness == Brightness.dark
++                ? AppColors.darkSettingsChevron
++                : AppColors.settingsChevron,
+           ),
+-          onTap: onTap,
+-          enabled: onTap != null,
+-          // Grouped rows use the full-width background owned by the group,
+-          // so InkWell cannot paint a second rectangle over the separator.
+-          hoverColor: _AppSettingsRowPosition.maybeOf(context) != null
+-              ? AppNeutralTones.transparent
+-              : (scheme.brightness == Brightness.dark
+-                  ? scheme.onSurface.withValues(alpha: 0.06)
+-                  : AppNeutralTones.gray200),
+-          splashColor: AppNeutralTones.transparent,
+-          shape: const RoundedRectangleBorder(),
+-        ),
+-        if (showDivider && !grouped) Divider(
+-          height: 1,
+-          thickness: 1,
+-          color: scheme.brightness == Brightness.dark
+-              ? AppColors.darkSettingsDivider
+-              : AppColors.settingsDivider,
+-        ),
+-      ],
++        ],
++      ),
+     );
++    return grouped ? child : InkWell(onTap: onTap, child: child);
+   }
+ }
+ 
+-/// Icon-leading switch row for the approved grouped Settings surfaces.
+-/// Unlike a navigation row, its trailing switch changes the persisted setting.
++/// A switch is a control; text and leading are not a second hit target.
+ class AppSettingsControlRow extends StatelessWidget {
+   const AppSettingsControlRow({
+     super.key,
+@@ -550,32 +709,191 @@ class AppSettingsControlRow extends StatelessWidget {
+   final bool value;
+   final ValueChanged<bool>? onChanged;
+   @override
++  Widget build(BuildContext context) => _SettingsRowContent(
++    title: title,
++    subtitle: subtitle,
++    leading: leading,
++    trailing: Semantics(
++      label: title,
++      child: Switch.adaptive(value: value, onChanged: onChanged),
++    ),
++  );
++}
++
++/// Value-only action; use the actual shared menu/sheet. Full options retained.
++class AppSettingsSelectorRow extends StatelessWidget {
++  const AppSettingsSelectorRow({
++    super.key,
++    required this.title,
++    this.compactTitle,
++    this.leading,
++    required this.value,
++    required this.options,
++    this.compactValues = const {},
++    required this.onChanged,
++  });
++  final String title, value;
++  final String? compactTitle;
++  final Widget? leading;
++  final List<String> options;
++  final Map<String, String> compactValues;
++  final ValueChanged<String>? onChanged;
++  @override
+   Widget build(BuildContext context) {
+-    final theme = Theme.of(context);
+-    return SwitchListTile.adaptive(
+-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 5),
+-      secondary: leading,
+-      title: Text(
+-        title,
+-        style: theme.textTheme.bodyLarge?.copyWith(
+-          fontSize: 16,
+-          fontWeight: FontWeight.w400,
+-          letterSpacing: 0,
+-        ),
+-      ),
+-      subtitle: subtitle == null ? null : Text(
+-        subtitle!,
+-        style: theme.textTheme.bodyMedium?.copyWith(
+-          fontSize: 14,
+-          fontWeight: FontWeight.w400,
+-          color: theme.colorScheme.onSurfaceVariant,
++    final theme = Theme.of(context), scheme = theme.colorScheme;
++    final compact = MediaQuery.sizeOf(context).width < 600;
++    final displayTitle = compact ? (compactTitle ?? title) : title;
++    final displayValue = compact ? (compactValues[value] ?? value) : value;
++    final control = Builder(
++      builder: (anchor) => Semantics(
++        label: '$title: $value',
++        button: true,
++        child: AppControlTarget(
++          radius: 10,
++          onTap: onChanged == null
++              ? null
++              : () async {
++                  final String? result;
++                  if (compact) {
++                    result = await showModalBottomSheet<String>(
++                      context: context,
++                      useSafeArea: true,
++                      showDragHandle: true,
++                      builder: (ctx) => SafeArea(
++                        child: Padding(
++                          padding: const EdgeInsets.all(16),
++                          child: Column(
++                            mainAxisSize: MainAxisSize.min,
++                            crossAxisAlignment: CrossAxisAlignment.stretch,
++                            children: [
++                              Text(title, style: theme.textTheme.titleLarge),
++                              for (final option in options)
++                                AppSettingsSelectionRow(
++                                  title: option,
++                                  selected: option == value,
++                                  onTap: () => Navigator.pop(ctx, option),
++                                ),
++                            ],
++                          ),
++                        ),
++                      ),
++                    );
++                  } else {
++                    final box = anchor.findRenderObject()! as RenderBox;
++                    final overlay =
++                        Overlay.of(anchor).context.findRenderObject()!
++                            as RenderBox;
++                    result = await showMenu<String>(
++                      context: context,
++                      position: RelativeRect.fromRect(
++                        box.localToGlobal(Offset.zero, ancestor: overlay) &
++                            box.size,
++                        Offset.zero & overlay.size,
++                      ),
++                      initialValue: value,
++                      items: [
++                        for (final option in options)
++                          PopupMenuItem(
++                            value: option,
++                            child: Text(
++                              option,
++                              style: theme.textTheme.bodyLarge,
++                            ),
++                          ),
++                      ],
++                    );
++                  }
++                  if (result != null) onChanged?.call(result);
++                },
++          child: ConstrainedBox(
++            constraints: const BoxConstraints(
++              minHeight: AppControlTokens.height,
++              minWidth: AppControlTokens.height,
++            ),
++            child: Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 6),
++              child: Row(
++                mainAxisSize: MainAxisSize.min,
++                children: [
++                  Flexible(
++                    child: Text(
++                      displayValue,
++                      style: theme.textTheme.bodyMedium?.copyWith(
++                        color: scheme.onSurfaceVariant,
++                      ),
++                      textAlign: TextAlign.end,
++                    ),
++                  ),
++                  Icon(
++                    Icons.expand_more_rounded,
++                    size: 20,
++                    color: scheme.onSurfaceVariant,
++                  ),
++                ],
++              ),
++            ),
++          ),
+         ),
+       ),
+-      value: value,
+-      onChanged: onChanged,
++    );
++    // No empty icon slot, no filled pill, and no shrink-to-fit. If it cannot
++    // fit, use the same label plus trailing control on the next line.
++    return LayoutBuilder(
++      builder: (ctx, c) {
++        final style = _SettingsRowTokens.title(theme);
++        final painter = TextPainter(
++          text: TextSpan(text: displayTitle, style: style),
++          textDirection: Directionality.of(ctx),
++          textScaler: MediaQuery.textScalerOf(ctx),
++        )..layout();
++        final vp = TextPainter(
++          text: TextSpan(text: displayValue, style: theme.textTheme.bodyMedium),
++          textDirection: Directionality.of(ctx),
++          textScaler: MediaQuery.textScalerOf(ctx),
++        )..layout();
++        final available =
++            c.maxWidth -
++            2 * _SettingsRowTokens.inset -
++            (leading == null
++                ? 0
++                : _SettingsRowTokens.icon + _SettingsRowTokens.gap);
++        final fits = painter.width + vp.width + 40 <= available;
++        if (fits)
++          return _SettingsRowContent(
++            title: displayTitle,
++            leading: leading,
++            trailing: control,
++          );
++        return Padding(
++          padding: const EdgeInsets.symmetric(
++            horizontal: _SettingsRowTokens.inset,
++            vertical: 8,
++          ),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              Row(
++                children: [
++                  if (leading != null) ...[
++                    SizedBox(
++                      width: _SettingsRowTokens.icon,
++                      height: _SettingsRowTokens.icon,
++                      child: leading,
++                    ),
++                    const SizedBox(width: _SettingsRowTokens.gap),
++                  ],
++                  Expanded(child: Text(displayTitle, style: style)),
++                ],
++              ),
++              Align(alignment: Alignment.centerRight, child: control),
++            ],
++          ),
++        );
++      },
+     );
+   }
+ }
++
+ /// Shared action row for overflow menus and modal sheets.
+ class AppMenuActionTile extends StatelessWidget {
+   const AppMenuActionTile({
+@@ -631,109 +949,146 @@ class _AppSettingsRowPosition extends InheritedWidget {
+   bool updateShouldNotify(_AppSettingsRowPosition oldWidget) =>
+       first != oldWidget.first || last != oldWidget.last;
+ }
+-/// Borderless white group with independently hoverable full-width rows.
+-///
+-/// Dividers always remain visible between white-card rows, including on hover.
+-/// Hover covers the full row width without obscuring its neighboring separator.
++
++/// Navigation only owns the full-row hit area. Forms own their controls.
+ class AppSettingsNavigationGroup extends StatefulWidget {
+   const AppSettingsNavigationGroup({
+     super.key,
+     required this.children,
+     this.header,
++    this.title,
+   });
+   final List<Widget> children;
+-  /// Noninteractive controls remain outside row hover handling.
+   final Widget? header;
++  final String? title;
+   @override
+   State<AppSettingsNavigationGroup> createState() =>
+       _AppSettingsNavigationGroupState();
+ }
++
+ class _AppSettingsNavigationGroupState
+     extends State<AppSettingsNavigationGroup> {
+-  int? _hoveredIndex;
++  int? _hoveredIndex, _pressedIndex, _focusedIndex;
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final scheme = Theme.of(context).colorScheme;
+-    final dark = scheme.brightness == Brightness.dark;
+-    // Reuse the shared palette rather than assigning a new menu-only gray.
+-    final hoverFill = scheme.onSurface.withValues(
+-      alpha: dark ? 0.06 : 0.055,
++    final scheme = Theme.of(context).colorScheme,
++        dark = scheme.brightness == Brightness.dark;
++    final surface = scheme.surfaceContainerHigh,
++        hover = Color.alphaBlend(
++          scheme.onSurface.withValues(alpha: dark ? .06 : .055),
++          surface,
++        );
++    final pressed = Color.alphaBlend(
++      scheme.onSurface.withValues(alpha: dark ? .12 : .11),
++      surface,
+     );
+-    final dividerFill = dark
++    final divider = dark
+         ? AppColors.darkSettingsDivider
+         : AppColors.settingsDivider;
+-
+-    return Padding(
+-      padding: const EdgeInsets.only(bottom: 8),
+-      child: Material(
+-        color: scheme.surfaceContainerHigh,
+-        borderRadius: BorderRadius.circular(20),
+-        clipBehavior: Clip.antiAlias,
+-        child: Column(
+-          mainAxisSize: MainAxisSize.min,
+-          children: [
+-            if (widget.header != null) ...[
+-              Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+-                child: widget.header!),
+-              if (widget.children.isNotEmpty)
+-                SizedBox(width: double.infinity, height: 1,
+-                  child: Padding(
+-                    padding: const EdgeInsets.only(left: 78, right: 20),
+-                    child: ColoredBox(color: dividerFill),
+-                  ),
+-                ),
+-            ],
+-            for (var index = 0; index < widget.children.length; index++) ...[
+-              MouseRegion(
+-                onEnter: (_) {
+-                  if (_hoveredIndex != index) {
+-                    setState(() => _hoveredIndex = index);
+-                  }
+-                },
+-                onExit: (_) {
+-                  if (_hoveredIndex == index) {
+-                    setState(() => _hoveredIndex = null);
+-                  }
+-                },
+-                child: ColoredBox(
+-                  key: ValueKey('settings-row-$index'),
+-                  color: _hoveredIndex == index
+-                      ? hoverFill
+-                      : scheme.surfaceContainerHigh,
+-                  child: Padding(
+-                    padding: EdgeInsets.only(
+-                      top: index == 0 ? 8 : 0,
+-                      bottom: index == widget.children.length - 1 ? 8 : 0,
+-                    ),
+-                    child: _AppSettingsRowPosition(
+-                      first: index == 0,
+-                      last: index == widget.children.length - 1,
+-                      child: widget.children[index],
+-                    ),
+-                  ),
++    Color fill(int i) => i == _pressedIndex
++        ? pressed
++        : i == _hoveredIndex
++        ? hover
++        : surface;
++    bool active(int i) => i == _pressedIndex || i == _hoveredIndex;
++    Widget line(int i, int next) {
++      final touched = active(i) || active(next);
++      return SizedBox(
++        key: ValueKey('settings-divider-$i'),
++        width: double.infinity,
++        height: 1,
++        child: Padding(
++          padding: touched
++              ? EdgeInsets.zero
++              : EdgeInsets.only(
++                  left: _SettingsRowTokens.divider(widget.children[next]),
++                  right: 20,
+                 ),
+-              ),
+-              if (index != widget.children.length - 1)
+-                // A color alone does not give a childless ColoredBox width.
+-                // Explicit full width and a tight 1px height force a real
+-                // painted separator after the text-column inset.
+-                SizedBox(
+-                  key: ValueKey('settings-divider-$index'),
+-                  width: double.infinity,
+-                  height: 1,
+-                  child: Padding(
+-                    padding: const EdgeInsets.only(left: 78, right: 20),
+-                    child: ColoredBox(
+-                      key: ValueKey('settings-divider-line-$index'),
+-                      color: dividerFill,
+-                    ),
+-                  ),
++          child: ColoredBox(
++            key: ValueKey('settings-divider-line-$i'),
++            color: touched ? fill(active(i) ? i : next) : divider,
++          ),
++        ),
++      );
++    }
++
++    Widget row(int i) {
++      final child = widget.children[i];
++      final navigation =
++          child is AppSettingsNavigationRow && child.onTap != null;
++      Widget body = ColoredBox(
++        key: ValueKey('settings-row-$i'),
++        color: fill(i),
++        child: Padding(
++          padding: EdgeInsets.only(
++            top: i == 0 ? 8 : 0,
++            bottom: i == widget.children.length - 1 ? 8 : 0,
++          ),
++          child: _AppSettingsRowPosition(
++            first: i == 0,
++            last: i == widget.children.length - 1,
++            child: child,
++          ),
++        ),
++      );
++      if (_focusedIndex == i &&
++          FocusManager.instance.highlightMode == FocusHighlightMode.traditional)
++        body = DecoratedBox(
++          position: DecorationPosition.foreground,
++          decoration: BoxDecoration(
++            border: Border.all(color: scheme.onSurface, width: 2),
++          ),
++          child: body,
++        );
++      if (!navigation) return body;
++      return AppControlTarget(
++        onTap: child.onTap,
++        paintLocal: false,
++        radius: 0,
++        onFeedback: (hover, pressed, focus) => setState(() {
++          _hoveredIndex = hover
++              ? i
++              : (_hoveredIndex == i ? null : _hoveredIndex);
++          _pressedIndex = pressed
++              ? i
++              : (_pressedIndex == i ? null : _pressedIndex);
++          _focusedIndex = focus
++              ? i
++              : (_focusedIndex == i ? null : _focusedIndex);
++        }),
++        child: body,
++      );
++    }
++
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        if (widget.title?.isNotEmpty == true)
++          AppSettingsGroupHeading(title: widget.title!),
++        Material(
++          color: surface,
++          borderRadius: BorderRadius.circular(20),
++          clipBehavior: Clip.antiAlias,
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              if (widget.header != null) ...[
++                Padding(
++                  padding: const EdgeInsets.symmetric(vertical: 8),
++                  child: widget.header!,
+                 ),
++                if (widget.children.isNotEmpty) line(-1, 0),
++              ],
++              for (var i = 0; i < widget.children.length; i++) ...[
++                row(i),
++                if (i < widget.children.length - 1) line(i, i + 1),
++              ],
+             ],
+-          ],
++          ),
+         ),
+-      ),
++        const SizedBox(height: 16),
++      ],
+     );
+   }
+ }
+@@ -811,7 +1166,9 @@ class AppSettingsThemeModePicker extends StatelessWidget {
+         const SizedBox(height: 12),
+         AppSettingsNavigationRow(
+           title: systemLabel,
+-          leading: const AppSettingsMenuIcon(icon: Icons.settings_suggest_rounded),
++          leading: const AppSettingsMenuIcon(
++            icon: Icons.settings_suggest_rounded,
++          ),
+           value: value == 'system' ? '✓' : null,
+           onTap: onSelect == null ? null : () => onSelect('system'),
+         ),
+@@ -842,8 +1199,9 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+   Widget build(BuildContext context) {
+     final scheme = Theme.of(context).colorScheme;
+     // Preview the actual active palette rather than an unrelated gray ramp.
+-    final previewScheme =
+-        dark ? AppColors.darkColorScheme() : AppColors.lightColorScheme();
++    final previewScheme = dark
++        ? AppColors.darkColorScheme()
++        : AppColors.lightColorScheme();
+     final previewBg = previewScheme.surface;
+     final previewPanel = previewScheme.surfaceContainerHigh;
+     final previewStroke = previewScheme.outlineVariant;
+@@ -904,9 +1262,17 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+                             child: Column(
+                               crossAxisAlignment: CrossAxisAlignment.start,
+                               children: [
+-                                Container(height: 5, width: 70, color: previewStroke),
++                                Container(
++                                  height: 5,
++                                  width: 70,
++                                  color: previewStroke,
++                                ),
+                                 const SizedBox(height: 7),
+-                                Container(height: 5, width: 45, color: previewStroke),
++                                Container(
++                                  height: 5,
++                                  width: 45,
++                                  color: previewStroke,
++                                ),
+                               ],
+                             ),
+                           ),
+@@ -941,7 +1307,6 @@ class _AppSettingsThemeChoice extends StatelessWidget {
+   }
+ }
+ 
+-
+ /// Single-select option inside a grouped settings surface.
+ class AppSettingsSelectionRow extends StatelessWidget {
+   const AppSettingsSelectionRow({
+diff --git a/lib/features/planning/settings/planning_timeline_bounds_sheet.dart b/lib/features/planning/settings/planning_timeline_bounds_sheet.dart
+index 15853e9..634da59 100644
+--- a/lib/features/planning/settings/planning_timeline_bounds_sheet.dart
++++ b/lib/features/planning/settings/planning_timeline_bounds_sheet.dart
+@@ -1,4 +1,7 @@
+-import 'package:counter/features/planning/planning_day_start_prefs.dart';import 'package:flutter/material.dart';/// Bottom sheet: local timeline hour range (0–23) for the Planning grid.
++import 'package:counter/features/planning/planning_day_start_prefs.dart';
++import 'package:flutter/material.dart';
++
++/// Bottom sheet: local timeline hour range (0–23) for the Planning grid.
+ class PlanningTimelineBoundsSheet extends StatefulWidget {
+   const PlanningTimelineBoundsSheet({
+     super.key,
+@@ -23,6 +26,7 @@ class PlanningTimelineBoundsSheet extends StatefulWidget {
+   final String prevDayMarker;
+   final String nextDayMarker;
+   final Widget? header;
++
+   /// In Settings, render the existing two-thumb slider without nested scroll.
+   final bool embedded;
+ 
+@@ -68,43 +72,42 @@ class PlanningTimelineBoundsSheetState
+     final end = _range.end.round();
+     final summary = widget.valueSummaryBuilder(start, end);
+     final content = Column(
+-        mainAxisSize: MainAxisSize.min,
+-        crossAxisAlignment: CrossAxisAlignment.stretch,
+-        children: [
+-          if (widget.header != null) widget.header!,
+-          if (widget.header != null) const Divider(height: 1),
+-          Text(
+-            widget.title,
+-            style: Theme.of(context).textTheme.titleMedium,
+-          ),
++      mainAxisSize: MainAxisSize.min,
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        if (widget.header != null) widget.header!,
++        if (widget.header != null) const Divider(height: 1),
++        Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
++        if (widget.helper.isNotEmpty) ...[
+           const SizedBox(height: 4),
+           Text(
+             widget.helper,
+             style: Theme.of(
+               context,
+-            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+-          ),
+-          const SizedBox(height: 8),
+-          Text(
+-            summary,
+-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+-              fontWeight: FontWeight.w600,
+-            ),
+-          ),
+-          RangeSlider(
+-            values: _range,
+-            min: PlanningSheetTimelinePrefs.extendedMin.toDouble(),
+-            max: PlanningSheetTimelinePrefs.extendedMax.toDouble(),
+-            divisions: PlanningSheetTimelinePrefs.rangeSliderDivisions,
+-            labels: RangeLabels(
+-              PlanningSheetTimelinePrefs.formatExtendedHourClock(start) +
+-                  (start < 0 ? ' ${widget.prevDayMarker}' : ''),
+-              PlanningSheetTimelinePrefs.formatExtendedHourClock(end) +
+-                  (end > 24 ? ' ${widget.nextDayMarker}' : ''),
+-            ),
+-            onChanged: _commit,
++            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+           ),
+         ],
++        const SizedBox(height: 8),
++        Text(
++          summary,
++          style: Theme.of(
++            context,
++          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
++        ),
++        RangeSlider(
++          values: _range,
++          min: PlanningSheetTimelinePrefs.extendedMin.toDouble(),
++          max: PlanningSheetTimelinePrefs.extendedMax.toDouble(),
++          divisions: PlanningSheetTimelinePrefs.rangeSliderDivisions,
++          labels: RangeLabels(
++            PlanningSheetTimelinePrefs.formatExtendedHourClock(start) +
++                (start < 0 ? ' ${widget.prevDayMarker}' : ''),
++            PlanningSheetTimelinePrefs.formatExtendedHourClock(end) +
++                (end > 24 ? ' ${widget.nextDayMarker}' : ''),
++          ),
++          onChanged: _commit,
++        ),
++      ],
+     );
+     return widget.embedded ? content : SingleChildScrollView(child: content);
+   }
+diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+index cbe8f52..33fe307 100644
+--- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
++++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+@@ -13,6 +13,7 @@ import 'package:counter/core/app_build_info.dart';
+ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/features/profile/settings/account_settings_section.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
+ import 'package:counter/data/auth_bridge.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+@@ -62,15 +63,69 @@ class _SettingsTab {
+ }
+ 
+ const _tabs = <_SettingsTab>[
+-  _SettingsTab('profile', 'Профиль', 'Profile', AppMenuIconRole.account, kCategoryNeutral),
+-  _SettingsTab('planning', 'Планирование', 'Planning', AppMenuIconRole.planning, kNordicWork),
+-  _SettingsTab('notes', 'Заметки и списки', 'Notes & lists', AppMenuIconRole.notes, kNordicStudy),
+-  _SettingsTab('categories', 'Организация', 'Organization', AppMenuIconRole.categories, kNordicErrands),
+-  _SettingsTab('notifications', 'Уведомления', 'Notifications', AppMenuIconRole.notifications, kNordicEntertainment),
+-  _SettingsTab('data', 'Интеграции', 'Integrations', AppMenuIconRole.connections, kNordicTransport),
+-  _SettingsTab('export', 'Экспорт данных', 'Export data', AppMenuIconRole.folder, kCategoryNeutral),
+-  _SettingsTab('appearance', 'Общие', 'General', AppMenuIconRole.appearance, kCategoryBlack),
+-  _SettingsTab('about', 'О приложении', 'About', AppMenuIconRole.about, kCategoryNeutral),
++  _SettingsTab(
++    'profile',
++    'Профиль',
++    'Profile',
++    AppMenuIconRole.account,
++    kCategoryNeutral,
++  ),
++  _SettingsTab(
++    'planning',
++    'Планирование',
++    'Planning',
++    AppMenuIconRole.planning,
++    kNordicWork,
++  ),
++  _SettingsTab(
++    'notes',
++    'Заметки и списки',
++    'Notes & lists',
++    AppMenuIconRole.notes,
++    kNordicStudy,
++  ),
++  _SettingsTab(
++    'categories',
++    'Организация',
++    'Organization',
++    AppMenuIconRole.categories,
++    kNordicErrands,
++  ),
++  _SettingsTab(
++    'notifications',
++    'Уведомления',
++    'Notifications',
++    AppMenuIconRole.notifications,
++    kNordicEntertainment,
++  ),
++  _SettingsTab(
++    'data',
++    'Интеграции',
++    'Integrations',
++    AppMenuIconRole.connections,
++    kNordicTransport,
++  ),
++  _SettingsTab(
++    'export',
++    'Экспорт данных',
++    'Export data',
++    AppMenuIconRole.folder,
++    kCategoryNeutral,
++  ),
++  _SettingsTab(
++    'appearance',
++    'Общие',
++    'General',
++    AppMenuIconRole.appearance,
++    kCategoryBlack,
++  ),
++  _SettingsTab(
++    'about',
++    'О приложении',
++    'About',
++    AppMenuIconRole.about,
++    kCategoryNeutral,
++  ),
+ ];
+ 
+ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+@@ -91,11 +146,14 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   void initState() {
+     super.initState();
+     final initial = switch (widget.initialTab) {
+-      'people' => 'categories', 'health' => 'data',
+-      'viktor' => 'appearance', _ => widget.initialTab,
++      'people' => 'categories',
++      'health' => 'data',
++      'viktor' => 'appearance',
++      _ => widget.initialTab,
+     };
+     _tab = _tabs.any((e) => e.id == initial) ? initial : 'profile';
+-    _planningDefaultTimesOpen = _mobileDetailOpen = widget.initialDefaultPlanTimes;
++    _planningDefaultTimesOpen = _mobileDetailOpen =
++        widget.initialDefaultPlanTimes;
+     _loadSection(_tab);
+   }
+ 
+@@ -106,7 +164,8 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+       if (!mounted) return;
+       setState(() {
+         _bounds = bounds;
+-        _afterLast = DatabaseService.instance.planAutoPlacementMode ==
++        _afterLast =
++            DatabaseService.instance.planAutoPlacementMode ==
+             PlanAutoPlacementMode.afterLastPlan;
+         _loadingPlans = false;
+       });
+@@ -118,8 +177,10 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   void _loadSection(String id) {
+     if (id == 'planning' && _bounds == null) unawaited(_load());
+     if (id == 'notes') unawaited(NotesLibraryPreferences.load());
+-    if (id == 'notifications') unawaited(UnfilledTimeGapService.instance.start());
+-    if (id == 'about') unawaited(DatabaseService.instance.refreshProfileForDiagnostics());
++    if (id == 'notifications')
++      unawaited(UnfilledTimeGapService.instance.start());
++    if (id == 'about')
++      unawaited(DatabaseService.instance.refreshProfileForDiagnostics());
+   }
+ 
+   void _open(LifeOsMenuAction action) => widget.onAction(action);
+@@ -128,14 +189,18 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     FocusManager.instance.primaryFocus?.unfocus();
+     setState(() {
+       _tab = next;
+-      _mobileDetailOpen = true; _planningDefaultTimesOpen = false;
++      _mobileDetailOpen = true;
++      _planningDefaultTimesOpen = false;
+     });
+     _loadSection(next);
+   }
+ 
+   void _backToMobileSettings() {
+     FocusManager.instance.primaryFocus?.unfocus();
+-    setState(() { _mobileDetailOpen = _planningDefaultTimesOpen; _planningDefaultTimesOpen = false; });
++    setState(() {
++      _mobileDetailOpen = _planningDefaultTimesOpen;
++      _planningDefaultTimesOpen = false;
++    });
+   }
+ 
+   _SettingsTab get selected => _tabs.firstWhere((e) => e.id == _tab);
+@@ -152,51 +217,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+           )
+         : family[100]!;
+     return SizedBox(
+-      height: 42, width: 42,
++      height: 42,
++      width: 42,
+       child: DecoratedBox(
+         decoration: BoxDecoration(
+           color: plate,
+           borderRadius: BorderRadius.circular(12),
+         ),
+-        child: Icon(AppMenuIcons.icon(icon), size: 22,
+-          color: dark ? family[200] : family[700]),
++        child: Icon(
++          AppMenuIcons.icon(icon),
++          size: 22,
++          color: dark ? family[200] : family[700],
++        ),
+       ),
+     );
+   }
+ 
+-  Widget _link(String title, AppMenuIconRole icon, LifeOsMenuAction action,
+-      {String? subtitle}) =>
+-      AppSettingsNavigationRow(
+-        title: title, compact: true,
+-        subtitle: subtitle,
+-        leading: _symbol(icon, selected.family),
+-        onTap: () => _open(action),
+-      );
+-
+-  Widget _section(String title, List<Widget> rows) => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch,
+-    children: [
+-      if (title.isNotEmpty) Padding(
+-        padding: const EdgeInsets.fromLTRB(4, 12, 0, 8),
+-        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
+-          fontWeight: FontWeight.w600,
+-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+-        )),
+-      ),
+-      AppSettingsNavigationGroup(children: rows),
+-      const SizedBox(height: 8),
+-    ],
++  Widget _link(
++    String title,
++    AppMenuIconRole icon,
++    LifeOsMenuAction action, {
++    String? subtitle,
++  }) => AppSettingsNavigationRow(
++    title: title,
++    compact: true,
++    subtitle: subtitle,
++    leading: _symbol(icon, selected.family),
++    onTap: () => _open(action),
+   );
+ 
++  Widget _section(String title, List<Widget> rows) =>
++      AppSettingsNavigationGroup(title: title, children: rows);
++
+   Widget _form(String title, Widget child) =>
+       AppSettingsSectionCard(title: title, child: child);
+ 
+   Future<void> _saveBounds(int start, int end) async {
+-    final normalized = PlanningSheetTimelinePrefs.normalizeExtendedRange(start, end);
++    final normalized = PlanningSheetTimelinePrefs.normalizeExtendedRange(
++      start,
++      end,
++    );
+     setState(() => _bounds = normalized);
+     try {
+       await PlanningSheetTimelinePrefs.saveVisibleDayRange(
+-        normalized.start, normalized.end);
++        normalized.start,
++        normalized.end,
++      );
+     } catch (_) {
+       if (mounted) setState(() => _bounds = null);
+       unawaited(_load());
+@@ -206,11 +272,16 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   Future<void> _setPlacement(bool afterLast) async {
+     if (_savingPlan) return;
+     final prev = _afterLast;
+-    setState(() { _savingPlan = true; _afterLast = afterLast; });
++    setState(() {
++      _savingPlan = true;
++      _afterLast = afterLast;
++    });
+     try {
+-      await DatabaseService.instance.setPlanAutoPlacementMode(afterLast
+-          ? PlanAutoPlacementMode.afterLastPlan
+-          : PlanAutoPlacementMode.nearestFreeSlot);
++      await DatabaseService.instance.setPlanAutoPlacementMode(
++        afterLast
++            ? PlanAutoPlacementMode.afterLastPlan
++            : PlanAutoPlacementMode.nearestFreeSlot,
++      );
+     } catch (_) {
+       if (mounted) setState(() => _afterLast = prev);
+     } finally {
+@@ -224,199 +295,291 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     if (mounted) setState(() {});
+   }
+ 
+-
+   Widget _profile() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
+       _form(tr('Мои данные', 'My details'), const ProfileNameEditor()),
+       _section(tr('Безопасность', 'Security'), [
+-        _link(tr('Пароль и защита', 'Password & protection'),
+-          AppMenuIconRole.shield, LifeOsMenuAction.accountSecurity),
++        _link(
++          tr('Пароль и защита', 'Password & protection'),
++          AppMenuIconRole.shield,
++          LifeOsMenuAction.accountSecurity,
++        ),
+       ]),
+       const SizedBox(height: 14),
+       const AccountSecuritySection(showPeopleEntry: false, showIdentity: false),
+-    ]);
++    ],
++  );
+ 
+   Widget _dayHourSelect(String label, int value, ValueChanged<int> onChanged) =>
+-    Flexible(child: DropdownButtonFormField<int>(
+-      key: ValueKey('$label-$value'),
+-      initialValue: value,
+-      isExpanded: true,
+-      decoration: InputDecoration(labelText: label,
+-        border: const OutlineInputBorder()),
+-      items: [
+-        for (int h = PlanningSheetTimelinePrefs.extendedMin;
+-            h <= PlanningSheetTimelinePrefs.extendedMax; h++)
+-          DropdownMenuItem<int>(
+-            value: h,
+-            child: Text(PlanningSheetTimelinePrefs.formatExtendedHourClock(h)),
++      Flexible(
++        child: DropdownButtonFormField<int>(
++          key: ValueKey('$label-$value'),
++          initialValue: value,
++          isExpanded: true,
++          decoration: InputDecoration(
++            labelText: label,
++            border: const OutlineInputBorder(),
+           ),
+-      ],
+-      onChanged: (next) { if (next != null) onChanged(next); },
+-    ));
++          items: [
++            for (
++              int h = PlanningSheetTimelinePrefs.extendedMin;
++              h <= PlanningSheetTimelinePrefs.extendedMax;
++              h++
++            )
++              DropdownMenuItem<int>(
++                value: h,
++                child: Text(
++                  PlanningSheetTimelinePrefs.formatExtendedHourClock(h),
++                ),
++              ),
++          ],
++          onChanged: (next) {
++            if (next != null) onChanged(next);
++          },
++        ),
++      );
+ 
+   Widget _planning() {
+     if (_planningDefaultTimesOpen) return const DefaultPlanTimesSettingsBlock();
+     final bounds = _bounds;
+-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      _form(tr('Расписание', 'Schedule'),
+-        _loadingPlans || bounds == null
+-          ? const LinearProgressIndicator()
+-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-              Row(children: [
+-                _symbol(AppMenuIconRole.clock, selected.family),
+-                const SizedBox(width: 12),
+-                Expanded(child: Text(tr('Границы видимого дня', 'Visible day hours'),
+-                  style: Theme.of(context).textTheme.bodyLarge)),
+-              ]),
+-              const SizedBox(height: 12),
+-              Row(children: [
+-                _dayHourSelect(tr('Начало', 'Start'), bounds.start,
+-                  (value) => unawaited(_saveBounds(value, bounds.end))),
+-                const SizedBox(width: 12),
+-                _dayHourSelect(tr('Конец', 'End'), bounds.end,
+-                  (value) => unawaited(_saveBounds(bounds.start, value))),
+-              ]),
+-              const SizedBox(height: 18),
+-              DropdownButtonFormField<bool>(
+-                key: ValueKey('placement-$_afterLast'),
+-                initialValue: _afterLast,
+-                isExpanded: true,
+-                decoration: InputDecoration(
+-                  labelText: tr('Размещение новых планов', 'New plan placement'),
+-                  border: const OutlineInputBorder(),
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        AppSettingsNavigationGroup(
++          title: tr('Расписание', 'Schedule'),
++          header: _loadingPlans || bounds == null
++              ? const LinearProgressIndicator()
++              : Padding(
++                  padding: const EdgeInsets.symmetric(horizontal: 24),
++                  child: PlanningTimelineBoundsSheet(
++                    embedded: true,
++                    initialStart: bounds.start,
++                    initialEnd: bounds.end,
++                    title: tr('Границы видимого дня', 'Visible day hours'),
++                    helper: '',
++                    onBoundsChanged: (a, b) => unawaited(_saveBounds(a, b)),
++                    valueSummaryBuilder: (a, b) =>
++                        '${PlanningSheetTimelinePrefs.formatExtendedHourClock(a)} – ${PlanningSheetTimelinePrefs.formatExtendedHourClock(b)}${b > 24 ? tr(" · +1 день", " · next day") : ""}',
++                    prevDayMarker: tr('вчера', 'previous day'),
++                    nextDayMarker: tr('завтра', 'next day'),
++                  ),
+                 ),
+-                items: [
+-                  DropdownMenuItem(value: false,
+-                    child: Text(tr('Ближайшее свободное время', 'Nearest free slot'))),
+-                  DropdownMenuItem(value: true,
+-                    child: Text(tr('После последнего плана', 'After last plan'))),
+-                ],
+-                onChanged: _savingPlan ? null
+-                  : (v) { if (v != null) unawaited(_setPlacement(v)); },
+-              ),
+-            ]),
+-      ),
+-      _section(tr('Дополнительные правила', 'Additional rules'), [
+-        AppSettingsNavigationRow(compact: true, title: t(currentLocale.value, 'plan_default_times_title'),
+-          leading: _symbol(AppMenuIconRole.defaultTime, selected.family),
+-          onTap: () => setState(() => _planningDefaultTimesOpen = true)),
+-        _link(tr('Фиксированное время и связь записей', 'Fixed time and record links'),
+-          AppMenuIconRole.link, LifeOsMenuAction.planningSettings),
+-      ]),
+-      _section(tr('Местоположение и активность', 'Location & activity'), [
+-        _link(tr('Отслеживание перемещений', 'Movement tracking'),
+-          AppMenuIconRole.paths, LifeOsMenuAction.contextAwareness,
+-          subtitle: tr(
+-            'Фоновая геолокация и физическая активность · разрешения Android',
+-            'Background location and physical activity · Android permissions')),
+-      ]),
+-    ]);
+-  }
+-
+-  Widget _notes() {
+-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      _form(tr('Отображение заметок', 'Notes appearance'),
+-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-          ValueListenableBuilder<String>(
+-            valueListenable: NotesLibraryPreferences.mode,
+-            builder: (context, current, _) => SegmentedButton<String>(
+-              segments: [
+-                ButtonSegment(value: 'grid', label: Text(tr('Сетка', 'Grid')),
+-                  icon: const Icon(Icons.grid_view_rounded)),
+-                ButtonSegment(value: 'list', label: Text(tr('Список', 'List')),
+-                  icon: const Icon(Icons.view_list_rounded)),
++          children: [
++            AppSettingsSelectorRow(
++              title: tr('Размещение новых планов', 'New plan placement'),
++              compactTitle: tr('Новые планы', 'New plans'),
++              value: _afterLast
++                  ? tr('После последнего плана', 'After last plan')
++                  : tr('Ближайшее свободное время', 'Nearest free slot'),
++              options: [
++                tr('Ближайшее свободное время', 'Nearest free slot'),
++                tr('После последнего плана', 'After last plan'),
+               ],
+-              selected: {current},
+-              onSelectionChanged: (next) =>
+-                unawaited(NotesLibraryPreferences.select(next.first)),
++              compactValues: {
++                tr('Ближайшее свободное время', 'Nearest free slot'): tr(
++                  'Свободное время',
++                  'Free slot',
++                ),
++                tr('После последнего плана', 'After last plan'): tr(
++                  'После последнего',
++                  'After last',
++                ),
++              },
++              onChanged: _loadingPlans || _savingPlan
++                  ? null
++                  : (v) => unawaited(
++                      _setPlacement(
++                        v == tr('После последнего плана', 'After last plan'),
++                      ),
++                    ),
+             ),
++          ],
++        ),
++        _section(tr('Дополнительные правила', 'Additional rules'), [
++          AppSettingsNavigationRow(
++            compact: true,
++            title: t(currentLocale.value, 'plan_default_times_title'),
++            leading: _symbol(AppMenuIconRole.defaultTime, selected.family),
++            onTap: () => setState(() => _planningDefaultTimesOpen = true),
+           ),
+-          const Divider(height: 28),
+-          ValueListenableBuilder<bool>(
+-            valueListenable: NotesLibraryPreferences.checkboxMode,
+-            builder: (context, checked, _) => AppSettingsControlRow(
+-              title: tr('Показывать чекбоксы', 'Show checkboxes'),
+-              leading: _symbol(AppMenuIconRole.list, selected.family),
+-              value: checked,
+-              onChanged: (v) =>
+-                unawaited(NotesLibraryPreferences.setCheckboxMode(v)),
++          _link(
++            tr(
++              'Фиксированное время и связь записей',
++              'Fixed time and record links',
+             ),
++            AppMenuIconRole.link,
++            LifeOsMenuAction.planningSettings,
+           ),
+-          StreamBuilder(
+-            stream: DatabaseService.instance.userSettingsStream,
+-            initialData: DatabaseService.instance.settings,
+-            builder: (context, snapshot) {
+-              final settings = snapshot.data ?? DatabaseService.instance.settings;
+-              return AppSettingsControlRow(
+-                title: tr('Показывать теги на карточках', 'Show tags on cards'),
+-                leading: _symbol(AppMenuIconRole.tags, selected.family),
+-                value: settings.showListTagsOnCards,
+-                onChanged: (value) => unawaited(
+-                  DatabaseService.instance.persistShowListTagsOnCards(value)),
+-              );
+-            },
++        ]),
++        _section(tr('Местоположение и активность', 'Location & activity'), [
++          _link(
++            tr('Отслеживание перемещений', 'Movement tracking'),
++            AppMenuIconRole.paths,
++            LifeOsMenuAction.contextAwareness,
++            subtitle: tr(
++              'Фоновая геолокация и физическая активность · разрешения Android',
++              'Background location and physical activity · Android permissions',
++            ),
+           ),
+         ]),
+-      ),
+-      _form(tr('Выполненные пункты', 'Completed items'),
+-        StreamBuilder(
+-          stream: DatabaseService.instance.userSettingsStream,
+-          initialData: DatabaseService.instance.settings,
+-          builder: (context, snapshot) {
+-            final settings = snapshot.data ?? DatabaseService.instance.settings;
+-            final value = settings.listCompletionBehavior;
+-            return DropdownButtonFormField<String>(
+-              key: ValueKey(value),
+-              initialValue: const ['stay','bottom','hide','archive'].contains(value)
+-                  ? value : 'stay',
+-              isExpanded: true,
+-              decoration: InputDecoration(
+-                labelText: tr('После выполнения', 'After completion'),
+-                border: const OutlineInputBorder(),
++      ],
++    );
++  }
++
++  Widget _notes() {
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        _form(
++          tr('Отображение заметок', 'Notes appearance'),
++          Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              ValueListenableBuilder<String>(
++                valueListenable: NotesLibraryPreferences.mode,
++                builder: (context, current, _) => SegmentedButton<String>(
++                  segments: [
++                    ButtonSegment(
++                      value: 'grid',
++                      label: Text(tr('Сетка', 'Grid')),
++                      icon: const Icon(Icons.grid_view_rounded),
++                    ),
++                    ButtonSegment(
++                      value: 'list',
++                      label: Text(tr('Список', 'List')),
++                      icon: const Icon(Icons.view_list_rounded),
++                    ),
++                  ],
++                  selected: {current},
++                  onSelectionChanged: (next) =>
++                      unawaited(NotesLibraryPreferences.select(next.first)),
++                ),
+               ),
+-              items: [
+-                DropdownMenuItem(value: 'stay', child: Text(tr('Оставлять', 'Keep in place'))),
+-                DropdownMenuItem(value: 'bottom', child: Text(tr('Перемещать вниз', 'Move to bottom'))),
+-                DropdownMenuItem(value: 'hide', child: Text(tr('Скрывать', 'Hide'))),
+-                DropdownMenuItem(value: 'archive', child: Text(tr('В архив', 'Archive'))),
+-              ],
+-              onChanged: (next) {
+-                if (next == null) return;
+-                final db = DatabaseService.instance;
+-                unawaited(db.saveSettings(
+-                  db.settings.copyWith(listCompletionBehavior: next)));
++              const Divider(height: 28),
++              ValueListenableBuilder<bool>(
++                valueListenable: NotesLibraryPreferences.checkboxMode,
++                builder: (context, checked, _) => AppSettingsControlRow(
++                  title: tr('Показывать чекбоксы', 'Show checkboxes'),
++                  leading: _symbol(AppMenuIconRole.list, selected.family),
++                  value: checked,
++                  onChanged: (v) =>
++                      unawaited(NotesLibraryPreferences.setCheckboxMode(v)),
++                ),
++              ),
++              StreamBuilder(
++                stream: DatabaseService.instance.userSettingsStream,
++                initialData: DatabaseService.instance.settings,
++                builder: (context, snapshot) {
++                  final settings =
++                      snapshot.data ?? DatabaseService.instance.settings;
++                  return AppSettingsControlRow(
++                    title: tr(
++                      'Показывать теги на карточках',
++                      'Show tags on cards',
++                    ),
++                    leading: _symbol(AppMenuIconRole.tags, selected.family),
++                    value: settings.showListTagsOnCards,
++                    onChanged: (value) => unawaited(
++                      DatabaseService.instance.persistShowListTagsOnCards(
++                        value,
++                      ),
++                    ),
++                  );
++                },
++              ),
++            ],
++          ),
++        ),
++        AppSettingsNavigationGroup(
++          title: tr('Выполненные пункты', 'Completed items'),
++          children: [
++            StreamBuilder(
++              stream: DatabaseService.instance.userSettingsStream,
++              initialData: DatabaseService.instance.settings,
++              builder: (context, snapshot) {
++                final settings =
++                    snapshot.data ?? DatabaseService.instance.settings;
++                final labels = {
++                  'stay': tr('Оставлять', 'Keep in place'),
++                  'bottom': tr('Перемещать вниз', 'Move to bottom'),
++                  'hide': tr('Скрывать', 'Hide'),
++                  'archive': tr('В архив', 'Archive'),
++                };
++                final v =
++                    labels[settings.listCompletionBehavior] ?? labels['stay']!;
++                return AppSettingsSelectorRow(
++                  title: tr('После выполнения', 'After completion'),
++                  value: v,
++                  options: labels.values.toList(),
++                  onChanged: (next) {
++                    final key = labels.entries
++                        .firstWhere((e) => e.value == next)
++                        .key;
++                    final db = DatabaseService.instance;
++                    unawaited(
++                      db.saveSettings(
++                        db.settings.copyWith(listCompletionBehavior: key),
++                      ),
++                    );
++                  },
++                );
+               },
+-            );
+-          },
++            ),
++          ],
+         ),
+-      ),
+-      _section(tr('Панель категорий', 'Category bar'), [
+-        _link(tr('Закреплённые категории и фильтры', 'Pinned categories and filters'),
+-          AppMenuIconRole.folder, LifeOsMenuAction.notesCategoryBar),
+-      ]),
+-    ]);
++        _section(tr('Панель категорий', 'Category bar'), [
++          _link(
++            tr(
++              'Закреплённые категории и фильтры',
++              'Pinned categories and filters',
++            ),
++            AppMenuIconRole.folder,
++            LifeOsMenuAction.notesCategoryBar,
++          ),
++        ]),
++      ],
++    );
+   }
+ 
+   Widget _categories() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
+       _section(tr('Категории', 'Categories'), [
+-        _link(tr('Дерево категорий', 'Category tree'),
+-          AppMenuIconRole.folder, LifeOsMenuAction.categories,
+-          subtitle: tr('Создание, перенос и порядок', 'Create, move and order')),
++        _link(
++          tr('Дерево категорий', 'Category tree'),
++          AppMenuIconRole.folder,
++          LifeOsMenuAction.categories,
++          subtitle: tr('Создание, перенос и порядок', 'Create, move and order'),
++        ),
+       ]),
+-      _form(tr('Иконки категорий', 'Category icons'),
+-        CategoryIconCollectionPreference(isRussian: _ru)),
++      _form(
++        tr('Иконки категорий', 'Category icons'),
++        CategoryIconCollectionPreference(isRussian: _ru),
++      ),
+       _section(tr('Теги', 'Tags'), [
+-        _link(tr('Управление тегами', 'Manage tags'),
+-          AppMenuIconRole.tags, LifeOsMenuAction.tags),
+-        _link(tr('Внешний вид тегов', 'Tag appearance'),
+-          AppMenuIconRole.theme, LifeOsMenuAction.tagAppearance),
+-        _link(tr('Длительность по тегам', 'Duration by tag'),
+-          AppMenuIconRole.defaultTime, LifeOsMenuAction.tagDurations),
++        _link(
++          tr('Управление тегами', 'Manage tags'),
++          AppMenuIconRole.tags,
++          LifeOsMenuAction.tags,
++        ),
++        _link(
++          tr('Внешний вид тегов', 'Tag appearance'),
++          AppMenuIconRole.theme,
++          LifeOsMenuAction.tagAppearance,
++        ),
++        _link(
++          tr('Длительность по тегам', 'Duration by tag'),
++          AppMenuIconRole.defaultTime,
++          LifeOsMenuAction.tagDurations,
++        ),
+       ]),
+       _section(tr('Люди и связи', 'People & relationships'), [
+-        _link(tr('Список людей и круги', 'People and circles'),
+-          AppMenuIconRole.people, LifeOsMenuAction.people),
++        _link(
++          tr('Список людей и круги', 'People and circles'),
++          AppMenuIconRole.people,
++          LifeOsMenuAction.people,
++        ),
+       ]),
+     ],
+   );
+@@ -425,77 +588,126 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     valueListenable: UnfilledTimeGapService.instance.settings,
+     builder: (context, gap, _) => _form(
+       tr('Незаполненное время', 'Unfilled time'),
+-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-        AppSettingsControlRow(
+-          title: tr('Напоминать о пробелах в записях', 'Remind about missing time'),
+-          leading: _symbol(AppMenuIconRole.clock, selected.family),
+-          value: gap.notificationsEnabled,
+-          onChanged: (v) => unawaited(
+-            UnfilledTimeGapService.instance.setNotificationsEnabled(v)),
+-        ),
+-        const SizedBox(height: 8),
+-        DropdownButtonFormField<int>(
+-          key: ValueKey('gap-${gap.minimumGapMinutes}'),
+-          initialValue: gap.minimumGapMinutes,
+-          decoration: InputDecoration(
+-            labelText: tr('Минимальный пробел', 'Minimum gap'),
+-            border: const OutlineInputBorder()),
+-          items: ({5, 10, 15, 30, gap.minimumGapMinutes}.toList()..sort())
+-              .map((m) => DropdownMenuItem(
+-            value: m, child: Text('$m ' + tr('мин', 'min')))).toList(),
+-          onChanged: (v) { if (v != null) unawaited(
+-            UnfilledTimeGapService.instance.setMinimumGapMinutes(v)); },
+-        ),
+-        const SizedBox(height: 12),
+-        DropdownButtonFormField<int>(
+-          key: ValueKey('delay-${gap.notificationDelayMinutes}'),
+-          initialValue: gap.notificationDelayMinutes,
+-          decoration: InputDecoration(
+-            labelText: tr('Задержка напоминания', 'Notification delay'),
+-            border: const OutlineInputBorder()),
+-          items: ({0, 15, 30, 60, gap.notificationDelayMinutes}.toList()..sort())
+-              .map((m) => DropdownMenuItem(
+-            value: m, child: Text(m == 0 ? tr('Сразу', 'Immediately')
+-              : '$m ' + tr('мин', 'min')))).toList(),
+-          onChanged: (v) { if (v != null) unawaited(
+-            UnfilledTimeGapService.instance.setNotificationDelayMinutes(v)); },
+-        ),
+-      ]),
++      Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          AppSettingsControlRow(
++            title: tr(
++              'Напоминать о пробелах в записях',
++              'Remind about missing time',
++            ),
++            leading: _symbol(AppMenuIconRole.clock, selected.family),
++            value: gap.notificationsEnabled,
++            onChanged: (v) => unawaited(
++              UnfilledTimeGapService.instance.setNotificationsEnabled(v),
++            ),
++          ),
++          const SizedBox(height: 8),
++          DropdownButtonFormField<int>(
++            key: ValueKey('gap-${gap.minimumGapMinutes}'),
++            initialValue: gap.minimumGapMinutes,
++            decoration: InputDecoration(
++              labelText: tr('Минимальный пробел', 'Minimum gap'),
++              border: const OutlineInputBorder(),
++            ),
++            items: ({5, 10, 15, 30, gap.minimumGapMinutes}.toList()..sort())
++                .map(
++                  (m) => DropdownMenuItem(
++                    value: m,
++                    child: Text('$m ' + tr('мин', 'min')),
++                  ),
++                )
++                .toList(),
++            onChanged: (v) {
++              if (v != null)
++                unawaited(
++                  UnfilledTimeGapService.instance.setMinimumGapMinutes(v),
++                );
++            },
++          ),
++          const SizedBox(height: 12),
++          DropdownButtonFormField<int>(
++            key: ValueKey('delay-${gap.notificationDelayMinutes}'),
++            initialValue: gap.notificationDelayMinutes,
++            decoration: InputDecoration(
++              labelText: tr('Задержка напоминания', 'Notification delay'),
++              border: const OutlineInputBorder(),
++            ),
++            items:
++                ({0, 15, 30, 60, gap.notificationDelayMinutes}.toList()..sort())
++                    .map(
++                      (m) => DropdownMenuItem(
++                        value: m,
++                        child: Text(
++                          m == 0
++                              ? tr('Сразу', 'Immediately')
++                              : '$m ' + tr('мин', 'min'),
++                        ),
++                      ),
++                    )
++                    .toList(),
++            onChanged: (v) {
++              if (v != null)
++                unawaited(
++                  UnfilledTimeGapService.instance.setNotificationDelayMinutes(
++                    v,
++                  ),
++                );
++            },
++          ),
++        ],
++      ),
+     ),
+   );
+ 
+   Widget _notifications() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
+       _section(tr('Существующие уведомления', 'Available notifications'), [
+-        _link(tr('Перед началом плана', 'Before a plan starts'),
+-          AppMenuIconRole.calendar, LifeOsMenuAction.planning,
++        _link(
++          tr('Перед началом плана', 'Before a plan starts'),
++          AppMenuIconRole.calendar,
++          LifeOsMenuAction.planning,
+           subtitle: tr(
+             'Время предупреждения задаётся отдельно в каждом плане',
+-            'Lead time is set on each plan')),
+-        _link(tr('Дни рождения', 'Birthdays'),
+-          AppMenuIconRole.people, LifeOsMenuAction.people,
+-          subtitle: tr('За сколько дней — в карточке человека',
+-            'Days before are configured for each person')),
++            'Lead time is set on each plan',
++          ),
++        ),
++        _link(
++          tr('Дни рождения', 'Birthdays'),
++          AppMenuIconRole.people,
++          LifeOsMenuAction.people,
++          subtitle: tr(
++            'За сколько дней — в карточке человека',
++            'Days before are configured for each person',
++          ),
++        ),
+       ]),
+       _gapSettings(),
+-      _form(tr('Начало дня', 'Start of day'),
+-        const MorningStartSettingsSection()),
++      _form(
++        tr('Начало дня', 'Start of day'),
++        const MorningStartSettingsSection(),
++      ),
+       _section(tr('Системные разрешения', 'System permissions'), [
+         AppSettingsNavigationRow(
+           title: tr('Доступ к уведомлениям', 'Notification permission'),
+           leading: _symbol(AppMenuIconRole.notifications, selected.family),
+           value: kIsWeb ? tr('Браузер', 'Browser') : null,
+-          onTap: kIsWeb ? null : () async {
+-            await NotificationService.instance.requestPermissions();
+-          },
++          onTap: kIsWeb
++              ? null
++              : () async {
++                  await NotificationService.instance.requestPermissions();
++                },
+         ),
+       ]),
+     ],
+   );
+ 
+   Widget _appearance() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      _form(tr('Тема', 'Theme'),
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      _form(
++        tr('Тема', 'Theme'),
+         StreamBuilder(
+           stream: DatabaseService.instance.userSettingsStream,
+           initialData: DatabaseService.instance.settings,
+@@ -503,12 +715,21 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+             final settings = snapshot.data ?? DatabaseService.instance.settings;
+             return SegmentedButton<String>(
+               segments: [
+-                ButtonSegment(value: 'light', label: Text(tr('Светлая', 'Light'))),
++                ButtonSegment(
++                  value: 'light',
++                  label: Text(tr('Светлая', 'Light')),
++                ),
+                 ButtonSegment(value: 'dark', label: Text(tr('Тёмная', 'Dark'))),
+-                ButtonSegment(value: 'system', label: Text(tr('Системная', 'System'))),
++                ButtonSegment(
++                  value: 'system',
++                  label: Text(tr('Системная', 'System')),
++                ),
+               ],
+-              selected: {const ['light', 'dark', 'system'].contains(settings.themeMode)
+-                  ? settings.themeMode : 'system'},
++              selected: {
++                const ['light', 'dark', 'system'].contains(settings.themeMode)
++                    ? settings.themeMode
++                    : 'system',
++              },
+               onSelectionChanged: (values) =>
+                   unawaited(_setTheme(values.first)),
+             );
+@@ -517,10 +738,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+       ),
+       const LifeOsLocaleTimezoneControls(),
+       _section(tr('Голосовое управление', 'Voice controls'), [
+-        _link(tr('Виктор', 'Viktor'),
+-          AppMenuIconRole.microphone, LifeOsMenuAction.voiceSettings,
+-          subtitle: tr('Микрофон, горячие клавиши и запуск на Windows',
+-            'Microphone, hotkeys and Windows startup')),
++        _link(
++          tr('Виктор', 'Viktor'),
++          AppMenuIconRole.microphone,
++          LifeOsMenuAction.voiceSettings,
++          subtitle: tr(
++            'Микрофон, горячие клавиши и запуск на Windows',
++            'Microphone, hotkeys and Windows startup',
++          ),
++        ),
+       ]),
+     ],
+   );
+@@ -529,35 +755,57 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     crossAxisAlignment: CrossAxisAlignment.stretch,
+     children: [
+       _section('', [
+-        _link(tr('Календари', 'Calendars'), AppMenuIconRole.calendar,
++        _link(
++          tr('Календари', 'Calendars'),
++          AppMenuIconRole.calendar,
+           LifeOsMenuAction.calendars,
+-          subtitle: tr('Google и Microsoft', 'Google and Microsoft')),
+-        _link(tr('Контакты', 'Contacts'),
+-          AppMenuIconRole.people, LifeOsMenuAction.peopleSources),
+-        _link(tr('Сон и здоровье', 'Sleep & health'),
+-          AppMenuIconRole.health, LifeOsMenuAction.sleep,
+-          subtitle: 'Xiaomi / Mi Fitness'),
++          subtitle: tr('Google и Microsoft', 'Google and Microsoft'),
++        ),
++        _link(
++          tr('Контакты', 'Contacts'),
++          AppMenuIconRole.people,
++          LifeOsMenuAction.peopleSources,
++        ),
++        _link(
++          tr('Сон и здоровье', 'Sleep & health'),
++          AppMenuIconRole.health,
++          LifeOsMenuAction.sleep,
++          subtitle: 'Xiaomi / Mi Fitness',
++        ),
+       ]),
+     ],
+   );
+ 
+   Widget _about() => Column(
+-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      _form(tr('Версия приложения', 'App version'), Text(
+-        AppBuildInfo.displayLabel,
+-        style: Theme.of(context).textTheme.bodyMedium)),
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
++      _form(
++        tr('Версия приложения', 'App version'),
++        Text(
++          AppBuildInfo.displayLabel,
++          style: Theme.of(context).textTheme.bodyMedium,
++        ),
++      ),
+       StreamBuilder<UserSettings>(
+         stream: DatabaseService.instance.userSettingsStream,
+-        builder: (context, _) => DatabaseService.instance.canViewVerifiedProfileAdmin
++        builder: (context, _) =>
++            DatabaseService.instance.canViewVerifiedProfileAdmin
+             ? _section(tr('Для разработчиков', 'Developer tools'), [
+-                _link(tr('Диагностика', 'Diagnostics'), AppMenuIconRole.filter,
+-                  LifeOsMenuAction.diagnostics),
+-                _link('Dev / Design Lab', AppMenuIconRole.appearance,
+-                  LifeOsMenuAction.componentLab),
++                _link(
++                  tr('Диагностика', 'Diagnostics'),
++                  AppMenuIconRole.filter,
++                  LifeOsMenuAction.diagnostics,
++                ),
++                _link(
++                  'Dev / Design Lab',
++                  AppMenuIconRole.appearance,
++                  LifeOsMenuAction.componentLab,
++                ),
+               ])
+             : const SizedBox.shrink(),
+       ),
+-    ]);
++    ],
++  );
+ 
+   // Sections reuse the exact canonical category families, never a
+   // new palette of arbitrary bright settings colors.
+@@ -567,19 +815,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     onTap: () => _choose(tab.id),
+   );
+ 
+-  Widget _mobileMenuGroup(String ru, String en, List<String> ids) =>
+-    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
++  Widget _mobileMenuGroup(String ru, String en, List<String> ids) => Column(
++    crossAxisAlignment: CrossAxisAlignment.stretch,
++    children: [
+       Padding(
+         padding: const EdgeInsets.fromLTRB(5, 14, 0, 4),
+-        child: Text(tr(ru, en), style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+-          fontWeight: FontWeight.w600, letterSpacing: 0.6)),
++        child: Text(
++          tr(ru, en),
++          style: Theme.of(context).textTheme.bodySmall?.copyWith(
++            color: Theme.of(context).colorScheme.onSurfaceVariant,
++            fontWeight: FontWeight.w600,
++            letterSpacing: 0.6,
++          ),
++        ),
+       ),
+       AppSettingsNavigationGroup(
+-        children: [for (final id in ids)
+-          _mobileMenuRow(_tabs.firstWhere((tab) => tab.id == id))],
++        children: [
++          for (final id in ids)
++            _mobileMenuRow(_tabs.firstWhere((tab) => tab.id == id)),
++        ],
+       ),
+-    ]);
++    ],
++  );
+ 
+   Widget _mobileProfileCard() => StreamBuilder<UserSettings>(
+     stream: DatabaseService.instance.userSettingsStream,
+@@ -587,7 +844,8 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     builder: (context, snapshot) {
+       final scheme = Theme.of(context).colorScheme;
+       final name = ProfileServiceExtension.resolveProfileDisplayLabelFor(
+-        settings: snapshot.data ?? DatabaseService.instance.settings);
++        settings: snapshot.data ?? DatabaseService.instance.settings,
++      );
+       final email = AuthBridge.currentAuthEmail?.trim() ?? '';
+       return Material(
+         color: scheme.surfaceContainerHigh,
+@@ -597,33 +855,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+           onTap: () => _choose('profile'),
+           child: Padding(
+             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+-            child: Row(children: [
+-              CircleAvatar(
+-                radius: 28,
+-                backgroundColor: scheme.brightness == Brightness.dark
+-                    ? scheme.surfaceContainerHighest : kCategoryNeutral[100],
+-                child: Text(name.isEmpty ? '•' : name.substring(0, 1).toUpperCase(),
+-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+-                    color: scheme.brightness == Brightness.dark
+-                      ? scheme.onSurface : kCategoryNeutral[800],
+-                  fontWeight: FontWeight.w600)),
+-              ),
+-              const SizedBox(width: 14),
+-              Expanded(child: Column(
+-                crossAxisAlignment: CrossAxisAlignment.start,
+-                children: [
+-                  Text(name.isEmpty ? tr('Мой профиль', 'My profile') : name,
+-                    maxLines: 1, overflow: TextOverflow.ellipsis,
+-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+-                      fontWeight: FontWeight.w600)),
+-                  if (email.isNotEmpty)
+-                    Text(email, maxLines: 1, overflow: TextOverflow.ellipsis,
+-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-                        color: scheme.onSurfaceVariant)),
+-                ],
+-              )),
+-              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+-            ]),
++            child: Row(
++              children: [
++                CircleAvatar(
++                  radius: 28,
++                  backgroundColor: scheme.brightness == Brightness.dark
++                      ? scheme.surfaceContainerHighest
++                      : kCategoryNeutral[100],
++                  child: Text(
++                    name.isEmpty ? '•' : name.substring(0, 1).toUpperCase(),
++                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
++                      color: scheme.brightness == Brightness.dark
++                          ? scheme.onSurface
++                          : kCategoryNeutral[800],
++                      fontWeight: FontWeight.w600,
++                    ),
++                  ),
++                ),
++                const SizedBox(width: 14),
++                Expanded(
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    children: [
++                      Text(
++                        name.isEmpty ? tr('Мой профиль', 'My profile') : name,
++                        maxLines: 1,
++                        overflow: TextOverflow.ellipsis,
++                        style: Theme.of(context).textTheme.titleMedium
++                            ?.copyWith(fontWeight: FontWeight.w600),
++                      ),
++                      if (email.isNotEmpty)
++                        Text(
++                          email,
++                          maxLines: 1,
++                          overflow: TextOverflow.ellipsis,
++                          style: Theme.of(context).textTheme.bodySmall
++                              ?.copyWith(color: scheme.onSurfaceVariant),
++                        ),
++                    ],
++                  ),
++                ),
++                Icon(
++                  Icons.chevron_right_rounded,
++                  color: scheme.onSurfaceVariant,
++                ),
++              ],
++            ),
+           ),
+         ),
+       );
+@@ -635,10 +912,18 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     crossAxisAlignment: CrossAxisAlignment.stretch,
+     children: [
+       _mobileProfileCard(),
+-      _mobileMenuGroup('ОРГАНИЗАЦИЯ', 'ORGANIZATION',
+-        ['planning', 'notes', 'categories', 'notifications']),
+-      _mobileMenuGroup('ПРИЛОЖЕНИЕ', 'APPLICATION',
+-        ['data', 'export', 'appearance', 'about']),
++      _mobileMenuGroup('ОРГАНИЗАЦИЯ', 'ORGANIZATION', [
++        'planning',
++        'notes',
++        'categories',
++        'notifications',
++      ]),
++      _mobileMenuGroup('ПРИЛОЖЕНИЕ', 'APPLICATION', [
++        'data',
++        'export',
++        'appearance',
++        'about',
++      ]),
+     ],
+   );
+ 
+@@ -648,49 +933,86 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     builder: (context, snapshot) {
+       final scheme = Theme.of(context).colorScheme;
+       final name = ProfileServiceExtension.resolveProfileDisplayLabelFor(
+-        settings: snapshot.data ?? DatabaseService.instance.settings);
++        settings: snapshot.data ?? DatabaseService.instance.settings,
++      );
+       final email = AuthBridge.currentAuthEmail?.trim() ?? '';
+-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-        const SizedBox(height: 10),
+-        Center(child: CircleAvatar(
+-          radius: 48,
+-          backgroundColor: scheme.brightness == Brightness.dark
+-                    ? scheme.surfaceContainerHighest : kCategoryNeutral[100],
+-          child: Text(name.isEmpty ? '•' : name.substring(0, 1).toUpperCase(),
+-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+-              color: scheme.brightness == Brightness.dark
+-                    ? scheme.onSurface : kCategoryNeutral[800],
+-                fontWeight: FontWeight.w500)),
+-        )),
+-        const SizedBox(height: 14),
+-        Text(name.isEmpty ? tr('Мой профиль', 'My profile') : name,
+-          textAlign: TextAlign.center,
+-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+-            fontWeight: FontWeight.w600)),
+-        if (email.isNotEmpty) ...[
+-          const SizedBox(height: 4),
+-          Text(email, textAlign: TextAlign.center,
+-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-              color: scheme.onSurfaceVariant)),
++      return Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          const SizedBox(height: 10),
++          Center(
++            child: CircleAvatar(
++              radius: 48,
++              backgroundColor: scheme.brightness == Brightness.dark
++                  ? scheme.surfaceContainerHighest
++                  : kCategoryNeutral[100],
++              child: Text(
++                name.isEmpty ? '•' : name.substring(0, 1).toUpperCase(),
++                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
++                  color: scheme.brightness == Brightness.dark
++                      ? scheme.onSurface
++                      : kCategoryNeutral[800],
++                  fontWeight: FontWeight.w500,
++                ),
++              ),
++            ),
++          ),
++          const SizedBox(height: 14),
++          Text(
++            name.isEmpty ? tr('Мой профиль', 'My profile') : name,
++            textAlign: TextAlign.center,
++            style: Theme.of(
++              context,
++            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
++          ),
++          if (email.isNotEmpty) ...[
++            const SizedBox(height: 4),
++            Text(
++              email,
++              textAlign: TextAlign.center,
++              style: Theme.of(
++                context,
++              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
++            ),
++          ],
++          const SizedBox(height: 24),
++          Row(
++            children: [
++              Expanded(
++                child: _mobileProfileAction(
++                  tr('Изменить', 'Edit'),
++                  Icons.edit_rounded,
++                  kNordicWork,
++                  LifeOsMenuAction.account,
++                ),
++              ),
++              const SizedBox(width: 9),
++              Expanded(
++                child: _mobileProfileAction(
++                  tr('Защита', 'Security'),
++                  Icons.shield_outlined,
++                  kNordicHealth,
++                  LifeOsMenuAction.accountSecurity,
++                ),
++              ),
++            ],
++          ),
++          const SizedBox(height: 24),
++          const AccountSecuritySection(
++            showPeopleEntry: false,
++            showIdentity: false,
++          ),
+         ],
+-        const SizedBox(height: 24),
+-        Row(children: [
+-          Expanded(child: _mobileProfileAction(
+-            tr('Изменить', 'Edit'), Icons.edit_rounded,
+-            kNordicWork, LifeOsMenuAction.account)),
+-          const SizedBox(width: 9),
+-          Expanded(child: _mobileProfileAction(
+-            tr('Защита', 'Security'), Icons.shield_outlined,
+-            kNordicHealth, LifeOsMenuAction.accountSecurity)),
+-        ]),
+-        const SizedBox(height: 24),
+-        const AccountSecuritySection(showPeopleEntry: false, showIdentity: false),
+-      ]);
++      );
+     },
+   );
+ 
+-  Widget _mobileProfileAction(String label, IconData icon,
+-      MaterialColor family, LifeOsMenuAction action) => Material(
++  Widget _mobileProfileAction(
++    String label,
++    IconData icon,
++    MaterialColor family,
++    LifeOsMenuAction action,
++  ) => Material(
+     color: Theme.of(context).colorScheme.surfaceContainerHigh,
+     borderRadius: BorderRadius.circular(17),
+     clipBehavior: Clip.antiAlias,
+@@ -698,14 +1020,28 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+       onTap: () => _open(action),
+       child: Padding(
+         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
+-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+-          Icon(icon, color: Theme.of(context).brightness == Brightness.dark
+-              ? family[200] : family[600], size: 23),
+-          const SizedBox(height: 6),
+-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+-              fontSize: 13, fontWeight: FontWeight.w600)),
+-        ]),
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          children: [
++            Icon(
++              icon,
++              color: Theme.of(context).brightness == Brightness.dark
++                  ? family[200]
++                  : family[600],
++              size: 23,
++            ),
++            const SizedBox(height: 6),
++            Text(
++              label,
++              maxLines: 1,
++              overflow: TextOverflow.ellipsis,
++              style: Theme.of(context).textTheme.labelMedium?.copyWith(
++                fontSize: 13,
++                fontWeight: FontWeight.w600,
++              ),
++            ),
++          ],
++        ),
+       ),
+     ),
+   );
+@@ -716,40 +1052,52 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     // The same canonical frosted edge as the bottom shell navigation.
+     // Keep header geometry and title position fixed. Only extend the
+     // noninteractive feather below its layout box to avoid a visible cutoff.
+-    return SizedBox(height: topInset + 114, child: Stack(
+-      clipBehavior: Clip.none,
+-      children: [
+-      Positioned(
+-        top: 0,
+-        left: 0,
+-        right: 0,
+-        height: topInset + 162,
+-        child: AppGlassEdgeFade(
+-          edge: AppGlassEdge.top,
+-          surfaceColor: scheme.surfaceContainerLowest,
+-          blurSigma: 16,
+-        ),
+-      ),
+-      Padding(
+-        padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
+-        child: Row(children: [
+-          if (_mobileDetailOpen)
+-            Expanded(child: AppSettingsBackHeader(
+-              parentLabel: _planningDefaultTimesOpen
+-                ? tr('Назад к планированию', 'Back to Planning')
+-                : tr('Назад к настройкам', 'Back to settings'),
+-              title: _planningDefaultTimesOpen
+-                ? t(currentLocale.value, 'plan_default_times_title')
+-                : (_ru ? selected.ru : selected.en),
+-              onBack: _backToMobileSettings,
+-            ))
+-          else
+-            Expanded(child: Text(tr('Настройки', 'Settings'),
+-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+-                fontSize: 30, fontWeight: FontWeight.w600))),
+-        ]),
++    return SizedBox(
++      height: topInset + 114,
++      child: Stack(
++        clipBehavior: Clip.none,
++        children: [
++          Positioned(
++            top: 0,
++            left: 0,
++            right: 0,
++            height: topInset + AppSettingsSpacing.pinnedFeatherHeight,
++            child: AppGlassEdgeFade(
++              edge: AppGlassEdge.top,
++              surfaceColor: scheme.surfaceContainerLowest,
++              blurSigma: 16,
++            ),
++          ),
++          Padding(
++            padding: EdgeInsets.fromLTRB(16, topInset + 12, 16, 12),
++            child: Row(
++              children: [
++                if (_mobileDetailOpen)
++                  Expanded(
++                    child: AppSettingsBackHeader(
++                      parentLabel: _planningDefaultTimesOpen
++                          ? tr('Назад к планированию', 'Back to Planning')
++                          : tr('Назад к настройкам', 'Back to settings'),
++                      title: _planningDefaultTimesOpen
++                          ? t(currentLocale.value, 'plan_default_times_title')
++                          : (_ru ? selected.ru : selected.en),
++                      onBack: _backToMobileSettings,
++                    ),
++                  )
++                else
++                  Expanded(
++                    child: Text(
++                      tr('Настройки', 'Settings'),
++                      style: Theme.of(context).textTheme.headlineSmall
++                          ?.copyWith(fontSize: 30, fontWeight: FontWeight.w600),
++                    ),
++                  ),
++              ],
++            ),
++          ),
++        ],
+       ),
+-    ]));
++    );
+   }
+ 
+   Widget _mobileDetails() => Column(
+@@ -765,8 +1113,10 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     transitionBuilder: (child, animation) => FadeTransition(
+       opacity: animation,
+       child: SlideTransition(
+-        position: Tween<Offset>(begin: const Offset(0.07, 0),
+-          end: Offset.zero).animate(animation),
++        position: Tween<Offset>(
++          begin: const Offset(0.07, 0),
++          end: Offset.zero,
++        ).animate(animation),
+         child: child,
+       ),
+     ),
+@@ -788,26 +1138,15 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+ 
+   Widget _tabNavigation(bool desktop) {
+     if (!desktop) return const SizedBox.shrink();
+-    return Wrap(
+-      spacing: 8, runSpacing: 8,
+-      children: [
++    return AppSettingsTabBar(
++      items: [
+         for (final tab in _tabs)
+-          ChoiceChip(
+-            label: Text(_ru ? tab.ru : tab.en),
+-            avatar: Icon(AppMenuIcons.icon(tab.icon), size: 18,
+-                color: Theme.of(context).brightness == Brightness.dark
+-                    ? tab.family[200] : tab.family[700]),
++          AppSettingsTabItem(
++            label: _ru ? tab.ru : tab.en,
++            icon: AppMenuIcons.icon(tab.icon),
++            family: tab.family,
+             selected: _tab == tab.id,
+-            showCheckmark: false,
+-            selectedColor: Theme.of(context).brightness == Brightness.dark
+-                ? Color.alphaBlend(tab.family[500]!.withValues(alpha: 0.18),
+-                    Theme.of(context).colorScheme.surfaceContainerHigh)
+-                : tab.family[100],
+-            side: BorderSide(color: _tab == tab.id
+-                ? (Theme.of(context).brightness == Brightness.dark
+-                    ? tab.family[400]! : tab.family[500]!)
+-                : Theme.of(context).colorScheme.outlineVariant),
+-            onSelected: (_) => _choose(tab.id),
++            onSelected: () => _choose(tab.id),
+           ),
+       ],
+     );
+@@ -818,44 +1157,60 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     final desktop = shellUsesSideNavigation(MediaQuery.sizeOf(context).width);
+     final content = Theme(
+       data: settingsNeutralTheme(context),
+-      child: Builder(builder: (context) => desktop
+-          ? AppSettingsPageBody(children: [
+-              if (_planningDefaultTimesOpen)
+-                AppSettingsBackHeader(
+-                  parentLabel: tr('Назад к планированию', 'Back to Planning'),
+-                  title: t(currentLocale.value, 'plan_default_times_title'),
+-                  onBack: () => setState(() => _planningDefaultTimesOpen = false),
+-                )
+-              else ...[
+-                Text(tr('Настройки', 'Settings'),
+-                  style: Theme.of(context).textTheme.headlineLarge),
+-                const SizedBox(height: 16),
+-                _tabNavigation(desktop),
+-              ],
+-              const SizedBox(height: 24),
+-              Align(
+-                alignment: Alignment.topLeft,
+-                child: ConstrainedBox(
+-                  constraints: const BoxConstraints(maxWidth: 720),
+-                  child: _tabContent(),
++      child: Builder(
++        builder: (context) => desktop
++            ? AppSettingsPageBody(
++                columnWidth: AppSettingsColumnWidth.preferences,
++                children: [
++                  if (_planningDefaultTimesOpen)
++                    AppSettingsBackHeader(
++                      parentLabel: tr(
++                        'Назад к планированию',
++                        'Back to Planning',
++                      ),
++                      title: t(currentLocale.value, 'plan_default_times_title'),
++                      onBack: () =>
++                          setState(() => _planningDefaultTimesOpen = false),
++                    )
++                  else ...[
++                    Text(
++                      tr('Настройки', 'Settings'),
++                      style: Theme.of(context).textTheme.headlineLarge,
++                    ),
++                    const SizedBox(height: 16),
++                    _tabNavigation(desktop),
++                  ],
++                  const SizedBox(height: 24),
++                  _tabContent(),
++                ],
++              )
++            : _MobileSettingsMotion(
++                header: _mobilePinnedHeader(),
++                child: KeyedSubtree(
++                  key: ValueKey(
++                    _mobileDetailOpen ? 'detail-$_tab' : 'settings-home',
++                  ),
++                  child: AppSettingsPageBody(
++                    transparentBackground: true,
++                    children: [
++                      // Compact first-screen spacing. The approved glass feather
++                      // and pinned heading live in a separate overlay above this
++                      // scrolling content; neither needs any visual adjustment.
++                      SizedBox(
++                        height:
++                            (_mobileDetailOpen && _tab != "profile"
++                                ? AppSettingsSpacing.compactDetailSpacer
++                                : 56) +
++                            MediaQuery.viewPaddingOf(context).top,
++                      ),
++                      _mobileSettings(),
++                      // Scroll the final item above the floating glass navigation.
++                      const SizedBox(height: 20),
++                    ],
++                  ),
+                 ),
+               ),
+-            ])
+-          : _MobileSettingsMotion(
+-              header: _mobilePinnedHeader(),
+-              child: KeyedSubtree(
+-                key: ValueKey(_mobileDetailOpen ? 'detail-$_tab' : 'settings-home'),
+-                child: AppSettingsPageBody(transparentBackground: true, children: [
+-                  // Compact first-screen spacing. The approved glass feather
+-                  // and pinned heading live in a separate overlay above this
+-                  // scrolling content; neither needs any visual adjustment.
+-                  SizedBox(height: 56 + MediaQuery.viewPaddingOf(context).top),
+-                  _mobileSettings(),
+-                  // Scroll the final item above the floating glass navigation.
+-                  const SizedBox(height: 20),
+-                ]),
+-              ),
+-            )),
++      ),
+     );
+     final activeTab = widget.activeTab;
+     if (activeTab == null || desktop) return content;
+@@ -883,17 +1238,24 @@ class _MobileSettingsMotion extends StatelessWidget {
+   final Widget header;
+ 
+   @override
+-  Widget build(BuildContext context) => Stack(children: [
+-    Positioned.fill(child: ColoredBox(
+-      color: Theme.of(context).colorScheme.surfaceContainerLowest)),
+-    Positioned.fill(child: ScrollConfiguration(
+-      behavior: MediaQuery.disableAnimationsOf(context)
+-          ? ScrollConfiguration.of(context)
+-          : const _MobileSettingsBounceBehavior(),
+-      child: child,
+-    )),
+-    Positioned(top: 0, left: 0, right: 0, child: header),
+-  ]);
++  Widget build(BuildContext context) => Stack(
++    children: [
++      Positioned.fill(
++        child: ColoredBox(
++          color: Theme.of(context).colorScheme.surfaceContainerLowest,
++        ),
++      ),
++      Positioned.fill(
++        child: ScrollConfiguration(
++          behavior: MediaQuery.disableAnimationsOf(context)
++              ? ScrollConfiguration.of(context)
++              : const _MobileSettingsBounceBehavior(),
++          child: child,
++        ),
++      ),
++      Positioned(top: 0, left: 0, right: 0, child: header),
++    ],
++  );
+ }
+ 
+ class _MobileSettingsBounceBehavior extends MaterialScrollBehavior {
+diff --git a/lib/features/settings/categories/category_icon_collection_preference.dart b/lib/features/settings/categories/category_icon_collection_preference.dart
+index f401311..05eedb9 100644
+--- a/lib/features/settings/categories/category_icon_collection_preference.dart
++++ b/lib/features/settings/categories/category_icon_collection_preference.dart
+@@ -3,6 +3,7 @@ import 'dart:math' as math;
+ 
+ import 'package:counter/core/category_icon_system.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
++import 'package:counter/core/widgets/app_icon_selection_tile.dart';
+ import 'package:flutter/material.dart';
+ 
+ /// Preferred category subjects. All selectable icons are available in the
+@@ -21,41 +22,50 @@ class CategoryIconCollectionPreference extends StatelessWidget {
+       builder: (context, child) => Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+-          Row(children: [
+-            Expanded(child: Text(
+-              isRussian ? 'Мои иконки' : 'My icons',
+-              style: Theme.of(context).textTheme.titleMedium,
+-            )),
+-            Text('${store.quickKeys.length}',
+-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-                    color: cs.onSurfaceVariant)),
+-          ]),
+-          const SizedBox(height: 5),
+-          Text(
+-            isRussian
+-                ? 'Выбранные значки — в начале списка после основных повседневных тем.'
+-                : 'Favorites follow everyday essentials; every category icon remains available.',
+-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-                color: cs.onSurfaceVariant),
+-          ),
+-          const SizedBox(height: 12),
+-          Wrap(spacing: 10, runSpacing: 9, children: [
+-            for (final key in store.quickKeys.take(16))
+-              Tooltip(
+-                message: isRussian ? CategoryIconStore.choiceFor(key).ru
+-                    : CategoryIconStore.choiceFor(key).en,
+-                child: SizedBox(
+-                  width: 30, height: 30,
+-                  child: Center(child: CategorySvgIcon(
+-                    selection: CategoryIconSelection(key), size: 22)),
++          Row(
++            children: [
++              Expanded(
++                child: Text(
++                  isRussian ? 'Мои иконки' : 'My icons',
++                  style: Theme.of(context).textTheme.titleMedium,
+                 ),
+               ),
+-            if (store.quickKeys.length > 16)
+-              Padding(
+-                padding: const EdgeInsets.symmetric(vertical: 7),
+-                child: Text('+${store.quickKeys.length - 16}'),
++              Text(
++                '${store.quickKeys.length}',
++                style: Theme.of(
++                  context,
++                ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+               ),
+-          ]),
++            ],
++          ),
++          const SizedBox(height: 12),
++          Wrap(
++            spacing: 10,
++            runSpacing: 9,
++            children: [
++              for (final key in store.quickKeys.take(16))
++                Tooltip(
++                  message: isRussian
++                      ? CategoryIconStore.choiceFor(key).ru
++                      : CategoryIconStore.choiceFor(key).en,
++                  child: SizedBox(
++                    width: 30,
++                    height: 30,
++                    child: Center(
++                      child: CategorySvgIcon(
++                        selection: CategoryIconSelection(key),
++                        size: 22,
++                      ),
++                    ),
++                  ),
++                ),
++              if (store.quickKeys.length > 16)
++                Padding(
++                  padding: const EdgeInsets.symmetric(vertical: 7),
++                  child: Text('+${store.quickKeys.length - 16}'),
++                ),
++            ],
++          ),
+           const SizedBox(height: 13),
+           Align(
+             alignment: Alignment.centerLeft,
+@@ -90,7 +100,8 @@ Future<void> showCategoryIconCollectionEditor(BuildContext context) async {
+     context: context,
+     builder: (ctx) => Dialog(
+       child: SizedBox(
+-        width: 740, height: math.min(760, MediaQuery.sizeOf(ctx).height - 70),
++        width: 740,
++        height: math.min(760, MediaQuery.sizeOf(ctx).height - 70),
+         child: _IconCollectionEditor(isRussian: russian),
+       ),
+     ),
+@@ -117,19 +128,26 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
+     super.initState();
+     _picked = CategoryIconStore.instance.quickKeys.toSet();
+     _search.addListener(_redraw);
+-    unawaited(CategoryIconStore.instance.ensureLoaded().then((_) {
+-      if (!mounted) return;
+-      setState(() {
+-        _picked
+-          ..clear()
+-          ..addAll(CategoryIconStore.instance.quickKeys);
+-      });
+-    }).catchError((Object error) {
+-      debugPrint('Unable to read saved icon favorites: $error');
+-    }));
++    unawaited(
++      CategoryIconStore.instance
++          .ensureLoaded()
++          .then((_) {
++            if (!mounted) return;
++            setState(() {
++              _picked
++                ..clear()
++                ..addAll(CategoryIconStore.instance.quickKeys);
++            });
++          })
++          .catchError((Object error) {
++            debugPrint('Unable to read saved icon favorites: $error');
++          }),
++    );
+   }
+ 
+-  void _redraw() { if (mounted) setState(() {}); }
++  void _redraw() {
++    if (mounted) setState(() {});
++  }
+ 
+   @override
+   void dispose() {
+@@ -146,21 +164,27 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
+       final all = CategoryIconStore.catalogFor(includeFullFluent: true);
+       final order = <String>[
+         ...existing.where(_picked.contains),
+-        ...all.map((e) => e.key).where(
+-            (key) => _picked.contains(key) && !existing.contains(key)),
+-        ..._picked.where((key) => !existing.contains(key) &&
+-            !all.any((e) => e.key == key)),
++        ...all
++            .map((e) => e.key)
++            .where((key) => _picked.contains(key) && !existing.contains(key)),
++        ..._picked.where(
++          (key) => !existing.contains(key) && !all.any((e) => e.key == key),
++        ),
+       ];
+       await CategoryIconStore.instance.setQuickKeys(order);
+       if (mounted) Navigator.of(context).pop();
+     } catch (error, stack) {
+       debugPrint('Could not persist chosen category icons: $error\n$stack');
+       if (mounted) {
+-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+-          content: Text(widget.isRussian
+-              ? 'Не удалось сохранить набор иконок.'
+-              : 'Could not save icon collection.'),
+-        ));
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text(
++              widget.isRussian
++                  ? 'Не удалось сохранить набор иконок.'
++                  : 'Could not save icon collection.',
++            ),
++          ),
++        );
+       }
+     } finally {
+       if (mounted) setState(() => _saving = false);
+@@ -176,179 +200,193 @@ class _IconCollectionEditorState extends State<_IconCollectionEditor> {
+     final entries = searching
+         ? CategoryIconStore.search(query)
+         : _selectedOnly
+-            ? <CategoryIconChoice>[
+-                for (final key in _picked) CategoryIconStore.choiceFor(key),
+-              ]
+-            : CategoryIconStore.catalogFor(includeFullFluent: _showFullFluent);
+-    final visible = !searching && !_selectedOnly && !_showFullFluent && _group != 'Все'
++        ? <CategoryIconChoice>[
++            for (final key in _picked) CategoryIconStore.choiceFor(key),
++          ]
++        : CategoryIconStore.catalogFor(includeFullFluent: _showFullFluent);
++    final visible =
++        !searching && !_selectedOnly && !_showFullFluent && _group != 'Все'
+         ? entries.where((item) => _group == item.group).toList()
+         : entries;
+ 
+-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      Padding(
+-        padding: const EdgeInsets.fromLTRB(18, 14, 12, 5),
+-        child: Row(children: [
+-          Expanded(child: Column(
+-            crossAxisAlignment: CrossAxisAlignment.start,
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        Padding(
++          padding: const EdgeInsets.fromLTRB(18, 14, 12, 5),
++          child: Row(
+             children: [
+-              Text(widget.isRussian ? 'Мои иконки' : 'My icons',
+-                  style: Theme.of(context).textTheme.titleLarge),
+-              Text(widget.isRussian
+-                  ? 'Выбрано: ${_picked.length} · нажмите значок, чтобы добавить или убрать'
+-                  : '${_picked.length} selected · tap an icon to add or remove',
+-                style: Theme.of(context).textTheme.bodySmall),
++              Expanded(
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(
++                      widget.isRussian ? 'Мои иконки' : 'My icons',
++                      style: Theme.of(context).textTheme.titleLarge,
++                    ),
++                  ],
++                ),
++              ),
++              IconButton(
++                onPressed: () => Navigator.of(context).pop(),
++                icon: const Icon(Icons.close_rounded),
++              ),
+             ],
+-          )),
+-          IconButton(onPressed: () => Navigator.of(context).pop(),
+-              icon: const Icon(Icons.close_rounded)),
+-        ]),
+-      ),
+-      Padding(
+-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 7),
+-        child: Wrap(spacing: 7, runSpacing: 6, children: [
+-          ChoiceChip(
+-            key: const ValueKey('everyday-icon-catalog'),
+-            label: Text(widget.isRussian ? 'Повседневные' : 'Everyday'),
+-            selected: !_showFullFluent && !_selectedOnly,
+-            onSelected: (_) => setState(() {
+-              _showFullFluent = false;
+-              _selectedOnly = false;
+-              _group = 'Все';
+-            }),
+           ),
+-          ChoiceChip(
+-            key: const ValueKey('selected-icon-catalog'),
+-            label: Text(widget.isRussian ? 'Мои' : 'My icons'),
+-            selected: _selectedOnly,
+-            onSelected: (_) => setState(() {
+-              _selectedOnly = !_selectedOnly;
+-              _group = 'Все';
+-            }),
+-          ),
+-          ChoiceChip(
+-            key: const ValueKey('toggle-icon-catalog'),
+-            label: Text(widget.isRussian ? 'Все' : 'All'),
+-            selected: _showFullFluent && !_selectedOnly,
+-            onSelected: (_) => setState(() {
+-              _showFullFluent = true;
+-              _selectedOnly = false;
+-              _group = 'Все';
+-            }),
+-          ),
+-        ]),
+-      ),
+-      Padding(
+-        padding: const EdgeInsets.fromLTRB(18, 3, 18, 3),
+-        child: AppTextField(
+-          controller: _search,
+-          variant: AppTextFieldVariant.search,
+-          hintText: widget.isRussian
+-              ? 'Поиск: собака, машина, спорт…'
+-              : 'Search: dog, car, sports…',
+-          suffixIcon: query.isEmpty ? null : IconButton(
+-            onPressed: _search.clear,
+-            icon: const Icon(Icons.close),
++        ),
++        Padding(
++          padding: const EdgeInsets.fromLTRB(18, 6, 18, 7),
++          child: Wrap(
++            spacing: 7,
++            runSpacing: 6,
++            children: [
++              ChoiceChip(
++                key: const ValueKey('everyday-icon-catalog'),
++                label: Text(widget.isRussian ? 'Повседневные' : 'Everyday'),
++                selected: !_showFullFluent && !_selectedOnly,
++                onSelected: (_) => setState(() {
++                  _showFullFluent = false;
++                  _selectedOnly = false;
++                  _group = 'Все';
++                }),
++              ),
++              ChoiceChip(
++                key: const ValueKey('selected-icon-catalog'),
++                label: Text(widget.isRussian ? 'Мои' : 'My icons'),
++                selected: _selectedOnly,
++                onSelected: (_) => setState(() {
++                  _selectedOnly = !_selectedOnly;
++                  _group = 'Все';
++                }),
++              ),
++              ChoiceChip(
++                key: const ValueKey('toggle-icon-catalog'),
++                label: Text(widget.isRussian ? 'Все' : 'All'),
++                selected: _showFullFluent && !_selectedOnly,
++                onSelected: (_) => setState(() {
++                  _showFullFluent = true;
++                  _selectedOnly = false;
++                  _group = 'Все';
++                }),
++              ),
++            ],
+           ),
+         ),
+-      ),
+-      if (!searching && !_showFullFluent && !_selectedOnly)
+-        SizedBox(height: 50, child: ListView.separated(
+-          scrollDirection: Axis.horizontal,
+-          padding: const EdgeInsets.fromLTRB(18, 7, 18, 2),
+-          itemCount: kCategorySubjectGroups.length,
+-          separatorBuilder: (_, _) => const SizedBox(width: 6),
+-          itemBuilder: (_, i) => ChoiceChip(
+-            label: Text(categorySubjectGroupName(kCategorySubjectGroups[i],
+-                russian: widget.isRussian)),
+-            selected: kCategorySubjectGroups[i] == _group,
+-            showCheckmark: false,
+-            onSelected: (_) => setState(
+-                () => _group = kCategorySubjectGroups[i]),
++        Padding(
++          padding: const EdgeInsets.fromLTRB(18, 3, 18, 3),
++          child: AppTextField(
++            controller: _search,
++            variant: AppTextFieldVariant.search,
++            hintText: widget.isRussian
++                ? 'Поиск: собака, машина, спорт…'
++                : 'Search: dog, car, sports…',
++            suffixIcon: query.isEmpty
++                ? null
++                : IconButton(
++                    onPressed: _search.clear,
++                    icon: const Icon(Icons.close),
++                  ),
+           ),
+-        )),
+-      Expanded(child: visible.isEmpty
+-          ? Center(child: Text(widget.isRussian
+-              ? 'Нет иконок по этому запросу'
+-              : 'No icons match this filter'))
+-          : GridView.builder(
+-        key: const ValueKey('matched-icon-collection-grid'),
+-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+-          maxCrossAxisExtent: 58, mainAxisExtent: 54,
+-          mainAxisSpacing: 5, crossAxisSpacing: 5,
+         ),
+-        itemCount: visible.length,
+-        itemBuilder: (context, index) {
+-          final item = visible[index];
+-          final picked = _picked.contains(item.key);
+-          final label = widget.isRussian ? item.ru : item.en;
+-          return Tooltip(
+-            message: label,
+-            child: Semantics(
+-              label: label, selected: picked, button: true,
+-              child: InkWell(
+-                key: ValueKey('custom-icon-${item.key}'),
+-                onTap: () => setState(() {
+-                  if (picked) {
+-                    _picked.remove(item.key);
+-                  } else {
+-                    _picked.add(item.key);
+-                  }
+-                }),
+-                borderRadius: BorderRadius.circular(10),
+-                child: Center(child: Container(
+-                  width: 45, height: 45,
+-                  decoration: BoxDecoration(
+-                    color: picked
+-                        ? cs.primaryContainer.withValues(alpha: .35)
+-                        : Colors.transparent,
+-                    borderRadius: BorderRadius.circular(10),
+-                    border: picked
+-                        ? Border.all(color: cs.primary, width: 1.5)
+-                        : null,
++        if (!searching && !_showFullFluent && !_selectedOnly)
++          SizedBox(
++            height: 50,
++            child: ListView.separated(
++              scrollDirection: Axis.horizontal,
++              padding: const EdgeInsets.fromLTRB(18, 7, 18, 2),
++              itemCount: kCategorySubjectGroups.length,
++              separatorBuilder: (_, _) => const SizedBox(width: 6),
++              itemBuilder: (_, i) => ChoiceChip(
++                label: Text(
++                  categorySubjectGroupName(
++                    kCategorySubjectGroups[i],
++                    russian: widget.isRussian,
+                   ),
+-                  child: Stack(children: [
+-                    Center(child: CategorySvgIcon(
+-                      selection: CategoryIconSelection(item.key),
+-                      size: 26,
+-                    )),
+-                    if (picked) Positioned(
+-                      right: 0, bottom: 0,
+-                      child: Icon(Icons.check_circle, color: cs.primary,
+-                          size: 13),
+-                    ),
+-                  ]),
+-                )),
++                ),
++                selected: kCategorySubjectGroups[i] == _group,
++                showCheckmark: false,
++                onSelected: (_) =>
++                    setState(() => _group = kCategorySubjectGroups[i]),
+               ),
+             ),
+-          );
+-        },
+-      )),
+-      Padding(
+-        padding: const EdgeInsets.fromLTRB(18, 7, 18, 14),
+-        child: SafeArea(top: false, child: Row(children: [
+-          TextButton(
+-            key: const ValueKey('clear-icon-collection'),
+-            onPressed: _saving ? null : () => setState(_picked.clear),
+-            child: Text(widget.isRussian ? 'Убрать все' : 'Clear all'),
+           ),
+-          TextButton(
+-            key: const ValueKey('reset-default-icons'),
+-            onPressed: _saving ? null : () => setState(() {
+-              _picked
+-                ..clear()
+-                ..addAll(kDefaultCategoryIconKeys);
+-            }),
+-            child: Text(widget.isRussian ? 'Стандартные' : 'Starter set'),
+-          ),
+-          const Spacer(),
+-          FilledButton(
+-            key: const ValueKey('save-icon-collection'),
+-            onPressed: _saving ? null : _save,
+-            child: Text(widget.isRussian ? 'Готово' : 'Done'),
++        Expanded(
++          child: visible.isEmpty
++              ? Center(
++                  child: Text(
++                    widget.isRussian
++                        ? 'Нет иконок по этому запросу'
++                        : 'No icons match this filter',
++                  ),
++                )
++              : GridView.builder(
++                  key: const ValueKey('matched-icon-collection-grid'),
++                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
++                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
++                    maxCrossAxisExtent: 58,
++                    mainAxisExtent: 54,
++                    mainAxisSpacing: 5,
++                    crossAxisSpacing: 5,
++                  ),
++                  itemCount: visible.length,
++                  itemBuilder: (context, index) {
++                    final item = visible[index];
++                    final picked = _picked.contains(item.key);
++                    final label = widget.isRussian ? item.ru : item.en;
++                    return AppIconSelectionTile(
++                      key: ValueKey('custom-icon-${item.key}'),
++                      label: label,
++                      selected: picked,
++                      size: 45,
++                      onTap: () => setState(() {
++                        if (picked) {
++                          _picked.remove(item.key);
++                        } else {
++                          _picked.add(item.key);
++                        }
++                      }),
++                      child: CategorySvgIcon(
++                        selection: CategoryIconSelection(item.key),
++                        size: 26,
++                        color: cs.onSurface,
++                      ),
++                    );
++                  },
++                ),
++        ),
++        Padding(
++          padding: const EdgeInsets.fromLTRB(18, 7, 18, 14),
++          child: SafeArea(
++            top: false,
++            child: Row(
++              children: [
++                TextButton(
++                  key: const ValueKey('clear-icon-collection'),
++                  onPressed: _saving ? null : () => setState(_picked.clear),
++                  child: Text(widget.isRussian ? 'Убрать все' : 'Clear all'),
++                ),
++                TextButton(
++                  key: const ValueKey('reset-default-icons'),
++                  onPressed: _saving
++                      ? null
++                      : () => setState(() {
++                          _picked
++                            ..clear()
++                            ..addAll(kDefaultCategoryIconKeys);
++                        }),
++                  child: Text(widget.isRussian ? 'Стандартные' : 'Starter set'),
++                ),
++                const Spacer(),
++                FilledButton(
++                  key: const ValueKey('save-icon-collection'),
++                  onPressed: _saving ? null : _save,
++                  child: Text(widget.isRussian ? 'Готово' : 'Done'),
++                ),
++              ],
++            ),
+           ),
+-        ])),
+-      ),
+-    ]);
++        ),
++      ],
++    );
+   }
+ }
+diff --git a/lib/features/settings/categories/category_icon_picker.dart b/lib/features/settings/categories/category_icon_picker.dart
+index cd47365..ccb4d92 100644
+--- a/lib/features/settings/categories/category_icon_picker.dart
++++ b/lib/features/settings/categories/category_icon_picker.dart
+@@ -2,6 +2,7 @@ import 'dart:async';
+ import 'dart:math' as math;
+ 
+ import 'package:counter/core/category_icon_system.dart';
++import 'package:counter/core/widgets/app_icon_selection_tile.dart';
+ import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:flutter/material.dart';
+ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+@@ -13,21 +14,28 @@ Future<CategoryIconSelection?> showCategoryIconPicker(
+ }) {
+   if (MediaQuery.sizeOf(context).width < 700) {
+     return showModalBottomSheet<CategoryIconSelection>(
+-      context: context, isScrollControlled: true, useSafeArea: true,
++      context: context,
++      isScrollControlled: true,
++      useSafeArea: true,
+       showDragHandle: true,
+       builder: (ctx) => Padding(
+         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+-        child: SizedBox(height: MediaQuery.sizeOf(ctx).height * 0.78,
+-          child: _IconPicker(initial: initial, color: color)),
++        child: SizedBox(
++          height: MediaQuery.sizeOf(ctx).height * 0.78,
++          child: _IconPicker(initial: initial, color: color),
++        ),
+       ),
+     );
+   }
+   return showDialog<CategoryIconSelection>(
+     context: context,
+-    builder: (ctx) => Dialog(child: SizedBox(
+-      width: 710, height: math.min(690, MediaQuery.sizeOf(ctx).height - 70),
+-      child: _IconPicker(initial: initial, color: color),
+-    )),
++    builder: (ctx) => Dialog(
++      child: SizedBox(
++        width: 710,
++        height: math.min(690, MediaQuery.sizeOf(ctx).height - 70),
++        child: _IconPicker(initial: initial, color: color),
++      ),
++    ),
+   );
+ }
+ 
+@@ -56,7 +64,9 @@ class _IconPickerState extends State<_IconPicker> {
+     unawaited(CategoryIconStore.instance.ensureLoaded());
+   }
+ 
+-  void _changed() { if (mounted) setState(() {}); }
++  void _changed() {
++    if (mounted) setState(() {});
++  }
+ 
+   @override
+   void dispose() {
+@@ -82,11 +92,15 @@ class _IconPickerState extends State<_IconPicker> {
+     } catch (error, stack) {
+       debugPrint('Could not change icon favorite $key: $error\n$stack');
+       if (mounted) {
+-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+-          content: Text(Localizations.localeOf(context).languageCode == 'ru'
+-              ? 'Не удалось обновить избранные иконки'
+-              : 'Unable to update favorite icons'),
+-        ));
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text(
++              Localizations.localeOf(context).languageCode == 'ru'
++                  ? 'Не удалось обновить избранные иконки'
++                  : 'Unable to update favorite icons',
++            ),
++          ),
++        );
+       }
+     } finally {
+       if (mounted) setState(() => _changingFavorites = false);
+@@ -104,9 +118,11 @@ class _IconPickerState extends State<_IconPicker> {
+       builder: (context, _) {
+         final query = _search.text.trim();
+         final searching = query.isNotEmpty;
+-        final icons = searching ? CategoryIconStore.search(query)
+-            : _view == 'favorites' ? store.quickCatalog
+-                : CategoryIconStore.catalogFor(includeFullFluent: true);
++        final icons = searching
++            ? CategoryIconStore.search(query)
++            : _view == 'favorites'
++            ? store.quickCatalog
++            : CategoryIconStore.catalogFor(includeFullFluent: true);
+         final current = CategoryIconStore.choiceFor(_selection.key);
+         final favoriteKey = categoryPickerRepresentative(_selection.key);
+         final favorite = store.quickKeys.contains(favoriteKey);
+@@ -117,151 +133,193 @@ class _IconPickerState extends State<_IconPicker> {
+           children: [
+             Padding(
+               padding: const EdgeInsets.fromLTRB(18, 12, 12, 0),
+-              child: Row(children: [
+-                Expanded(child: Text(
+-                  ru ? 'Иконка категории' : 'Category icon',
+-                  style: Theme.of(context).textTheme.titleLarge,
+-                )),
+-                IconButton(onPressed: () => Navigator.pop(context),
+-                    icon: const Icon(Icons.close_rounded)),
+-              ]),
++              child: Row(
++                children: [
++                  Expanded(
++                    child: Text(
++                      ru ? 'Иконка категории' : 'Category icon',
++                      style: Theme.of(context).textTheme.titleLarge,
++                    ),
++                  ),
++                  IconButton(
++                    onPressed: () => Navigator.pop(context),
++                    icon: const Icon(Icons.close_rounded),
++                  ),
++                ],
++              ),
+             ),
+             Padding(
+               padding: const EdgeInsets.fromLTRB(18, 8, 18, 9),
+-              child: Row(children: [
+-                CategorySvgIcon(selection: _selection,
+-                    color: widget.color ?? cs.primary, size: 30),
+-                const SizedBox(width: 10),
+-                Expanded(child: Text(ru ? current.ru : current.en,
+-                    maxLines: 1, overflow: TextOverflow.ellipsis,
+-                    style: Theme.of(context).textTheme.titleMedium)),
+-                IconButton(
+-                  key: const ValueKey('category-icon-favorite-toggle'),
+-                  tooltip: ru
+-                      ? (favorite ? 'Убрать из избранного' : 'Добавить в избранное')
+-                      : (favorite ? 'Remove from favorites' : 'Add to favorites'),
+-                  onPressed: _changingFavorites || favoriteKey == null
+-                      ? null : _toggleFavorite,
+-                  icon: Icon(favorite ? FluentIcons.star_24_filled : FluentIcons.star_24_regular,
+-                      color: favorite ? cs.primary : cs.onSurfaceVariant),
+-                ),
+-                const SizedBox(width: 6),
+-                SegmentedButton<bool>(
+-                  key: const ValueKey('category-icon-style-toggle'),
+-                  showSelectedIcon: false,
+-                  segments: [
+-                    ButtonSegment(value: false,
+-                        label: Text(ru ? 'Контур' : 'Outline')),
+-                    ButtonSegment(value: true, enabled: supportsFill,
+-                        label: Text(ru ? 'Заливка' : 'Fill')),
+-                  ],
+-                  selected: {_selection.filled && supportsFill},
+-                  onSelectionChanged: !supportsFill ? null : (value) => setState(() {
+-                    _selection = CategoryIconSelection(_selection.key,
+-                        filled: value.first);
+-                  }),
+-                ),
+-              ]),
++              child: Row(
++                children: [
++                  CategorySvgIcon(
++                    selection: _selection,
++                    color: widget.color ?? cs.primary,
++                    size: 30,
++                  ),
++                  const SizedBox(width: 10),
++                  Expanded(
++                    child: Text(
++                      ru ? current.ru : current.en,
++                      maxLines: 1,
++                      overflow: TextOverflow.ellipsis,
++                      style: Theme.of(context).textTheme.titleMedium,
++                    ),
++                  ),
++                  IconButton(
++                    key: const ValueKey('category-icon-favorite-toggle'),
++                    tooltip: ru
++                        ? (favorite
++                              ? 'Убрать из избранного'
++                              : 'Добавить в избранное')
++                        : (favorite
++                              ? 'Remove from favorites'
++                              : 'Add to favorites'),
++                    onPressed: _changingFavorites || favoriteKey == null
++                        ? null
++                        : _toggleFavorite,
++                    icon: Icon(
++                      favorite
++                          ? FluentIcons.star_24_filled
++                          : FluentIcons.star_24_regular,
++                      color: favorite ? cs.primary : cs.onSurfaceVariant,
++                    ),
++                  ),
++                  const SizedBox(width: 6),
++                  SegmentedButton<bool>(
++                    key: const ValueKey('category-icon-style-toggle'),
++                    showSelectedIcon: false,
++                    segments: [
++                      ButtonSegment(
++                        value: false,
++                        label: Text(ru ? 'Контур' : 'Outline'),
++                      ),
++                      ButtonSegment(
++                        value: true,
++                        enabled: supportsFill,
++                        label: Text(ru ? 'Заливка' : 'Fill'),
++                      ),
++                    ],
++                    selected: {_selection.filled && supportsFill},
++                    onSelectionChanged: !supportsFill
++                        ? null
++                        : (value) => setState(() {
++                            _selection = CategoryIconSelection(
++                              _selection.key,
++                              filled: value.first,
++                            );
++                          }),
++                  ),
++                ],
++              ),
+             ),
+             Padding(
+               padding: const EdgeInsets.fromLTRB(18, 0, 18, 7),
+-              child: Wrap(spacing: 6, runSpacing: 6, children: [
+-                ChoiceChip(
+-                  key: const ValueKey('category-icon-all-fluent'),
+-                  label: Text(ru ? 'Все' : 'All'),
+-                  showCheckmark: false,
+-                  selected: _view == 'full',
+-                  onSelected: (_) => setState(() => _view = 'full'),
+-                ),
+-                ChoiceChip(
+-                  key: const ValueKey('category-icon-my-icons'),
+-                  label: Text(ru ? 'Избранное' : 'Favorites'),
+-                  showCheckmark: false,
+-                  selected: _view == 'favorites',
+-                  onSelected: (_) => setState(() => _view = 'favorites'),
+-                ),
+-              ]),
++              child: Wrap(
++                spacing: 6,
++                runSpacing: 6,
++                children: [
++                  ChoiceChip(
++                    key: const ValueKey('category-icon-all-fluent'),
++                    label: Text(ru ? 'Все' : 'All'),
++                    showCheckmark: false,
++                    selected: _view == 'full',
++                    onSelected: (_) => setState(() => _view = 'full'),
++                  ),
++                  ChoiceChip(
++                    key: const ValueKey('category-icon-my-icons'),
++                    label: Text(ru ? 'Избранное' : 'Favorites'),
++                    showCheckmark: false,
++                    selected: _view == 'favorites',
++                    onSelected: (_) => setState(() => _view = 'favorites'),
++                  ),
++                ],
++              ),
+             ),
+             Padding(
+               padding: const EdgeInsets.symmetric(horizontal: 18),
+               child: AppTextField(
+                 controller: _search,
+                 variant: AppTextFieldVariant.search,
+-                hintText: ru ? 'Поиск по всем иконкам: собака, машина…'
+-                    : 'Search all icons: dog, car, sports…',
+-                suffixIcon: query.isEmpty ? null : IconButton(
+-                  onPressed: _search.clear,
+-                  icon: const Icon(Icons.close),
+-                ),
++                hintText: ru ? 'Поиск иконок' : 'Search icons',
++                suffixIcon: query.isEmpty
++                    ? null
++                    : IconButton(
++                        onPressed: _search.clear,
++                        icon: const Icon(Icons.close),
++                      ),
+               ),
+             ),
+-            Expanded(child: icons.isEmpty
+-                ? Center(child: Text(ru
+-                    ? 'Ничего не найдено'
+-                    : 'No matching icons'))
+-                : GridView.builder(
+-                  key: const ValueKey('category-paired-icon-grid'),
+-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 15),
+-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+-                    maxCrossAxisExtent: 58, mainAxisExtent: 52,
+-                    mainAxisSpacing: 5, crossAxisSpacing: 5,
+-                  ),
+-                  itemCount: icons.length,
+-                  itemBuilder: (_, i) {
+-                    final item = icons[i];
+-                    final active = item.key == _selection.key ||
+-                        item.key == favoriteKey;
+-                    final label = ru ? item.ru : item.en;
+-                    return Tooltip(
+-                      message: label,
+-                      child: Semantics(
+-                        label: label, button: true, selected: active,
+-                        child: InkWell(
++            Expanded(
++              child: icons.isEmpty
++                  ? Center(
++                      child: Text(
++                        ru ? 'Ничего не найдено' : 'No matching icons',
++                      ),
++                    )
++                  : GridView.builder(
++                      key: const ValueKey('category-paired-icon-grid'),
++                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 15),
++                      gridDelegate:
++                          const SliverGridDelegateWithMaxCrossAxisExtent(
++                            maxCrossAxisExtent: 58,
++                            mainAxisExtent: 52,
++                            mainAxisSpacing: 5,
++                            crossAxisSpacing: 5,
++                          ),
++                      itemCount: icons.length,
++                      itemBuilder: (_, i) {
++                        final item = icons[i];
++                        final active =
++                            item.key == _selection.key ||
++                            item.key == favoriteKey;
++                        final label = ru ? item.ru : item.en;
++                        return AppIconSelectionTile(
+                           key: ValueKey('category-icon-' + item.key),
++                          label: label,
++                          selected: active,
+                           onTap: () => setState(() {
+-                            _selection = CategoryIconSelection(item.key,
+-                                filled: _selection.filled &&
+-                                    CategoryIconStore.supportsFill(item.key));
++                            _selection = CategoryIconSelection(
++                              item.key,
++                              filled:
++                                  _selection.filled &&
++                                  CategoryIconStore.supportsFill(item.key),
++                            );
+                           }),
+-                          borderRadius: BorderRadius.circular(10),
+-                          child: Center(child: AnimatedContainer(
+-                            duration: const Duration(milliseconds: 120),
+-                            width: 44, height: 44,
+-                            decoration: BoxDecoration(
+-                              color: active
+-                                  ? cs.primaryContainer.withValues(alpha: .5)
+-                                  : Colors.transparent,
+-                              borderRadius: BorderRadius.circular(10),
+-                              border: active
+-                                  ? Border.all(color: cs.primary, width: 2)
+-                                  : null,
++                          child: CategorySvgIcon(
++                            selection: CategoryIconSelection(
++                              item.key,
++                              filled: _selection.filled,
+                             ),
+-                            child: Center(child: CategorySvgIcon(
+-                              selection: CategoryIconSelection(item.key,
+-                                  filled: _selection.filled),
+-                              size: 26,
+-                              color: active ? cs.primary : cs.onSurface,
+-                            )),
+-                          )),
+-                        ),
+-                      ),
+-                    );
+-                  },
+-                )),
++                            size: 26,
++                            color: cs.onSurface,
++                          ),
++                        );
++                      },
++                    ),
++            ),
+             Padding(
+               padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+-              child: SafeArea(top: false, child: Row(children: [
+-                const Spacer(),
+-                TextButton(onPressed: () => Navigator.pop(context),
+-                    child: Text(ru ? 'Отмена' : 'Cancel')),
+-                const SizedBox(width: 8),
+-                FilledButton(
+-                  key: const ValueKey('category-icon-apply'),
+-                  onPressed: CategoryIconStore.isValidKey(_selection.key)
+-                      ? () => Navigator.pop(context, _selection) : null,
+-                  child: Text(ru ? 'Применить' : 'Apply'),
++              child: SafeArea(
++                top: false,
++                child: Row(
++                  children: [
++                    const Spacer(),
++                    TextButton(
++                      onPressed: () => Navigator.pop(context),
++                      child: Text(ru ? 'Отмена' : 'Cancel'),
++                    ),
++                    const SizedBox(width: 8),
++                    FilledButton(
++                      key: const ValueKey('category-icon-apply'),
++                      onPressed: CategoryIconStore.isValidKey(_selection.key)
++                          ? () => Navigator.pop(context, _selection)
++                          : null,
++                      child: Text(ru ? 'Применить' : 'Apply'),
++                    ),
++                  ],
+                 ),
+-              ])),
++              ),
+             ),
+           ],
+         );
+diff --git a/lib/core/widgets/app_control_target.dart b/lib/core/widgets/app_control_target.dart
+new file mode 100644
+index 0000000..8a2ad26
+--- /dev/null
++++ b/lib/core/widgets/app_control_target.dart
+@@ -0,0 +1,128 @@
++import 'package:flutter/gestures.dart' show PointerDeviceKind;
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++
++/// One real interactive region, immediate pointer feedback; no touch hover.
++/// A parent may consume feedback to paint a card seam beyond this region.
++class AppControlTarget extends StatefulWidget {
++  const AppControlTarget({
++    super.key,
++    required this.onTap,
++    required this.child,
++    this.onFeedback,
++    this.radius = 12,
++    this.paintLocal = true,
++  });
++  final VoidCallback? onTap;
++  final Widget child;
++  final double radius;
++  final bool paintLocal;
++  final void Function(bool hover, bool pressed, bool focus)? onFeedback;
++  @override
++  State<AppControlTarget> createState() => _AppControlTargetState();
++}
++
++class _AppControlTargetState extends State<AppControlTarget> {
++  bool _hover = false, _pressed = false, _focus = false;
++  Offset? _down;
++  void _update({bool? hover, bool? pressed, bool? focus}) {
++    final h = hover ?? _hover, p = pressed ?? _pressed, f = focus ?? _focus;
++    if (h == _hover && p == _pressed && f == _focus) return;
++    setState(() {
++      _hover = h;
++      _pressed = p;
++      _focus = f;
++    });
++    widget.onFeedback?.call(
++      h,
++      p,
++      f &&
++          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
++    );
++  }
++
++  void _reset() {
++    _down = null;
++    _update(pressed: false);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++    final dark = scheme.brightness == Brightness.dark;
++    final enabled = widget.onTap != null;
++    final ink = scheme.onSurface.withValues(
++      alpha: _pressed
++          ? (dark ? .12 : .11)
++          : _hover
++          ? (dark ? .06 : .055)
++          : 0,
++    );
++    final showFocus =
++        _focus &&
++        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
++    Widget child = widget.child;
++    if (widget.paintLocal)
++      child = DecoratedBox(
++        decoration: BoxDecoration(
++          color: enabled ? ink : Colors.transparent,
++          borderRadius: BorderRadius.circular(widget.radius),
++        ),
++        child: child,
++      );
++    if (widget.paintLocal && showFocus)
++      child = DecoratedBox(
++        position: DecorationPosition.foreground,
++        decoration: BoxDecoration(
++          border: Border.all(width: 2, color: scheme.onSurface),
++          borderRadius: BorderRadius.circular(widget.radius),
++        ),
++        child: child,
++      );
++    return MouseRegion(
++      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
++      onEnter: (e) {
++        if (enabled && e.kind == PointerDeviceKind.mouse) _update(hover: true);
++      },
++      onExit: (_) => _update(hover: false),
++      child: Listener(
++        behavior: HitTestBehavior.opaque,
++        onPointerDown: (e) {
++          if (enabled) {
++            _down = e.position;
++            _update(
++              hover: e.kind == PointerDeviceKind.mouse ? _hover : false,
++              pressed: true,
++            );
++          }
++        },
++        onPointerMove: (e) {
++          if (_down != null && (e.position - _down!).distance > 9) _reset();
++        },
++        onPointerUp: (_) => _reset(),
++        onPointerCancel: (_) => _reset(),
++        child: Focus(
++          canRequestFocus: false,
++          onKeyEvent: (_, e) {
++            if (e.logicalKey == LogicalKeyboardKey.space ||
++                e.logicalKey == LogicalKeyboardKey.enter) {
++              if (e is KeyDownEvent) _update(pressed: true);
++              if (e is KeyUpEvent) _reset();
++            }
++            return KeyEventResult.ignored;
++          },
++          child: InkWell(
++            onTap: widget.onTap,
++            onFocusChange: (v) => _update(focus: v),
++            hoverColor: Colors.transparent,
++            highlightColor: Colors.transparent,
++            splashColor: Colors.transparent,
++            focusColor: Colors.transparent,
++            borderRadius: BorderRadius.circular(widget.radius),
++            child: child,
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/core/widgets/app_icon_selection_tile.dart b/lib/core/widgets/app_icon_selection_tile.dart
+new file mode 100644
+index 0000000..13f543e
+--- /dev/null
++++ b/lib/core/widgets/app_icon_selection_tile.dart
+@@ -0,0 +1,52 @@
++import 'package:flutter/material.dart';
++import 'package:counter/core/widgets/app_control_target.dart';
++
++/// Canonical icon-grid selection. One target, preserved glyph, no check overlay.
++class AppIconSelectionTile extends StatelessWidget {
++  const AppIconSelectionTile({
++    super.key,
++    required this.label,
++    required this.selected,
++    required this.child,
++    required this.onTap,
++    this.size = 44,
++  });
++  final String label;
++  final bool selected;
++  final Widget child;
++  final VoidCallback? onTap;
++  final double size;
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++    return Tooltip(
++      message: label,
++      child: Semantics(
++        label: label,
++        button: true,
++        selected: selected,
++        child: Center(
++          child: Material(
++            color: selected
++                ? Color.alphaBlend(
++                    scheme.onSurface.withValues(alpha: .13),
++                    scheme.surfaceContainerHigh,
++                  )
++                : Colors.transparent,
++            borderRadius: BorderRadius.circular(10),
++            clipBehavior: Clip.antiAlias,
++            child: AppControlTarget(
++              onTap: onTap,
++              radius: 10,
++              child: SizedBox(
++                width: size,
++                height: size,
++                child: Center(child: child),
++              ),
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}

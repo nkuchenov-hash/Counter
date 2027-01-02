@@ -1,0 +1,39 @@
+diff --git a/test/app_control_consistency_test.dart b/test/app_control_consistency_test.dart
+index 5c389a3e..832195df 100644
+--- a/test/app_control_consistency_test.dart
++++ b/test/app_control_consistency_test.dart
+@@ -285,7 +285,11 @@ void main() {
+           BorderRadius.circular(AppControlTokens.radius));
+       final filled = tester.widget<FilledButton>(paintedButton);
+       final shape = filled.style?.shape?.resolve({});
+-      expect(filled.style?.maximumSize?.resolve({})?.height, AppControlTokens.height);
++      // Previously approved Body16 control height is a minimum, not a cap:
++      // the normal painted bounds above stay 44, while 200% text may grow.
++      // Exact R7 also uses Size.infinite; the old maximum=44 assert was stale.
++      expect(filled.style?.minimumSize?.resolve({})?.height, AppControlTokens.height);
++      expect(filled.style?.maximumSize?.resolve({})?.height, double.infinity);
+       expect(shape, isA<RoundedRectangleBorder>());
+       expect((shape! as RoundedRectangleBorder).borderRadius,
+           BorderRadius.circular(AppControlTokens.radius));
+diff --git a/test/shell_form_factor_test.dart b/test/shell_form_factor_test.dart
+index e8de21ea..bd915c3c 100644
+--- a/test/shell_form_factor_test.dart
++++ b/test/shell_form_factor_test.dart
+@@ -904,7 +904,16 @@ void main() {
+         find.byKey(const ValueKey('timeline-content-divider')));
+       expect(divider.left, closeTo(quickEntry.left, 0.5));
+       expect(divider.right, closeTo(quickEntry.right, 0.5));
+-      expect(quickEntry.height, AppControlTokens.height);
++      // Timeline explicitly opts into the approved embedded 52dp field;
++      // the adjacent quick-entry variant keeps the ordinary 44dp contract.
++      expect(tester.widget<AppQuickEntryRow>(find.byType(AppQuickEntryRow)).actionLayout,
++        AppQuickEntryActionLayout.embedded);
++      expect(quickEntry.height, AppControlTokens.embeddedActionFieldMinHeight);
++      final embeddedAction = tester.getRect(find.byKey(const ValueKey('embedded-action')));
++      expect(embeddedAction.width, AppControlTokens.embeddedActionWidth);
++      expect(embeddedAction.height, AppControlTokens.largeHeight);
++      expect(quickEntry.contains(embeddedAction.topLeft), isTrue);
++      expect(embeddedAction.right, lessThan(quickEntry.right));
+       expect(tester.takeException(), isNull);
+     });
+ 

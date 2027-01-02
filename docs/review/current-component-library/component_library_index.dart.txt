@@ -1,0 +1,4 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+late final List<Map<String,dynamic>> componentIndex;
+Future<void> loadComponentIndex() async {componentIndex=(jsonDecode(await rootBundle.loadString('component_library_index.json')) as List).cast<Map<String,dynamic>>();}

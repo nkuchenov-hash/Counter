@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_icon_button.dart';
+import 'package:counter/core/widgets/app_icon_selection_tile.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
+import 'package:counter/core/widgets/confirm_dialog.dart';
+import 'package:counter/core/widgets/app_state_views.dart';
+import 'package:counter/core/category_icon_system.dart';
+import 'package:counter/data/models.dart';
+import 'package:counter/features/planning/settings/planning_timeline_bounds_sheet.dart';
+import 'package:counter/l10n/dictionary.dart';
+import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
+import 'review_baseline_settings_layout.dart' as baseline;
+
+// This entry point intentionally does not import the LIFE OS composition
+// root, DatabaseService, auth, PocketBase, profile settings, or SharedPreferences.
+// All interactive data remains in memory and all tree callbacks use a fixture.
+final _roots = [
+ CategoryRule(id:1,name:'Дом',iconKey:'house',children:[
+   CategoryRule(id:2,name:'Уборка',iconKey:'broom'),
+   CategoryRule(id:3,name:'Покупки',iconKey:'shopping_bag')]),
+ CategoryRule(id:4,name:'Работа',iconKey:'work'),
+ CategoryRule(id:5,name:'Здоровье',iconKey:'heart_health',children:[
+   CategoryRule(id:6,name:'Тренировки',iconKey:'dumbbell')]),
+];
+final _byId=<int,CategoryRule>{};
+final _parent=<int,int?>{};
+void _wireTree(){
+ void visit(List<CategoryRule> rows,int? parent){for(final row in rows){_byId[row.id]=row;_parent[row.id]=parent;visit(row.children??const [],row.id);}}
+ visit(_roots,null);
+ List<int> path(int id){final out=<int>[];int? at=id;while(at!=null&&_byId.containsKey(at)){out.insert(0,at);at=_parent[at];}return out;}
+ CategoryTreeSource.getChildrenOf=(id)=>id==null?_roots:(_byId[id]?.children??const []);
+ CategoryTreeSource.categoryStream=()=>Stream.value(_roots);
+ CategoryTreeSource.pathFromRootToLocalId=path;
+ CategoryTreeSource.categoryExists=_byId.containsKey;
+ CategoryTreeSource.getCategoryPath=(id)=>path(id).map((i)=>_byId[i]!.name).join(' → ');
+ CategoryTreeSource.getParentId=(id)=>_parent[id];
+ CategoryTreeSource.newLocalId=()=>999;
+ CategoryPickerActions.isCreateAllowed=()=>false;
+}
+void main(){WidgetsFlutterBinding.ensureInitialized();currentLocale.value='ru';_wireTree();runApp(const ReviewApp());}
+class ReviewApp extends StatefulWidget {
+ const ReviewApp({super.key});
+ @override State<ReviewApp> createState()=>_ReviewAppState();
+}
+class _ReviewAppState extends State<ReviewApp>{
+ ThemeMode mode=ThemeMode.system;
+ @override Widget build(BuildContext context)=>MaterialApp(
+   title:'LIFE OS · Компоненты настроек',debugShowCheckedModeBanner:false,
+   locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],
+   localizationsDelegates:GlobalMaterialLocalizations.delegates,
+   theme:appLightTheme,darkTheme:appDarkTheme,themeMode:mode,
+   home:Review(onTheme:(dark)=>setState(()=>mode=dark?ThemeMode.dark:ThemeMode.light)),
+ );
+}
+class Review extends StatefulWidget{
+ const Review({super.key,required this.onTheme});
+ final ValueChanged<bool> onTheme;
+ @override State<Review> createState()=>_ReviewState();
+}
+class _ReviewState extends State<Review>{
+ bool proposed=true,tags=true,notify=false,selected=false;
+ String placement='Ближайшее свободное время',completion='Скрывать',reminder='10 мин';
+ int start=7,end=27;
+ int? category;
+ String icon='dog';
+ DateTime date=DateTime(2026,12,30);
+ final search=TextEditingController(text:'Тренировка');
+ final favorites=<String>{'dog','cat','house','bicycle','coffee','work'};
+ @override void dispose(){search.dispose();super.dispose();}
+ final _pages=['Строки','Поля и выбор','Иконки','Кнопки'];
+ int page=0;
+ Widget lead(IconData i)=>AppSettingsMenuIcon(icon:i);
+ String _clock(int h)=>'${(h%24).toString().padLeft(2,'0')}:00';
+ String _date()=>'${date.day.toString().padLeft(2,'0')}.${date.month.toString().padLeft(2,'0')}.${date.year}';
+ Widget nav({required String title,required VoidCallback onTap,IconData? i,String? value}){
+   final leading=i==null?null:lead(i);
+   return proposed?AppSettingsNavigationRow(title:title,onTap:onTap,leading:leading,value:value)
+    :baseline.AppSettingsNavigationRow(title:title,onTap:onTap,leading:leading,value:value);
+ }
+ Widget toggle({required String title,IconData? i,required bool value,required ValueChanged<bool> onChanged}){
+   final leading=i==null?null:lead(i);
+   return proposed?AppSettingsControlRow(title:title,leading:leading,value:value,onChanged:onChanged)
+    :baseline.AppSettingsControlRow(title:title,leading:leading,value:value,onChanged:onChanged);
+ }
+ Widget group(String title,List<Widget> children){
+   if(proposed)return AppSettingsNavigationGroup(title:title,children:children);
+   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Padding(padding:const EdgeInsets.fromLTRB(4,12,0,8),child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600,color:Theme.of(context).colorScheme.onSurfaceVariant))),
+     baseline.AppSettingsNavigationGroup(children:children),const SizedBox(height:8)
+   ]);
+ }
+ Widget form(String title,Widget child)=>proposed?AppSettingsSectionCard(title:title,child:child):baseline.AppSettingsSectionCard(title:title,child:child);
+ Future<void> _pickDate() async {final d=await showAppDateOnlyPicker(context:context,initialDate:date,firstDate:DateTime(2020),lastDate:DateTime(2040),heading:'Дата');if(d!=null&&mounted)setState(()=>date=d);}
+ Future<void> _pickCategory() async {final c=await showCategoryTreeSheet(context,initialCategoryId:category,showAllCategoriesRow:true);if(c!=null&&mounted)setState(()=>category=c is CategoryTreeSheetPicked?c.id:null);}
+ Future<void> _reminder() async {final result=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(title:const Text('Напоминание'),children:[for(final v in ['5 мин','10 мин','15 мин','30 мин'])AppSettingsSelectionRow(title:v,selected:v==reminder,onTap:()=>Navigator.pop(ctx,v))]));if(result!=null&&mounted)setState(()=>reminder=result);}
+ Widget _selector(String title,String value,List<String> options,ValueChanged<String> onChanged,{String? compactTitle,Map<String,String> compactValues=const {}}){
+   if(proposed)return AppSettingsSelectorRow(title:title,compactTitle:compactTitle,value:value,options:options,compactValues:compactValues,onChanged:onChanged);
+   return Padding(padding:const EdgeInsets.all(16),child:DropdownButtonFormField<String>(initialValue:value,key:ValueKey(title+value),isExpanded:true,decoration:InputDecoration(labelText:title,border:const OutlineInputBorder()),items:[for(final v in options)DropdownMenuItem(value:v,child:Text(v))],onChanged:(v){if(v!=null)onChanged(v);}));
+ }
+ Widget _range()=>PlanningTimelineBoundsSheet(embedded:true,initialStart:start,initialEnd:end,onBoundsChanged:(a,b){start=a;end=b;},title:'Границы видимого дня',helper:'',valueSummaryBuilder:(a,b)=>'${_clock(a)} – ${_clock(b)}${b>24?' · +1 день':''}',prevDayMarker:'вчера',nextDayMarker:'завтра');
+ List<Widget> _rows()=>[
+   group('Навигация',[
+     nav(title:'Перед началом плана',i:Icons.calendar_month_outlined,value:reminder,onTap:_reminder),
+     nav(title:'Дата',value:_date(),onTap:_pickDate),
+     nav(title:'Дерево категорий',i:Icons.folder_outlined,value:category==null?'Все категории':_byId[category]!.name,onTap:_pickCategory),
+   ]),
+   group('Контролы',[
+     toggle(title:'Показывать теги на карточках',i:Icons.label_outline_rounded,value:tags,onChanged:(v)=>setState(()=>tags=v)),
+     toggle(title:'Утреннее напоминание',value:notify,onChanged:(v)=>setState(()=>notify=v)),
+     _selector('После выполнения',completion,['Оставлять','Перемещать вниз','Скрывать','В архив'],(v)=>setState(()=>completion=v)),
+     nav(title:'Выбор даты',i:Icons.event_outlined,value:_date(),onTap:_pickDate),
+   ]),
+ ];
+ List<Widget> _fields()=>[
+   if(proposed)AppSettingsNavigationGroup(title:'Расписание',header:Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:_range()),children:[
+      _selector('Размещение новых планов',placement,['Ближайшее свободное время','После последнего плана'],(v)=>setState(()=>placement=v),compactTitle:'Новые планы',compactValues:const {'Ближайшее свободное время':'Свободное время','После последнего плана':'После последнего'})
+   ]) else form('Расписание',Column(children:[
+     _selector('Начало',_clock(start),List.generate(24,(i)=>_clock(i)),(v)=>setState(()=>start=int.parse(v.substring(0,2)))),
+     _selector('Конец',_clock(end),List.generate(24,(i)=>_clock(i)),(v)=>setState(()=>end=int.parse(v.substring(0,2)))),
+     _selector('Размещение новых планов',placement,['Ближайшее свободное время','После последнего плана'],(v)=>setState(()=>placement=v)),
+   ])),
+   form('Название',AppTextField(controller:search,labelText:'Название')),
+   group('Выбор даты и категории',[
+     nav(title:'Дата',value:_date(),onTap:_pickDate),
+     nav(title:'Категория',i:Icons.folder_outlined,value:category==null?'Все категории':_byId[category]!.name,onTap:_pickCategory)
+   ])
+ ];
+ Widget _iconTile(String key,bool active,VoidCallback onTap){
+   final item=CategoryIconStore.choiceFor(key);
+   if(proposed)return AppIconSelectionTile(label:item.ru,selected:active,onTap:onTap,child:CategorySvgIcon(selection:CategoryIconSelection(key),size:26,color:Theme.of(context).colorScheme.onSurface));
+   final cs=Theme.of(context).colorScheme;
+   return Tooltip(message:item.ru,child:Semantics(label:item.ru,selected:active,button:true,child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(10),child:Center(child:Container(width:44,height:44,decoration:BoxDecoration(color:active?cs.primaryContainer.withValues(alpha:.5):Colors.transparent,borderRadius:BorderRadius.circular(10),border:active?Border.all(color:cs.primary,width:2):null),child:Center(child:CategorySvgIcon(selection:CategoryIconSelection(key),size:26,color:cs.onSurface)))))));
+ }
+ List<Widget> _icons()=>[
+   form('Избранное',Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Wrap(spacing:6,runSpacing:6,children:[for(final key in favorites)SizedBox(width:44,height:44,child:_iconTile(key,icon==key,()=>setState(()=>icon=key)))]),
+     const SizedBox(height:10),AppButton.secondary(label:'Выбрать иконки',onPressed:() async{
+       final picked=await (MediaQuery.sizeOf(context).width<700
+         ?showModalBottomSheet<Set<String>>(context:context,useSafeArea:true,showDragHandle:true,isScrollControlled:true,builder:(ctx)=>SizedBox(height:MediaQuery.sizeOf(ctx).height*.82,child:_IconGallery(initial:favorites,proposed:proposed)))
+         :showDialog<Set<String>>(context:context,builder:(ctx)=>Dialog(child:SizedBox(width:710,height:680,child:_IconGallery(initial:favorites,proposed:proposed)))));
+       if(picked!=null&&mounted)setState(()=>favorites..clear()..addAll(picked));
+     })
+   ])),
+ ];
+ List<Widget> _buttons()=>[
+   form('Кнопки',AppSettingsActionRow(children:[
+     AppButton.primary(label:'Сохранить',onPressed:()=>setState(()=>selected=true)),
+     AppButton.secondary(label:'Выбрать',onPressed:()=>setState(()=>selected=!selected)),
+     AppButton.ghost(label:'Отмена',onPressed:()=>setState(()=>selected=false)),
+     AppButton.secondary(label:'Недоступно',onPressed:null)
+   ])),
+   group('Выбор',[AppSettingsSelectionRow(title:'Первый вариант',selected:!selected,onTap:()=>setState(()=>selected=false)),AppSettingsSelectionRow(title:'Второй вариант',selected:selected,onTap:()=>setState(()=>selected=true))])
+ ];
+ @override Widget build(BuildContext context){
+   final dark=Theme.of(context).brightness==Brightness.dark;
+   return Theme(data:settingsNeutralTheme(context),child:Scaffold(
+     appBar:AppBar(title:const Text('Компоненты LIFE OS'),actions:[AppIconButton(icon:dark?Icons.light_mode_outlined:Icons.dark_mode_outlined,tooltip:'Переключить тему',onPressed:()=>widget.onTheme(!dark))]),
+     body:AppSettingsPageBody(columnWidth:AppSettingsColumnWidth.preferences,children:[
+       const Text('Предпросмотр · верхний заголовок согласуется отдельно',style:TextStyle(fontSize:14)),
+       const SizedBox(height:12),
+       SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:Text('Сейчас')),ButtonSegment(value:true,label:Text('Предложение'))],selected:{proposed},onSelectionChanged:(v)=>setState(()=>proposed=v.first)),
+       const SizedBox(height:16),
+       AppSettingsTabBar(items:[for(var i=0;i<_pages.length;i++)AppSettingsTabItem(label:_pages[i],icon:[Icons.view_list_outlined,Icons.tune_rounded,Icons.palette_outlined,Icons.touch_app_outlined][i],family:Colors.blue,selected:page==i,onSelected:()=>setState(()=>page=i))]),
+       const SizedBox(height:6),
+       ...switch(page){0=>_rows(),1=>_fields(),2=>_icons(),_=>_buttons()},
+     ]),
+   ));
+ }
+}
+// Gallery uses the same canonical icon tile and production's static, complete
+// catalog and Russian search. Synthetic favorites never touch shared storage.
+class _IconGallery extends StatefulWidget{
+ const _IconGallery({required this.initial,required this.proposed});final Set<String> initial;final bool proposed;
+ @override State<_IconGallery> createState()=>_IconGalleryState();
+}
+class _IconGalleryState extends State<_IconGallery>{
+ late final picked={...widget.initial};final ctrl=TextEditingController();bool favOnly=false;
+ @override void dispose(){ctrl.dispose();super.dispose();}
+ @override Widget build(BuildContext context){
+   final cs=Theme.of(context).colorScheme,q=ctrl.text.trim();
+   final entries=(q.isEmpty?CategoryIconStore.catalogFor(includeFullFluent:true):CategoryIconStore.search(q)).where((e)=>!favOnly||picked.contains(e.key)).toList();
+   return Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Row(children:[Expanded(child:Text('Иконки категорий',style:Theme.of(context).textTheme.titleLarge)),AppIconButton(icon:Icons.close,tooltip:'Закрыть',onPressed:()=>Navigator.pop(context))]),
+     SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:Text('Все')),ButtonSegment(value:true,label:Text('Избранное'))],selected:{favOnly},onSelectionChanged:(v)=>setState(()=>favOnly=v.first)),
+     const SizedBox(height:8),AppTextField(controller:ctrl,variant:AppTextFieldVariant.search,hintText:'Поиск иконок',onChanged:(_)=>setState((){})),
+     const SizedBox(height:6),
+     Expanded(child:entries.isEmpty?const Center(child:Text('Ничего не найдено')):GridView.builder(gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:58,mainAxisExtent:52,mainAxisSpacing:5,crossAxisSpacing:5),itemCount:entries.length,itemBuilder:(ctx,i){
+       final e=entries[i],active=picked.contains(e.key);
+       void tap()=>setState(()=>active?picked.remove(e.key):picked.add(e.key));
+       final glyph=CategorySvgIcon(selection:CategoryIconSelection(e.key),size:26,color:cs.onSurface);
+       if(widget.proposed)return AppIconSelectionTile(key:ValueKey('review-icon-${e.key}'),label:e.ru,selected:active,onTap:tap,child:glyph);
+       return Tooltip(message:e.ru,child:Semantics(label:e.ru,selected:active,button:true,child:InkWell(onTap:tap,child:Center(child:Container(width:44,height:44,decoration:BoxDecoration(color:active?cs.primaryContainer.withValues(alpha:.5):Colors.transparent,borderRadius:BorderRadius.circular(10),border:active?Border.all(color:cs.primary,width:2):null),child:Center(child:glyph))))));
+     })),
+     AppSettingsActionRow(children:[AppButton.ghost(label:'Отмена',onPressed:()=>Navigator.pop(context)),AppButton.primary(label:'Готово',onPressed:()=>Navigator.pop(context,picked))]),
+   ]));
+ }
+}

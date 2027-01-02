@@ -1,0 +1,46 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/app_control_tokens.dart';
+import 'package:counter/core/widgets/app_button.dart';
+import 'package:counter/core/widgets/app_button_baseline_review.dart' as old;
+Future<void> font(String name,String path)async{final f=FontLoader(name)..addFont(Future.value(ByteData.view(File(path).readAsBytesSync().buffer)));await f.load();}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{await font('Onest','assets/fonts/Onest-Variable.ttf');await font('MaterialIcons','/tmp/lifeos-flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');Directory('review-evidence/button-pixels').createSync(recursive:true);});
+ const feedback=ValueKey('app-button-touch-pressed');
+ testWidgets('touch down paints immediately, release/cancel/drag reset, disabled/loading no paint',(t)async{
+  int count=0;
+  for(final theme in [appLightTheme,appDarkTheme])for(final variant in AppButtonVariant.values){
+   await t.pumpWidget(MaterialApp(theme:theme,home:Scaffold(body:Center(child:AppButton(label:'Сохранить',variant:variant,onPressed:()=>count++)))));await t.pump();
+   final before=t.getSize(find.byType(AppButton));final center=t.getCenter(find.byType(AppButton));final prev=count;final g=await t.startGesture(center,kind:PointerDeviceKind.touch);await t.pump();
+   expect(find.byKey(feedback),findsOneWidget,reason:'immediate frame $variant');expect(count,prev);expect(t.getSize(find.byType(AppButton)),before);
+   await g.up();await t.pump();expect(find.byKey(feedback),findsNothing);expect(count,prev+1);
+   final cancelled=await t.startGesture(center,kind:PointerDeviceKind.touch);await t.pump();expect(find.byKey(feedback),findsOneWidget);await cancelled.cancel();await t.pump();expect(find.byKey(feedback),findsNothing);expect(count,prev+1);
+   final scroll=await t.startGesture(center,kind:PointerDeviceKind.touch);await t.pump();expect(find.byKey(feedback),findsOneWidget);await scroll.moveBy(const Offset(0,25));await t.pump();expect(find.byKey(feedback),findsNothing);await scroll.cancel();await t.pump();expect(count,prev+1);
+   final mouse=await t.startGesture(center,kind:PointerDeviceKind.mouse);await t.pump();expect(find.byKey(feedback),findsNothing);await mouse.cancel();await t.pump();
+  }
+  for(final loading in [false,true]){await t.pumpWidget(MaterialApp(theme:appLightTheme,home:Scaffold(body:Center(child:AppButton(label:'Сохранить',loading:loading,onPressed:loading?()=>count++:null)))));await t.pump();final down=await t.startGesture(t.getCenter(find.byType(AppButton)),kind:PointerDeviceKind.touch);await t.pump();expect(find.byKey(feedback),findsNothing);await down.cancel();await t.pump();}
+ });
+ testWidgets('leading/trailing directional padding, text-only and loading symmetric; sizes unchanged',(t)async{
+  for(final size in AppButtonSize.values)for(final dir in TextDirection.values)for(final position in ['none','leading','trailing','both']){
+   final lead=position=='leading'||position=='both',trail=position=='trailing'||position=='both';
+   await t.pumpWidget(MaterialApp(theme:appLightTheme,home:Directionality(textDirection:dir,child:Scaffold(body:Center(child:AppButton.primary(label:'Сохранить',size:size,icon:lead?Icons.add:null,trailingIcon:trail?Icons.chevron_right:null,onPressed:(){}))))));await t.pump();
+   final btn=t.widget<FilledButton>(find.byType(FilledButton));final pad=btn.style!.padding!.resolve({})! as EdgeInsetsDirectional;final base=switch(size){AppButtonSize.s=>12.0,AppButtonSize.m=>14.0,AppButtonSize.l=>20.0};final compensation=((lead?1:0)-(trail?1:0))*AppControlTokens.buttonIconOpticalCompensation;expect(pad.start,base-compensation);expect(pad.end,base+compensation);expect(pad.horizontal,base*2);expect(t.getSize(find.byType(AppButton)).height,switch(size){AppButtonSize.s=>32.0,AppButtonSize.m=>44.0,AppButtonSize.l=>48.0});
+  }
+ });
+ testWidgets('pixel fixtures, actual baseline vs candidate; multiple glyphs labels and sizes',(t)async{
+  final cases=[('plus','Пример',Icons.add),('save','Сохранить',Icons.check_rounded),('play','Старт',Icons.play_arrow_rounded),('delete','Удалить',Icons.delete_outline_rounded),('next','Далее',Icons.chevron_right_rounded),('long','Добавить запись',Icons.add_task_rounded),('none','Сохранить',null)];
+  Future<Size> shot(Widget button,String name,ThemeData theme)async{final key=GlobalKey();await t.pumpWidget(MaterialApp(theme:theme,home:Scaffold(body:Center(child:RepaintBoundary(key:key,child:button)))));await t.pumpAndSettle();final rb=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;await t.runAsync(()async{final im=await rb.toImage(pixelRatio:1);final data=await im.toByteData(format:ui.ImageByteFormat.png);File('review-evidence/button-pixels/$name.png').writeAsBytesSync(data!.buffer.asUint8List());im.dispose();});return rb.size;}
+  for(final theme in [appLightTheme,appDarkTheme])for(final size in AppButtonSize.values)for(final sample in cases){
+   final name='${theme.brightness.name}-${size.name}-${sample.$1}';final b=await shot(old.AppButton.primary(label:sample.$2,size:old.AppButtonSize.values.byName(size.name),icon:sample.$3,onPressed:(){}),'$name-before',theme);final a=await shot(AppButton.primary(label:sample.$2,size:size,icon:sample.$3,onPressed:(){}),'$name-after',theme);expect(a,b,reason:name);
+   if(sample.$3!=null)await shot(AppButton.primary(label:sample.$2,size:size,trailingIcon:sample.$3,onPressed:(){}),'$name-trailing',theme);
+  }
+ });
+}

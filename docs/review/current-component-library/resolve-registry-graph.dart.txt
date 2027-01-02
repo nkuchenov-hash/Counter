@@ -1,0 +1,212 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
+
+typedef J = Map<String, Object?>;
+final nodes=<String,J>{};
+final edges=<String,J>{};
+final types=<String,J>{};
+const callbacks=<String>{
+ 'build','createState','initState','didChangeDependencies','didUpdateWidget','dispose',
+ 'activate','deactivate','reassemble','createRenderObject','updateRenderObject',
+ 'didUnmountRenderObject','paint','performLayout','computeDryLayout','hitTest',
+ 'shouldRepaint','shouldRelayout','shouldNotify','shouldNotifyDependent',
+ 'preferredSize','debugFillProperties','didChangeAppLifecycleState','didChangeMetrics',
+ 'didChangePlatformBrightness','didChangeLocales','didChangeAccessibilityFeatures',
+ 'didHaveMemoryPressure','didPushRoute','didPopRoute','didChangeTextScaleFactor',
+ 'createElement',
+};
+String root='';
+Set<String> registryNames={};
+String? sourcePath(Element e) {
+ final f=e.firstFragment.libraryFragment;
+ final path=f?.source.fullName;
+ if(path==null||!path.startsWith('$root/lib/'))return null;
+ return path.substring(root.length+1);
+}
+Element normalize(Element e) {
+ e=e.baseElement;
+ if(e is PropertyAccessorElement&&e.isSynthetic) return e.variable.baseElement;
+ return e;
+}
+String? key(Element? original) {
+ if(original==null)return null;
+ final e=normalize(original);
+ if(e is FormalParameterElement||e is LocalVariableElement||e is BindPatternVariableElement)return null;
+ if(e is ConstructorElement&&e.isSynthetic)return key(e.enclosingElement);
+ final p=sourcePath(e);if(p==null)return null;
+ final id='$p#${e.firstFragment.offset}#${e.kind.name}';
+ nodes.putIfAbsent(id,()=>{'id':id,'file':p,'offset':e.firstFragment.offset,
+ 'name':e.name??e.displayName,'kind':e.kind.name,
+ 'enclosing':e.enclosingElement?.name,'owner':null,
+ 'synthetic':e.isSynthetic, 'static': e is ExecutableElement?e.isStatic:e is FieldElement?e.isStatic:false});
+ final owner=e.enclosingElement;
+ if(owner is InterfaceElement||owner is ExtensionElement){
+  final ownerKey=key(owner);nodes[id]!['owner']=ownerKey;
+ }
+ return id;
+}
+void edge(String? from,String? to,String file,int line,int offset,String kind,List<String> guards,{bool typeOnly=false}) {
+ if(from==null||to==null||from==to)return;
+ final id='$from>$to@$file:$offset:$kind';
+ (typeOnly?types:edges).putIfAbsent(id,()=>{'from':from,'to':to,'file':file,'line':line,'offset':offset,'kind':kind,'guards':guards});
+}
+class Scan extends RecursiveAstVisitor<void> {
+ Scan(this.r,this.file);
+ final ResolvedUnitResult r;
+ final String file;
+ String? owner;
+ int line(int offset)=>r.lineInfo.getLocation(offset).lineNumber;
+ String short(AstNode? n)=>n==null?'':n.toSource().replaceAll(RegExp(r'\s+'),' ').substring(0,n.toSource().replaceAll(RegExp(r'\s+'),' ').length.clamp(0,240));
+ List<String> conditions(AstNode n){
+  final list=<String>[];
+  for(AstNode? p=n.parent;p!=null;p=p.parent){
+   if(p is IfStatement)list.add('if ${short(p.expression)}');
+   else if(p is IfElement)list.add('if element ${short(p.expression)}');
+   else if(p is ConditionalExpression)list.add('ternary ${short(p.condition)}');
+   else if(p is SwitchCase)list.add('case ${short(p.expression)}');
+   if(p is MethodDeclaration||p is ConstructorDeclaration||p is FunctionDeclaration)break;
+  }
+  return list;
+ }
+ void declare(Element? e,AstNode n,void Function() visit,{bool linkOwner=false}) {
+  final id=key(e);final old=owner;
+  if(id==null){visit();return;}
+  final row=nodes[id]!;row['line']=line(n.offset);row['declarationOffset']=n.offset;
+  if(e is InterfaceElement){
+   final sup=e.allSupertypes.map((t)=>t.element.name??'').toSet();
+   row['supertypes']=sup.toList()..sort();
+   row['frameworkOwner']=sup.any((x)=>{'Widget','State','StatefulWidget','StatelessWidget','RenderObject','PreferredSizeWidget','InheritedWidget'}.contains(x));
+  }
+  if(linkOwner)edge(old,id,file,line(n.offset),n.offset,'initializer',[]);
+  owner=id;visit();owner=old;
+ }
+ @override void visitClassDeclaration(ClassDeclaration n) {
+  final e=n.declaredFragment?.element;
+  declare(e,n,(){
+   final id=owner;
+   if(e!=null){
+    for(final t in [if(e.supertype!=null)e.supertype!,...e.mixins])edge(id,key(t.element),file,line(n.offset),n.offset,'inheritance',[]);
+   }
+   super.visitClassDeclaration(n);
+  });
+ }
+ @override void visitMixinDeclaration(MixinDeclaration n) {
+  declare(n.declaredFragment?.element,n,()=>super.visitMixinDeclaration(n));
+ }
+ @override void visitEnumDeclaration(EnumDeclaration n) {
+  declare(n.declaredFragment?.element,n,()=>super.visitEnumDeclaration(n));
+ }
+ @override void visitExtensionDeclaration(ExtensionDeclaration n) {
+  declare(n.declaredFragment?.element,n,()=>super.visitExtensionDeclaration(n));
+ }
+ @override void visitMethodDeclaration(MethodDeclaration n) {
+  final e=n.declaredFragment?.element;
+  final classKey=owner;
+  final id=key(e);
+  if(classKey!=null&&id!=null&&nodes[classKey]?['frameworkOwner']==true&&callbacks.contains(n.name.lexeme))
+    edge(classKey,id,file,line(n.offset),n.offset,'framework lifecycle',[]);
+  declare(e,n,()=>super.visitMethodDeclaration(n));
+ }
+ @override void visitFunctionDeclaration(FunctionDeclaration n) {
+  declare(n.declaredFragment?.element,n,()=>super.visitFunctionDeclaration(n));
+ }
+ @override void visitConstructorDeclaration(ConstructorDeclaration n) {
+  final e=n.declaredFragment?.element;
+  final id=key(e);
+  edge(id,key(e?.enclosingElement),file,line(n.offset),n.offset,'construct class',[]);
+  edge(id,key(e?.superConstructor),file,line(n.offset),n.offset,'super constructor',[]);
+  edge(id,key(e?.redirectedConstructor),file,line(n.offset),n.offset,'redirect constructor',[]);
+  declare(e,n,()=>super.visitConstructorDeclaration(n));
+ }
+ @override void visitVariableDeclaration(VariableDeclaration n) {
+  final e=n.declaredFragment?.element;
+  if(e is FieldElement||e is TopLevelVariableElement){
+   declare(e,n,()=>super.visitVariableDeclaration(n),linkOwner:e is FieldElement&&!e.isStatic&&n.initializer!=null);
+  }else{super.visitVariableDeclaration(n);}
+ }
+ void reference(Element? e,AstNode n,String kind,{bool typeOnly=false}){
+  final to=key(e);
+  if(to==null)return;
+  final guards=conditions(n);
+  edge(owner,to,file,line(n.offset),n.offset,kind,guards,typeOnly:typeOnly);
+  if(!typeOnly&&e!=null){
+   final norm=normalize(e);
+   if(norm is ConstructorElement){
+    edge(owner,key(norm.enclosingElement),file,line(n.offset),n.offset,'instantiate',guards);
+   } else if(norm is ExecutableElement||norm is FieldElement){
+    final host=norm.enclosingElement;
+    // Calling a static token API is a real use of its owning token class;
+    // invoking instance methods does not invent an instance/constructor.
+    if(host is InterfaceElement&&(norm is ExecutableElement?norm.isStatic:(norm as FieldElement).isStatic))
+      edge(owner,key(host),file,line(n.offset),n.offset,'static owner',guards);
+   }
+  }
+ }
+ @override void visitInstanceCreationExpression(InstanceCreationExpression n){
+  reference(n.constructorName.element,n,'constructor');
+  super.visitInstanceCreationExpression(n);
+ }
+ @override void visitConstructorReference(ConstructorReference n) {
+  reference(n.constructorName.element,n,'constructor tear-off');
+  super.visitConstructorReference(n);
+ }
+ @override void visitMethodInvocation(MethodInvocation n){
+  reference(n.methodName.element,n,'invoke');
+  super.visitMethodInvocation(n);
+ }
+ @override void visitSimpleIdentifier(SimpleIdentifier n){
+  if(!n.inDeclarationContext() &&
+    !(n.parent is MethodInvocation && (n.parent as MethodInvocation).methodName==n) &&
+    !(n.parent is ConstructorName)){
+   final e=n.element;
+   if(e is ExecutableElement||e is PropertyInducingElement)reference(e,n,'reference');
+  }
+  super.visitSimpleIdentifier(n);
+ }
+ @override void visitNamedType(NamedType n){
+  if(registryNames.contains(n.name.lexeme)) reference(n.element,n,'type only',typeOnly:true);
+  super.visitNamedType(n);
+ }
+}
+Future<void> main(List<String> args) async {
+ root=Directory(args[0]).resolveSymbolicLinksSync();
+ final out=args[1];
+ final registry=(jsonDecode(File(args[2]).readAsStringSync()) as List).cast<Map<String,dynamic>>();
+ registryNames=registry.map((e)=>(e['name'] as String).split(' · ')[0]).toSet();
+ final sdk='/tmp/lifeos-flutter-sdk/bin/cache/dart-sdk';
+ final collection=AnalysisContextCollection(includedPaths:['$root/lib'],sdkPath:sdk);
+ final files=Directory('$root/lib').listSync(recursive:true).whereType<File>().where((f)=>f.path.endsWith('.dart')).toList()..sort((a,b)=>a.path.compareTo(b.path));
+ final failures=<J>[];var count=0;var resolutionErrors=0;
+ for(final f in files){
+  try{
+   final c=collection.contextFor(f.path);
+   final result=await c.currentSession.getResolvedUnit(f.path);
+   if(result is ResolvedUnitResult){
+    final rel=f.path.substring(root.length+1);
+    result.unit.accept(Scan(result,rel));
+    final errs=result.diagnostics.where((e)=>e.diagnosticCode.severity.name=='ERROR').toList();
+    resolutionErrors+=errs.length;
+    if(errs.isNotEmpty)failures.add({'file':rel,'errors':errs.map((e)=>{'offset':e.offset,'message':e.message}).toList()});
+   }else{failures.add({'file':f.path,'error':result.runtimeType.toString()});}
+  }catch(e,st){failures.add({'file':f.path,'error':e.toString(),'stack':st.toString().split('\n').take(4).join('\n')});}
+  count++;
+  if(count%25==0)stderr.writeln('resolved $count/${files.length} nodes=${nodes.length} edges=${edges.length} issues=${failures.length}');
+ }
+ // Fill line numbers for referenced declarations resolved in other units.
+ for(final row in nodes.values){
+  if(row['line']==null){
+   final path='$root/${row['file']}';
+   final data=File(path).readAsStringSync();
+   final off=row['offset'] as int;
+   row['line']='\n'.allMatches(data.substring(0,off.clamp(0,data.length))).length+1;
+  }
+ }
+ File(out).writeAsStringSync(jsonEncode({'baseline':root,'files':count,'resolutionErrors':resolutionErrors,'failures':failures,'nodes':nodes.values.toList(),'edges':edges.values.toList(),'typeEdges':types.values.toList()}));
+ stderr.writeln('DONE files=$count nodes=${nodes.length} edges=${edges.length} errors=$resolutionErrors failures=${failures.length}');
+ await collection.dispose();
+}

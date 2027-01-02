@@ -1,0 +1,184 @@
+{
+  "root": "/workspace/scratch/95ef00e2bb28/registry-audit/probe",
+  "files": 1,
+  "counts": {
+    "local-text-style": 2,
+    "local-text-style-copyWith": 2,
+    "material-role-reference": 1,
+    "local-text-style-apply": 1,
+    "raw-style-no-typographic-property": 1
+  },
+  "errors": [],
+  "rows": [
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style|fontSize|15",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 6,
+      "kind": "local-text-style",
+      "property": "fontSize",
+      "expression": "15",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style|fontWeight|FontWeight.w500",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 6,
+      "kind": "local-text-style",
+      "property": "fontWeight",
+      "expression": "FontWeight.w500",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-copyWith|fontSize|14",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "local-text-style-copyWith",
+      "property": "fontSize",
+      "expression": "14",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-copyWith|fontFamily|'Roboto'",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "local-text-style-copyWith",
+      "property": "fontFamily",
+      "expression": "'Roboto'",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|material-role-reference|labelSmall|labelSmall",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "material-role-reference",
+      "property": "labelSmall",
+      "expression": "labelSmall",
+      "receiver": "TextTheme",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-apply|fontSizeFactor|.8",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 8,
+      "kind": "local-text-style-apply",
+      "property": "fontSizeFactor",
+      "expression": ".8",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|raw-style-no-typographic-property|TextStyle|TextStyle",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 8,
+      "kind": "raw-style-no-typographic-property",
+      "property": "TextStyle",
+      "expression": "TextStyle",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    }
+  ],
+  "newDebt": [
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style|fontSize|15",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 6,
+      "kind": "local-text-style",
+      "property": "fontSize",
+      "expression": "15",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style|fontWeight|FontWeight.w500",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 6,
+      "kind": "local-text-style",
+      "property": "fontWeight",
+      "expression": "FontWeight.w500",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-copyWith|fontSize|14",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "local-text-style-copyWith",
+      "property": "fontSize",
+      "expression": "14",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-copyWith|fontFamily|'Roboto'",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "local-text-style-copyWith",
+      "property": "fontFamily",
+      "expression": "'Roboto'",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|material-role-reference|labelSmall|labelSmall",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 7,
+      "kind": "material-role-reference",
+      "property": "labelSmall",
+      "expression": "labelSmall",
+      "receiver": "TextTheme",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|local-text-style-apply|fontSizeFactor|.8",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 8,
+      "kind": "local-text-style-apply",
+      "property": "fontSizeFactor",
+      "expression": ".8",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    },
+    {
+      "identity": "lib/negative.dart|forbidden|raw-style-no-typographic-property|TextStyle|TextStyle",
+      "file": "lib/negative.dart",
+      "owner": "forbidden",
+      "line": 8,
+      "kind": "raw-style-no-typographic-property",
+      "property": "TextStyle",
+      "expression": "TextStyle",
+      "receiver": "TextStyle",
+      "unresolved": false,
+      "semanticOwner": false
+    }
+  ]
+}

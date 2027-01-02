@@ -1,0 +1,83 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/category_color_palette.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/app_settings_layout.dart';
+import 'package:counter/core/widgets/app_text_field.dart';
+import 'package:counter/component_library_main.dart' as catalog;
+import 'package:counter/component_library_foundations.dart';
+import 'package:counter/l10n/dictionary.dart';
+
+Future<void> loadFont(String name,String path)async{
+ final f=FontLoader(name)..addFont(Future.value(ByteData.view(File(path).readAsBytesSync().buffer)));
+ await f.load();
+}
+Future<void> flush(WidgetTester t)async{await t.pump();await t.pump(const Duration(milliseconds:500));await t.pump(const Duration(milliseconds:500));}
+Future<void> capture(WidgetTester t,GlobalKey key,String name)async{
+ final obj=key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+ final boundary=obj;
+ await t.runAsync(()async{
+  final ui.Image image=await boundary.toImage(pixelRatio:1.0);
+  final data=await image.toByteData(format:ui.ImageByteFormat.png);
+  final file=File('review-evidence/r4-native/$name.png');await file.parent.create(recursive:true);
+  await file.writeAsBytes(data!.buffer.asUint8List());image.dispose();
+ });
+}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{
+  currentLocale.value='ru';
+  await loadFont('Onest','assets/fonts/Onest-Variable.ttf');
+  await loadFont('Roboto','build/web/assets/fonts/Roboto-Regular.ttf');
+  await loadFont('packages/fluentui_system_icons/FluentSystemIcons-Regular','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Regular.ttf');
+  await loadFont('packages/fluentui_system_icons/FluentSystemIcons-Filled','/tmp/lifeos-pub-cache/hosted/pub.dev/fluentui_system_icons-1.1.273/lib/fonts/FluentSystemIcons-Filled.ttf');
+ });
+ Widget app(ThemeData theme,Widget child,GlobalKey key)=>MaterialApp(theme:theme,locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[child])))));
+ testWidgets('R4 actual direct weight cards and separate weight detail', (t)async{
+  for(final w in [390.0,1440.0])for(final theme in [appLightTheme,appDarkTheme]){
+   t.view.physicalSize=Size(w,w<700?844:900);t.view.devicePixelRatio=1;
+   final key=GlobalKey();await t.pumpWidget(app(theme,const Foundations(section:'Шрифты'),key));await flush(t);
+   for(final name in ['Regular','Semibold','Bold'])expect(find.byTooltip('Открыть $name'),findsOneWidget);
+   expect(find.text('Roboto'),findsNothing);expect(find.text('Arial'),findsNothing);expect(find.text('Onest'),findsNothing);expect(t.takeException(),isNull);
+   await capture(t,key,'fonts-${w.toInt()}-${theme.brightness.name}');
+   await t.tap(find.byTooltip('Открыть Bold'));await flush(t);
+   expect(find.text('Компоненты'),findsOneWidget);expect(find.text('Кнопка'),findsOneWidget);expect(t.takeException(),isNull);
+   await t.tap(find.byTooltip('Назад').hitTestable().first);await flush(t);
+   await t.pumpWidget(const SizedBox.shrink());await t.pump();
+  }
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+ testWidgets('R4 actual field selectable states and icon-on-surface color', (t)async{
+  for(final w in [390.0,1440.0])for(final theme in [appLightTheme,appDarkTheme]){
+   t.view.physicalSize=Size(w,w<700?844:900);t.view.devicePixelRatio=1;
+   final key=GlobalKey();await t.pumpWidget(app(theme,const catalog.Story(name:'AppTextField'),key));await flush(t);
+   expect(find.text('Интерактивные свойства'),findsNothing);
+   expect(t.widget<AppTextField>(find.byType(AppTextField).first).enabled,isTrue);
+   await capture(t,key,'field-${w.toInt()}-${theme.brightness.name}');
+   await t.tap(find.byTooltip('Состояние'));await flush(t);
+   await t.tap(find.text('Недоступно').last);await flush(t);
+   expect(t.widget<AppTextField>(find.byType(AppTextField).first).enabled,isFalse);
+   await t.tap(find.byTooltip('Состояние'));await flush(t);
+   await t.tap(find.text('Только чтение').last);await flush(t);
+   final field=t.widget<AppTextField>(find.byType(AppTextField).first);
+   expect(field.enabled,isTrue);expect(field.readOnly,isTrue);
+   expect(t.takeException(),isNull);
+   await t.pumpWidget(const SizedBox.shrink());await t.pump();
+   final key2=GlobalKey();await t.pumpWidget(app(theme,const catalog.Story(name:'AppIconOnSurface'),key2));await flush(t);
+   final plate=find.byType(AppIconOnSurface).first;
+   expect(t.getSize(plate),const Size(42,42));expect(t.widget<AppIconOnSurface>(plate).accentFamily,isNull);
+   await t.tap(find.byTooltip('Цвет'));await flush(t);await t.tap(find.text('Синий').last);await flush(t);
+   expect(t.widget<AppIconOnSurface>(plate).accentFamily,kNordicWork);expect(t.getSize(plate),const Size(42,42));
+   expect(t.takeException(),isNull);
+   await capture(t,key2,'badge-${w.toInt()}-${theme.brightness.name}');
+   await t.pumpWidget(const SizedBox.shrink());await t.pump();
+  }
+  t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();
+ });
+}

@@ -1,0 +1,1559 @@
+diff --git a/lib/features/profile/menu/life_os_settings_tabs_page.dart b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+index cbe8f52..8d10b38 100644
+--- a/lib/features/profile/menu/life_os_settings_tabs_page.dart
++++ b/lib/features/profile/menu/life_os_settings_tabs_page.dart
+@@ -16,7 +16,6 @@ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/data/auth_bridge.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/models.dart';
+-import 'package:counter/data/records/unfilled_time_gap_service.dart';
+ import 'package:counter/features/lists/notes_library_preferences.dart';
+ import 'package:counter/features/planning/planning_day_start_prefs.dart';
+ import 'package:counter/features/planning/settings/default_plan_times_settings_block.dart';
+@@ -25,7 +24,7 @@ import 'package:counter/features/profile/menu/life_os_locale_timezone_section.da
+ import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
+ import 'package:counter/features/profile/profile_view.dart';
+ import 'package:counter/l10n/dictionary.dart';
+-import 'package:counter/services/notification_service.dart';
++import 'package:counter/features/profile/settings/notification_settings_section.dart';
+ import 'package:flutter/foundation.dart' show kIsWeb, ValueListenable;
+ import 'package:flutter/material.dart';
+ 
+@@ -118,7 +117,6 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+   void _loadSection(String id) {
+     if (id == 'planning' && _bounds == null) unawaited(_load());
+     if (id == 'notes') unawaited(NotesLibraryPreferences.load());
+-    if (id == 'notifications') unawaited(UnfilledTimeGapService.instance.start());
+     if (id == 'about') unawaited(DatabaseService.instance.refreshProfileForDiagnostics());
+   }
+ 
+@@ -421,75 +419,19 @@ class _LifeOsSettingsTabsPageState extends State<LifeOsSettingsTabsPage> {
+     ],
+   );
+ 
+-  Widget _gapSettings() => ValueListenableBuilder<UnfilledTimeGapSettings>(
+-    valueListenable: UnfilledTimeGapService.instance.settings,
+-    builder: (context, gap, _) => _form(
+-      tr('Незаполненное время', 'Unfilled time'),
+-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-        AppSettingsControlRow(
+-          title: tr('Напоминать о пробелах в записях', 'Remind about missing time'),
+-          leading: _symbol(AppMenuIconRole.clock, selected.family),
+-          value: gap.notificationsEnabled,
+-          onChanged: (v) => unawaited(
+-            UnfilledTimeGapService.instance.setNotificationsEnabled(v)),
+-        ),
+-        const SizedBox(height: 8),
+-        DropdownButtonFormField<int>(
+-          key: ValueKey('gap-${gap.minimumGapMinutes}'),
+-          initialValue: gap.minimumGapMinutes,
+-          decoration: InputDecoration(
+-            labelText: tr('Минимальный пробел', 'Minimum gap'),
+-            border: const OutlineInputBorder()),
+-          items: ({5, 10, 15, 30, gap.minimumGapMinutes}.toList()..sort())
+-              .map((m) => DropdownMenuItem(
+-            value: m, child: Text('$m ' + tr('мин', 'min')))).toList(),
+-          onChanged: (v) { if (v != null) unawaited(
+-            UnfilledTimeGapService.instance.setMinimumGapMinutes(v)); },
+-        ),
+-        const SizedBox(height: 12),
+-        DropdownButtonFormField<int>(
+-          key: ValueKey('delay-${gap.notificationDelayMinutes}'),
+-          initialValue: gap.notificationDelayMinutes,
+-          decoration: InputDecoration(
+-            labelText: tr('Задержка напоминания', 'Notification delay'),
+-            border: const OutlineInputBorder()),
+-          items: ({0, 15, 30, 60, gap.notificationDelayMinutes}.toList()..sort())
+-              .map((m) => DropdownMenuItem(
+-            value: m, child: Text(m == 0 ? tr('Сразу', 'Immediately')
+-              : '$m ' + tr('мин', 'min')))).toList(),
+-          onChanged: (v) { if (v != null) unawaited(
+-            UnfilledTimeGapService.instance.setNotificationDelayMinutes(v)); },
+-        ),
+-      ]),
+-    ),
+-  );
+-
+   Widget _notifications() => Column(
+     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+-      _section(tr('Существующие уведомления', 'Available notifications'), [
++      const ProfileNotificationsSection(embedded: true),
++      _section(tr('Напоминания', 'Reminders'), [
+         _link(tr('Перед началом плана', 'Before a plan starts'),
+           AppMenuIconRole.calendar, LifeOsMenuAction.planning,
+-          subtitle: tr(
+-            'Время предупреждения задаётся отдельно в каждом плане',
+-            'Lead time is set on each plan')),
++          subtitle: tr('Настройка в каждом плане', 'Set on each plan')),
+         _link(tr('Дни рождения', 'Birthdays'),
+           AppMenuIconRole.people, LifeOsMenuAction.people,
+-          subtitle: tr('За сколько дней — в карточке человека',
+-            'Days before are configured for each person')),
++          subtitle: tr('Настройка в карточке человека', 'Set on each person')),
+       ]),
+-      _gapSettings(),
+       _form(tr('Начало дня', 'Start of day'),
+         const MorningStartSettingsSection()),
+-      _section(tr('Системные разрешения', 'System permissions'), [
+-        AppSettingsNavigationRow(
+-          title: tr('Доступ к уведомлениям', 'Notification permission'),
+-          leading: _symbol(AppMenuIconRole.notifications, selected.family),
+-          value: kIsWeb ? tr('Браузер', 'Browser') : null,
+-          onTap: kIsWeb ? null : () async {
+-            await NotificationService.instance.requestPermissions();
+-          },
+-        ),
+-      ]),
+     ],
+   );
+ 
+diff --git a/lib/features/profile/profile_view.dart b/lib/features/profile/profile_view.dart
+index 38ee118..13482e9 100644
+--- a/lib/features/profile/profile_view.dart
++++ b/lib/features/profile/profile_view.dart
+@@ -265,21 +265,9 @@ class _ProfilePageState extends State<ProfilePage> {
+     // Render it as two independent white groups, not one legacy preference tab.
+     if (section == ProfileSettingsDestination.notificationsRoutines) {
+       return AppSettingsPageBody(children: [
+-        Text(
+-          locale.startsWith('ru')
+-              ? 'Напоминания, разрешения и утренний сценарий.'
+-              : 'Reminders, permissions and the morning routine.',
+-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+-          ),
+-        ),
+-        const SizedBox(height: 20),
+-        AppSettingsSectionCard(
+-          title: locale.startsWith('ru') ? 'УВЕДОМЛЕНИЯ' : 'NOTIFICATIONS',
+-          child: const ProfileNotificationsSection(embedded: true),
+-        ),
++        const ProfileNotificationsSection(embedded: true),
+         AppSettingsSectionCard(
+-          title: locale.startsWith('ru') ? 'НАЧАЛО ДНЯ' : 'MORNING ROUTINE',
++          title: locale.startsWith('ru') ? 'Начало дня' : 'Morning routine',
+           child: const MorningStartSettingsSection(),
+         ),
+       ]);
+@@ -347,6 +335,10 @@ class _ProfilePageState extends State<ProfilePage> {
+         ),
+       ),
+     };
++    if (section == ProfileSettingsDestination.sleep ||
++        section == ProfileSettingsDestination.notifications) {
++      return AppSettingsPageBody(children: [content]);
++    }
+     return AppSettingsPageBody(
+       children: [
+         AppSettingsSectionCard(
+@@ -537,13 +529,9 @@ class _MorningStartSettingsSectionState
+               ),
+       );
+     }
+-    return SwitchListTile.adaptive(
+-      contentPadding: EdgeInsets.zero,
+-      title: Text(t(locale, 'morning_prompt_toggle')),
+-      subtitle: Text(
+-        t(locale, 'morning_prompt_description'),
+-        style: Theme.of(context).textTheme.bodyMedium,
+-      ),
++    return AppSettingsSwitchRow(
++      title: t(locale, 'morning_prompt_toggle'),
++      subtitle: t(locale, 'morning_prompt_description'),
+       value: _enabled,
+       onChanged: !_saving ? (next) => unawaited(_save(next)) : null,
+     );
+diff --git a/lib/features/profile/settings/notification_settings_section.dart b/lib/features/profile/settings/notification_settings_section.dart
+index 4155dab..331a009 100644
+--- a/lib/features/profile/settings/notification_settings_section.dart
++++ b/lib/features/profile/settings/notification_settings_section.dart
+@@ -1,106 +1,158 @@
+ import 'dart:async';
+ 
+ import 'package:counter/core/widgets/app_button.dart';
++import 'package:counter/core/widgets/app_loading.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/features/settings/notifications/unfilled_time_notifications_section.dart';
+ import 'package:counter/l10n/dictionary.dart';
+ import 'package:counter/services/notification_service.dart';
+-import 'package:flutter/foundation.dart' show kIsWeb;
++import 'package:flutter/foundation.dart' show visibleForTesting;
+ import 'package:flutter/material.dart';
+ 
+-/// OS notification permissions and unfilled-time reminders.
++/// One real permission status and gap-preferences section. Reads the existing
++/// service status, retaining its platform initialization policy. Explicit
++/// requests show the actual result, not a local success assumption.
+ class ProfileNotificationsSection extends StatefulWidget {
+-  const ProfileNotificationsSection({this.embedded = false});
++  const ProfileNotificationsSection({
++    super.key,
++    this.embedded = false,
++    this.readPermissionForTest,
++    this.requestPermissionForTest,
++  });
+ 
++  /// Retained for existing callers; the common group headings are self-owned.
+   final bool embedded;
+ 
++  @visibleForTesting
++  final Future<PlanAlarmPermissionStatus> Function()? readPermissionForTest;
++  @visibleForTesting
++  final Future<PlanAlarmPermissionStatus> Function()? requestPermissionForTest;
++
+   @override
+   State<ProfileNotificationsSection> createState() =>
+       ProfileNotificationsSectionState();
+ }
+ 
+ class ProfileNotificationsSectionState
+-    extends State<ProfileNotificationsSection> {
+-  Future<PlanAlarmPermissionStatus>? _statusFuture;
++    extends State<ProfileNotificationsSection>
++    with WidgetsBindingObserver {
++  PlanAlarmPermissionStatus? _status;
++  bool _requesting = false;
++  int _revision = 0;
+ 
+   @override
+   void initState() {
+     super.initState();
+-    _statusFuture = NotificationService.instance.permissionStatus();
++    WidgetsBinding.instance.addObserver(this);
++    unawaited(_refreshStatus());
++  }
++
++  @override
++  void dispose() {
++    WidgetsBinding.instance.removeObserver(this);
++    super.dispose();
++  }
++
++  @override
++  void didChangeAppLifecycleState(AppLifecycleState state) {
++    if (state == AppLifecycleState.resumed && !_requesting) {
++      unawaited(_refreshStatus());
++    }
+   }
+ 
+-  void _refreshStatus() {
+-    setState(() {
+-      _statusFuture = NotificationService.instance.permissionStatus();
+-    });
++  Future<void> _refreshStatus() async {
++    if (_requesting) return;
++    final revision = ++_revision;
++    PlanAlarmPermissionStatus value;
++    try {
++      value =
++          await (widget.readPermissionForTest ??
++              NotificationService.instance.permissionStatus)();
++    } catch (_) {
++      value = PlanAlarmPermissionStatus.unknown;
++    }
++    if (mounted && revision == _revision) setState(() => _status = value);
+   }
+ 
+-  String _statusLine(String loc, PlanAlarmPermissionStatus? v) {
+-    switch (v) {
+-      case PlanAlarmPermissionStatus.allowed:
+-        return t(loc, 'notif_status_allowed');
+-      case PlanAlarmPermissionStatus.denied:
+-      case PlanAlarmPermissionStatus.permanentlyDenied:
+-        return t(loc, 'notif_status_denied');
+-      case PlanAlarmPermissionStatus.unsupported:
+-        return t(loc, 'profile_notifications_web_hint');
+-      case PlanAlarmPermissionStatus.unknown:
+-      case null:
+-        return t(loc, 'notif_status_unknown');
++  Future<void> _request() async {
++    if (_requesting || _status == PlanAlarmPermissionStatus.unsupported) return;
++    final revision = ++_revision;
++    setState(() => _requesting = true);
++    PlanAlarmPermissionStatus value;
++    try {
++      value =
++          await (widget.requestPermissionForTest ??
++              NotificationService.instance.requestPermissions)();
++    } catch (_) {
++      value = PlanAlarmPermissionStatus.unknown;
+     }
++    if (mounted && revision == _revision)
++      setState(() {
++        _status = value;
++        _requesting = false;
++      });
++  }
++
++  String _statusLine(String loc, PlanAlarmPermissionStatus status) {
++    final ru = loc.toLowerCase().startsWith('ru');
++    return switch (status) {
++      PlanAlarmPermissionStatus.allowed => ru ? 'Разрешено' : 'Allowed',
++      PlanAlarmPermissionStatus.denied => ru ? 'Выключено' : 'Off',
++      PlanAlarmPermissionStatus.permanentlyDenied =>
++        ru ? 'Запрещено' : 'Denied',
++      PlanAlarmPermissionStatus.unsupported =>
++        ru ? 'Недоступно на этом устройстве' : 'Unavailable on this device',
++      PlanAlarmPermissionStatus.unknown => t(loc, 'notif_status_unknown'),
++    };
+   }
+ 
+   @override
+   Widget build(BuildContext context) {
+     final loc = currentLocale.value;
+-    final theme = Theme.of(context);
++    final ru = loc.toLowerCase().startsWith('ru');
++    final status = _status;
++    final canRequest =
++        status != null &&
++        status != PlanAlarmPermissionStatus.allowed &&
++        status != PlanAlarmPermissionStatus.unsupported;
+     return Column(
+-      crossAxisAlignment: CrossAxisAlignment.start,
++      crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+-        if (!widget.embedded) ...[
+-          Text(
+-            t(loc, 'profile_notifications_section'),
+-            style: theme.textTheme.titleSmall,
+-          ),
+-          const SizedBox(height: 4),
+-          Text(
+-            t(loc, 'profile_notifications_subtitle'),
+-            style: theme.textTheme.bodySmall?.copyWith(
+-              color: theme.colorScheme.onSurfaceVariant,
+-            ),
+-          ),
+-          const SizedBox(height: 12),
+-        ],
+-        if (kIsWeb)
+-          Text(
+-            t(loc, 'profile_notifications_web_hint'),
+-            style: theme.textTheme.bodyMedium,
+-          )
+-        else ...[
+-          FutureBuilder<PlanAlarmPermissionStatus>(
+-            future: _statusFuture,
+-            builder: (context, snap) {
+-              return Text(
+-                _statusLine(loc, snap.data),
+-                style: theme.textTheme.bodyMedium,
+-              );
+-            },
+-          ),
+-          const SizedBox(height: 12),
+-          AppButton.secondary(
+-            label: t(loc, 'profile_notifications_request_button'),
+-            icon: Icons.notifications_active_outlined,
+-            onPressed: () {
+-              unawaited(() async {
+-                await NotificationService.instance.requestPermissions();
+-                if (mounted) _refreshStatus();
+-              }());
+-            },
++        AppSettingsSectionCard(
++          title: ru ? 'Системные разрешения' : 'System permissions',
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              if (status == null)
++                const Center(child: AppLoading(size: AppLoadingSize.small))
++              else
++                AppSettingsInfoRow(
++                  label: ru ? 'Уведомления' : 'Notifications',
++                  value: _statusLine(loc, status),
++                ),
++              if (canRequest) ...[
++                const SizedBox(height: 8),
++                AppSettingsActionRow(
++                  children: [
++                    AppButton.secondary(
++                      label: ru
++                          ? 'Разрешить уведомления'
++                          : 'Allow notifications',
++                      loading: _requesting,
++                      onPressed: _requesting
++                          ? null
++                          : () => unawaited(_request()),
++                    ),
++                  ],
++                ),
++              ],
++            ],
+           ),
+-        ],
+-        const SizedBox(height: 20),
+-        const Divider(),
+-        const SizedBox(height: 16),
+-        const UnfilledTimeNotificationsSection(),
++        ),
++        UnfilledTimeNotificationsSection(
++          permission: _requesting ? null : status,
++          onPermissionMayChange: () => unawaited(_refreshStatus()),
++        ),
+       ],
+     );
+   }
+diff --git a/lib/features/settings/health/health_connect_settings_section.dart b/lib/features/settings/health/health_connect_settings_section.dart
+index 5787901..83f47bc 100644
+--- a/lib/features/settings/health/health_connect_settings_section.dart
++++ b/lib/features/settings/health/health_connect_settings_section.dart
+@@ -4,6 +4,7 @@ import 'package:counter/core/widgets/app_button.dart';
+ import 'package:counter/data/health/cloud_sleep_sync_service.dart';
+ import 'package:counter/data/health/health_sleep_sync_service.dart';
+ import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/features/settings/health/sleep_sync_status_view.dart';
+ import 'package:flutter/material.dart';
+ 
+ /// One server-owned sleep connection on Android, iOS and Web.
+@@ -25,8 +26,7 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
+   bool _firstLoad = true;
+   bool _actionRunning = false;
+ 
+-  String _copy(String en, String ru) =>
+-      currentLocale.value == 'ru' ? ru : en;
++  String _copy(String en, String ru) => currentLocale.value == 'ru' ? ru : en;
+ 
+   @override
+   void initState() {
+@@ -115,10 +115,12 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
+       context: context,
+       builder: (dialogContext) => AlertDialog(
+         title: Text(_copy('Disconnect Xiaomi?', 'Отключить Xiaomi?')),
+-        content: Text(_copy(
+-          'Automatic sleep imports will stop. Existing sleep records in Timeline will remain.',
+-          'Автоматический импорт сна прекратится. Уже сохранённые записи в Timeline останутся.',
+-        )),
++        content: Text(
++          _copy(
++            'Automatic sleep imports will stop. Existing sleep records in Timeline will remain.',
++            'Автоматический импорт сна прекратится. Уже сохранённые записи в Timeline останутся.',
++          ),
++        ),
+         actions: [
+           AppButton.ghost(
+             label: _copy('Cancel', 'Отмена'),
+@@ -137,272 +139,22 @@ class _SleepSyncSettingsSectionState extends State<SleepSyncSettingsSection>
+     });
+   }
+ 
+-  String _status(CloudSleepSyncState state) {
+-    if (state.phase == CloudSleepSyncPhase.connecting) {
+-      return _copy(
+-        'Complete Xiaomi sign-in in the opened browser.',
+-        'Завершите вход в Xiaomi в открывшемся браузере.',
+-      );
+-    }
+-    if (!state.configured) {
+-      return _copy(
+-        'Not connected. Sign in to the Xiaomi account used by Mi Fitness.',
+-        'Не подключено. Войдите в аккаунт Xiaomi, используемый в Mi Fitness.',
+-      );
+-    }
+-    if (!state.enabled) {
+-      return _copy('Paused', 'Приостановлено');
+-    }
+-    if (state.phase == CloudSleepSyncPhase.syncing) {
+-      return _copy('Importing sleep…', 'Импортируем сон…');
+-    }
+-    if (state.error != null || state.phase == CloudSleepSyncPhase.error) {
+-      return _copy('Needs attention', 'Требуется внимание');
+-    }
+-    if (state.lastSyncUtc == null) {
+-      return _copy('Connected. Waiting for first import.', 'Подключено. Ожидаем первый импорт.');
+-    }
+-    return _copy('Connected · automatic sync on', 'Подключено · автосинхронизация включена');
+-  }
+-
+-  String _errorText(String raw) {
+-    final normalized = raw.toLowerCase();
+-    if (normalized.contains('xiaomi_sleep_not_available_today')) {
+-      return _copy(
+-        'No completed sleep was received from Xiaomi Cloud today. Automatic retries continue.',
+-        'Из Xiaomi Cloud не получен завершённый сон за сегодня. Автоматические проверки продолжаются.',
+-      );
+-    }
+-    if (normalized.contains('server_sleep_sync_not_deployed')) {
+-      return _copy(
+-        'Sleep synchronization is not installed on the server.',
+-        'Синхронизация сна не установлена на сервере.',
+-      );
+-    }
+-    if (normalized.contains('xiaomi_authorization_start_failed')) {
+-      return _copy(
+-        'Could not start Xiaomi sign-in. Try connecting again.',
+-        'Не удалось начать вход в Xiaomi. Повторите подключение.',
+-      );
+-    }
+-    if (normalized.contains('not_connected')) {
+-      return _copy(
+-        'Xiaomi authorization has expired. Connect the account again.',
+-        'Авторизация Xiaomi недействительна. Подключите аккаунт повторно.',
+-      );
+-    }
+-    if (normalized.contains('(401') || normalized.contains('(403')) {
+-      return _copy(
+-        'Your LIFE OS session has expired. Sign in again.',
+-        'Сессия LIFE OS истекла. Войдите в аккаунт повторно.',
+-      );
+-    }
+-    return _copy(
+-      'Sleep sync failed. Retry now or check Xiaomi/Mi Fitness and the server connection.',
+-      'Не удалось синхронизировать сон. Повторите попытку и проверьте Mi Fitness и соединение с сервером.',
+-    );
+-  }
+-
+-  String _lastSyncLabel(DateTime instant) {
+-    final local = instant.toLocal();
+-    final date = MaterialLocalizations.of(context).formatMediumDate(local);
+-    final time = TimeOfDay.fromDateTime(local).format(context);
+-    return _copy('Last check (device time): ', 'Последняя проверка (время телефона): ') +
+-        date + ' · ' + time;
+-  }
+-
+-  String _counts(CloudSleepSyncState state) {
+-    if (state.lastSessionCount == 0) {
+-      return _copy(
+-        'No sleep sessions returned in the last check.',
+-        'При последней проверке записей сна не получено.',
+-      );
+-    }
+-    return _copy('Sleep sessions found: ', 'Найдено периодов сна: ') +
+-        state.lastSessionCount.toString() +
+-        _copy(' · imported/updated: ', ' · добавлено/обновлено: ') +
+-        state.lastImportedCount.toString();
+-  }
+-
+-  String _deviceStatus(HealthSleepSyncState state) {
+-    switch (state.phase) {
+-      case HealthSleepSyncPhase.needsPermission:
+-        return _copy('Allow sleep read access in system settings.',
+-            'Разрешите чтение сна в системных настройках.');
+-      case HealthSleepSyncPhase.syncing:
+-        return _copy('Checking device sleep…', 'Проверяем сон на устройстве…');
+-      case HealthSleepSyncPhase.noData:
+-        return _copy('No sleep was found on this device. Check Mi Fitness data sharing.',
+-            'На устройстве нет доступных данных сна. Проверьте передачу данных из Mi Fitness.');
+-      case HealthSleepSyncPhase.error:
+-        return _copy('Device import failed. Check access and retry.',
+-            'Импорт с устройства не выполнен. Проверьте доступ и повторите.');
+-      case HealthSleepSyncPhase.synced:
+-        return _copy('Sessions read: ', 'Прочитано периодов: ') +
+-            (state.lastReadSessionCount ?? 0).toString() +
+-            _copy(' · new records queued: ', ' · новых записей сохранено локально: ') +
+-            (state.lastImportedSessionCount ?? 0).toString();
+-      default:
+-        return _copy('Fills missing nights from the last 14 days when available.',
+-            'Восстанавливает пропущенный сон за последние 14 дней при наличии данных.');
+-    }
+-  }
+-
+   @override
+-  Widget build(BuildContext context) {
+-    final theme = Theme.of(context);
+-    return Column(
+-      crossAxisAlignment: CrossAxisAlignment.start,
+-      children: [
+-        Text(t(currentLocale.value, 'health_connect_title'),
+-            style: theme.textTheme.titleMedium),
+-        const SizedBox(height: 8),
+-        Text(
+-          _copy(
+-            'Source: Xiaomi Cloud / Mi Fitness. Completed sleep is saved to PocketBase and appears in Timeline on all devices. No Health Connect permission required.',
+-            'Источник: Xiaomi Cloud / Mi Fitness. Завершённый сон сохраняется в PocketBase и появляется в Timeline на всех устройствах. Доступ к Health Connect не требуется.',
+-          ),
+-          style: theme.textTheme.bodyMedium,
+-        ),
+-        const SizedBox(height: 16),
+-        if (_firstLoad)
+-          Padding(
+-            padding: const EdgeInsets.symmetric(vertical: 12),
+-            child: Row(
+-              children: [
+-                const SizedBox(width: 20, height: 20,
+-                    child: CircularProgressIndicator(strokeWidth: 2)),
+-                const SizedBox(width: 12),
+-                Expanded(child: Text(
+-                  _copy('Checking connection…', 'Проверяем подключение…'),
+-                  style: theme.textTheme.bodyMedium,
+-                )),
+-              ],
+-            ),
+-          )
+-        else
+-          ValueListenableBuilder<CloudSleepSyncState>(
+-            valueListenable: _cloud.state,
+-            builder: (context, state, _) {
+-              final isSyncing = state.phase == CloudSleepSyncPhase.syncing;
+-              final busy = _actionRunning || isSyncing;
+-              final connected = state.configured;
+-              final error = state.error?.trim();
+-              return Column(
+-                crossAxisAlignment: CrossAxisAlignment.start,
+-                children: [
+-                  Text(_status(state), style: theme.textTheme.bodyMedium),
+-                  if (error != null && error.isNotEmpty) ...[
+-                    const SizedBox(height: 12),
+-                    Row(
+-                      crossAxisAlignment: CrossAxisAlignment.start,
+-                      children: [
+-                        Icon(Icons.warning_amber_rounded,
+-                            color: theme.colorScheme.error, size: 20),
+-                        const SizedBox(width: 8),
+-                        Expanded(child: Text(_errorText(error),
+-                            style: theme.textTheme.bodyMedium?.copyWith(
+-                                color: theme.colorScheme.error))),
+-                      ],
+-                    ),
+-                  ],
+-                  if (connected) ...[
+-                    const SizedBox(height: 12),
+-                    SwitchListTile.adaptive(
+-                      contentPadding: EdgeInsets.zero,
+-                      title: Text(_copy(
+-                        'Automatic sleep synchronization',
+-                        'Автоматическая синхронизация сна',
+-                      )),
+-                      subtitle: Text(_copy(
+-                        'The server checks Xiaomi and adds completed nights.',
+-                        'Сервер проверяет Xiaomi и добавляет завершённый сон.',
+-                      )),
+-                      value: state.enabled,
+-                      onChanged: busy
+-                          ? null
+-                          : (value) => unawaited(_toggle(value)),
+-                    ),
+-                    if (state.lastSyncUtc != null) ...[
+-                      const SizedBox(height: 4),
+-                      Text(_lastSyncLabel(state.lastSyncUtc!),
+-                          style: theme.textTheme.bodyMedium),
+-                      const SizedBox(height: 4),
+-                      Text(_counts(state), style: theme.textTheme.bodyMedium),
+-                    ],
+-                    const SizedBox(height: 16),
+-                    AppButton.secondary(
+-                      label: _copy('Synchronize now', 'Синхронизировать сейчас'),
+-                      icon: Icons.sync_rounded,
+-                      loading: busy,
+-                      fullWidth: true,
+-                      onPressed: busy ? null : () => unawaited(_syncNow()),
+-                    ),
+-                    const SizedBox(height: 8),
+-                    AppButton.ghost(
+-                      label: _copy('Disconnect Xiaomi account', 'Отключить аккаунт Xiaomi'),
+-                      onPressed: busy ? null : () => unawaited(_confirmDisconnect()),
+-                    ),
+-                  ] else ...[
+-                    const SizedBox(height: 16),
+-                    AppButton.primary(
+-                      label: state.phase == CloudSleepSyncPhase.connecting
+-                          ? _copy('Continue Xiaomi sign-in', 'Продолжить вход в Xiaomi')
+-                          : _copy('Connect Xiaomi / Mi Fitness', 'Подключить Xiaomi / Mi Fitness'),
+-                      icon: Icons.cloud_outlined,
+-                      loading: busy,
+-                      fullWidth: true,
+-                      onPressed: busy ? null : () => unawaited(_connect()),
+-                    ),
+-                  ],
+-                ],
+-              );
+-            },
+-          ),
+-        if (!_firstLoad && _device.isSupported) ...[
+-          const SizedBox(height: 20),
+-          Text(_copy('Device recovery', 'Резервный импорт с устройства'),
+-              style: theme.textTheme.titleMedium),
+-          const SizedBox(height: 8),
+-          Text(_copy(
+-            'If Xiaomi Cloud is unavailable, recover missing nights from Health Connect or Apple Health. Existing records are preserved.',
+-            'Если Xiaomi Cloud недоступен, восстановите пропущенный сон из Health Connect или Apple Health. Существующие записи сохраняются.',
+-          ), style: theme.textTheme.bodyMedium),
+-          const SizedBox(height: 8),
+-          ValueListenableBuilder<HealthSleepSyncState>(
+-            valueListenable: _device.state,
+-            builder: (context, state, _) {
+-              final busy = _actionRunning ||
+-                  state.phase == HealthSleepSyncPhase.syncing;
+-              return Column(
+-                crossAxisAlignment: CrossAxisAlignment.start,
+-                children: [
+-                  Text(_deviceStatus(state), style: theme.textTheme.bodyMedium),
+-                  const SizedBox(height: 12),
+-                  AppButton.secondary(
+-                    label: _copy('Recover missing sleep', 'Восстановить пропущенный сон'),
+-                    icon: Icons.sync_rounded,
+-                    fullWidth: true,
+-                    loading: busy,
+-                    onPressed: busy ? null : () => unawaited(_recoverFromDevice()),
+-                  ),
+-                  if (state.enabled) ...[
+-                    const SizedBox(height: 8),
+-                    AppButton.ghost(
+-                      label: _copy('Disable device recovery', 'Отключить резервный импорт'),
+-                      onPressed: busy ? null : () => unawaited(
+-                        _perform(() => _device.setEnabled(false)),
+-                      ),
+-                    ),
+-                  ],
+-                ],
+-              );
+-            },
+-          ),
+-        ],
+-      ],
+-    );
+-  }
++  Widget build(BuildContext context) => AnimatedBuilder(
++    animation: Listenable.merge([_cloud.state, _device.state]),
++    builder: (context, _) => SleepSyncStatusView(
++      cloud: _firstLoad ? null : _cloud.state.value,
++      device: !_firstLoad && _device.isSupported ? _device.state.value : null,
++      actionRunning: _actionRunning,
++      onConnect: () => unawaited(_connect()),
++      onToggle: (value) => unawaited(_toggle(value)),
++      onSync: () => unawaited(_syncNow()),
++      onDisconnect: () => unawaited(_confirmDisconnect()),
++      onRecover: () => unawaited(_recoverFromDevice()),
++      onDisableDevice: () =>
++          unawaited(_perform(() => _device.setEnabled(false))),
++    ),
++  );
+ }
+ 
+ @Deprecated('Use SleepSyncSettingsSection')
+diff --git a/lib/features/settings/health/sleep_sync_status_view.dart b/lib/features/settings/health/sleep_sync_status_view.dart
+new file mode 100644
+index 0000000..12a7079
+--- /dev/null
++++ b/lib/features/settings/health/sleep_sync_status_view.dart
+@@ -0,0 +1,285 @@
++import 'package:counter/core/widgets/app_button.dart';
++import 'package:counter/core/widgets/app_loading.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/data/health/cloud_sleep_sync_service.dart';
++import 'package:counter/data/health/health_sleep_sync_service.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:flutter/material.dart';
++
++/// Actual typed cloud/device state. Actions are supplied by the existing
++/// service-owning settings section; no network or data ownership in this view.
++class SleepSyncStatusView extends StatelessWidget {
++  const SleepSyncStatusView({
++    super.key,
++    required this.cloud,
++    required this.device,
++    required this.actionRunning,
++    required this.onConnect,
++    required this.onToggle,
++    required this.onSync,
++    required this.onDisconnect,
++    required this.onRecover,
++    required this.onDisableDevice,
++  });
++
++  final CloudSleepSyncState? cloud;
++  final HealthSleepSyncState? device;
++  final bool actionRunning;
++  final VoidCallback onConnect;
++  final ValueChanged<bool> onToggle;
++  final VoidCallback onSync;
++  final VoidCallback onDisconnect;
++  final VoidCallback onRecover;
++  final VoidCallback onDisableDevice;
++
++  String _copy(String en, String ru) => currentLocale.value == 'ru' ? ru : en;
++
++  String _status(CloudSleepSyncState state) {
++    if (state.phase == CloudSleepSyncPhase.connecting) {
++      return _copy('Awaiting sign-in', 'Ожидает входа');
++    }
++    if (!state.configured) {
++      return _copy('Not connected', 'Не подключено');
++    }
++    if (!state.enabled) {
++      return _copy('Paused', 'Приостановлено');
++    }
++    if (state.phase == CloudSleepSyncPhase.syncing) {
++      return _copy('Importing sleep…', 'Импортируем сон…');
++    }
++    if (state.error != null || state.phase == CloudSleepSyncPhase.error) {
++      return _copy('Needs attention', 'Требуется внимание');
++    }
++    if (state.lastSyncUtc == null) {
++      return _copy(
++        'Connected. Waiting for first import.',
++        'Подключено. Ожидаем первый импорт.',
++      );
++    }
++    return _copy('Connected', 'Подключено');
++  }
++
++  String _errorText(String raw) {
++    final normalized = raw.toLowerCase();
++    if (normalized.contains('xiaomi_sleep_not_available_today')) {
++      return _copy(
++        'No completed sleep was received from Xiaomi Cloud today. Automatic retries continue.',
++        'Из Xiaomi Cloud не получен завершённый сон за сегодня. Автоматические проверки продолжаются.',
++      );
++    }
++    if (normalized.contains('server_sleep_sync_not_deployed')) {
++      return _copy(
++        'Sleep synchronization is not installed on the server.',
++        'Синхронизация сна не установлена на сервере.',
++      );
++    }
++    if (normalized.contains('xiaomi_authorization_start_failed')) {
++      return _copy(
++        'Could not start Xiaomi sign-in. Try connecting again.',
++        'Не удалось начать вход в Xiaomi. Повторите подключение.',
++      );
++    }
++    if (normalized.contains('not_connected')) {
++      return _copy(
++        'Xiaomi authorization has expired. Connect the account again.',
++        'Авторизация Xiaomi недействительна. Подключите аккаунт повторно.',
++      );
++    }
++    if (normalized.contains('(401') || normalized.contains('(403')) {
++      return _copy(
++        'Your LIFE OS session has expired. Sign in again.',
++        'Сессия LIFE OS истекла. Войдите в аккаунт повторно.',
++      );
++    }
++    return _copy(
++      'Sleep sync failed. Retry now or check Xiaomi/Mi Fitness and the server connection.',
++      'Не удалось синхронизировать сон. Повторите попытку и проверьте Mi Fitness и соединение с сервером.',
++    );
++  }
++
++  String _lastSyncLabel(BuildContext context, DateTime instant) {
++    final local = instant.toLocal();
++    final date = MaterialLocalizations.of(context).formatMediumDate(local);
++    final time = TimeOfDay.fromDateTime(local).format(context);
++    return date + ' · ' + time;
++  }
++
++  String _counts(CloudSleepSyncState state) {
++    if (state.lastSessionCount == 0) {
++      return _copy(
++        'No sleep sessions returned in the last check.',
++        'При последней проверке записей сна не получено.',
++      );
++    }
++    return _copy('Sleep sessions found: ', 'Найдено периодов сна: ') +
++        state.lastSessionCount.toString() +
++        _copy(' · imported/updated: ', ' · добавлено/обновлено: ') +
++        state.lastImportedCount.toString();
++  }
++
++  String _deviceStatus(HealthSleepSyncState state) {
++    switch (state.phase) {
++      case HealthSleepSyncPhase.needsPermission:
++        return _copy(
++          'Allow sleep read access in system settings.',
++          'Разрешите чтение сна в системных настройках.',
++        );
++      case HealthSleepSyncPhase.syncing:
++        return _copy('Checking device sleep…', 'Проверяем сон на устройстве…');
++      case HealthSleepSyncPhase.noData:
++        return _copy(
++          'No sleep was found on this device. Check Mi Fitness data sharing.',
++          'На устройстве нет доступных данных сна. Проверьте передачу данных из Mi Fitness.',
++        );
++      case HealthSleepSyncPhase.error:
++        return _copy(
++          'Device import failed. Check access and retry.',
++          'Импорт с устройства не выполнен. Проверьте доступ и повторите.',
++        );
++      case HealthSleepSyncPhase.disabled:
++        return _copy('Off', 'Выключено');
++      case HealthSleepSyncPhase.synced:
++        final read = state.lastReadSessionCount;
++        final imported = state.lastImportedSessionCount;
++        return [
++          if (read != null)
++            _copy('Sessions read: ', 'Прочитано периодов: ') + '$read',
++          if (imported != null)
++            _copy(
++                  'New records saved locally: ',
++                  'Новых записей сохранено локально: ',
++                ) +
++                '$imported',
++          if (read == null && imported == null)
++            _copy('Imported', 'Импорт выполнен'),
++        ].join(' · ');
++      default:
++        return _copy('Ready to import', 'Готово к импорту');
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final state = cloud;
++    final recovery = device;
++    final busy = actionRunning || state?.phase == CloudSleepSyncPhase.syncing;
++    final deviceBusy =
++        actionRunning || recovery?.phase == HealthSleepSyncPhase.syncing;
++    final error = state?.error?.trim();
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        AppSettingsSectionCard(
++          title: 'Xiaomi / Mi Fitness',
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              if (state == null)
++                const Center(child: AppLoading(size: AppLoadingSize.small))
++              else ...[
++                AppSettingsInfoRow(
++                  label: _copy('Status', 'Статус'),
++                  value: _status(state),
++                ),
++                if (error != null && error.isNotEmpty)
++                  Semantics(
++                    liveRegion: true,
++                    child: Text(
++                      _errorText(error),
++                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
++                        color: Theme.of(context).colorScheme.error,
++                      ),
++                    ),
++                  ),
++                if (state.configured) ...[
++                  AppSettingsSwitchRow(
++                    title: _copy('Automatic sync', 'Автосинхронизация'),
++                    value: state.enabled,
++                    onChanged: busy ? null : onToggle,
++                  ),
++                  if (state.lastSyncUtc != null) ...[
++                    AppSettingsInfoRow(
++                      label: _copy(
++                        'Last check (device time)',
++                        'Последняя проверка (время телефона)',
++                      ),
++                      value: _lastSyncLabel(context, state.lastSyncUtc!),
++                    ),
++                    Text(
++                      _counts(state),
++                      style: Theme.of(context).textTheme.bodyLarge,
++                    ),
++                  ],
++                  AppSettingsActionRow(
++                    children: [
++                      AppButton.secondary(
++                        label: _copy(
++                          'Synchronize now',
++                          'Синхронизировать сейчас',
++                        ),
++                        loading: busy,
++                        onPressed: busy ? null : onSync,
++                      ),
++                      AppButton.ghost(
++                        label: _copy('Disconnect account', 'Отключить аккаунт'),
++                        onPressed: busy ? null : onDisconnect,
++                      ),
++                    ],
++                  ),
++                ] else
++                  AppSettingsActionRow(
++                    children: [
++                      AppButton.primary(
++                        label: state.phase == CloudSleepSyncPhase.connecting
++                            ? _copy(
++                                'Continue Xiaomi sign-in',
++                                'Продолжить вход в Xiaomi',
++                              )
++                            : _copy('Connect Xiaomi', 'Подключить Xiaomi'),
++                        loading: busy,
++                        onPressed: busy ? null : onConnect,
++                      ),
++                    ],
++                  ),
++              ],
++            ],
++          ),
++        ),
++        if (recovery != null &&
++            recovery.phase != HealthSleepSyncPhase.unsupported)
++          AppSettingsSectionCard(
++            title: _copy('Device recovery', 'Резервный импорт с устройства'),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.stretch,
++              children: [
++                Text(
++                  _deviceStatus(recovery),
++                  style: Theme.of(context).textTheme.bodyLarge,
++                ),
++                AppSettingsActionRow(
++                  children: [
++                    AppButton.secondary(
++                      label: _copy(
++                        'Recover missing sleep',
++                        'Восстановить пропущенный сон',
++                      ),
++                      loading: deviceBusy,
++                      onPressed: deviceBusy ? null : onRecover,
++                    ),
++                    if (recovery.enabled)
++                      AppButton.ghost(
++                        label: _copy(
++                          'Disable recovery',
++                          'Отключить резервный импорт',
++                        ),
++                        onPressed: deviceBusy ? null : onDisableDevice,
++                      ),
++                  ],
++                ),
++              ],
++            ),
++          ),
++      ],
++    );
++  }
++}
+diff --git a/lib/features/settings/notifications/unfilled_time_notifications_section.dart b/lib/features/settings/notifications/unfilled_time_notifications_section.dart
+index 0832256..1015d2e 100644
+--- a/lib/features/settings/notifications/unfilled_time_notifications_section.dart
++++ b/lib/features/settings/notifications/unfilled_time_notifications_section.dart
+@@ -1,11 +1,22 @@
+ import 'dart:async';
+ 
++import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/data/records/unfilled_time_gap_service.dart';
+ import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/services/notification_service.dart';
+ import 'package:flutter/material.dart';
+ 
++/// One visible editor for the existing device-local gap preference owner,
++/// reused from both notification settings entrypoints.
+ class UnfilledTimeNotificationsSection extends StatefulWidget {
+-  const UnfilledTimeNotificationsSection({super.key});
++  const UnfilledTimeNotificationsSection({
++    super.key,
++    this.permission,
++    this.onPermissionMayChange,
++  });
++
++  final PlanAlarmPermissionStatus? permission;
++  final VoidCallback? onPermissionMayChange;
+ 
+   @override
+   State<UnfilledTimeNotificationsSection> createState() =>
+@@ -14,99 +25,98 @@ class UnfilledTimeNotificationsSection extends StatefulWidget {
+ 
+ class _UnfilledTimeNotificationsSectionState
+     extends State<UnfilledTimeNotificationsSection> {
++  final _service = UnfilledTimeGapService.instance;
++
+   @override
+   void initState() {
+     super.initState();
+-    unawaited(UnfilledTimeGapService.instance.start());
++    unawaited(_service.start());
+   }
+ 
++  String _minutes(String locale, int minutes) =>
++      t(locale, 'unfilled_time_minutes').replaceAll('%s', '$minutes');
++
++  Map<String, int> _minuteOptions(
++    String locale,
++    Iterable<int> presets,
++    int current, {
++    bool allowImmediate = false,
++  }) => {
++    for (final m in ({...presets, current}.toList()..sort()))
++      if (m == 0 && allowImmediate)
++        t(locale, 'unfilled_time_delay_immediately'): m
++      else
++        _minutes(locale, m): m,
++  };
++
+   @override
+   Widget build(BuildContext context) {
+     final locale = currentLocale.value;
+     return ValueListenableBuilder<UnfilledTimeGapSettings>(
+-      valueListenable: UnfilledTimeGapService.instance.settings,
++      valueListenable: _service.settings,
+       builder: (context, settings, _) {
++        final minimum = _minuteOptions(locale, const [
++          5,
++          10,
++          15,
++          30,
++        ], settings.minimumGapMinutes);
++        final delay = _minuteOptions(
++          locale,
++          const [0, 15, 30, 60],
++          settings.notificationDelayMinutes,
++          allowImmediate: true,
++        );
++        final canEnable =
++            widget.permission != null &&
++            widget.permission != PlanAlarmPermissionStatus.unsupported;
+         return Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
+           children: [
+-            Text(
+-              t(locale, 'unfilled_time_notifications_title'),
+-              style: Theme.of(context).textTheme.titleSmall,
+-            ),
+-            const SizedBox(height: 4),
+-            Text(
+-              t(locale, 'unfilled_time_notifications_subtitle'),
+-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+-              ),
++            AppSettingsGroupHeading(
++              title: t(locale, 'unfilled_time_notifications_title'),
+             ),
+-            const SizedBox(height: 8),
+-            SwitchListTile.adaptive(
+-              contentPadding: EdgeInsets.zero,
+-              title: Text(t(locale, 'unfilled_time_notifications_enable')),
+-              value: settings.notificationsEnabled,
+-              onChanged: (enabled) => unawaited(
+-                UnfilledTimeGapService.instance.setNotificationsEnabled(
+-                  enabled,
++            AppSettingsNavigationGroup(
++              children: [
++                AppSettingsControlRow(
++                  title: t(locale, 'unfilled_time_notifications_enable'),
++                  value: settings.notificationsEnabled,
++                  // Disabling always remains possible, including on an
++                  // unsupported platform. Enabling must pass real OS permission.
++                  onChanged: !canEnable && !settings.notificationsEnabled
++                      ? null
++                      : (enabled) => unawaited(() async {
++                          await _service.setNotificationsEnabled(enabled);
++                          if (enabled && mounted) {
++                            widget.onPermissionMayChange?.call();
++                          }
++                        }()),
++                ),
++                AppSettingsSelectorRow(
++                  title: t(locale, 'unfilled_time_min_gap'),
++                  value: _minutes(locale, settings.minimumGapMinutes),
++                  options: minimum.keys.toList(growable: false),
++                  onChanged: (label) {
++                    final minutes = minimum[label];
++                    if (minutes != null)
++                      unawaited(_service.setMinimumGapMinutes(minutes));
++                  },
++                ),
++                AppSettingsSelectorRow(
++                  title: t(locale, 'unfilled_time_delay'),
++                  value: settings.notificationDelayMinutes == 0
++                      ? t(locale, 'unfilled_time_delay_immediately')
++                      : _minutes(locale, settings.notificationDelayMinutes),
++                  options: delay.keys.toList(growable: false),
++                  onChanged: (label) {
++                    final minutes = delay[label];
++                    if (minutes != null)
++                      unawaited(_service.setNotificationDelayMinutes(minutes));
++                  },
+                 ),
+-              ),
+-            ),
+-            const SizedBox(height: 8),
+-            DropdownButtonFormField<int>(
+-              value: settings.minimumGapMinutes,
+-              decoration: InputDecoration(
+-                labelText: t(locale, 'unfilled_time_min_gap'),
+-                border: const OutlineInputBorder(),
+-              ),
+-              items: [
+-                for (final minutes in const <int>[5, 10, 15, 30])
+-                  DropdownMenuItem<int>(
+-                    value: minutes,
+-                    child: Text(
+-                      t(
+-                        locale,
+-                        'unfilled_time_minutes',
+-                      ).replaceAll('%s', '$minutes'),
+-                    ),
+-                  ),
+-              ],
+-              onChanged: (minutes) {
+-                if (minutes == null) return;
+-                unawaited(
+-                  UnfilledTimeGapService.instance.setMinimumGapMinutes(minutes),
+-                );
+-              },
+-            ),
+-            const SizedBox(height: 12),
+-            DropdownButtonFormField<int>(
+-              value: settings.notificationDelayMinutes,
+-              decoration: InputDecoration(
+-                labelText: t(locale, 'unfilled_time_delay'),
+-                border: const OutlineInputBorder(),
+-              ),
+-              items: [
+-                for (final minutes in const <int>[0, 15, 30, 60])
+-                  DropdownMenuItem<int>(
+-                    value: minutes,
+-                    child: Text(
+-                      minutes == 0
+-                          ? t(locale, 'unfilled_time_delay_immediately')
+-                          : t(
+-                              locale,
+-                              'unfilled_time_minutes',
+-                            ).replaceAll('%s', '$minutes'),
+-                    ),
+-                  ),
+               ],
+-              onChanged: (minutes) {
+-                if (minutes == null) return;
+-                unawaited(
+-                  UnfilledTimeGapService.instance.setNotificationDelayMinutes(
+-                    minutes,
+-                  ),
+-                );
+-              },
+             ),
++            const SizedBox(height: 8),
+           ],
+         );
+       },
+diff --git a/test/settings_notifications_health_review_test.dart b/test/settings_notifications_health_review_test.dart
+new file mode 100644
+index 0000000..344cb73
+--- /dev/null
++++ b/test/settings_notifications_health_review_test.dart
+@@ -0,0 +1,295 @@
++import 'dart:async';
++import 'dart:io';
++import 'dart:typed_data';
++import 'dart:ui' as ui;
++
++import 'package:counter/core/theme.dart';
++import 'package:counter/data/health/cloud_sleep_sync_service.dart';
++import 'package:counter/data/health/health_sleep_sync_service.dart';
++import 'package:counter/data/records/unfilled_time_gap_service.dart';
++import 'package:counter/features/profile/settings/notification_settings_section.dart';
++import 'package:counter/features/settings/health/sleep_sync_status_view.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/services/notification_service.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_localizations/flutter_localizations.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++const _capture = bool.fromEnvironment('SETTINGS_D_CAPTURE');
++const _frameKey = ValueKey('settings-d-frame');
++
++Widget _host(Widget child, {bool dark = false}) => MaterialApp(
++  localizationsDelegates: GlobalMaterialLocalizations.delegates,
++  supportedLocales: const [Locale('en'), Locale('ru')],
++  locale: const Locale('ru'),
++  theme: dark ? appDarkTheme : appLightTheme,
++  home: RepaintBoundary(
++    key: _frameKey,
++    child: Scaffold(
++      body: Center(
++        child: ConstrainedBox(
++          constraints: const BoxConstraints(maxWidth: 720),
++          child: SingleChildScrollView(child: child),
++        ),
++      ),
++    ),
++  ),
++);
++
++Future<void> _captureFrame(WidgetTester tester, String name) async {
++  if (!_capture) return;
++  await tester.runAsync(() async {
++    final boundary = tester.renderObject<RenderRepaintBoundary>(
++      find.byKey(_frameKey),
++    );
++    final image = await boundary.toImage(pixelRatio: 1);
++    final data = await image.toByteData(format: ui.ImageByteFormat.png);
++    image.dispose();
++    final dir = Directory('review-evidence/d-after')
++      ..createSync(recursive: true);
++    File('${dir.path}/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
++  });
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  setUpAll(() async {
++    final loader = FontLoader('Onest')
++      ..addFont(
++        Future.value(
++          ByteData.sublistView(
++            File('assets/fonts/Onest-Variable.ttf').readAsBytesSync(),
++          ),
++        ),
++      );
++    await loader.load();
++  });
++  setUp(() {
++    currentLocale.value = 'ru';
++    SharedPreferences.setMockInitialValues({});
++  });
++  tearDown(() {
++    currentLocale.value = 'en';
++    UnfilledTimeGapService.instance.stopForSignOut();
++  });
++  testWidgets('typed permission result is shown; unsupported never requests', (
++    tester,
++  ) async {
++    final request = Completer<PlanAlarmPermissionStatus>();
++    int requests = 0;
++    await tester.pumpWidget(
++      _host(
++        ProfileNotificationsSection(
++          readPermissionForTest: () async => PlanAlarmPermissionStatus.denied,
++          requestPermissionForTest: () {
++            requests++;
++            return request.future;
++          },
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('Выключено'), findsOneWidget);
++    await tester.tap(find.text('Разрешить уведомления'));
++    await tester.pump();
++    expect(requests, 1);
++    request.complete(PlanAlarmPermissionStatus.permanentlyDenied);
++    await tester.pumpAndSettle();
++    expect(find.text('Запрещено'), findsOneWidget);
++    await tester.pumpWidget(
++      _host(
++        ProfileNotificationsSection(
++          key: const ValueKey('unsupported'),
++          readPermissionForTest: () async =>
++              PlanAlarmPermissionStatus.unsupported,
++          requestPermissionForTest: () async {
++            requests++;
++            return PlanAlarmPermissionStatus.allowed;
++          },
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('Недоступно на этом устройстве'), findsOneWidget);
++    expect(find.text('Разрешить уведомления'), findsNothing);
++    expect(requests, 1);
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets(
++    'non-preset gap values survive; real selector persists chosen minutes',
++    (tester) async {
++      tester.view.physicalSize = const Size(390, 844);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetPhysicalSize);
++      addTearDown(tester.view.resetDevicePixelRatio);
++      final service = UnfilledTimeGapService.instance;
++      service.settings.value = const UnfilledTimeGapSettings(
++        notificationsEnabled: false,
++        minimumGapMinutes: 17,
++        notificationDelayMinutes: 47,
++      );
++      addTearDown(
++        () => service.settings.value = const UnfilledTimeGapSettings.defaults(),
++      );
++      await tester.pumpWidget(
++        _host(
++          ProfileNotificationsSection(
++            readPermissionForTest: () async =>
++                PlanAlarmPermissionStatus.allowed,
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('17 мин'), findsOneWidget);
++      expect(find.text('47 мин'), findsOneWidget);
++      await tester.tap(find.text('17 мин'));
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('10 мин').last);
++      await tester.pumpAndSettle();
++      expect(service.settings.value.minimumGapMinutes, 10);
++      final prefs = await SharedPreferences.getInstance();
++      expect(prefs.getInt('unfilled_time_minimum_gap_minutes_v1'), 10);
++      expect(service.settings.value.notificationDelayMinutes, 47);
++      expect(tester.takeException(), isNull);
++    },
++  );
++
++  testWidgets(
++    'health state actions preserve real callbacks and supported recovery',
++    (tester) async {
++      tester.view.physicalSize = const Size(390, 844);
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetPhysicalSize);
++      addTearDown(tester.view.resetDevicePixelRatio);
++      final calls = <String>[];
++      Widget view(CloudSleepSyncState? cloud, HealthSleepSyncState? device) =>
++          _host(
++            SleepSyncStatusView(
++              cloud: cloud,
++              device: device,
++              actionRunning: false,
++              onConnect: () => calls.add('connect'),
++              onToggle: (value) => calls.add('toggle:$value'),
++              onSync: () => calls.add('sync'),
++              onDisconnect: () => calls.add('disconnect'),
++              onRecover: () => calls.add('recover'),
++              onDisableDevice: () => calls.add('disable'),
++            ),
++          );
++
++      await tester.pumpWidget(view(const CloudSleepSyncState.initial(), null));
++      await tester.pumpAndSettle();
++      expect(find.text('Не подключено'), findsOneWidget);
++      expect(find.text('Резервный импорт с устройства'), findsNothing);
++      await tester.tap(find.text('Подключить Xiaomi'));
++      await tester.pump();
++      expect(calls, ['connect']);
++
++      await tester.pumpWidget(
++        view(
++          CloudSleepSyncState(
++            configured: true,
++            enabled: true,
++            phase: CloudSleepSyncPhase.connected,
++            lastSyncUtc: DateTime.utc(2026, 12, 30, 21),
++            lastSessionCount: 2,
++            lastImportedCount: 1,
++          ),
++          const HealthSleepSyncState(
++            enabled: true,
++            phase: HealthSleepSyncPhase.needsPermission,
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('Последняя проверка (время телефона)'), findsOneWidget);
++      expect(find.textContaining('Найдено периодов сна: 2'), findsOneWidget);
++      await tester.tap(find.text('Синхронизировать сейчас'));
++      await tester.pump();
++      await tester.ensureVisible(find.text('Восстановить пропущенный сон'));
++      await tester.tap(find.text('Восстановить пропущенный сон'));
++      await tester.pump();
++      expect(calls, ['connect', 'sync', 'recover']);
++      expect(tester.takeException(), isNull);
++    },
++  );
++  testWidgets(
++    'health state matrix uses real shared components at phone and desktop widths',
++    (tester) async {
++      tester.view.devicePixelRatio = 1;
++      addTearDown(tester.view.resetDevicePixelRatio);
++      addTearDown(tester.view.resetPhysicalSize);
++      final states = <String, CloudSleepSyncState?>{
++        'loading': null,
++        'disconnected': const CloudSleepSyncState.initial(),
++        'connecting': const CloudSleepSyncState(
++          configured: false,
++          enabled: false,
++          phase: CloudSleepSyncPhase.connecting,
++        ),
++        'connected': CloudSleepSyncState(
++          configured: true,
++          enabled: true,
++          phase: CloudSleepSyncPhase.connected,
++          lastSyncUtc: DateTime.utc(2026, 12, 30, 21),
++          lastSessionCount: 2,
++          lastImportedCount: 1,
++        ),
++        'paused': const CloudSleepSyncState(
++          configured: true,
++          enabled: false,
++          phase: CloudSleepSyncPhase.connected,
++        ),
++        'error': const CloudSleepSyncState(
++          configured: true,
++          enabled: true,
++          phase: CloudSleepSyncPhase.error,
++          error: 'not_connected',
++        ),
++      };
++      for (final width in [320.0, 390.0, 1440.0]) {
++        tester.view.physicalSize = Size(width, 844);
++        for (final dark in [false, true]) {
++          for (final entry in states.entries) {
++            await tester.pumpWidget(
++              _host(
++                SleepSyncStatusView(
++                  cloud: entry.value,
++                  device: entry.key == 'connected'
++                      ? const HealthSleepSyncState(
++                          enabled: true,
++                          phase: HealthSleepSyncPhase.needsPermission,
++                        )
++                      : null,
++                  actionRunning: false,
++                  onConnect: () {},
++                  onToggle: (_) {},
++                  onSync: () {},
++                  onDisconnect: () {},
++                  onRecover: () {},
++                  onDisableDevice: () {},
++                ),
++                dark: dark,
++              ),
++            );
++            await tester.pump(const Duration(milliseconds: 350));
++            expect(
++              tester.takeException(),
++              isNull,
++              reason: '${width.toInt()} $dark ${entry.key}',
++            );
++            if (width != 320)
++              await _captureFrame(
++                tester,
++                '${width.toInt()}-${dark ? 'dark' : 'light'}-${entry.key}',
++              );
++          }
++        }
++      }
++    },
++  );
++}
+diff --git a/test/shell_form_factor_test.dart b/test/shell_form_factor_test.dart
+index abd3f15..588699e 100644
+--- a/test/shell_form_factor_test.dart
++++ b/test/shell_form_factor_test.dart
+@@ -533,8 +533,11 @@ void main() {
+       expect(settings, contains('NotesLibraryPreferences.checkboxMode'));
+       expect(settings, contains('NotesLibraryPreferences.setCheckboxMode'));
+       expect(notes, contains('NotesLibraryPreferences.checkboxMode.addListener'));
+-      expect(settings, contains('UnfilledTimeGapService.instance.setMinimumGapMinutes'));
+-      expect(settings, contains('UnfilledTimeGapService.instance.setNotificationDelayMinutes'));
++      final gaps = File('lib/features/settings/notifications/unfilled_time_notifications_section.dart').readAsStringSync();
++      expect(settings, contains('ProfileNotificationsSection(embedded: true)'));
++      expect(gaps, contains('UnfilledTimeGapService.instance'));
++      expect(gaps, contains('_service.setMinimumGapMinutes'));
++      expect(gaps, contains('_service.setNotificationDelayMinutes'));
+       expect(settings, contains('kNordicEntertainment'));
+       expect(settings, contains('ProfileNameEditor('));
+       final account = File('lib/features/profile/settings/account_settings_section.dart').readAsStringSync();
+diff --git a/test/sleep_cloud_settings_contract_test.dart b/test/sleep_cloud_settings_contract_test.dart
+index c767471..a0c0957 100644
+--- a/test/sleep_cloud_settings_contract_test.dart
++++ b/test/sleep_cloud_settings_contract_test.dart
+@@ -6,6 +6,8 @@ void main() {
+   test('Android and Web use the same server-owned sleep connection', () {
+     final settings = File(
+       'lib/features/settings/health/health_connect_settings_section.dart',
++    ).readAsStringSync() + File(
++      'lib/features/settings/health/sleep_sync_status_view.dart',
+     ).readAsStringSync();
+ 
+     expect(settings, contains('CloudSleepSyncService.instance'));
+@@ -47,6 +49,8 @@ void main() {
+   test('setting exposes authentication, connection and no-data feedback', () {
+     final settings = File(
+       'lib/features/settings/health/health_connect_settings_section.dart',
++    ).readAsStringSync() + File(
++      'lib/features/settings/health/sleep_sync_status_view.dart',
+     ).readAsStringSync();
+ 
+     expect(settings, contains('Продолжить вход в Xiaomi'));

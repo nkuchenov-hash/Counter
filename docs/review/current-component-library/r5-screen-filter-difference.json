@@ -1,0 +1,228 @@
+{
+  "baseline": "1ca001b7f1d83ef087ae707b36ba4a3e61e35fef",
+  "publishedRegistry": "f3f30e32d79d21cbaee26dee7ad1583ba6cc0817",
+  "scope": "Read-only comparison, not false-positive classification. Strict local traversal intentionally excludes global shell and other roots; actual candidate replacements and dynamic conditional screens require separately validated proof. Do not silently hide any entries.",
+  "screens": {
+    "Записи": {
+      "oldMetadataCount": 40,
+      "strictBaselineRouteCount": 24,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppCompactSegmentLabel",
+        "AppGlassEdgeFade",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "StatsDetailTree",
+        "StatsView",
+        "StatsVisualOverview",
+        "_AxisLabel",
+        "_DayCategoryChart",
+        "_DistributionCard",
+        "_DistributionLegend"
+      ],
+      "missingFromOldMetadata": [
+        "showAppTimeOnlyPicker"
+      ]
+    },
+    "Настройки": {
+      "oldMetadataCount": 42,
+      "strictBaselineRouteCount": 25,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppIconOnSurface",
+        "AppLoading",
+        "AppSettingsBreadcrumbBar",
+        "AppSettingsCardGrid",
+        "AppSettingsGridCard",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PeopleAvatar",
+        "PeopleSettingsPage",
+        "PeopleSourcesSection",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "_ErrorCard",
+        "_InlineError",
+        "_PersonCard"
+      ],
+      "missingFromOldMetadata": [
+        "showAppDateOnlyPicker",
+        "showAppTimeOnlyPicker"
+      ]
+    },
+    "Планы": {
+      "oldMetadataCount": 67,
+      "strictBaselineRouteCount": 57,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppGlassEdgeFade",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "TagDisplayModeScope"
+      ],
+      "missingFromOldMetadata": []
+    },
+    "Календарь": {
+      "oldMetadataCount": 67,
+      "strictBaselineRouteCount": 57,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppGlassEdgeFade",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "_AppSettingsRowPosition"
+      ],
+      "missingFromOldMetadata": []
+    },
+    "Заметки": {
+      "oldMetadataCount": 83,
+      "strictBaselineRouteCount": 55,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppGlassEdgeFade",
+        "BacklogPlanCard",
+        "CategoryChip",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "NotesAudioBlock",
+        "NotesBlockCircularMenuOverlay",
+        "NotesChecklistBlock",
+        "NotesDividerBlock",
+        "NotesEditorBlockItem",
+        "NotesListBlock",
+        "NotesMediaBlock",
+        "NotesQuoteBlock",
+        "NotesTableBlock",
+        "NotesTextBlock",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "_EditorTagInteraction",
+        "_LocalNotesImagePreview",
+        "_NotesBlockHoldDragStartListener",
+        "_NotesBlockRadialAction",
+        "_NotesCheckbox",
+        "_NotesLeadingTextRow",
+        "_TagSelectionRing"
+      ],
+      "missingFromOldMetadata": []
+    },
+    "Категории": {
+      "oldMetadataCount": 24,
+      "strictBaselineRouteCount": 19,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppHeaderSheet",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation"
+      ],
+      "missingFromOldMetadata": [
+        "CategoryTreeBody",
+        "_CategoryTreeNode",
+        "showCategoryIconPicker",
+        "showCategoryTreeSheet"
+      ]
+    },
+    "Профиль": {
+      "oldMetadataCount": 51,
+      "strictBaselineRouteCount": 37,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppSettingsCardGrid",
+        "AppSettingsGridCard",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PeopleAvatar",
+        "PeopleSettingsPage",
+        "PeopleSourcesSection",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "_AppSettingsRowPosition",
+        "_ErrorCard",
+        "_InlineError",
+        "_PersonCard"
+      ],
+      "missingFromOldMetadata": [
+        "TimezonePickerOptionRow",
+        "showConfirmDialog",
+        "showTimezoneQuickPicker"
+      ]
+    },
+    "Пути": {
+      "oldMetadataCount": 35,
+      "strictBaselineRouteCount": 25,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppGlassEdgeFade",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation",
+        "_AppSettingsRowPosition"
+      ],
+      "missingFromOldMetadata": []
+    },
+    "Люди и связи": {
+      "oldMetadataCount": 25,
+      "strictBaselineRouteCount": 17,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation"
+      ],
+      "missingFromOldMetadata": []
+    },
+    "Статистика": {
+      "oldMetadataCount": 17,
+      "strictBaselineRouteCount": 8,
+      "outsideStrictLocalTraversal": [
+        "AppBarLiveClock",
+        "AppGlassEdgeFade",
+        "GlobalAppHeader",
+        "HeaderTimezoneQuickSwitcher",
+        "PhoneShellBottomNavigation",
+        "PhoneShellFrame",
+        "ShellCompactBottomNav",
+        "ShellSideNavItem",
+        "ShellSideNavigation"
+      ],
+      "missingFromOldMetadata": []
+    }
+  }
+}

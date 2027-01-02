@@ -1,0 +1,2122 @@
+diff --git a/docs/APP_STRUCTURE.md b/docs/APP_STRUCTURE.md
+index 5c445e1..090263f 100644
+--- a/docs/APP_STRUCTURE.md
++++ b/docs/APP_STRUCTURE.md
+@@ -863,6 +863,7 @@ One-off Pass 3/Pass 2 extraction scripts (`scripts/pass3_*`, `scripts/extract_*`
+ 
+ - `lib/features/profile/menu/life_os_planning_settings_page.dart` — full Planning preference screen sharing Time View preference storage and existing controls.
+ - `lib/features/profile/menu/life_os_sync_status_page.dart` — live PocketBase outbox status and retry screen; also hosts the Settings export controls and local file generation.
++- `lib/features/profile/menu/export_category_snapshot.dart` — export-only read-only server snapshot adapter to the shared category tree; private view tokens map to exact PB string IDs, never live category IDs.
+ 
+ - `lib/features/lists/notes_library_preferences.dart` — canonical Notes library view preference and in-memory change notification shared between settings and Notes.
+ - `lib/features/profile/menu/life_os_notes_settings_page.dart` — real Notes/List settings, backed by the existing preferences and profile fields.
+diff --git a/docs/APP_STRUCTURE_DETAILED.md b/docs/APP_STRUCTURE_DETAILED.md
+index ec1b324..f717848 100644
+--- a/docs/APP_STRUCTURE_DETAILED.md
++++ b/docs/APP_STRUCTURE_DETAILED.md
+@@ -2,11 +2,11 @@
+ 
+ Owner-readable, evidence-backed map of every tracked folder and file (EN + RU).
+ 
+-**Generated from input HEAD `e208373` on 2026-12-30.**
++**Generated from input HEAD `1ca001b` on 2026-12-30.**
+ 
+ The SHA above is the repository HEAD used as **generator input** (via `git ls-files` / `git rev-parse`). Committing this document creates a new SHA; do not treat the input HEAD as the commit that contains this file.
+ 
+-**Tracked files:** 1105 — each appears **exactly once** below.
++**Tracked files:** 1107 — each appears **exactly once** below.
+ 
+ Concise architecture overview: [`APP_STRUCTURE.md`](APP_STRUCTURE.md)
+ Hygiene audit (watchlist source): [`REPOSITORY_HYGIENE_AUDIT_2026-07-21.md`](reports/REPOSITORY_HYGIENE_AUDIT_2026-07-21.md)
+@@ -26,8 +26,8 @@ python scripts/manual/generate_app_structure_detailed.py
+ 
+ | Role | Count |
+ | :--- | ---: |
+-| `production UI` | 216 |
+-| `test` | 164 |
++| `production UI` | 217 |
++| `test` | 165 |
+ | `Brain/data` | 135 |
+ | `platform build` | 86 |
+ | `shared foundation` | 77 |
+@@ -57,8 +57,8 @@ python scripts/manual/generate_app_structure_detailed.py
+ 
+ | Necessity | Count |
+ | :--- | ---: |
+-| `PROVEN_REQUIRED` | 607 |
+-| `REQUIRED_FOR_TEST_OR_TOOLING` | 304 |
++| `PROVEN_REQUIRED` | 608 |
++| `REQUIRED_FOR_TEST_OR_TOOLING` | 305 |
+ | `REQUIRED_BY_PLATFORM_CONVENTION` | 130 |
+ | `GOVERNING_DOCUMENTATION` | 45 |
+ | `HISTORICAL_RECORD` | 18 |
+@@ -68,7 +68,7 @@ python scripts/manual/generate_app_structure_detailed.py
+ 
+ | Confidence | Count |
+ | :--- | ---: |
+-| `HIGH` | 1014 |
++| `HIGH` | 1016 |
+ | `MEDIUM` | 91 |
+ 
+ ---
+@@ -24549,6 +24549,44 @@ RU:
+ - **Связано с:** `lib/features/profile/calendar_integrations/`, `docs/APP_STRUCTURE.md`
+ 
+ 
++### `lib/features/profile/menu/export_category_snapshot.dart`
++
++EN:
++
++- **Human purpose:** `export_category_snapshot.dart` on More → Profile and settings — export category snapshot. Users see `export_category_snapshot.dart` when using More → Profile and settings.
++- **What this is:** `export_category_snapshot.dart` on More → Profile and settings — export category snapshot.
++- **Why needed:** Users see `export_category_snapshot.dart` when using More → Profile and settings.
++- **Contents:** Primary symbols: `ExportCategorySnapshot`.
++- **Key code names:** `ExportCategorySnapshot`
++- **Repository role:** production UI
++- **Evidence of use:** Imported/exported by production Dart: `lib/features/profile/menu/life_os_sync_status_page.dart`.
++- **Necessity status:** PROVEN_REQUIRED
++- **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
++- **Confidence:** HIGH
++- **Owner / layer:** Profile UI
++- **Responsibilities:** Implements `ExportCategorySnapshot` and related API in `export_category_snapshot.dart`.
++- **When to open:** When behavior tied to `export_category_snapshot.dart` breaks or you need to change its documented role.
++- **Can it be deleted?** Compile failure or missing UI/data behavior for those callers.
++- **Connected to:** APP_STRUCTURE role: export category snapshot
++
++RU:
++
++- **Зачем файл человеку:** `export_category_snapshot.dart` на More → Profile и настройки — Поддерживает поведение `export_category_snapshot` в этой feature-зоне.. Пользователь видит UI из `export_category_snapshot.dart` на More → Profile и настройки.
++- **Что это:** `export_category_snapshot.dart` на More → Profile и настройки — Поддерживает поведение `export_category_snapshot` в этой feature-зоне..
++- **Зачем:** Пользователь видит UI из `export_category_snapshot.dart` на More → Profile и настройки.
++- **Содержимое:** Dart-модуль `export_category_snapshot.dart` — классы и helpers в исходнике.
++- **Роль в репозитории:** production UI
++- **Доказательства использования:** Импортируется production Dart: `lib/features/profile/menu/life_os_sync_status_page.dart`.
++- **Статус необходимости:** PROVEN_REQUIRED
++- **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
++- **Уверенность:** HIGH
++- **Владелец / слой:** UI профиля
++- **Обязанности:** Поддерживает поведение `export_category_snapshot` в этой feature-зоне.
++- **Когда открывать:** Когда ломается поведение, связанное с `export_category_snapshot.dart`.
++- **Можно удалить?** Нет — нужен для работы приложения.
++- **Связано с:** `lib/features/profile/menu/`, `docs/APP_STRUCTURE.md`
++
++
+ ### `lib/features/profile/menu/life_os_locale_timezone_section.dart`
+ 
+ EN:
+@@ -28668,9 +28706,9 @@ EN:
+ - **What this is:** Tracked repository item `lib/shared/categories/picker/category_picker_contracts.dart` with role `developer tool`.
+ - **Why needed:** `lib/shared/categories/picker/category_picker_contracts.dart` supports its recorded owner `Shared Categories` according to the evidence index.
+ - **Contents:** Path-specific code, data, configuration, or documentation for `lib/shared/categories/picker/category_picker_contracts.dart`.
+-- **Key code names:** `CategoryTreeSource`, `CategoryPickerActions`
++- **Key code names:** `CategoryTreeSource`, `CategoryTreeReadOnlySource`, `CategoryPickerActions`
+ - **Repository role:** developer tool
+-- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/paths/paths_page.dart`, `lib/features/settings/categories/category_recursive_browse_panel.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/export_category_snapshot.dart`, `lib/features/settings/categories/category_recursive_browse_panel.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -28687,7 +28725,7 @@ RU:
+ - **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `lib/shared/categories/picker` для `category_picker_contracts.dart`.
+ - **Содержимое:** Данные или код `category_picker_contracts.dart`, необходимые его подтверждённой роли и указанным ниже связям.
+ - **Роль в репозитории:** developer tool
+-- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/paths/paths_page.dart`, `lib/features/settings/categories/category_recursive_browse_panel.dart`, `lib/features/shared/planning_task_edit_sheet.dart`, `lib/features/shared/timeline_record_edit_sheet.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/paths/paths_page.dart`, `lib/features/profile/menu/export_category_snapshot.dart`, `lib/features/settings/categories/category_recursive_browse_panel.dart`, `lib/features/shared/planning_task_edit_sheet.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -28744,9 +28782,9 @@ EN:
+ - **What this is:** Tracked repository item `lib/shared/categories/picker/category_tree_picker.dart` with role `developer tool`.
+ - **Why needed:** `lib/shared/categories/picker/category_tree_picker.dart` supports its recorded owner `Shared Categories` according to the evidence index.
+ - **Contents:** Path-specific code, data, configuration, or documentation for `lib/shared/categories/picker/category_tree_picker.dart`.
+-- **Key code names:** `_CategoryTreePickerSheet`, `_CategoryTreePickerSheetState`, `_CategoryTreeMultiPickerSheet`, `_CategoryTreeMultiPickerSheetState`
++- **Key code names:** `_CategoryTreePickerSheet`, `_CategoryTreePickerSheetState`, `_CategoryTreeMultiPickerSheet`
+ - **Repository role:** developer tool
+-- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/lists/lists_filters.dart`, `lib/features/notes/widgets/notes_category_plus_sheet.dart`, `lib/features/settings/categories/category_list_view.dart`, `lib/features/shared/edit_sheet/editor_v45_chrome.dart`.
++- **Evidence of use:** Imported/exported by production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/lists/lists_filters.dart`, `lib/features/notes/widgets/notes_category_plus_sheet.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/features/settings/categories/category_list_view.dart`.
+ - **Necessity status:** PROVEN_REQUIRED
+ - **Deletion consequence:** Compile failure or missing UI/data behavior for those callers.
+ - **Confidence:** HIGH
+@@ -28763,7 +28801,7 @@ RU:
+ - **Зачем:** Поддерживает процесс, сборку, данные или runtime-задачу области `lib/shared/categories/picker` для `category_tree_picker.dart`.
+ - **Содержимое:** Данные или код `category_tree_picker.dart`, необходимые его подтверждённой роли и указанным ниже связям.
+ - **Роль в репозитории:** developer tool
+-- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/lists/lists_filters.dart`, `lib/features/notes/widgets/notes_category_plus_sheet.dart`, `lib/features/settings/categories/category_list_view.dart`, `lib/features/shared/edit_sheet/editor_v45_chrome.dart`.
++- **Доказательства использования:** Импортируется production Dart: `lib/features/lists/category_filter_tree_field.dart`, `lib/features/lists/lists_filters.dart`, `lib/features/notes/widgets/notes_category_plus_sheet.dart`, `lib/features/profile/menu/life_os_sync_status_page.dart`, `lib/features/settings/categories/category_list_view.dart`.
+ - **Статус необходимости:** PROVEN_REQUIRED
+ - **Что будет, если удалить:** Ошибка компиляции или пропажа поведения у вызывающих экранов.
+ - **Уверенность:** HIGH
+@@ -43176,6 +43214,44 @@ RU:
+ - **Связано с:** Production files под `lib/` с похожим именем.
+ 
+ 
++### `test/settings_export_snapshot_test.dart`
++
++EN:
++
++- **Human purpose:** Automated test `settings_export_snapshot_test` — verifies behavior without manual tapping. Prevents regressions when related production code changes.
++- **What this is:** Automated test `settings_export_snapshot_test` — verifies behavior without manual tapping.
++- **Why needed:** Prevents regressions when related production code changes.
++- **Contents:** Test cases (symbols: Request, main).
++- **Key code names:** `Request`, `main`
++- **Repository role:** test
++- **Evidence of use:** Flutter test file; exercised via `flutter test test/settings_export_snapshot_test.dart` / CI when enabled.
++- **Necessity status:** REQUIRED_FOR_TEST_OR_TOOLING
++- **Deletion consequence:** Lost automated coverage for its contract.
++- **Confidence:** HIGH
++- **Owner / layer:** tests
++- **Responsibilities:** Assert expected behavior for `settings_export_snapshot_test` scenario.
++- **When to open:** CI failure or changing code near `settings_export_snapshot`.
++- **Can it be deleted?** Lost automated coverage for its contract.
++- **Connected to:** `test/` suite; production subject near `settings_export_snapshot`.
++
++RU:
++
++- **Зачем файл человеку:** Автотест `settings_export_snapshot` — проверяет поведение без ручного UI. Ловит регрессии при изменении связанного production-кода.
++- **Что это:** Автотест `settings_export_snapshot` — проверяет поведение без ручного UI.
++- **Зачем:** Ловит регрессии при изменении связанного production-кода.
++- **Содержимое:** Test cases для сценария `settings_export_snapshot`.
++- **Роль в репозитории:** test
++- **Доказательства использования:** Файл теста Flutter; запускается через `flutter test test/settings_export_snapshot_test.dart`.
++- **Статус необходимости:** REQUIRED_FOR_TEST_OR_TOOLING
++- **Что будет, если удалить:** Пропадёт автоматическая проверка своего контракта.
++- **Уверенность:** HIGH
++- **Владелец / слой:** тесты
++- **Обязанности:** Assert ожидаемого поведения `settings_export_snapshot`.
++- **Когда открывать:** Падение CI или правка кода рядом с `settings_export_snapshot`.
++- **Можно удалить?** Нет — нужен для тестов.
++- **Связано с:** Production files под `lib/` с похожим именем.
++
++
+ ### `test/shared_note_guest_editor_test.dart`
+ 
+ EN:
+diff --git a/docs/UX_CONTRACT.md b/docs/UX_CONTRACT.md
+index ff4f8d5..0541030 100644
+--- a/docs/UX_CONTRACT.md
++++ b/docs/UX_CONTRACT.md
+@@ -863,3 +863,10 @@ The web microphone MUST capture actual audio through `record`, not browser `Spee
+ 
+ - A new completed record uses the same natural clock parser as Plans. Explicit ranges such as `19.12-19.44 прогулка до дома` populate exact profile-wall endpoints on the selected day; clean leading time text on submit, never rewrite an existing record just because its title contains numbers. Existing overlap and duration validation still govern Save.
+ - Date/time selectors are adaptive sheets or a full-screen picker for compact combined content; manual fields and touch controls synchronize. A title keyboard must not cover or overlap the Record footer; reserve the footer outside the scrollable body while preserving Notes’ single scroll owner.
++
++
++## Settings export — owner-scoped chooser
++
++- The export form uses the actual signed-in PB record owner (current UI profile must match its record ID or verified business alias). Authorization loss, owner/auth-store change or stale async completion cannot display/save an earlier account's prepared result or category snapshot. Owner changes discard category selection and prepared state.
++- Date-only controls use the existing shared calendar and manual input, with profile wall-clock today only for an unbounded picker default. An already selected date does not shift. Clear dates remains unbounded; through-day inclusive and existing backend filtering are unchanged.
++- Export category filtering uses the same shared category picker/tree with a read-only instance snapshot of server-exportable categories (including archive/history). The original PB string IDs and parent links are authoritative; temporary tree identities must never escape the snapshot into local persistence or mutations. No create/edit actions, no global catalog/optimistic icon reads or writes. All/cancel/search/expansion act on the read-only snapshot; revalidate owner before display, result selection, and export. The CSV/JSON result schema, dictionaries and descendant semantics remain unchanged.
+diff --git a/lib/features/profile/menu/export_category_snapshot.dart b/lib/features/profile/menu/export_category_snapshot.dart
+new file mode 100644
+index 0000000..4b56775
+--- /dev/null
++++ b/lib/features/profile/menu/export_category_snapshot.dart
+@@ -0,0 +1,162 @@
++import 'package:counter/data/models.dart';
++import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
++import 'package:flutter/foundation.dart';
++
++/// Adapts the authenticated export response to the existing category picker.
++/// IDs in [roots] are private sequential view tokens only; there is deliberately
++/// no local category lookup, hash, persisted ID, or category mutation surface.
++class ExportCategorySnapshot {
++  ExportCategorySnapshot._({
++    required List<CategoryRule> roots,
++    required Map<int, String> pocketIds,
++    required Map<String, int> tokens,
++    required Map<String, String> paths,
++    required Map<int, List<int>> spines,
++    required this.russian,
++  }) : _roots = List.unmodifiable(roots),
++       _pocketIds = Map.unmodifiable(pocketIds),
++       _tokens = Map.unmodifiable(tokens),
++       _paths = Map.unmodifiable(paths),
++       _spines = Map.unmodifiable(spines);
++
++  factory ExportCategorySnapshot.fromExport(
++    Map<String, Object?> result, {
++    required String owner,
++    required bool russian,
++  }) {
++    if (owner.isEmpty) throw StateError('Export owner is absent.');
++    final paths = Map<String, String>.from(result['category_paths']! as Map);
++    final data = result['collections']! as Map;
++    final rows = data['categories']! as List;
++    final byId = <String, Map<String, Object?>>{};
++    final children = <String?, List<String>>{};
++    final parentById = <String, String?>{};
++    for (final item in rows) {
++      final row = Map<String, Object?>.from(item as Map);
++      final id = row['id'];
++      if (row['user_id'] != owner ||
++          id is! String ||
++          id.isEmpty ||
++          byId.containsKey(id)) {
++        throw StateError(
++          'Export category snapshot contains an invalid owner or ID.',
++        );
++      }
++      byId[id] = row;
++      final parent = row['parent_id'];
++      if (parent != null && parent is! String) {
++        throw StateError(
++          'Export category snapshot contains an invalid parent.',
++        );
++      }
++      final parentId = parent is String && parent.isNotEmpty ? parent : null;
++      parentById[id] = parentId;
++      children.putIfAbsent(parentId, () => []).add(id);
++    }
++    if (paths.length != byId.length ||
++        !byId.keys.every(paths.containsKey) ||
++        parentById.values.any(
++          (parent) => parent != null && !byId.containsKey(parent),
++        )) {
++      throw StateError('Export category snapshot is incomplete.');
++    }
++
++    // Preserve the old chooser's alphabetical ordering within each real branch.
++    final compare = (String a, String b) {
++      final order = paths[a]!.toLowerCase().compareTo(paths[b]!.toLowerCase());
++      return order != 0 ? order : a.compareTo(b);
++    };
++    for (final siblings in children.values) {
++      siblings.sort(compare);
++    }
++    final ids = byId.keys.toList()..sort(compare);
++    final tokens = {
++      for (var index = 0; index < ids.length; index++) ids[index]: index + 1,
++    };
++    final pocketIds = {
++      for (final entry in tokens.entries) entry.value: entry.key,
++    };
++    final spines = <int, List<int>>{};
++    final seen = <String>{};
++    bool trueValue(Object? value) =>
++        value == true || value == 1 || value == 'true';
++    int? nonzeroInt(Object? value) {
++      final number = value is num ? value.toInt() : int.tryParse('$value');
++      return number == null || number == 0 ? null : number;
++    }
++
++    CategoryRule node(String id, List<int> ancestors) {
++      if (!seen.add(id))
++        throw StateError('Export category hierarchy contains a cycle.');
++      final row = byId[id]!;
++      final token = tokens[id]!;
++      final spine = List<int>.unmodifiable([...ancestors, token]);
++      spines[token] = spine;
++      final name = (row['name'] as String?)?.trim();
++      return CategoryRule(
++        id: token,
++        name: name == null || name.isEmpty ? id : name,
++        // No backendRowId/normalizedId: view token must never be treated as a
++        // live CategoryRule, even by account-local icon stores.
++        colorValue: nonzeroInt(row['color_value']),
++        iconKey: row['icon_key'] is String ? row['icon_key'] as String : null,
++        iconFilled: trueValue(row['icon_filled']),
++        isArchived: trueValue(row['is_archived']),
++        children: [
++          for (final child in children[id] ?? const <String>[])
++            node(child, spine),
++        ],
++      );
++    }
++
++    final roots = [
++      for (final id in children[null] ?? const <String>[]) node(id, const []),
++    ];
++    if (seen.length != byId.length) {
++      throw StateError(
++        'Export category hierarchy contains unreachable or cyclic rows.',
++      );
++    }
++    return ExportCategorySnapshot._(
++      roots: roots,
++      pocketIds: pocketIds,
++      tokens: tokens,
++      paths: paths,
++      spines: spines,
++      russian: russian,
++    );
++  }
++
++  final List<CategoryRule> _roots;
++  final Map<int, String> _pocketIds;
++  final Map<String, int> _tokens;
++  final Map<String, String> _paths;
++  final Map<int, List<int>> _spines;
++  final bool russian;
++
++  int? tokenFor(String? pocketId) => _tokens[pocketId];
++  String pocketIdFor(int viewToken) =>
++      _pocketIds[viewToken] ??
++      (throw StateError('Selected category is not in this snapshot.'));
++  String pathFor(String pocketId) =>
++      _paths[pocketId] ??
++      (throw StateError('Selected category is not in this snapshot.'));
++
++  CategoryTreeReadOnlySource source({
++    required bool Function() isCurrent,
++    required Listenable validityChanges,
++  }) {
++    String label(CategoryRule rule) => rule.isArchived
++        ? '${rule.name} · ${russian ? 'Архив' : 'Archived'}'
++        : rule.name;
++    return CategoryTreeReadOnlySource(
++      roots: _roots,
++      pathFromRoot: (id) => _spines[id] ?? const [],
++      labelFor: label,
++      searchLabelFor: (rule) =>
++          '${pathFor(pocketIdFor(rule.id))} ${label(rule)}',
++      isCurrent: isCurrent,
++      validityChanges: validityChanges,
++    );
++  }
++}
+diff --git a/lib/features/profile/menu/life_os_sync_status_page.dart b/lib/features/profile/menu/life_os_sync_status_page.dart
+index 051408a..42f1ef0 100644
+--- a/lib/features/profile/menu/life_os_sync_status_page.dart
++++ b/lib/features/profile/menu/life_os_sync_status_page.dart
+@@ -4,13 +4,14 @@ import 'dart:convert';
+ import 'dart:typed_data';
+ 
+ import 'package:counter/core/widgets/app_button.dart';
+-import 'package:counter/core/widgets/app_text_field.dart';
+ import 'package:counter/core/widgets/app_menu_icons.dart';
+ import 'package:counter/core/widgets/app_settings_layout.dart';
+ import 'package:counter/core/widgets/app_settings_breadcrumb_bar.dart';
+ import 'package:counter/data/database_service.dart';
+ import 'package:counter/data/local_sync/offline_sync_state.dart';
+ import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/features/profile/menu/export_category_snapshot.dart';
++import 'package:counter/shared/categories/picker/category_tree_picker.dart';
+ import 'package:file_saver/file_saver.dart';
+ import 'package:flutter/foundation.dart'
+     show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
+@@ -240,11 +241,17 @@ class LifeOsDataExportSection extends StatefulWidget {
+     this.load,
+     this.save,
+     this.ownerId,
++    this.ownerChanges,
++    this.profileToday,
+   });
+ 
+   final LifeOsExportLoader? load;
+   final LifeOsExportSaver? save;
+   final String? Function()? ownerId;
++  @visibleForTesting
++  final Listenable? ownerChanges;
++  @visibleForTesting
++  final DateTime Function()? profileToday;
+ 
+   @override
+   State<LifeOsDataExportSection> createState() =>
+@@ -257,15 +264,156 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+   String? _categoryId, _categoryName, _error, _preparedOwner, _saved;
+   Map<String, Object?>? _result;
+   bool _busy = false;
++  String? _stateOwner;
++  int _ownerEpoch = 0;
++  final _ownerRevision = ValueNotifier<int>(0);
++  StreamSubscription<dynamic>? _authSubscription;
++  Object? _authIdentity;
++  Timer? _ownerTimer;
+ 
+   bool get _ru => currentLocale.value.toLowerCase().startsWith('ru');
+   String _tr(String ru, String en) => _ru ? ru : en;
+-  String? _owner() => widget.ownerId == null
+-      ? DatabaseService.instance.currentProfileId
+-      : widget.ownerId!();
++  // Server export scopes child rows by the authenticated PB record ID, not
++  // a profile business alias. Also require the current UI profile to match
++  // that auth record/alias and its token to remain valid.
++  String? _owner() {
++    if (widget.ownerId != null) {
++      final owner = widget.ownerId!();
++      return owner?.isNotEmpty == true ? owner : null;
++    }
++    final db = DatabaseService.instance;
++    try {
++      final auth = db.pocketBase.authStore;
++      final record = auth.record;
++      if (!auth.isValid || record == null || record.id.isEmpty) return null;
++      final profile = db.currentProfileId;
++      final alias = (record.data['user_id'] ?? '').toString().trim();
++      if (profile == null ||
++          profile.isEmpty ||
++          (profile != record.id && profile != alias))
++        return null;
++      return record.id;
++    } catch (_) {
++      return null;
++    }
++  }
++
+   LifeOsExportLoader get _load =>
+       widget.load ?? DatabaseService.instance.exportOwnData;
+ 
++  @override
++  void initState() {
++    super.initState();
++    _stateOwner = _owner();
++    widget.ownerChanges?.addListener(_refreshOwner);
++    if (widget.ownerId == null) {
++      _listenToAuth();
++      _updateOwnerTimer();
++    }
++  }
++
++  void _updateOwnerTimer() {
++    // When signed out there are no sensitive results to retain; do not keep a
++    // periodic task running. A valid cached auth token can expire without an
++    // event or briefly precede UI-profile activation, so check only then.
++    var valid = false;
++    if (widget.ownerId == null) {
++      try {
++        final auth = DatabaseService.instance.pocketBase.authStore;
++        valid = auth.isValid && auth.record != null;
++      } catch (_) {}
++    }
++    if (!valid) {
++      _ownerTimer?.cancel();
++      _ownerTimer = null;
++      return;
++    }
++    _ownerTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
++      final replaced = _listenToAuth();
++      _refreshOwner(force: replaced);
++      _updateOwnerTimer();
++    });
++  }
++
++  bool _listenToAuth() {
++    try {
++      final auth = DatabaseService.instance.pocketBase.authStore;
++      if (identical(_authIdentity, auth)) return false;
++      final replaced = _authIdentity != null;
++      _authSubscription?.cancel();
++      _authIdentity = auth;
++      _authSubscription = auth.onChange.listen((event) {
++        // Treat loss or a different auth record as a session boundary even
++        // if a rapid sign-out / sign-in has already restored the same ID.
++        _refreshOwner(
++          force: event.token.isEmpty || event.record?.id != _stateOwner,
++        );
++        _updateOwnerTimer();
++      });
++      return replaced;
++    } catch (_) {
++      return false;
++    }
++  }
++
++  @override
++  void didUpdateWidget(covariant LifeOsDataExportSection oldWidget) {
++    super.didUpdateWidget(oldWidget);
++    if (oldWidget.ownerChanges != widget.ownerChanges) {
++      oldWidget.ownerChanges?.removeListener(_refreshOwner);
++      widget.ownerChanges?.addListener(_refreshOwner);
++    }
++    if (oldWidget.ownerId != widget.ownerId) {
++      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshOwner());
++    }
++  }
++
++  @override
++  void dispose() {
++    widget.ownerChanges?.removeListener(_refreshOwner);
++    _ownerTimer?.cancel();
++    _authSubscription?.cancel();
++    _ownerRevision.dispose();
++    super.dispose();
++  }
++
++  void _refreshOwner({bool force = false}) {
++    if (!mounted) return;
++    final next = _owner();
++    if (!force && next == _stateOwner) return;
++    setState(() {
++      _stateOwner = next;
++      _ownerEpoch++;
++      _categoryId = _categoryName = null;
++      _result = null;
++      _preparedOwner = _error = _saved = null;
++      _busy = false;
++    });
++    _ownerRevision.value = _ownerEpoch;
++  }
++
++  bool _sameAuthStore() {
++    if (widget.ownerId != null) return true;
++    try {
++      return identical(_authIdentity, DatabaseService.instance.pocketBase.authStore);
++    } catch (_) {
++      return false;
++    }
++  }
++
++  bool _isCurrent(String owner, int epoch) =>
++      mounted &&
++      _stateOwner == owner &&
++      _ownerEpoch == epoch &&
++      _owner() == owner &&
++      _sameAuthStore();
++
++  String? _beginAction() {
++    _refreshOwner(force: widget.ownerId == null && _listenToAuth());
++    _updateOwnerTimer();
++    return _stateOwner;
++  }
++
+   Map<String, String> get _labels => {
+     'records': _tr('Записи', 'Records'),
+     'plans': _tr('Планы и заметки', 'Plans and notes'),
+@@ -273,25 +421,37 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+     'tags': _tr('Теги', 'Tags'),
+   };
+ 
+-  void _edit(VoidCallback change) => setState(() {
+-    change();
+-    _result = null;
+-    _preparedOwner = null;
+-    _error = _saved = null;
+-  });
++  void _edit(VoidCallback change) {
++    final owner = _owner();
++    if (owner == null || owner != _stateOwner) {
++      _refreshOwner();
++      return;
++    }
++    setState(() {
++      change();
++      _result = null;
++      _preparedOwner = null;
++      _error = _saved = null;
++    });
++  }
+ 
+   String _dateLabel(DateTime? date) => date == null
+       ? _tr('Без ограничения', 'Any date')
+       : MaterialLocalizations.of(context).formatCompactDate(date);
+ 
+   Future<void> _pickDate({required bool start}) async {
++    final owner = _beginAction();
++    if (owner == null || _busy) return;
++    final epoch = _ownerEpoch;
+     final date = await showAppDateOnlyPicker(
+       context: context,
+-      initialDate: (start ? _from : _through) ?? DateTime.now(),
++      initialDate:
++          (start ? _from : _through) ??
++          (widget.profileToday ?? DatabaseService.instance.getProjectedToday)(),
+       firstDate: DateTime(1900),
+       lastDate: DateTime(2100, 12, 31),
+     );
+-    if (!mounted || date == null) return;
++    if (!_isCurrent(owner, epoch) || date == null) return;
+     _edit(() {
+       if (start) {
+         _from = date;
+@@ -302,46 +462,66 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+   }
+ 
+   Future<void> _pickCategory() async {
++    final owner = _beginAction();
++    if (owner == null || _busy) return;
++    final epoch = _ownerEpoch;
+     setState(() {
+       _busy = true;
+       _error = null;
+     });
+-    final owner = _owner();
+     try {
+       final result = await _load(collections: {'categories'});
+-      if (!mounted) return;
+-      if (owner == null || owner != _owner())
+-        throw StateError('account changed');
+-      final paths = Map<String, String>.from(result['category_paths']! as Map);
+-      final chosen = await showDialog<String>(
+-        context: context,
+-        builder: (_) => _ExportCategoryDialog(
+-          paths: paths,
+-          selected: _categoryId,
+-          russian: _ru,
++      if (!_isCurrent(owner, epoch)) return;
++      final snapshot = ExportCategorySnapshot.fromExport(
++        result,
++        owner: owner,
++        russian: _ru,
++      );
++      if (!_isCurrent(owner, epoch)) return;
++      final chosen = await showCategoryTreeSheet(
++        context,
++        initialCategoryId: snapshot.tokenFor(_categoryId),
++        showAllCategoriesRow: true,
++        readOnlySource: snapshot.source(
++          isCurrent: () => _isCurrent(owner, epoch),
++          validityChanges: _ownerRevision,
+         ),
+       );
+-      if (!mounted || chosen == null) return;
+-      if (owner != _owner()) throw StateError('account changed');
++      if (!_isCurrent(owner, epoch) || chosen == null) return;
++      final pocketId = switch (chosen) {
++        CategoryTreeSheetPicked(:final id) => snapshot.pocketIdFor(id),
++        CategoryTreeSheetAll() => null,
++      };
+       _edit(() {
+-        _categoryId = chosen.isEmpty ? null : chosen;
+-        _categoryName = paths[chosen];
++        _categoryId = pocketId;
++        _categoryName = pocketId == null ? null : snapshot.pathFor(pocketId);
+       });
+     } catch (_) {
+-      if (mounted)
++      if (_isCurrent(owner, epoch)) {
+         setState(() {
+           _error = _tr(
+             'Не удалось загрузить категории. Попробуйте ещё раз.',
+             'Could not load categories. Try again.',
+           );
+         });
++      }
+     } finally {
+-      if (mounted) setState(() => _busy = false);
++      if (_isCurrent(owner, epoch)) {
++        setState(() => _busy = false);
++      } else {
++        _refreshOwner();
++      }
+     }
+   }
+ 
+   Future<void> _prepare() async {
+-    final owner = _owner();
++    final owner = _beginAction();
++    if (owner == null ||
++        _busy ||
++        _collections.isEmpty ||
++        (_from != null && _through != null && _from!.isAfter(_through!)))
++      return;
++    final epoch = _ownerEpoch;
+     setState(() {
+       _error = _saved = null;
+       _result = null;
+@@ -349,40 +529,41 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+       _busy = true;
+     });
+     try {
+-      if (owner == null || owner.isEmpty) throw StateError('signed out');
+       final result = await _load(
+         fromDay: _from,
+         throughDay: _through,
+         categoryId: _categoryId,
+         collections: Set<String>.of(_collections),
+       );
+-      if (!mounted) return;
+-      if (owner != _owner()) throw StateError('account changed');
++      if (!_isCurrent(owner, epoch)) return;
+       setState(() {
+         _result = result;
+         _preparedOwner = owner;
+       });
+     } catch (_) {
+-      if (mounted)
++      if (_isCurrent(owner, epoch)) {
+         setState(() {
+           _error = _tr(
+             'Экспорт не завершён. Проверьте подключение и повторите.',
+             'Export did not finish. Check your connection and try again.',
+           );
+         });
++      }
+     } finally {
+-      if (mounted) setState(() => _busy = false);
++      if (_isCurrent(owner, epoch)) {
++        setState(() => _busy = false);
++      } else {
++        _refreshOwner();
++      }
+     }
+   }
+ 
+   Future<void> _save(String extension) async {
++    final owner = _beginAction();
+     final result = _result;
+-    if (result == null ||
+-        _preparedOwner == null ||
+-        _preparedOwner != _owner()) {
+-      _edit(() {});
++    if (owner == null || result == null || _preparedOwner != owner || _busy)
+       return;
+-    }
++    final epoch = _ownerEpoch;
+     setState(() {
+       _busy = true;
+       _saved = _error = null;
+@@ -392,22 +573,28 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+           ? lifeOsOwnDataCsv(result)
+           : const JsonEncoder.withIndent('  ').convert(result);
+       final bytes = Uint8List.fromList(utf8.encode(content));
+-      if (_preparedOwner != _owner()) return;
++      if (!_isCurrent(owner, epoch)) return;
+       final saved = await (widget.save ?? _saveToDevice)(extension, bytes);
+-      if (mounted && saved)
++      if (_isCurrent(owner, epoch) && saved) {
+         setState(() {
+           _saved = _tr('Файл экспорта сохранён.', 'Export file saved.');
+         });
++      }
+     } catch (_) {
+-      if (mounted)
++      if (_isCurrent(owner, epoch)) {
+         setState(() {
+           _error = _tr(
+             'Не удалось сохранить файл.',
+             'Could not save the file.',
+           );
+         });
++      }
+     } finally {
+-      if (mounted) setState(() => _busy = false);
++      if (_isCurrent(owner, epoch)) {
++        setState(() => _busy = false);
++      } else {
++        _refreshOwner();
++      }
+     }
+   }
+ 
+@@ -436,9 +623,15 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+   @override
+   Widget build(BuildContext context) {
+     final labels = _labels;
+-    final result = _preparedOwner != null && _preparedOwner == _owner()
+-        ? _result
+-        : null;
++    final owner = _owner();
++    final ownerCurrent = owner != null && owner == _stateOwner && _sameAuthStore();
++    if (owner != _stateOwner || (owner != null && !_sameAuthStore())) {
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (mounted) _beginAction();
++      });
++    }
++    final disabled = _busy || !ownerCurrent;
++    final result = ownerCurrent && _preparedOwner == owner ? _result : null;
+     final counts = result?['counts'] as Map?;
+     final invalid =
+         _from != null && _through != null && _from!.isAfter(_through!);
+@@ -451,46 +644,36 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+           child: Column(
+             crossAxisAlignment: CrossAxisAlignment.stretch,
+             children: [
+-              Text(
+-                _tr(
+-                  'Скачайте свои данные. Без дат выгружается вся история.',
+-                  'Download your own data. Leave dates blank to export all history.',
+-                ),
++              AppSettingsNavigationRow(
++                title: _tr('С даты', 'From date'),
++                value: _dateLabel(_from),
++                compact: true,
++                onTap: disabled ? null : () => _pickDate(start: true),
+               ),
+-              const SizedBox(height: 8),
+-              AppSettingsNavigationGroup(
+-                children: [
+-                  AppSettingsNavigationRow(
+-                    title: _tr('С даты', 'From date'),
+-                    value: _dateLabel(_from),
+-                    compact: true,
+-                    onTap: _busy ? null : () => _pickDate(start: true),
+-                  ),
+-                  AppSettingsNavigationRow(
+-                    title: _tr('По дату включительно', 'Through date'),
+-                    value: _dateLabel(_through),
+-                    compact: true,
+-                    onTap: _busy ? null : () => _pickDate(start: false),
+-                  ),
+-                  AppSettingsNavigationRow(
+-                    title: _tr('Категория', 'Category'),
+-                    value:
+-                        _categoryName ?? _tr('Все категории', 'All categories'),
+-                    subtitle: _tr(
+-                      'Записи и планы, включая подкатегории',
+-                      'Records and plans, including subcategories',
+-                    ),
+-                    compact: true,
+-                    onTap: _busy ? null : _pickCategory,
+-                  ),
+-                ],
++              AppSettingsNavigationRow(
++                title: _tr('По дату', 'Through date'),
++                value: _dateLabel(_through),
++                compact: true,
++                onTap: disabled ? null : () => _pickDate(start: false),
++              ),
++              AppSettingsNavigationRow(
++                title: _tr('Категория', 'Category'),
++                value:
++                    (ownerCurrent ? _categoryName : null) ??
++                    _tr('Все категории', 'All categories'),
++                subtitle: _tr(
++                  'Записи и планы, включая подкатегории',
++                  'Records and plans, including subcategories',
++                ),
++                compact: true,
++                onTap: disabled ? null : _pickCategory,
+               ),
+               if (_from != null || _through != null)
+                 Align(
+                   alignment: Alignment.centerLeft,
+                   child: AppButton.ghost(
+                     label: _tr('Сбросить даты', 'Clear dates'),
+-                    onPressed: _busy
++                    onPressed: disabled
+                         ? null
+                         : () => _edit(() {
+                             _from = _through = null;
+@@ -500,16 +683,15 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+             ],
+           ),
+         ),
+-        const SizedBox(height: 12),
+         AppSettingsSectionCard(
+           title: _tr('Типы данных', 'Data types'),
+-          child: AppSettingsNavigationGroup(
++          child: Column(
+             children: [
+               for (final entry in labels.entries)
+                 AppSettingsControlRow(
+                   title: entry.value,
+                   value: _collections.contains(entry.key),
+-                  onChanged: _busy
++                  onChanged: disabled
+                       ? null
+                       : (enabled) => _edit(() {
+                           if (enabled) {
+@@ -522,7 +704,6 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+             ],
+           ),
+         ),
+-        const SizedBox(height: 12),
+         AppSettingsSectionCard(
+           title: _tr('Скачать файл', 'Download file'),
+           child: Column(
+@@ -530,12 +711,22 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+             children: [
+               Text(
+                 _tr(
+-                  'Выгружаются данные, уже сохранённые на сервере.',
+-                  'Exports include data already saved on the server.',
++                  'Только данные, сохранённые на сервере.',
++                  'Only data already saved on the server.',
+                 ),
+               ),
+               const SizedBox(height: 8),
+-              if (invalid || _error != null)
++              if (!ownerCurrent)
++                Semantics(
++                  liveRegion: true,
++                  child: Text(
++                    _tr(
++                      'Войдите в аккаунт для экспорта.',
++                      'Sign in to export.',
++                    ),
++                  ),
++                ),
++              if (invalid || (ownerCurrent && _error != null))
+                 Semantics(
+                   liveRegion: true,
+                   child: Text(
+@@ -561,29 +752,27 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+                     ].join('\n'),
+                   ),
+                 ),
+-              if (_saved != null)
++              if (ownerCurrent && _saved != null)
+                 Semantics(liveRegion: true, child: Text(_saved!)),
+               const SizedBox(height: 8),
+-              Wrap(
+-                spacing: 8,
+-                runSpacing: 8,
++              AppSettingsActionRow(
+                 children: [
+                   AppButton.primary(
+                     label: _tr('Подготовить экспорт', 'Prepare export'),
+-                    loading: _busy && result == null,
+-                    onPressed: _busy || invalid || _collections.isEmpty
++                    loading: ownerCurrent && _busy && result == null,
++                    onPressed: disabled || invalid || _collections.isEmpty
+                         ? null
+                         : _prepare,
+                   ),
+                   AppButton.secondary(
+                     label: _tr('Скачать CSV', 'Download CSV'),
+-                    onPressed: result == null || _busy
++                    onPressed: result == null || disabled
+                         ? null
+                         : () => _save('csv'),
+                   ),
+                   AppButton.secondary(
+                     label: _tr('Скачать JSON', 'Download JSON'),
+-                    onPressed: result == null || _busy
++                    onPressed: result == null || disabled
+                         ? null
+                         : () => _save('json'),
+                   ),
+@@ -597,89 +786,6 @@ class _LifeOsDataExportSectionState extends State<LifeOsDataExportSection> {
+   }
+ }
+ 
+-class _ExportCategoryDialog extends StatefulWidget {
+-  const _ExportCategoryDialog({
+-    required this.paths,
+-    required this.selected,
+-    required this.russian,
+-  });
+-  final Map<String, String> paths;
+-  final String? selected;
+-  final bool russian;
+-
+-  @override
+-  State<_ExportCategoryDialog> createState() => _ExportCategoryDialogState();
+-}
+-
+-class _ExportCategoryDialogState extends State<_ExportCategoryDialog> {
+-  final _search = TextEditingController();
+-  String _query = '';
+-
+-  @override
+-  void dispose() {
+-    _search.dispose();
+-    super.dispose();
+-  }
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    final options =
+-        [
+-              MapEntry('', widget.russian ? 'Все категории' : 'All categories'),
+-              ...(widget.paths.entries.toList()..sort(
+-                (a, b) =>
+-                    a.value.toLowerCase().compareTo(b.value.toLowerCase()),
+-              )),
+-            ]
+-            .where(
+-              (entry) =>
+-                  entry.key.isEmpty ||
+-                  entry.value.toLowerCase().contains(_query),
+-            )
+-            .toList();
+-    return AlertDialog(
+-      title: Text(widget.russian ? 'Категория' : 'Category'),
+-      content: SizedBox(
+-        width: 440,
+-        height: 330,
+-        child: Column(
+-          children: [
+-            AppTextField(
+-              controller: _search,
+-              variant: AppTextFieldVariant.search,
+-              hintText: widget.russian
+-                  ? 'Поиск категорий'
+-                  : 'Search categories',
+-              onChanged: (value) =>
+-                  setState(() => _query = value.trim().toLowerCase()),
+-            ),
+-            const SizedBox(height: 8),
+-            Expanded(
+-              child: ListView.builder(
+-                itemCount: options.length,
+-                itemBuilder: (context, index) {
+-                  final row = options[index];
+-                  return AppSettingsSelectionRow(
+-                    title: row.value,
+-                    selected: (widget.selected ?? '') == row.key,
+-                    onTap: () => Navigator.of(context).pop(row.key),
+-                  );
+-                },
+-              ),
+-            ),
+-          ],
+-        ),
+-      ),
+-      actions: [
+-        AppButton.ghost(
+-          label: widget.russian ? 'Отмена' : 'Cancel',
+-          onPressed: () => Navigator.of(context).pop(),
+-        ),
+-      ],
+-    );
+-  }
+-}
+-
+ /// Produce the same Excel-friendly CSV shape as the standalone export.
+ String lifeOsOwnDataCsv(Map<String, Object?> result) {
+   final collections = Map<String, Object?>.from(result['collections']! as Map);
+diff --git a/lib/shared/categories/picker/category_picker_contracts.dart b/lib/shared/categories/picker/category_picker_contracts.dart
+index a01bd6d..e65b439 100644
+--- a/lib/shared/categories/picker/category_picker_contracts.dart
++++ b/lib/shared/categories/picker/category_picker_contracts.dart
+@@ -45,6 +45,28 @@ abstract final class CategoryTreeSource {
+   }
+ }
+ 
++/// Instance-local read-only category snapshot for a picker. Its integer
++/// identities are view tokens owned by the caller, not persistent local IDs.
++/// This path never reads or mutates the globally wired category catalog.
++@immutable
++class CategoryTreeReadOnlySource {
++  const CategoryTreeReadOnlySource({
++    required this.roots,
++    required this.pathFromRoot,
++    required this.labelFor,
++    required this.searchLabelFor,
++    required this.isCurrent,
++    required this.validityChanges,
++  });
++
++  final List<CategoryRule> roots;
++  final List<int> Function(int) pathFromRoot;
++  final String Function(CategoryRule) labelFor;
++  final String Function(CategoryRule) searchLabelFor;
++  final bool Function() isCurrent;
++  final Listenable validityChanges;
++}
++
+ /// Narrow create/mutation surface for shared picker create UI.
+ abstract final class CategoryPickerActions {
+   /// Test hook — when set, bypasses [isCreateAllowed].
+diff --git a/lib/shared/categories/picker/category_tree_picker.dart b/lib/shared/categories/picker/category_tree_picker.dart
+index 7d86114..fc4562f 100644
+--- a/lib/shared/categories/picker/category_tree_picker.dart
++++ b/lib/shared/categories/picker/category_tree_picker.dart
+@@ -39,7 +39,9 @@ Future<CategoryTreeSheetResult?> showCategoryTreeSheet(
+   BuildContext context, {
+   int? initialCategoryId,
+   bool showAllCategoriesRow = false,
++  CategoryTreeReadOnlySource? readOnlySource,
+ }) {
++  if (readOnlySource?.isCurrent() == false) return Future.value(null);
+   return showModalBottomSheet<CategoryTreeSheetResult>(
+     context: context,
+     isScrollControlled: true,
+@@ -47,15 +49,18 @@ Future<CategoryTreeSheetResult?> showCategoryTreeSheet(
+     useSafeArea: true,
+     backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+     builder: (ctx) {
+-      final sheetHeight =
+-          (MediaQuery.sizeOf(ctx).height * 0.82).clamp(320.0, 720.0);
++      final sheetHeight = (MediaQuery.sizeOf(ctx).height * 0.82).clamp(
++        320.0,
++        720.0,
++      );
+       return Theme(
+         data: settingsNeutralTheme(ctx),
+         child: SizedBox(
+           height: sheetHeight,
+           child: _CategoryTreePickerSheet(
+-          initialCategoryId: initialCategoryId,
+-          showAllCategoriesRow: showAllCategoriesRow,
++            initialCategoryId: initialCategoryId,
++            showAllCategoriesRow: showAllCategoriesRow,
++            readOnlySource: readOnlySource,
+           ),
+         ),
+       );
+@@ -67,10 +72,12 @@ class _CategoryTreePickerSheet extends StatefulWidget {
+   const _CategoryTreePickerSheet({
+     required this.initialCategoryId,
+     required this.showAllCategoriesRow,
++    this.readOnlySource,
+   });
+ 
+   final int? initialCategoryId;
+   final bool showAllCategoriesRow;
++  final CategoryTreeReadOnlySource? readOnlySource;
+ 
+   @override
+   State<_CategoryTreePickerSheet> createState() =>
+@@ -80,6 +87,8 @@ class _CategoryTreePickerSheet extends StatefulWidget {
+ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+   late final TextEditingController _searchController;
+   StreamSubscription<List<CategoryRule>>? _catSub;
++  Timer? _snapshotValidityTimer;
++  bool _snapshotInvalidated = false;
+   String _query = '';
+ 
+   @override
+@@ -89,26 +98,65 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+     _searchController.addListener(() {
+       setState(() => _query = _searchController.text);
+     });
+-    _catSub = CategoryTreeSource.watchCategories().listen((_) {
+-      if (mounted) setState(() {});
+-    });
++    final readOnly = widget.readOnlySource;
++    if (readOnly == null) {
++      _catSub = CategoryTreeSource.watchCategories().listen((_) {
++        if (mounted) setState(() {});
++      });
++    } else {
++      readOnly.validityChanges.addListener(_snapshotChanged);
++      // The owner widget may disappear while its modal is still mounted.
++      // Poll only the supplied in-memory validity predicate while open.
++      _snapshotValidityTimer = Timer.periodic(
++        const Duration(milliseconds: 250),
++        (_) => _snapshotChanged(),
++      );
++      if (!readOnly.isCurrent()) {
++        WidgetsBinding.instance.addPostFrameCallback((_) => _snapshotChanged());
++      }
++    }
+   }
+ 
+   @override
+   void dispose() {
+     _catSub?.cancel();
++    _snapshotValidityTimer?.cancel();
++    widget.readOnlySource?.validityChanges.removeListener(_snapshotChanged);
+     _searchController.dispose();
+     super.dispose();
+   }
+ 
++  void _snapshotChanged() {
++    if (!mounted || widget.readOnlySource?.isCurrent() != false) return;
++    if (!_snapshotInvalidated) {
++      setState(() => _snapshotInvalidated = true);
++    }
++    // Do not pop a newer overlay. Even before dismissal, build hides the
++    // invalidated snapshot and all selection callbacks revalidate it.
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      if (mounted &&
++          widget.readOnlySource?.isCurrent() == false &&
++          ModalRoute.of(context)?.isCurrent == true) {
++        Navigator.of(context).pop();
++      }
++    });
++    WidgetsBinding.instance.ensureVisualUpdate();
++  }
++
+   List<CategoryRule> get _visibleRoots {
+-    final roots = CategoryTreeSource.childrenOf(null);
+-    return filterCategoryRootsForPickerSearch(roots, _query, _labelForRule);
++    final readOnly = widget.readOnlySource;
++    final roots = readOnly?.roots ?? CategoryTreeSource.childrenOf(null);
++    return filterCategoryRootsForPickerSearch(
++      roots,
++      _query,
++      readOnly?.searchLabelFor ?? _labelForRule,
++    );
+   }
+ 
+   bool get _hasSearchMatch => _visibleRoots.isNotEmpty;
+ 
+-  bool get _canCreate => categoryCreateFromPickerAllowed();
++  bool get _canCreate =>
++      widget.readOnlySource == null && categoryCreateFromPickerAllowed();
+ 
+   String? get _offlineCreateHint {
+     if (_canCreate) return null;
+@@ -119,6 +167,7 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+     String? initialName,
+     required CategoryPickerCreateTarget target,
+   }) async {
++    if (widget.readOnlySource != null) return;
+     final id = await showCreateCategoryFromPickerDialog(
+       context,
+       initialName: initialName,
+@@ -144,21 +193,31 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+   }
+ 
+   void _selectCategory(int id) {
++    if (_snapshotInvalidated || widget.readOnlySource?.isCurrent() == false)
++      return;
+     Navigator.of(context).pop(CategoryTreeSheetPicked(id));
+   }
+ 
++  void _selectAll() {
++    if (_snapshotInvalidated || widget.readOnlySource?.isCurrent() == false)
++      return;
++    Navigator.of(context).pop(CategoryTreeSheetAll());
++  }
++
+   @override
+   Widget build(BuildContext context) {
++    final readOnly = widget.readOnlySource;
++    if (_snapshotInvalidated || readOnly?.isCurrent() == false)
++      return const SizedBox.shrink();
+     final loc = currentLocale.value;
+     final roots = _visibleRoots;
+     final trimmedQuery = _query.trim();
+-    final showNamedCreate = trimmedQuery.isNotEmpty && !_hasSearchMatch;
+-    final offlineHint = _offlineCreateHint;
++    final showNamedCreate =
++        readOnly == null && trimmedQuery.isNotEmpty && !_hasSearchMatch;
++    final offlineHint = readOnly == null ? _offlineCreateHint : null;
+ 
+     return Padding(
+-      padding: EdgeInsets.only(
+-        bottom: MediaQuery.viewInsetsOf(context).bottom,
+-      ),
++      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+@@ -166,9 +225,9 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+             child: Text(
+               t(loc, 'category_label'),
+-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+-                fontWeight: FontWeight.w700,
+-              ),
++              style: Theme.of(
++                context,
++              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+             ),
+           ),
+           Padding(
+@@ -180,12 +239,13 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+               textCapitalization: TextCapitalization.sentences,
+             ),
+           ),
+-          categoryPickerCreateListTile(
+-            key: categoryPickerTopAddKey,
+-            label: t(loc, 'category_picker_add_root'),
+-            subtitle: offlineHint,
+-            onTap: _canCreate ? _onRootAddCategory : null,
+-          ),
++          if (readOnly == null)
++            categoryPickerCreateListTile(
++              key: categoryPickerTopAddKey,
++              label: t(loc, 'category_picker_add_root'),
++              subtitle: offlineHint,
++              onTap: _canCreate ? _onRootAddCategory : null,
++            ),
+           const Divider(height: 1),
+           Expanded(
+             child: ListView(
+@@ -195,58 +255,67 @@ class _CategoryTreePickerSheetState extends State<_CategoryTreePickerSheet> {
+                   ListTile(
+                     title: Text(t(loc, 'lists_filter_all')),
+                     leading: const Icon(Icons.filter_alt_off_rounded),
+-                    onTap: () =>
+-                        Navigator.of(context).pop(CategoryTreeSheetAll()),
++                    onTap: _selectAll,
+                   ),
+                 if (showNamedCreate)
+                   categoryPickerCreateListTile(
+                     key: const ValueKey<String>('category_picker_named_create'),
+-                    label: t(loc, 'category_picker_create_named')
+-                        .replaceFirst('%s', trimmedQuery),
++                    label: t(
++                      loc,
++                      'category_picker_create_named',
++                    ).replaceFirst('%s', trimmedQuery),
+                     subtitle: offlineHint,
+                     onTap: _canCreate
+                         ? () => unawaited(
+-                              _createCategory(
+-                                initialName: trimmedQuery,
+-                                target: const CategoryPickerCreateTarget.root(),
+-                              ),
+-                            )
++                            _createCategory(
++                              initialName: trimmedQuery,
++                              target: const CategoryPickerCreateTarget.root(),
++                            ),
++                          )
+                         : null,
+                   ),
+                 if (roots.isEmpty && !showNamedCreate)
+                   Padding(
+                     padding: const EdgeInsets.symmetric(vertical: 16),
+                     child: Text(
+-                      t(loc, 'category_picker_empty_hint'),
++                      t(
++                        loc,
++                        readOnly == null
++                            ? 'category_picker_empty_hint'
++                            : 'category_search_empty',
++                      ),
+                       textAlign: TextAlign.center,
+                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-                            color:
+-                                Theme.of(context).colorScheme.onSurfaceVariant,
+-                          ),
++                        color: Theme.of(context).colorScheme.onSurfaceVariant,
++                      ),
+                     ),
+                   )
+                 else
+                   CategoryTreeBody(
+                     roots: roots,
+                     selectedCategoryId: widget.initialCategoryId,
+-                    expandSelectionPath: false,
+-                    expandAll:
+-                        categoryPickerSearchExpandsFilteredTree(trimmedQuery),
++                    expandSelectionPath: readOnly != null,
++                    expandAll: categoryPickerSearchExpandsFilteredTree(
++                      trimmedQuery,
++                    ),
+                     onSelect: _selectCategory,
+                     showEditChrome: false,
+-                    showPickerCreateChrome: true,
++                    showPickerCreateChrome: readOnly == null,
+                     onPickerAddChild: _canCreate ? _onPickerAddChild : null,
++                    readOnlySource: readOnly,
+                   ),
+               ],
+             ),
+           ),
+-          const Divider(height: 1),
+-          categoryPickerCreateListTile(
+-            key: categoryPickerBottomAddKey,
+-            label: t(loc, 'category_picker_add_root'),
+-            subtitle: offlineHint,
+-            onTap: _canCreate ? _onRootAddCategory : null,
+-          ),
++          if (readOnly == null) ...[
++            const Divider(height: 1),
++            categoryPickerCreateListTile(
++              key: categoryPickerBottomAddKey,
++              label: t(loc, 'category_picker_add_root'),
++              subtitle: offlineHint,
++              onTap: _canCreate ? _onRootAddCategory : null,
++            ),
++          ],
+         ],
+       ),
+     );
+diff --git a/lib/shared/categories/tree/category_tree_body.dart b/lib/shared/categories/tree/category_tree_body.dart
+index a55317d..e020b83 100644
+--- a/lib/shared/categories/tree/category_tree_body.dart
++++ b/lib/shared/categories/tree/category_tree_body.dart
+@@ -14,8 +14,8 @@ const Duration _kTreeOpacityDuration = Duration(milliseconds: 80);
+ 
+ String _labelForRule(CategoryRule r) {
+   final loc = currentLocale.value;
+-  final raw =
+-      (r.localizedNames?[loc] ?? r.localizedNames?['en'] ?? r.name).trim();
++  final raw = (r.localizedNames?[loc] ?? r.localizedNames?['en'] ?? r.name)
++      .trim();
+   return localizeCategoryDbSegment(raw, loc);
+ }
+ 
+@@ -36,6 +36,7 @@ class CategoryTreeBody extends StatefulWidget {
+     this.onFullSettingsTap,
+     this.onAppearanceTap,
+     this.onAddChild,
++    this.readOnlySource,
+   });
+ 
+   final List<CategoryRule> roots;
+@@ -57,6 +58,7 @@ class CategoryTreeBody extends StatefulWidget {
+   final void Function(CategoryRule r)? onFullSettingsTap;
+   final void Function(CategoryRule r)? onAppearanceTap;
+   final void Function(CategoryRule parent)? onAddChild;
++  final CategoryTreeReadOnlySource? readOnlySource;
+ 
+   @override
+   State<CategoryTreeBody> createState() => _CategoryTreeBodyState();
+@@ -104,7 +106,9 @@ class _CategoryTreeBodyState extends State<CategoryTreeBody> {
+       return _allExpandableIds(widget.roots);
+     }
+     if (!widget.expandSelectionPath || selectedCategoryId == null) return {};
+-    final spine = CategoryTreeSource.pathFromRoot(selectedCategoryId);
++    final spine =
++        (widget.readOnlySource?.pathFromRoot ??
++        CategoryTreeSource.pathFromRoot)(selectedCategoryId);
+     if (spine.length <= 1) return {};
+     return spine.take(spine.length - 1).toSet();
+   }
+@@ -115,15 +119,21 @@ class _CategoryTreeBodyState extends State<CategoryTreeBody> {
+         _expandedIds.remove(id);
+         return;
+       }
+-      final spine = CategoryTreeSource.pathFromRoot(id);
+-      final ancestors =
+-          spine.length > 1 ? spine.take(spine.length - 1).toSet() : <int>{};
++      final spine =
++          (widget.readOnlySource?.pathFromRoot ??
++          CategoryTreeSource.pathFromRoot)(id);
++      final ancestors = spine.length > 1
++          ? spine.take(spine.length - 1).toSet()
++          : <int>{};
+       _expandedIds = {...ancestors, id};
+     });
+   }
+ 
+   @override
+   Widget build(BuildContext context) {
++    if (widget.readOnlySource?.isCurrent() == false) {
++      return const SizedBox.shrink();
++    }
+     return Column(
+       crossAxisAlignment: CrossAxisAlignment.stretch,
+       children: [
+@@ -133,16 +143,21 @@ class _CategoryTreeBodyState extends State<CategoryTreeBody> {
+             depth: 0,
+             selectedCategoryId: widget.selectedCategoryId,
+             checkedCategoryIds: widget.checkedCategoryIds,
+-            onCheckedChanged: widget.onCheckedChanged,
++            onCheckedChanged: widget.readOnlySource == null
++                ? widget.onCheckedChanged
++                : null,
+             expandedIds: _expandedIds,
+             onToggleExpand: _toggle,
+             onSelect: widget.onSelect,
+-            showEditChrome: widget.showEditChrome,
+-            showPickerCreateChrome: widget.showPickerCreateChrome,
++            showEditChrome:
++                widget.readOnlySource == null && widget.showEditChrome,
++            showPickerCreateChrome:
++                widget.readOnlySource == null && widget.showPickerCreateChrome,
+             onPickerAddChild: widget.onPickerAddChild,
+             onFullSettingsTap: widget.onFullSettingsTap,
+             onAppearanceTap: widget.onAppearanceTap,
+             onAddChild: widget.onAddChild,
++            readOnlySource: widget.readOnlySource,
+           ),
+       ],
+     );
+@@ -165,6 +180,7 @@ class _CategoryTreeNode extends StatelessWidget {
+     this.onFullSettingsTap,
+     this.onAppearanceTap,
+     this.onAddChild,
++    this.readOnlySource,
+   });
+ 
+   final CategoryRule rule;
+@@ -181,6 +197,7 @@ class _CategoryTreeNode extends StatelessWidget {
+   final void Function(CategoryRule r)? onFullSettingsTap;
+   final void Function(CategoryRule r)? onAppearanceTap;
+   final void Function(CategoryRule parent)? onAddChild;
++  final CategoryTreeReadOnlySource? readOnlySource;
+ 
+   @override
+   Widget build(BuildContext context) {
+@@ -192,8 +209,9 @@ class _CategoryTreeNode extends StatelessWidget {
+       selectedCategoryId: selectedCategoryId,
+       nodeId: rule.id,
+       depth: depth,
++      pathFromRoot: readOnlySource?.pathFromRoot,
+     );
+-    final label = _labelForRule(rule);
++    final label = (readOnlySource?.labelFor ?? _labelForRule)(rule);
+     final color = rule.colorOrDefault;
+     final isSelected = selectedCategoryId == rule.id;
+     final loc = currentLocale.value;
+@@ -243,24 +261,39 @@ class _CategoryTreeNode extends StatelessWidget {
+                 onTap: () => onSelect(rule.id),
+                 borderRadius: BorderRadius.circular(8),
+                 child: Padding(
+-                  padding:
+-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
++                  padding: const EdgeInsets.symmetric(
++                    vertical: 8,
++                    horizontal: 4,
++                  ),
+                   child: Row(
+                     children: [
+-                      CategoryGlyph(category: rule, color: color, size: 22),
++                      if (readOnlySource != null)
++                        CategorySvgIcon(
++                          selection: CategoryIconSelection(
++                            rule.iconKey?.isNotEmpty == true
++                                ? rule.iconKey!
++                                : 'folder',
++                            filled: rule.iconFilled,
++                          ),
++                          color: color,
++                          size: 22,
++                          semanticLabel: label,
++                        )
++                      else
++                        CategoryGlyph(category: rule, color: color, size: 22),
+                       const SizedBox(width: 8),
+                       Expanded(
+                         child: Text(
+                           label,
+                           maxLines: 2,
+                           overflow: TextOverflow.ellipsis,
+-                          style:
+-                              Theme.of(context).textTheme.titleSmall?.copyWith(
+-                                    fontWeight: isSelected
+-                                        ? FontWeight.w800
+-                                        : FontWeight.w600,
+-                                    color: isSelected ? scheme.primary : color,
+-                                  ),
++                          style: Theme.of(context).textTheme.titleSmall
++                              ?.copyWith(
++                                fontWeight: isSelected
++                                    ? FontWeight.w800
++                                    : FontWeight.w600,
++                                color: isSelected ? scheme.primary : color,
++                              ),
+                         ),
+                       ),
+                     ],
+@@ -341,6 +374,7 @@ class _CategoryTreeNode extends StatelessWidget {
+                     onFullSettingsTap: onFullSettingsTap,
+                     onAppearanceTap: onAppearanceTap,
+                     onAddChild: onAddChild,
++                    readOnlySource: readOnlySource,
+                   ),
+                 if (folderScopedAddRow != null) folderScopedAddRow,
+               ],
+diff --git a/test/settings_export_snapshot_test.dart b/test/settings_export_snapshot_test.dart
+new file mode 100644
+index 0000000..58b3207
+--- /dev/null
++++ b/test/settings_export_snapshot_test.dart
+@@ -0,0 +1,547 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:typed_data';
++
++import 'package:counter/core/theme.dart';
++import 'package:counter/core/widgets/app_button.dart';
++import 'package:counter/core/widgets/app_settings_layout.dart';
++import 'package:counter/data/database_service.dart';
++import 'package:counter/data/local_sync/sync_manager.dart';
++import 'package:counter/features/profile/menu/export_category_snapshot.dart';
++import 'package:counter/features/profile/menu/life_os_sync_status_page.dart';
++import 'package:counter/l10n/dictionary.dart';
++import 'package:counter/shared/categories/picker/category_picker_contracts.dart';
++import 'package:counter/shared/categories/tree/category_tree_body.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:http/http.dart' as http;
++import 'package:http/testing.dart';
++import 'package:pocketbase/pocketbase.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++const rootId = '000000000000008';
++const childId = 'pb-00-cHiLd0001';
++const archiveId = '000000000000009';
++const secondId = 'other-root';
++const ownerA = 'owner-one';
++
++Map<String, Object?> snapshot(String owner, {String rootName = 'Work'}) => {
++  'category_paths': {
++    rootId: rootName,
++    childId: '$rootName / Finance / Bills',
++    archiveId: '$rootName / Finance / Bills',
++    secondId: 'Personal',
++  },
++  'collections': {
++    'categories': [
++      {
++        'id': rootId,
++        'user_id': owner,
++        'name': rootName,
++        'parent_id': '',
++        'icon_key': 'folder',
++      },
++      {
++        'id': childId,
++        'user_id': owner,
++        'name': 'Finance / Bills',
++        'parent_id': rootId,
++        'icon_key': 'briefcase',
++      },
++      {
++        'id': archiveId,
++        'user_id': owner,
++        'name': 'Finance / Bills',
++        'parent_id': rootId,
++        'is_archived': true,
++      },
++      {'id': secondId, 'user_id': owner, 'name': 'Personal', 'parent_id': ''},
++    ],
++  },
++  'counts': {'categories': 4},
++};
++
++Map<String, Object?> prepared(String owner) => {
++  'category_paths': snapshot(owner)['category_paths'],
++  'collections': {
++    'records': [
++      {
++        'id': 'record',
++        'user_id': owner,
++        'category_link': childId,
++        'title': '=one',
++      },
++    ],
++  },
++  'counts': {'records': 1},
++  'scope': {'category': childId, 'from': '2026-03-03', 'to': '2026-03-03'},
++};
++
++class Request {
++  Request(this.from, this.through, this.category, this.collections);
++  final DateTime? from, through;
++  final String? category;
++  final Set<String> collections;
++}
++
++Future<void> settle(WidgetTester t) async {
++  await t.pump();
++  await t.pump(const Duration(milliseconds: 450));
++  await t.pump();
++}
++
++Future<void> mount(
++  WidgetTester t,
++  LifeOsDataExportSection section, {
++  double width = 390,
++  bool dark = false,
++}) async {
++  t.view.physicalSize = Size(width, 844);
++  t.view.devicePixelRatio = 1;
++  addTearDown(t.view.resetPhysicalSize);
++  addTearDown(t.view.resetDevicePixelRatio);
++  await t.pumpWidget(
++    MaterialApp(
++      theme: dark ? appDarkTheme : appLightTheme,
++      home: Scaffold(body: AppSettingsPageBody(children: [section])),
++    ),
++  );
++  await settle(t);
++  expect(t.takeException(), isNull);
++}
++
++Future<void> tapVisible(WidgetTester t, Finder f) async {
++  await t.ensureVisible(f);
++  await settle(t);
++  await t.tap(f);
++  await settle(t);
++}
++
++Finder row(String title) =>
++    find.widgetWithText(AppSettingsNavigationRow, title);
++Finder action(String title) => find.widgetWithText(AppButton, title);
++Finder dateInput() => find.descendant(
++  of: find.byKey(const ValueKey('omni-date-input')),
++  matching: find.byType(EditableText),
++);
++
++void main() {
++  setUp(() {
++    currentLocale.value = 'en';
++    SharedPreferences.setMockInitialValues({});
++    // Snapshot picker must not read the normal local catalog or call any
++    // mutation hook. These callbacks throw if the read-only contract regresses.
++    CategoryTreeSource.getChildrenOf = (_) =>
++        throw StateError('global catalog');
++    CategoryTreeSource.pathFromRootToLocalId = (_) =>
++        throw StateError('global path');
++    CategoryTreeSource.categoryStream = () => throw StateError('global stream');
++    CategoryPickerActions.createAllowedOverride = () =>
++        throw StateError('mutation availability');
++  });
++  tearDown(() {
++    CategoryTreeSource.getChildrenOf = null;
++    CategoryTreeSource.pathFromRootToLocalId = null;
++    CategoryTreeSource.categoryStream = null;
++    CategoryPickerActions.createAllowedOverride = null;
++  });
++
++  test(
++    'private view tokens map exact PB IDs and snapshot hierarchy, including archive',
++    () {
++      final s = ExportCategorySnapshot.fromExport(
++        snapshot(ownerA),
++        owner: ownerA,
++        russian: false,
++      );
++      final validity = ValueNotifier<int>(0);
++      addTearDown(validity.dispose);
++      final tree = s.source(isCurrent: () => true, validityChanges: validity);
++      final parent = s.tokenFor(rootId)!;
++      final child = s.tokenFor(childId)!;
++      final archived = s.tokenFor(archiveId)!;
++      expect({parent, child, archived}.length, 3);
++      expect(s.pocketIdFor(child), childId);
++      expect(s.pocketIdFor(archived), archiveId);
++      expect(s.pocketIdFor(parent), rootId);
++      expect(tree.pathFromRoot(child), [parent, child]);
++      expect(s.pathFor(childId), 'Work / Finance / Bills');
++      final work = tree.roots.singleWhere((r) => r.id == parent);
++      expect(work.backendRowId, isNull);
++      expect(
++        work.children!.map((c) => tree.labelFor(c)),
++        containsAll(['Finance / Bills', 'Finance / Bills · Archived']),
++      );
++      expect(work.children!.every((c) => c.backendRowId == null), isTrue);
++      expect(() => s.pocketIdFor(9876), throwsStateError);
++      expect(
++        () => ExportCategorySnapshot.fromExport(
++          snapshot('other-owner'),
++          owner: ownerA,
++          russian: false,
++        ),
++        throwsStateError,
++      );
++      final bad = snapshot(ownerA);
++      final rows = ((bad['collections'] as Map)['categories'] as List);
++      rows[1]['parent_id'] = 'not-in-snapshot';
++      expect(
++        () => ExportCategorySnapshot.fromExport(
++          bad,
++          owner: ownerA,
++          russian: false,
++        ),
++        throwsStateError,
++      );
++      rows[1]['parent_id'] = childId;
++      expect(
++        () => ExportCategorySnapshot.fromExport(
++          bad,
++          owner: ownerA,
++          russian: false,
++        ),
++        throwsStateError,
++      );
++      final duplicate = snapshot(ownerA);
++      ((duplicate['collections'] as Map)['categories'] as List).add({
++        'id': rootId,
++        'user_id': ownerA,
++      });
++      expect(
++        () => ExportCategorySnapshot.fromExport(
++          duplicate,
++          owner: ownerA,
++          russian: false,
++        ),
++        throwsStateError,
++      );
++    },
++  );
++
++  testWidgets(
++    'actual category tree: expand, nested search, archived, exact string, cancel, all',
++    (t) async {
++      final owner = ValueNotifier<String?>(ownerA);
++      addTearDown(owner.dispose);
++      final calls = <Request>[];
++      final saved = <String, Uint8List>{};
++      await mount(
++        t,
++        LifeOsDataExportSection(
++          ownerId: () => owner.value,
++          ownerChanges: owner,
++          load:
++              ({fromDay, throughDay, categoryId, required collections}) async {
++                calls.add(
++                  Request(fromDay, throughDay, categoryId, collections),
++                );
++                return collections.length == 1 &&
++                        collections.contains('categories')
++                    ? snapshot(owner.value!)
++                    : prepared(owner.value!);
++              },
++          save: (extension, bytes) async {
++            saved[extension] = bytes;
++            return true;
++          },
++        ),
++      );
++      final prepare = action('Prepare export');
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNull);
++      await tapVisible(t, row('Category'));
++      expect(find.byType(CategoryTreeBody), findsOneWidget);
++      expect(find.text('Add root category'), findsNothing);
++      expect(find.text('Finance / Bills'), findsNothing);
++      final expand = find.descendant(
++        of: find.byType(CategoryTreeBody),
++        matching: find.byIcon(Icons.chevron_right_rounded),
++      );
++      expect(expand, findsOneWidget);
++      await tapVisible(t, expand);
++      expect(find.text('Finance / Bills'), findsOneWidget);
++      expect(find.text('Finance / Bills · Archived'), findsOneWidget);
++      final search = find.descendant(
++        of: find.byType(BottomSheet),
++        matching: find.byType(EditableText),
++      );
++      await t.enterText(search, 'work / finance');
++      await settle(t);
++      expect(find.text('Finance / Bills'), findsOneWidget);
++      expect(find.text('Personal'), findsNothing);
++      await tapVisible(t, find.text('Finance / Bills · Archived'));
++      expect(find.text('Work / Finance / Bills'), findsOneWidget);
++      await tapVisible(t, prepare);
++      expect(calls.last.category, archiveId);
++      expect(calls.last.collections, {'records', 'categories', 'tags'});
++      expect(find.text('Records: 1'), findsOneWidget);
++      await tapVisible(t, action('Download CSV'));
++      await tapVisible(t, action('Download JSON'));
++      expect(
++        saved['csv']!,
++        orderedEquals(utf8.encode(lifeOsOwnDataCsv(prepared(ownerA)))),
++      );
++      expect(jsonDecode(utf8.decode(saved['json']!)), prepared(ownerA));
++      await tapVisible(t, row('Category'));
++      expect(find.text('Finance / Bills · Archived'), findsOneWidget);
++      // Cancel by route Back; no mutation or new preparation.
++      await t.binding.handlePopRoute();
++      await settle(t);
++      expect(find.text('Work / Finance / Bills'), findsOneWidget);
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNotNull);
++      await tapVisible(t, row('Category'));
++      await tapVisible(
++        t,
++        find.descendant(
++          of: find.byType(BottomSheet),
++          matching: find.text('All categories'),
++        ),
++      );
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNull);
++      await tapVisible(t, prepare);
++      expect(calls.last.category, isNull);
++      await t.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'profile date default, canonical manual input, invalid interval, cancel, clear, types invalidation',
++    (t) async {
++      final calls = <Request>[];
++      await mount(
++        t,
++        LifeOsDataExportSection(
++          ownerId: () => ownerA,
++          profileToday: () => DateTime(2026, 3, 2),
++          load:
++              ({fromDay, throughDay, categoryId, required collections}) async {
++                calls.add(
++                  Request(fromDay, throughDay, categoryId, collections),
++                );
++                return prepared(ownerA);
++              },
++        ),
++      );
++      Future<void> pick(String label, String date) async {
++        await tapVisible(t, row(label));
++        expect(find.byType(CalendarDatePicker), findsOneWidget);
++        expect(find.byKey(const ValueKey('omni-time-input')), findsNothing);
++        await t.enterText(dateInput(), date);
++        await settle(t);
++        await tapVisible(t, find.byKey(const ValueKey('omni-picker-submit')));
++      }
++
++      await tapVisible(t, row('From date'));
++      expect(t.widget<EditableText>(dateInput()).controller.text, '03/02/2026');
++      await t.enterText(dateInput(), '03/03/2026');
++      await settle(t);
++      await tapVisible(t, find.byKey(const ValueKey('omni-picker-submit')));
++      await pick('Through date', '03/01/2026');
++      expect(find.text('Start date is after end date.'), findsOneWidget);
++      expect(t.widget<AppButton>(action('Prepare export')).onPressed, isNull);
++      await pick('Through date', '03/03/2026');
++      await tapVisible(t, action('Prepare export'));
++      expect(calls.last.from, DateTime(2026, 3, 3));
++      expect(calls.last.through, DateTime(2026, 3, 3));
++      expect(calls.last.collections, {'records', 'categories', 'tags'});
++      await tapVisible(t, row('From date'));
++      expect(t.widget<EditableText>(dateInput()).controller.text, '03/03/2026');
++      await t.enterText(dateInput(), '03/09/2026');
++      await settle(t);
++      await tapVisible(t, find.text('Cancel').last);
++      expect(t.widget<AppButton>(action('Download JSON')).onPressed, isNotNull);
++      await tapVisible(t, action('Clear dates'));
++      expect(t.widget<AppButton>(action('Download JSON')).onPressed, isNull);
++      await tapVisible(t, action('Prepare export'));
++      expect(calls.last.from, isNull);
++      expect(calls.last.through, isNull);
++      for (final label in ['Records', 'Categories', 'Tags']) {
++        await tapVisible(t, find.widgetWithText(AppSettingsControlRow, label));
++      }
++      expect(t.widget<AppButton>(action('Prepare export')).onPressed, isNull);
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNull);
++      await t.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'snapshot revoked on owner change and rejects late load/rapid re-login',
++    (t) async {
++      final owner = ValueNotifier<String?>(ownerA);
++      addTearDown(owner.dispose);
++      Completer<Map<String, Object?>>? held;
++      bool delay = false;
++      int saves = 0;
++      await mount(
++        t,
++        LifeOsDataExportSection(
++          ownerId: () => owner.value,
++          ownerChanges: owner,
++          load:
++              ({fromDay, throughDay, categoryId, required collections}) async {
++                if (delay)
++                  return (held = Completer<Map<String, Object?>>()).future;
++                return collections.length == 1 &&
++                        collections.contains('categories')
++                    ? snapshot(
++                        owner.value!,
++                        rootName: owner.value == ownerA
++                            ? 'Private A'
++                            : 'Private B',
++                      )
++                    : prepared(owner.value!);
++              },
++          save: (_, __) async {
++            saves++;
++            return true;
++          },
++        ),
++      );
++      await tapVisible(t, row('Category'));
++      expect(find.text('Private A'), findsOneWidget);
++      owner.value = 'owner-two';
++      await settle(t);
++      expect(find.text('Private A'), findsNothing);
++      expect(find.byType(CategoryTreeBody), findsNothing);
++      await tapVisible(t, row('Category'));
++      expect(find.text('Private B'), findsOneWidget);
++      await t.binding.handlePopRoute();
++      await settle(t);
++      await t.ensureVisible(row('Category'));
++      await settle(t);
++      delay = true;
++      await t.tap(row('Category'));
++      await t.pump();
++      expect(held, isNotNull);
++      owner.value = null;
++      owner.value = 'owner-two';
++      held!.complete(snapshot('owner-two', rootName: 'Old session private'));
++      await settle(t);
++      expect(find.text('Old session private'), findsNothing);
++      expect(find.byType(CategoryTreeBody), findsNothing);
++      delay = false;
++      await tapVisible(t, action('Prepare export'));
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNotNull);
++      owner.value = null;
++      await settle(t);
++      expect(find.text('Records: 1'), findsNothing);
++      expect(t.widget<AppButton>(action('Download CSV')).onPressed, isNull);
++      expect(saves, 0);
++      await t.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'same-owner category snapshot refresh and foreign snapshot rejection',
++    (t) async {
++      var name = 'Snapshot one';
++      var foreign = false;
++      final calls = <Request>[];
++      await mount(
++        t,
++        LifeOsDataExportSection(
++          ownerId: () => ownerA,
++          load:
++              ({fromDay, throughDay, categoryId, required collections}) async {
++                calls.add(
++                  Request(fromDay, throughDay, categoryId, collections),
++                );
++                return collections.length == 1 &&
++                        collections.contains('categories')
++                    ? snapshot(
++                        foreign ? 'foreign-owner' : ownerA,
++                        rootName: name,
++                      )
++                    : prepared(ownerA);
++              },
++        ),
++      );
++      await tapVisible(t, row('Category'));
++      expect(find.text('Snapshot one'), findsOneWidget);
++      await t.binding.handlePopRoute();
++      await settle(t);
++      name = 'Snapshot two';
++      await tapVisible(t, row('Category'));
++      expect(find.text('Snapshot one'), findsNothing);
++      expect(find.text('Snapshot two'), findsOneWidget);
++      await tapVisible(t, find.text('Snapshot two'));
++      await tapVisible(t, action('Prepare export'));
++      expect(calls.last.category, rootId);
++      foreign = true;
++      await tapVisible(t, row('Category'));
++      expect(find.byType(CategoryTreeBody), findsNothing);
++      expect(
++        find.text('Could not load categories. Try again.'),
++        findsOneWidget,
++      );
++      // Previous valid selection is preserved; no implicit selection of foreign
++      // data or broadening from a scoped category to all categories.
++      expect(find.text('Snapshot two'), findsOneWidget);
++      await t.pumpWidget(const SizedBox.shrink());
++    },
++  );
++
++  testWidgets(
++    'authoritative auth store loss closes snapshot even if profile alias is stale',
++    (t) async {
++      final db = DatabaseService.instance;
++      const alias = 'business-alias';
++      String token() =>
++          'fixture.${base64Url.encode(utf8.encode(jsonEncode({'exp': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000})))}.unused';
++      bool networkAttempted = false;
++      await http.runWithClient(
++        () async {
++          await t.runAsync(() async {
++            await db.ensurePocketBaseReady(verifyReachability: false);
++            await SyncManager.instance.dispose();
++            db.currentProfileId = alias;
++            db.pocketBase.authStore.save(
++              token(),
++              RecordModel.fromJson({'id': ownerA, 'user_id': alias}),
++            );
++          });
++          try {
++            await mount(
++              t,
++              LifeOsDataExportSection(
++                load:
++                    ({
++                      fromDay,
++                      throughDay,
++                      categoryId,
++                      required collections,
++                    }) async => snapshot(
++                      ownerA,
++                      rootName: 'Authorized private snapshot',
++                    ),
++              ),
++            );
++            await tapVisible(t, row('Category'));
++            expect(find.text('Authorized private snapshot'), findsOneWidget);
++            db.pocketBase.authStore.clear();
++            // Keep UI profile stale on purpose.
++            expect(db.currentProfileId, alias);
++            await settle(t);
++            expect(find.text('Authorized private snapshot'), findsNothing);
++            expect(find.byType(CategoryTreeBody), findsNothing);
++            expect(
++              t.widget<AppButton>(action('Prepare export')).onPressed,
++              isNull,
++            );
++            expect(networkAttempted, isFalse);
++          } finally {
++            await t.pumpWidget(const SizedBox.shrink());
++            await t.runAsync(() async {
++              db.pocketBase.authStore.clear();
++              db.currentProfileId = null;
++              await SyncManager.instance.dispose();
++            });
++          }
++        },
++        () => MockClient((_) async {
++          networkAttempted = true;
++          return http.Response('{}', 400);
++        }),
++      );
++    },
++  );
++}

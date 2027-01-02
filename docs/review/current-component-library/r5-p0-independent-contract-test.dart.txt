@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:counter/core/theme.dart';
+import 'package:counter/core/widgets/chip_component.dart';
+import 'package:counter/core/widgets/plan_card.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_time_task_card.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_card_controls.dart';
+import 'package:counter/core/widgets/plan_time_task_card/plan_card_progress.dart';
+import 'package:counter/core/widgets/timezone_quick_picker.dart';
+import 'package:counter/features/shared/edit_sheet/editor_v45_chrome.dart';
+import 'package:counter/component_library_main.dart' as catalog;
+import 'package:counter/shared/categories/presentation/plan_category_lookup.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+void main() {
+  Future<void> stand(WidgetTester t, String name,{double width=390}) async {
+    t.view.physicalSize=Size(width,900);t.view.devicePixelRatio=1;
+    PlanCategoryLookup.resolve=(id)=>PlanCategoryPresentation(color:Colors.blue,breadcrumbPath:'Категория $id');
+    await t.pumpWidget(MaterialApp(
+      theme:appLightTheme,locale:const Locale('ru'),supportedLocales:const [Locale('ru'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,
+      home:Scaffold(body:Align(alignment:Alignment.topCenter,child:SizedBox(width:width>900?640:width,child:ListView(padding:const EdgeInsets.all(14),children:[catalog.Story(key:ValueKey(name),name:name)]))))));
+    await t.pump(const Duration(milliseconds:300));
+  }
+  Future<void> close(WidgetTester t) async {
+    expect(t.takeException(),isNull);await t.pumpWidget(const SizedBox.shrink());await t.pump();
+    t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();PlanCategoryLookup.resolve=null;
+  }
+  Future<void> choose(WidgetTester t,String label,String value) async {
+    final selector=t.widget<catalog.PlaygroundSelector>(find.byWidgetPredicate((w)=>w is catalog.PlaygroundSelector&&w.label==label));
+    expect(selector.options,contains(value));selector.onChanged(value);
+    await t.pump(const Duration(milliseconds:350));
+  }
+  Future<void> flag(WidgetTester t,String label,bool value)async{
+    final row=find.byWidgetPredicate((w)=>w is catalog.PlaygroundRow&&w.label==label);
+    final sw=t.widget<Switch>(find.descendant(of:row,matching:find.byType(Switch)));
+    sw.onChanged!(value);await t.pump(const Duration(milliseconds:350));
+  }
+  testWidgets('PlanCard actual list and bounded timeline constructor properties', (t)async{
+    await stand(t,'PlanCard');
+    PlanCard card()=>t.widget<PlanCard>(find.byType(PlanCard).first);
+    expect(card().timelineBlock,false);expect(card().planTrackedSeconds,900);
+    await flag(t,'Выполнено',true);await flag(t,'Режим выбора',true);await flag(t,'Выбран',false);
+    expect(card().displayIsDone,true);expect(card().selectMode,true);expect(card().isSelected,false);
+    await choose(t,'Уже выполнено','90');await choose(t,'Оценка','none');
+    expect(card().planTrackedSeconds,5400);expect(card().planEstimatedSeconds,isNull);
+    await choose(t,'Поверхность','timeline');await choose(t,'Высота','75');
+    expect(card().timelineBlock,true);expect(card().timelineBlockHeightPx,75);
+    final actual=t.widget<PlanTimeTaskCard>(find.byType(PlanTimeTaskCard).first);
+    expect(actual.timelineVisualDensity,PlanTimeCardVisualDensity.small);
+    expect(actual.timelineFillHeight,true);
+    await flag(t,'Конфликт времени',true);
+    expect(card().timelineScheduleConflict,true);await close(t);
+  });
+  testWidgets('direct PlanTimeTaskCard surface, density and independent selection', (t)async{
+    await stand(t,'PlanTimeTaskCard',width:1440);
+    PlanTimeTaskCard card()=>t.widget<PlanTimeTaskCard>(find.byType(PlanTimeTaskCard).first);
+    await choose(t,'Поверхность','calendar');await choose(t,'Плотность','large');
+    expect(card().surface,PlanCardSurface.calendar);expect(card().density,PlanTimeTaskCardDensity.large);
+    await flag(t,'Кнопка меню',false);expect(card().onOpenMenu,isNull);
+    await flag(t,'Выполняется',true);expect(card().highlightAsRunning,true);
+    await flag(t,'Изменение статуса',false);expect(card().toggleDoneEnabled,false);
+    await choose(t,'Категория','2');expect(card().task.categoryId,2);
+    await close(t);
+  });
+  testWidgets('checkbox done and selected are independent; disabled selection callback', (t)async{
+    await stand(t,'PlanCardCheckbox');
+    PlanCardCheckbox box()=>t.widget<PlanCardCheckbox>(find.byType(PlanCardCheckbox).first);
+    await flag(t,'Выполнено',true);await flag(t,'Режим выбора',true);
+    expect(box().displayIsDone,true);expect(box().isSelected,false);
+    await flag(t,'Выбран',true);expect(box().isSelected,true);
+    await flag(t,'Доступен',false);expect(box().onSelectToggle,isNull);
+    expect(box().toggleDoneEnabled,false);
+    await close(t);
+  });
+  testWidgets('progress row has no fabricated running property; progress slot supports running',(t)async{
+    await stand(t,'PlanCardProgressRow');
+    expect(find.text('Выполняется'),findsNothing);
+    await choose(t,'Уже выполнено','120');await choose(t,'Оценка','60');
+    await flag(t,'Компактный',true);await flag(t,'Показывать полосу',true);
+    final row=t.widget<PlanCardProgressRow>(find.byType(PlanCardProgressRow).first);
+    expect(row.trackedSeconds,7200);expect(row.estimatedSeconds,3600);expect(row.compact,true);expect(row.alwaysShowTrack,true);
+    await close(t);
+    await stand(t,'PlanCardProgressSlot');
+    await flag(t,'Выполняется',true);await choose(t,'Оценка','none');
+    final slot=t.widget<PlanCardProgressSlot>(find.byType(PlanCardProgressSlot).first);
+    expect(slot.isRunning,true);expect(slot.planEstimatedSeconds,isNull);
+    await close(t);
+  });
+  testWidgets('category chip uses actual mode variant icon and callback instead of fake visibility flag',(t)async{
+    await stand(t,'CategoryChip');
+    expect(find.text('Показывать иконку'),findsNothing);
+    CategoryChip chip()=>t.widget<CategoryChip>(find.byType(CategoryChip).first);
+    final icon=chip().icon;
+    await choose(t,'Иконка','home');expect(chip().icon,isNot(icon));
+    await choose(t,'Режим','iconCircle');await choose(t,'Вариант','largePicker');
+    expect(chip().mode,CategoryDisplayMode.iconCircle);expect(chip().variant,CategoryChipVariant.largePicker);
+    await flag(t,'Доступен',false);await flag(t,'Компактное размещение',true);
+    expect(chip().onTap,isNull);expect(chip().compactGlyphLayout,true);
+    await close(t);
+  });
+  testWidgets('timezone enabled and collapsible actual property, touch through flag',(t)async{
+    await stand(t,'TimezonePickerField');
+    final findRow=find.byWidgetPredicate((w)=>w is catalog.PlaygroundRow&&w.label=='Доступен');
+    final switchFinder=find.descendant(of:findRow,matching:find.byType(Switch));
+    await t.ensureVisible(switchFinder);await t.tap(switchFinder);await t.pump();
+    expect(t.widget<TimezonePickerField>(find.byType(TimezonePickerField).first).enabled,false);
+    await close(t);
+    await stand(t,'EditorV45Collapsible');
+    await flag(t,'Свернутый',true);expect(t.widget<EditorV45Collapsible>(find.byType(EditorV45Collapsible).first).collapsed,true);
+    await flag(t,'Свернутый',false);expect(t.widget<EditorV45Collapsible>(find.byType(EditorV45Collapsible).first).collapsed,false);
+    await close(t);
+  });
+  testWidgets('editor time card displays actual absent/end locked/running properties',(t)async{
+    await stand(t,'EditorV45TimeCard');
+    await flag(t,'Начало задано',false);await flag(t,'Окончание задано',false);
+    await flag(t,'Изменять окончание',false);await flag(t,'Дата по умолчанию',false);
+    final cell=t.widget<EditorV45TimeCard>(find.byType(EditorV45TimeCard).first);
+    expect(cell.start,isNull);expect(cell.end,isNull);expect(cell.onEnd,isNull);expect(cell.fallbackDate,isNull);
+    await close(t);
+  });
+}

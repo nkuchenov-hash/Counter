@@ -1,0 +1,5450 @@
+{
+  "reorder": {
+    "title": "Перетаскивание",
+    "level": "Молекулы",
+    "representative": "AppHoldToReorderListener",
+    "rows": [
+      {
+        "name": "AppHoldToReorderListener",
+        "source": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+        "declLine": 32,
+        "usage": "live-app",
+        "routes": [
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/paths/widgets/path_stage_card.dart",
+          "line": 136,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PathStageCardState.build",
+          "to": "AppHoldToReorderListener"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:190,child:ReorderableListView(buildDefaultDragHandles:false,onReorder:(a,b)=>setState((){if(b>a)b--;orderItems.insert(b,orderItems.removeAt(a));}),children:[for(var i=0;i<orderItems.length;i++)AppHoldToReorderListener(key:ValueKey(orderItems[i]),index:i,child:ListTile(title:Text(orderItems[i])))]));",
+          "line": 454
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppHoldToReorderListener({\n    super.key,\n    required super.index,\n    required super.child,\n    this.delay = kAppHoldToReorderDelay,\n  })",
+          "params": [
+            "key",
+            "index",
+            "child",
+            "delay"
+          ],
+          "line": 34
+        },
+        "caseArgs": {
+          "key": "ValueKey(orderItems[i])",
+          "index": "i",
+          "child": "ListTile(title:Text(orderItems[i]))"
+        },
+        "unpassedParams": [
+          "delay"
+        ]
+      },
+      {
+        "name": "AppReorderHandle",
+        "source": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+        "declLine": 127,
+        "usage": "live-app",
+        "routes": [
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+          "line": 105,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "AppReorderableList.build",
+          "to": "AppReorderHandle"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:100,child:ReorderableListView(onReorder:(_,__) {},buildDefaultDragHandles:false,children:[for(var i=0;i<2;i++)ListTile(key:ValueKey(i),title:Text('Строка ${i+1}'),trailing:AppReorderHandle(index:i,tooltip:'Переместить'))]));",
+          "line": 466
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppReorderHandle({\n    super.key,\n    required this.index,\n    required this.tooltip,\n  })",
+          "params": [
+            "key",
+            "index",
+            "tooltip"
+          ],
+          "line": 129
+        },
+        "caseArgs": {
+          "index": "i",
+          "tooltip": "'Переместить'"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppPhysicalDragVisual",
+        "source": "lib/core/widgets/life_card.dart",
+        "declLine": 63,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/planning/widgets/planning_list_helpers.dart",
+          "line": 15,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "planningReorderProxyDecorator",
+          "to": "AppPhysicalDragVisual"
+        },
+        "actualCase": {
+          "code": "return AppPhysicalDragVisual(phase:AppPhysicalCardPhase.values.byName(phase),progress:level,child:const AppSettingsGridCard(title:'Карточка',child:Text('Пример содержимого')));",
+          "line": 455
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppPhysicalDragVisual({\n    super.key,\n    required this.phase,\n    required this.progress,\n    required this.child,\n    this.verticalVelocity = 0,\n    this.resizeAlignment = Alignment.center,\n    this.borderRadius = const BorderRadius.all(Radius.circular(12)),\n  })",
+          "params": [
+            "key",
+            "phase",
+            "progress",
+            "child",
+            "verticalVelocity",
+            "resizeAlignment",
+            "borderRadius"
+          ],
+          "line": 66
+        },
+        "caseArgs": {
+          "phase": "AppPhysicalCardPhase.values.byName(phase)",
+          "progress": "level",
+          "child": "const AppSettingsGridCard(title:'Карточка',child:Text('Пример содержимого'))"
+        },
+        "unpassedParams": [
+          "borderRadius",
+          "resizeAlignment",
+          "verticalVelocity"
+        ]
+      }
+    ]
+  },
+  "AppReorderableList": {
+    "title": "Перетаскиваемый список",
+    "level": "Организмы",
+    "representative": "AppReorderableList",
+    "rows": [
+      {
+        "name": "AppReorderableList",
+        "source": "lib/core/widgets/mouse_drag_scroll_behavior.dart",
+        "declLine": 55,
+        "usage": "live-app",
+        "routes": [
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/paths/paths_page.dart",
+          "line": 905,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PathsPageState._pathDetail",
+          "to": "AppReorderableList"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:190,child:AppReorderableList(itemCount:orderItems.length,itemKeyBuilder:(i)=>ValueKey(orderItems[i]),itemBuilder:(_,i,handle)=>ListTile(title:Text(orderItems[i]),trailing:handle),onReorder:(a,b)=>setState((){if(b>a)b--;orderItems.insert(b,orderItems.removeAt(a));}),dragLabelBuilder:(i)=>'Переместить ${orderItems[i]}'));",
+          "line": 453
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppReorderableList({\n    super.key,\n    required this.itemCount,\n    required this.itemKeyBuilder,\n    required this.itemBuilder,\n    required this.onReorder,\n    required this.dragLabelBuilder,\n    this.dragHandleBuilder,\n    this.header,\n    this.footer,\n    this.padding = EdgeInsets.zero,\n    this.spacing = 8,\n    this.physics,\n    this.primary,\n    this.shrinkWrap = false,\n    this.onReorderStart,\n    this.onReorderEnd,\n  })",
+          "params": [
+            "key",
+            "itemCount",
+            "itemKeyBuilder",
+            "itemBuilder",
+            "onReorder",
+            "dragLabelBuilder",
+            "dragHandleBuilder",
+            "header",
+            "footer",
+            "padding",
+            "spacing",
+            "physics",
+            "primary",
+            "shrinkWrap",
+            "onReorderStart",
+            "onReorderEnd"
+          ],
+          "line": 57
+        },
+        "caseArgs": {
+          "itemCount": "orderItems.length",
+          "itemKeyBuilder": "(i)=>ValueKey(orderItems[i])",
+          "itemBuilder": "(_,i,handle)=>ListTile(title:Text(orderItems[i]),trailing:handle)",
+          "onReorder": "(a,b)=>setState((){if(b>a)b--;orderItems.insert(b,orderItems.removeAt(a));})",
+          "dragLabelBuilder": "(i)=>'Переместить ${orderItems[i]}'"
+        },
+        "unpassedParams": [
+          "dragHandleBuilder",
+          "footer",
+          "header",
+          "onReorderEnd",
+          "onReorderStart",
+          "padding",
+          "physics",
+          "primary",
+          "shrinkWrap",
+          "spacing"
+        ]
+      }
+    ]
+  },
+  "icon": {
+    "title": "Иконка",
+    "level": "Атомы",
+    "representative": "CategorySvgIcon",
+    "rows": [
+      {
+        "name": "CategoryGlyph",
+        "source": "lib/core/category_icon_system.dart",
+        "declLine": 765,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Заметки",
+          "Категории",
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 640,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CategoriesPageState._row",
+          "to": "CategoryGlyph"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const CategoryGlyph({super.key, required this.category,\n    this.size = 24, this.color, this.selected = false})",
+          "params": [
+            "key",
+            "category",
+            "size",
+            "color",
+            "selected"
+          ],
+          "line": 795
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "category",
+          "color",
+          "selected",
+          "size"
+        ]
+      },
+      {
+        "name": "AppTimezoneIcon",
+        "source": "lib/core/widgets/app_timezone_icon.dart",
+        "declLine": 6,
+        "usage": "live-app",
+        "routes": [
+          "Профиль",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/timezone_quick_picker.dart",
+          "line": 152,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimezonePickerField.build",
+          "to": "AppTimezoneIcon"
+        },
+        "actualCase": {
+          "code": "return AppTimezoneIcon(timezoneKey:AppTimezoneIconKey.values.byName(tzIcon),size:iconSize);",
+          "line": 426
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppTimezoneIcon({\n    required this.timezoneKey,\n    this.size = 32,\n    this.color,\n    super.key,\n  })",
+          "params": [
+            "timezoneKey",
+            "size",
+            "color",
+            "key"
+          ],
+          "line": 8
+        },
+        "caseArgs": {
+          "timezoneKey": "AppTimezoneIconKey.values.byName(tzIcon)",
+          "size": "iconSize"
+        },
+        "unpassedParams": [
+          "color"
+        ]
+      },
+      {
+        "name": "CategorySvgIcon",
+        "source": "lib/core/category_icon_system.dart",
+        "declLine": 729,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Заметки",
+          "Категории",
+          "Пути",
+          "Настройки"
+        ],
+        "proof": {
+          "file": "lib/core/category_icon_system.dart",
+          "line": 782,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "CategoryGlyph.build",
+          "to": "CategorySvgIcon"
+        },
+        "actualCase": {
+          "code": "return CategorySvgIcon(selection:CategoryIconSelection(iconKey,filled:selected),size:iconSize);",
+          "line": 442
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const CategorySvgIcon({super.key, required this.selection,\n    this.size = 24, this.color, this.semanticLabel})",
+          "params": [
+            "key",
+            "selection",
+            "size",
+            "color",
+            "semanticLabel"
+          ],
+          "line": 758
+        },
+        "caseArgs": {
+          "selection": "CategoryIconSelection(iconKey,filled:selected)",
+          "size": "iconSize"
+        },
+        "unpassedParams": [
+          "color",
+          "semanticLabel"
+        ]
+      },
+      {
+        "name": "PlanCardRecurringGlyph",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 272,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+          "line": 428,
+          "kind": "instantiate",
+          "guards": [
+            "if element hasRepeat"
+          ],
+          "from": "PlanCardTitleRow.build",
+          "to": "PlanCardRecurringGlyph"
+        },
+        "actualCase": {
+          "code": "return PlanCardRecurringGlyph(displayIsDone:selected);",
+          "line": 436
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardRecurringGlyph({this.displayIsDone = false})",
+          "params": [
+            "displayIsDone"
+          ],
+          "line": 281
+        },
+        "caseArgs": {
+          "displayIsDone": "selected"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "PlanCardWatermark",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+        "declLine": 139,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 465,
+          "kind": "instantiate",
+          "guards": [
+            "if element showWatermark"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "PlanCardWatermark"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PlanCardWatermark({\n    required this.icon,\n    required this.color,\n    required this.density,\n    required this.cardWidth,\n    required this.cardHeight,\n    this.liftForTimeView = false,\n  })",
+          "params": [
+            "icon",
+            "color",
+            "density",
+            "cardWidth",
+            "cardHeight",
+            "liftForTimeView"
+          ],
+          "line": 150
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "cardHeight",
+          "cardWidth",
+          "color",
+          "density",
+          "icon",
+          "liftForTimeView"
+        ]
+      }
+    ]
+  },
+  "EagerDayContentStrip": {
+    "title": "Лента дней",
+    "level": "Организмы",
+    "representative": "EagerDayContentStrip",
+    "rows": [
+      {
+        "name": "EagerDayContentStrip",
+        "source": "lib/core/widgets/day_content_strip.dart",
+        "declLine": 81,
+        "usage": "live-app",
+        "routes": [
+          "Записи"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_view.dart",
+          "line": 593,
+          "kind": "instantiate",
+          "guards": [
+            "ternary kUseMountedDayStrip && widget.mountedWindow != null && widget.stripController != null && widget.onVisibleDateChanged != null"
+          ],
+          "from": "_TimelinePageState.build",
+          "to": "EagerDayContentStrip"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:100,child:EagerDayContentStrip(screen:'component-review',dates:List.generate(3,(i)=>DateTime(2026,12,30).add(Duration(days:i-1))),initialIndex:1,activeIndex:index.clamp(0,2).toInt(),scrollLocked:compact,itemBuilder:(_,d,i,active)=>Center(child:Text('${d.day}.${d.month}',style:t.titleLarge)),onIndexChanged:(i,d)=>setState(()=>index=i)));",
+          "line": 393
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EagerDayContentStrip({\n    super.key,\n    required this.screen,\n    required this.dates,\n    required this.initialIndex,\n    required this.activeIndex,\n    required this.itemBuilder,\n    required this.onIndexChanged,\n    this.controller,\n    this.physics = const PageScrollPhysics(),\n    this.scrollLocked = false,\n    this.onUserDragStart,\n    this.onUserDragEnd,\n    this.onScrollTick,\n    this.canRevealDate,\n    this.onRevealBlocked,\n  })",
+          "params": [
+            "key",
+            "screen",
+            "dates",
+            "initialIndex",
+            "activeIndex",
+            "itemBuilder",
+            "onIndexChanged",
+            "controller",
+            "physics",
+            "scrollLocked",
+            "onUserDragStart",
+            "onUserDragEnd",
+            "onScrollTick",
+            "canRevealDate",
+            "onRevealBlocked"
+          ],
+          "line": 82
+        },
+        "caseArgs": {
+          "screen": "'component-review'",
+          "dates": "List.generate(3,(i)=>DateTime(2026,12,30).add(Duration(days:i-1)))",
+          "initialIndex": "1",
+          "activeIndex": "index.clamp(0,2).toInt()",
+          "scrollLocked": "compact",
+          "itemBuilder": "(_,d,i,active)=>Center(child:Text('${d.day}.${d.month}',style:t.titleLarge))",
+          "onIndexChanged": "(i,d)=>setState(()=>index=i)"
+        },
+        "unpassedParams": [
+          "canRevealDate",
+          "controller",
+          "onRevealBlocked",
+          "onScrollTick",
+          "onUserDragEnd",
+          "onUserDragStart",
+          "physics"
+        ]
+      }
+    ]
+  },
+  "shell-page": {
+    "title": "Оболочка экрана",
+    "level": "Шаблоны",
+    "representative": "LazyIndexedStack",
+    "rows": [
+      {
+        "name": "LazyIndexedStack",
+        "source": "lib/core/widgets/lazy_indexed_stack.dart",
+        "declLine": 5,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/shared/shell_chrome.dart",
+          "line": 254,
+          "kind": "instantiate",
+          "guards": [
+            "ternary kShellDeferHiddenTabsUntilFirstFrame"
+          ],
+          "from": "ShellChrome.buildShellDashboard",
+          "to": "LazyIndexedStack"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:80,child:LazyIndexedStack(index:index,children:const [Center(child:Text('0')),Center(child:Text('1'))]));",
+          "line": 452
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const LazyIndexedStack({\n    super.key,\n    required this.index,\n    required this.children,\n  })",
+          "params": [
+            "key",
+            "index",
+            "children"
+          ],
+          "line": 6
+        },
+        "caseArgs": {
+          "index": "index",
+          "children": "const [Center(child:Text('0')),Center(child:Text('1'))]"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppSettingsShellBackScope",
+        "source": "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+        "declLine": 132,
+        "usage": "live-app",
+        "routes": [
+          "Категории",
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 983,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CategoriesPageState.build",
+          "to": "AppSettingsShellBackScope"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const AppSettingsShellBackScope({\n    super.key,\n    required this.activeTab,\n    required this.tabIndex,\n    required this.onBack,\n    required this.child,\n  })",
+          "params": [
+            "key",
+            "activeTab",
+            "tabIndex",
+            "onBack",
+            "child"
+          ],
+          "line": 92
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "activeTab",
+          "child",
+          "onBack",
+          "tabIndex"
+        ]
+      },
+      {
+        "name": "PhoneShellFrame",
+        "source": "lib/app/shell/phone/phone_shell_frame.dart",
+        "declLine": 6,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/shared/shell_chrome.dart",
+          "line": 289,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "ShellChrome.buildShellDashboard",
+          "to": "PhoneShellFrame"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PhoneShellFrame({super.key, required this.child})",
+          "params": [
+            "key",
+            "child"
+          ],
+          "line": 7
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "child"
+        ]
+      },
+      {
+        "name": "AppSettingsPageBody",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 156,
+        "usage": "live-app",
+        "routes": [
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+          "line": 822,
+          "kind": "instantiate",
+          "guards": [
+            "ternary desktop"
+          ],
+          "from": "_LifeOsSettingsTabsPageState.build",
+          "to": "AppSettingsPageBody"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:180,child:AppSettingsPageBody(children:const [Text('Содержимое'),SizedBox(height:12),Text('Второй элемент')]));",
+          "line": 413
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsPageBody({super.key, required this.children,\n    this.transparentBackground = false})",
+          "params": [
+            "key",
+            "children",
+            "transparentBackground"
+          ],
+          "line": 158
+        },
+        "caseArgs": {
+          "children": "const [Text('Содержимое'),SizedBox(height:12),Text('Второй элемент')]"
+        },
+        "unpassedParams": [
+          "transparentBackground"
+        ]
+      }
+    ]
+  },
+  "PlanningTimelineBoundsSheet": {
+    "title": "Границы видимого дня",
+    "level": "Организмы",
+    "representative": "PlanningTimelineBoundsSheet",
+    "rows": [
+      {
+        "name": "PlanningTimelineBoundsSheet",
+        "source": "lib/features/planning/settings/planning_timeline_bounds_sheet.dart",
+        "declLine": 2,
+        "usage": "live-app",
+        "routes": [
+          "Планирование · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_planning_settings_page.dart",
+          "line": 282,
+          "kind": "instantiate",
+          "guards": [
+            "ternary (range == null || ids == null)",
+            "ternary _openDefaultTimes"
+          ],
+          "from": "_LifeOsPlanningSettingsPageState.build",
+          "to": "PlanningTimelineBoundsSheet"
+        },
+        "actualCase": {
+          "code": "return PlanningTimelineBoundsSheet(embedded:true,initialStart:start,initialEnd:end,onBoundsChanged:(a,b){start=a;end=b;},title:'Границы видимого дня',helper:'Часы временной шкалы',valueSummaryBuilder:(a,b)=>'${a.toString().padLeft(2,'0')}:00 — ${(b%24).toString().padLeft(2,'0')}:00${b>=24?' · +1 день':''}',prevDayMarker:'вчера',nextDayMarker:'завтра');",
+          "line": 467
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanningTimelineBoundsSheet({\n    super.key,\n    required this.initialStart,\n    required this.initialEnd,\n    required this.onBoundsChanged,\n    required this.title,\n    required this.helper,\n    required this.valueSummaryBuilder,\n    required this.prevDayMarker,\n    required this.nextDayMarker,\n    this.header,\n    this.embedded = false,\n  })",
+          "params": [
+            "key",
+            "initialStart",
+            "initialEnd",
+            "onBoundsChanged",
+            "title",
+            "helper",
+            "valueSummaryBuilder",
+            "prevDayMarker",
+            "nextDayMarker",
+            "header",
+            "embedded"
+          ],
+          "line": 3
+        },
+        "caseArgs": {
+          "embedded": "true",
+          "initialStart": "start",
+          "initialEnd": "end",
+          "onBoundsChanged": "(a,b){start=a;end=b;}",
+          "title": "'Границы видимого дня'",
+          "helper": "'Часы временной шкалы'",
+          "valueSummaryBuilder": "(a,b)=>'${a.toString().padLeft(2,'0')}:00 — ${(b%24).toString().padLeft(2,'0')}:00${b>=24?' · +1 день':''}'",
+          "prevDayMarker": "'вчера'",
+          "nextDayMarker": "'завтра'"
+        },
+        "unpassedParams": [
+          "header"
+        ]
+      }
+    ]
+  },
+  "icon-badge": {
+    "title": "Значок",
+    "level": "Молекулы",
+    "representative": "AppIconOnSurface",
+    "rows": [
+      {
+        "name": "AppIconOnSurface",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 743,
+        "usage": "live-app",
+        "routes": [
+          "Календарь",
+          "Заметки",
+          "Пути",
+          "Профиль",
+          "Планирование · настройки",
+          "Заметки · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_planning_settings_page.dart",
+          "line": 279,
+          "kind": "instantiate",
+          "guards": [
+            "ternary (range == null || ids == null)",
+            "ternary _openDefaultTimes"
+          ],
+          "from": "_LifeOsPlanningSettingsPageState.build",
+          "to": "AppSettingsMenuIcon"
+        },
+        "actualCase": {
+          "code": "return AppIconOnSurface(icon:chosenGlyph,accentFamily:switch(mode){'work'=>kNordicWork,'food'=>kNordicFood,'movement'=>kNordicMovement,'health'=>kNordicHealth,'transport'=>kNordicTransport,'study'=>kNordicStudy,'gray'=>kCategoryNeutral,'errands'=>kNordicErrands,'entertainment'=>kNordicEntertainment,'people'=>kNordicPeople,'black'=>kCategoryBlack,_=>null});",
+          "line": 409
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppIconOnSurface({super.key, required this.icon, this.accentFamily})",
+          "params": [
+            "key",
+            "icon",
+            "accentFamily"
+          ],
+          "line": 745
+        },
+        "caseArgs": {
+          "icon": "chosenGlyph",
+          "accentFamily": "switch(mode){'work'=>kNordicWork,'food'=>kNordicFood,'movement'=>kNordicMovement,'health'=>kNordicHealth,'transport'=>kNordicTransport,'study'=>kNordicStudy,'gray'=>kCategoryNeutral,'errands'=>kNordicErrands,'entertainment'=>kNordicEntertainment,'people'=>kNordicPeople,'black'=>kCategoryBlack,_=>null}"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "CategoryBreadcrumb": {
+    "title": "Путь категории",
+    "level": "Молекулы",
+    "representative": "CategoryBreadcrumb",
+    "rows": [
+      {
+        "name": "CategoryBreadcrumb",
+        "source": "lib/core/widgets/chip_component.dart",
+        "declLine": 18,
+        "usage": "live-app",
+        "routes": [
+          "Записи"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_record_card.dart",
+          "line": 179,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelineRecordCardState.build",
+          "to": "CategoryBreadcrumb"
+        },
+        "actualCase": {
+          "code": "return const CategoryBreadcrumb(breadcrumbPath:'Работа > Проект',accentColor:Colors.blue);",
+          "line": 427
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const CategoryBreadcrumb({\n    super.key,\n    required this.breadcrumbPath,\n    required this.accentColor,\n    this.showPlate = true,\n    this.leadingIcon,\n  })",
+          "params": [
+            "key",
+            "breadcrumbPath",
+            "accentColor",
+            "showPlate",
+            "leadingIcon"
+          ],
+          "line": 48
+        },
+        "caseArgs": {
+          "breadcrumbPath": "'Работа > Проект'",
+          "accentColor": "Colors.blue"
+        },
+        "unpassedParams": [
+          "leadingIcon",
+          "showPlate"
+        ]
+      }
+    ]
+  },
+  "badge": {
+    "title": "Метка / тег",
+    "level": "Молекулы",
+    "representative": "CategoryChip",
+    "rows": [
+      {
+        "name": "CategoryChip",
+        "source": "lib/core/widgets/chip_component.dart",
+        "declLine": 103,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Теги",
+          "Планирование · настройки",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/profile/tag_default_duration_settings_view.dart",
+          "line": 241,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_TagDefaultDurationSettingsViewState.build",
+          "to": "CategoryChip"
+        },
+        "actualCase": {
+          "code": "return CategoryChip(mode:CategoryDisplayMode.values.byName(mode),label:label.text,color:Colors.blue,icon:withIcon?AppUiIcons.briefcase:AppUiIcons.tagDirectional,selected:selected,onTap:action);",
+          "line": 428
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const CategoryChip({\n    super.key,\n    required this.mode,\n    required this.label,\n    required this.color,\n    required this.icon,\n    this.selected = false,\n    this.onTap,\n\n     \n     \n     \n    this.compactGlyphLayout = false,\n    this.variant = CategoryChipVariant.compactCard,\n\n     \n    this.prominentVisuals = false,\n\n     \n     \n    this.syntheticNoTagsMonochrome = false,\n    this.editorInteraction = false,\n  })",
+          "params": [
+            "key",
+            "mode",
+            "label",
+            "color",
+            "icon",
+            "selected",
+            "onTap",
+            "compactGlyphLayout",
+            "variant",
+            "prominentVisuals",
+            "syntheticNoTagsMonochrome",
+            "editorInteraction"
+          ],
+          "line": 133
+        },
+        "caseArgs": {
+          "mode": "CategoryDisplayMode.values.byName(mode)",
+          "label": "label.text",
+          "color": "Colors.blue",
+          "icon": "withIcon?AppUiIcons.briefcase:AppUiIcons.tagDirectional",
+          "selected": "selected",
+          "onTap": "action"
+        },
+        "unpassedParams": [
+          "compactGlyphLayout",
+          "editorInteraction",
+          "prominentVisuals",
+          "syntheticNoTagsMonochrome",
+          "variant"
+        ]
+      },
+      {
+        "name": "_CategoryBadge",
+        "source": "lib/features/notes/widgets/note_card.dart",
+        "declLine": 461,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/note_card.dart",
+          "line": 161,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_GridCard.build",
+          "to": "_CategoryBadge"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _CategoryBadge({required this.data})",
+          "params": [
+            "data"
+          ],
+          "line": 468
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "data"
+        ]
+      }
+    ]
+  },
+  "tag-strip": {
+    "title": "Полоса тегов",
+    "level": "Молекулы",
+    "representative": "TagQuickPickStrip",
+    "rows": [
+      {
+        "name": "TagQuickPickStrip",
+        "source": "lib/core/widgets/chip_component.dart",
+        "declLine": 435,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/planning/widgets/planning_quick_add_strip.dart",
+          "line": 46,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "PlanningQuickAddTagStrip.build",
+          "to": "TagQuickPickStrip"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:56,child:TagQuickPickStrip(tags:tagList,selected:picked,onToggle:(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag))));",
+          "line": 429
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const TagQuickPickStrip({\n    super.key,\n    required this.tags,\n    required this.selected,\n    required this.onToggle,\n    this.fallbackColor,\n    this.variant = CategoryChipVariant.compactCard,\n    this.prominentVisuals = false,\n    this.externalSelectionRing = false,\n    this.editorInteraction = false,\n\n     \n    this.onReorder,\n\n     \n    this.onTagLongPress,\n  })",
+          "params": [
+            "key",
+            "tags",
+            "selected",
+            "onToggle",
+            "fallbackColor",
+            "variant",
+            "prominentVisuals",
+            "externalSelectionRing",
+            "editorInteraction",
+            "onReorder",
+            "onTagLongPress"
+          ],
+          "line": 465
+        },
+        "caseArgs": {
+          "tags": "tagList",
+          "selected": "picked",
+          "onToggle": "(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag))"
+        },
+        "unpassedParams": [
+          "editorInteraction",
+          "externalSelectionRing",
+          "fallbackColor",
+          "onReorder",
+          "onTagLongPress",
+          "prominentVisuals",
+          "variant"
+        ]
+      },
+      {
+        "name": "PlanCardTagsRow",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+        "declLine": 10,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 770,
+          "kind": "instantiate",
+          "guards": [
+            "if element showTagRow",
+            "ternary timelineFillHeight"
+          ],
+          "from": "TimelinePlanCardSmall.build",
+          "to": "PlanCardTagsRow"
+        },
+        "actualCase": {
+          "code": "return PlanCardTagsRow(tags:tagList);",
+          "line": 457
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardTagsRow({required this.tags, this.trailing})",
+          "params": [
+            "tags",
+            "trailing"
+          ],
+          "line": 13
+        },
+        "caseArgs": {
+          "tags": "tagList"
+        },
+        "unpassedParams": [
+          "trailing"
+        ]
+      },
+      {
+        "name": "TimeViewTagsRow",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_tags.dart",
+        "declLine": 8,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 452,
+          "kind": "instantiate",
+          "guards": [
+            "if element hasSecondLine"
+          ],
+          "from": "_TimeViewShortStackLayout.build",
+          "to": "TimeViewTagsRow"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewTagsRow({required this.tags, this.trailing})",
+          "params": [
+            "tags",
+            "trailing"
+          ],
+          "line": 9
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "tags",
+          "trailing"
+        ]
+      },
+      {
+        "name": "EditorV45TagStrip",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 301,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 965,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45TagStrip"
+        },
+        "actualCase": {
+          "code": "return EditorV45TagStrip(tags:enabled?tagList:const [],selected:picked,loading:loading,catalogKnown:true,onToggle:(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag)),onRetry:()=>setState(()=>enabled=true),onCreate:()=>setState(()=>enabled=true));",
+          "line": 465
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45TagStrip({\n    super.key,\n    required this.tags,\n    required this.selected,\n    required this.loading,\n    required this.catalogKnown,\n    required this.onToggle,\n    required this.onRetry,\n    required this.onCreate,\n  })",
+          "params": [
+            "key",
+            "tags",
+            "selected",
+            "loading",
+            "catalogKnown",
+            "onToggle",
+            "onRetry",
+            "onCreate"
+          ],
+          "line": 230
+        },
+        "caseArgs": {
+          "tags": "enabled?tagList:const []",
+          "selected": "picked",
+          "loading": "loading",
+          "catalogKnown": "true",
+          "onToggle": "(tag)=>setState(()=>picked.contains(tag)?picked.remove(tag):picked.add(tag))",
+          "onRetry": "()=>setState(()=>enabled=true)",
+          "onCreate": "()=>setState(()=>enabled=true)"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "plan-card": {
+    "title": "Карточка плана",
+    "level": "Организмы",
+    "representative": "PlanCard",
+    "rows": [
+      {
+        "name": "PlanCard",
+        "source": "lib/core/widgets/plan_card.dart",
+        "declLine": 36,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/planning/widgets/planning_frozen_day_list.dart",
+          "line": 51,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "PlanningFrozenDayList.build",
+          "to": "PlanCard"
+        },
+        "actualCase": {
+          "code": "return PlanCard(task:task(),planTrackedSeconds:900,planEstimatedSeconds:3600,displayIsDone:selected,selectMode:false,isSelected:false,highlightAsRunning:false,toggleDoneEnabled:true,onToggleDone:()=>setState(()=>selected=!selected),onBodyTap:(){},onOpenMenu:(_){});",
+          "line": 432
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCard({\n    super.key,\n    required this.task,\n    required this.planTrackedSeconds,\n    required this.planEstimatedSeconds,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.highlightAsRunning,\n    required this.toggleDoneEnabled,\n    required this.onToggleDone,\n    required this.onBodyTap,\n    this.onLongPress,\n    this.onPlay,\n    required this.onOpenMenu,\n    this.timelineBlock = false,\n    this.timelineInteracting = false,\n    this.timelineScheduleConflict = false,\n    this.timelineTimeLabel,\n    this.timelineBlockHeightPx,\n  })",
+          "params": [
+            "key",
+            "task",
+            "planTrackedSeconds",
+            "planEstimatedSeconds",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "highlightAsRunning",
+            "toggleDoneEnabled",
+            "onToggleDone",
+            "onBodyTap",
+            "onLongPress",
+            "onPlay",
+            "onOpenMenu",
+            "timelineBlock",
+            "timelineInteracting",
+            "timelineScheduleConflict",
+            "timelineTimeLabel",
+            "timelineBlockHeightPx"
+          ],
+          "line": 39
+        },
+        "caseArgs": {
+          "task": "task()",
+          "planTrackedSeconds": "900",
+          "planEstimatedSeconds": "3600",
+          "displayIsDone": "selected",
+          "selectMode": "false",
+          "isSelected": "false",
+          "highlightAsRunning": "false",
+          "toggleDoneEnabled": "true",
+          "onToggleDone": "()=>setState(()=>selected=!selected)",
+          "onBodyTap": "(){}",
+          "onOpenMenu": "(_){}"
+        },
+        "unpassedParams": [
+          "onLongPress",
+          "onPlay",
+          "timelineBlock",
+          "timelineBlockHeightPx",
+          "timelineInteracting",
+          "timelineScheduleConflict",
+          "timelineTimeLabel"
+        ]
+      },
+      {
+        "name": "PlanCardBodyTapShell",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 444,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 721,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelinePlanCardSmall.build",
+          "to": "PlanCardBodyTapShell"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PlanCardBodyTapShell({\n    required this.child,\n    this.onTap,\n    this.onLongPress,\n  })",
+          "params": [
+            "child",
+            "onTap",
+            "onLongPress"
+          ],
+          "line": 450
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "child",
+          "onLongPress",
+          "onTap"
+        ]
+      },
+      {
+        "name": "PlanCardInvariantBody",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+        "declLine": 132,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 865,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelinePlanCardMedium.build",
+          "to": "PlanCardInvariantBody"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PlanCardInvariantBody({\n    required this.task,\n    required this.titleMaxLines,\n    required this.visibleTags,\n    required this.displayIsDone,\n    required this.hasRepeat,\n    required this.metaIcons,\n    required this.progressSlot,\n    required this.categoryTrail,\n    required this.timeLabel,\n    required this.scheduleConflict,\n    required this.categoryColor,\n    required this.spacing,\n    this.anchorFooterBottom = false,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  })",
+          "params": [
+            "task",
+            "titleMaxLines",
+            "visibleTags",
+            "displayIsDone",
+            "hasRepeat",
+            "metaIcons",
+            "progressSlot",
+            "categoryTrail",
+            "timeLabel",
+            "scheduleConflict",
+            "categoryColor",
+            "spacing",
+            "anchorFooterBottom",
+            "onOpenMenu",
+            "onBodyTap",
+            "onBodyLongPress"
+          ],
+          "line": 133
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "anchorFooterBottom",
+          "categoryColor",
+          "categoryTrail",
+          "displayIsDone",
+          "hasRepeat",
+          "metaIcons",
+          "onBodyLongPress",
+          "onBodyTap",
+          "onOpenMenu",
+          "progressSlot",
+          "scheduleConflict",
+          "spacing",
+          "task",
+          "timeLabel",
+          "titleMaxLines",
+          "visibleTags"
+        ]
+      },
+      {
+        "name": "PlanCardRailShell",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+        "declLine": 300,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 854,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelinePlanCardMedium.build",
+          "to": "PlanCardRailShell"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PlanCardRailShell({\n    required this.showPlay,\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    required this.spacing,\n    required this.body,\n    this.fillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n  })",
+          "params": [
+            "showPlay",
+            "selectMode",
+            "isSelected",
+            "displayIsDone",
+            "toggleDoneEnabled",
+            "spacing",
+            "body",
+            "fillHeight",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay"
+          ],
+          "line": 301
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "body",
+          "displayIsDone",
+          "fillHeight",
+          "isSelected",
+          "onPlay",
+          "onSelectToggle",
+          "onToggleDone",
+          "selectMode",
+          "showPlay",
+          "spacing",
+          "toggleDoneEnabled"
+        ]
+      },
+      {
+        "name": "PlanTimeTaskCard",
+        "source": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+        "declLine": 26,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_day_panel.dart",
+          "line": 134,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "CalendarSelectedDayTaskPanel.build",
+          "to": "PlanTimeTaskCard"
+        },
+        "actualCase": {
+          "code": "return PlanTimeTaskCard(task:task(),density:PlanTimeTaskCardDensity.values.byName(mode),timeLabel:'09:00 – 10:00',displayIsDone:selected,planTrackedSeconds:900,planEstimatedSeconds:3600,onToggleDone:()=>setState(()=>selected=!selected),onTap:(){});",
+          "line": 433
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanTimeTaskCard({\n    super.key,\n    required this.task,\n    required this.density,\n    required this.timeLabel,\n    this.surface = PlanCardSurface.timeline,\n    this.timelineVisualDensity,\n    this.timelineBlockHeightPx,\n    this.displayIsDone = false,\n    this.selectMode = false,\n    this.isSelected = false,\n    this.highlightAsRunning = false,\n    this.interacting = false,\n    this.toggleDoneEnabled = true,\n    this.planTrackedSeconds = 0,\n    this.planEstimatedSeconds,\n    this.scheduleConflict = false,\n    this.metaIcons = const [],\n    this.showFooterBreadcrumb = true,\n    this.showProgressBar = true,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onTap,\n    this.onLongPress,\n  })",
+          "params": [
+            "key",
+            "task",
+            "density",
+            "timeLabel",
+            "surface",
+            "timelineVisualDensity",
+            "timelineBlockHeightPx",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "highlightAsRunning",
+            "interacting",
+            "toggleDoneEnabled",
+            "planTrackedSeconds",
+            "planEstimatedSeconds",
+            "scheduleConflict",
+            "metaIcons",
+            "showFooterBreadcrumb",
+            "showProgressBar",
+            "timelineFillHeight",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "onOpenMenu",
+            "onTap",
+            "onLongPress"
+          ],
+          "line": 29
+        },
+        "caseArgs": {
+          "task": "task()",
+          "density": "PlanTimeTaskCardDensity.values.byName(mode)",
+          "timeLabel": "'09:00 – 10:00'",
+          "displayIsDone": "selected",
+          "planTrackedSeconds": "900",
+          "planEstimatedSeconds": "3600",
+          "onToggleDone": "()=>setState(()=>selected=!selected)",
+          "onTap": "(){}"
+        },
+        "unpassedParams": [
+          "highlightAsRunning",
+          "interacting",
+          "isSelected",
+          "metaIcons",
+          "onLongPress",
+          "onOpenMenu",
+          "onPlay",
+          "onSelectToggle",
+          "scheduleConflict",
+          "selectMode",
+          "showFooterBreadcrumb",
+          "showProgressBar",
+          "surface",
+          "timelineBlockHeightPx",
+          "timelineFillHeight",
+          "timelineVisualDensity",
+          "toggleDoneEnabled"
+        ]
+      },
+      {
+        "name": "TimeViewCompactLayout",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 349,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 105,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimeViewDensityBody.build",
+          "to": "TimeViewCompactLayout"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewCompactLayout({required this.common, required this.heightPx})",
+          "params": [
+            "common",
+            "heightPx"
+          ],
+          "line": 352
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "common",
+          "heightPx"
+        ]
+      },
+      {
+        "name": "TimeViewDensityBody",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 13,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 271,
+          "kind": "instantiate",
+          "guards": [
+            "if isTimeViewCard"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "TimeViewDensityBody"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewDensityBody({\n    required this.visual,\n    required this.heightPx,\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.categoryColor,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    required this.metaIcons,\n    required this.showProgressBar,\n    required this.metricsBlock,\n    required this.spacing,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  })",
+          "params": [
+            "visual",
+            "heightPx",
+            "task",
+            "timeLabel",
+            "categoryTrail",
+            "categoryColor",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "hasRepeat",
+            "showPlay",
+            "visibleTags",
+            "scheduleConflict",
+            "toggleDoneEnabled",
+            "metaIcons",
+            "showProgressBar",
+            "metricsBlock",
+            "spacing",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "onOpenMenu",
+            "onBodyTap",
+            "onBodyLongPress"
+          ],
+          "line": 16
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "categoryColor",
+          "categoryTrail",
+          "displayIsDone",
+          "hasRepeat",
+          "heightPx",
+          "isSelected",
+          "metaIcons",
+          "metricsBlock",
+          "onBodyLongPress",
+          "onBodyTap",
+          "onOpenMenu",
+          "onPlay",
+          "onSelectToggle",
+          "onToggleDone",
+          "scheduleConflict",
+          "selectMode",
+          "showPlay",
+          "showProgressBar",
+          "spacing",
+          "task",
+          "timeLabel",
+          "toggleDoneEnabled",
+          "visibleTags",
+          "visual"
+        ]
+      },
+      {
+        "name": "TimeViewMediumLayout",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 367,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 109,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimeViewDensityBody.build",
+          "to": "TimeViewMediumLayout"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewMediumLayout({required this.common, required this.heightPx})",
+          "params": [
+            "common",
+            "heightPx"
+          ],
+          "line": 370
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "common",
+          "heightPx"
+        ]
+      },
+      {
+        "name": "TimeViewMoreCompactLayout",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 328,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 101,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimeViewDensityBody.build",
+          "to": "TimeViewMoreCompactLayout"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewMoreCompactLayout({\n    required this.common,\n    required this.heightPx,\n  })",
+          "params": [
+            "common",
+            "heightPx"
+          ],
+          "line": 331
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "common",
+          "heightPx"
+        ]
+      },
+      {
+        "name": "TimeViewSmallLayout",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 310,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 97,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimeViewDensityBody.build",
+          "to": "TimeViewSmallLayout"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewSmallLayout({required this.common, required this.heightPx})",
+          "params": [
+            "common",
+            "heightPx"
+          ],
+          "line": 313
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "common",
+          "heightPx"
+        ]
+      },
+      {
+        "name": "TimeViewVerySmallLayout",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 294,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 93,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimeViewDensityBody.build",
+          "to": "TimeViewVerySmallLayout"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimeViewVerySmallLayout({\n    required this.common,\n    required this.heightPx,\n  })",
+          "params": [
+            "common",
+            "heightPx"
+          ],
+          "line": 297
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "common",
+          "heightPx"
+        ]
+      },
+      {
+        "name": "TimelinePlanCardLarge",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 887,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 370,
+          "kind": "instantiate",
+          "guards": [
+            "if isTimeViewCard"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "TimelinePlanCardLarge"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimelinePlanCardLarge({\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.spacing = PlanCardVerticalSpacing.shared,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  })",
+          "params": [
+            "task",
+            "timeLabel",
+            "categoryTrail",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "hasRepeat",
+            "showPlay",
+            "visibleTags",
+            "scheduleConflict",
+            "toggleDoneEnabled",
+            "metaIcons",
+            "metricsBlock",
+            "categoryColor",
+            "spacing",
+            "timelineFillHeight",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "onOpenMenu",
+            "onBodyTap",
+            "onBodyLongPress"
+          ],
+          "line": 913
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "categoryColor",
+          "categoryTrail",
+          "displayIsDone",
+          "hasRepeat",
+          "isSelected",
+          "metaIcons",
+          "metricsBlock",
+          "onBodyLongPress",
+          "onBodyTap",
+          "onOpenMenu",
+          "onPlay",
+          "onSelectToggle",
+          "onToggleDone",
+          "scheduleConflict",
+          "selectMode",
+          "showPlay",
+          "spacing",
+          "task",
+          "timeLabel",
+          "timelineFillHeight",
+          "toggleDoneEnabled",
+          "visibleTags"
+        ]
+      },
+      {
+        "name": "TimelinePlanCardMedium",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 794,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 344,
+          "kind": "instantiate",
+          "guards": [
+            "if isTimeViewCard"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "TimelinePlanCardMedium"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimelinePlanCardMedium({\n    required this.task,\n    required this.timeLabel,\n    required this.categoryTrail,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.scheduleConflict,\n    required this.toggleDoneEnabled,\n    required this.titleMaxLines,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.spacing = PlanCardVerticalSpacing.shared,\n    this.timelineFillHeight = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  })",
+          "params": [
+            "task",
+            "timeLabel",
+            "categoryTrail",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "hasRepeat",
+            "showPlay",
+            "visibleTags",
+            "scheduleConflict",
+            "toggleDoneEnabled",
+            "titleMaxLines",
+            "metaIcons",
+            "metricsBlock",
+            "categoryColor",
+            "spacing",
+            "timelineFillHeight",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "onOpenMenu",
+            "onBodyTap",
+            "onBodyLongPress"
+          ],
+          "line": 820
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "categoryColor",
+          "categoryTrail",
+          "displayIsDone",
+          "hasRepeat",
+          "isSelected",
+          "metaIcons",
+          "metricsBlock",
+          "onBodyLongPress",
+          "onBodyTap",
+          "onOpenMenu",
+          "onPlay",
+          "onSelectToggle",
+          "onToggleDone",
+          "scheduleConflict",
+          "selectMode",
+          "showPlay",
+          "spacing",
+          "task",
+          "timeLabel",
+          "timelineFillHeight",
+          "titleMaxLines",
+          "toggleDoneEnabled",
+          "visibleTags"
+        ]
+      },
+      {
+        "name": "TimelinePlanCardSmall",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+        "declLine": 635,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 300,
+          "kind": "instantiate",
+          "guards": [
+            "if isTimeViewCard"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "TimelinePlanCardSmall"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const TimelinePlanCardSmall({\n    required this.task,\n    required this.timeLabel,\n    required this.displayIsDone,\n    required this.selectMode,\n    required this.isSelected,\n    required this.hasRepeat,\n    required this.showPlay,\n    required this.visibleTags,\n    required this.toggleDoneEnabled,\n    this.metaIcons = const [],\n    this.metricsBlock,\n    this.timelineFillHeight = false,\n    this.categoryTrail = '',\n    this.categoryColor = PlanCardTokens.breadcrumbFallbackColor,\n    this.scheduleConflict = false,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.onOpenMenu,\n    this.onBodyTap,\n    this.onBodyLongPress,\n  })",
+          "params": [
+            "task",
+            "timeLabel",
+            "displayIsDone",
+            "selectMode",
+            "isSelected",
+            "hasRepeat",
+            "showPlay",
+            "visibleTags",
+            "toggleDoneEnabled",
+            "metaIcons",
+            "metricsBlock",
+            "timelineFillHeight",
+            "categoryTrail",
+            "categoryColor",
+            "scheduleConflict",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "onOpenMenu",
+            "onBodyTap",
+            "onBodyLongPress"
+          ],
+          "line": 661
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "categoryColor",
+          "categoryTrail",
+          "displayIsDone",
+          "hasRepeat",
+          "isSelected",
+          "metaIcons",
+          "metricsBlock",
+          "onBodyLongPress",
+          "onBodyTap",
+          "onOpenMenu",
+          "onPlay",
+          "onSelectToggle",
+          "onToggleDone",
+          "scheduleConflict",
+          "selectMode",
+          "showPlay",
+          "task",
+          "timeLabel",
+          "timelineFillHeight",
+          "toggleDoneEnabled",
+          "visibleTags"
+        ]
+      }
+    ]
+  },
+  "checkbox": {
+    "title": "Флажок",
+    "level": "Атомы",
+    "representative": "PlanCardCheckbox",
+    "rows": [
+      {
+        "name": "PlanCardCheckbox",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 9,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Пути",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 701,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelinePlanCardSmall.build",
+          "to": "PlanCardCheckbox"
+        },
+        "actualCase": {
+          "code": "return PlanCardCheckbox(selectMode:false,isSelected:selected,displayIsDone:selected,toggleDoneEnabled:enabled,onToggleDone:()=>setState(()=>selected=!selected));",
+          "line": 434
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardCheckbox({\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.size = PlanCardGeom.controlSize,\n  })",
+          "params": [
+            "selectMode",
+            "isSelected",
+            "displayIsDone",
+            "toggleDoneEnabled",
+            "onToggleDone",
+            "onSelectToggle",
+            "size"
+          ],
+          "line": 12
+        },
+        "caseArgs": {
+          "selectMode": "false",
+          "isSelected": "selected",
+          "displayIsDone": "selected",
+          "toggleDoneEnabled": "enabled",
+          "onToggleDone": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": [
+          "onSelectToggle",
+          "size"
+        ]
+      }
+    ]
+  },
+  "plan-controls": {
+    "title": "Действия внутри карточки плана",
+    "level": "Молекулы",
+    "representative": "PlanCardControlRail",
+    "rows": [
+      {
+        "name": "PlanCardControlRail",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 472,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+          "line": 341,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "PlanCardRailShell.build",
+          "to": "PlanCardControlRail"
+        },
+        "actualCase": {
+          "code": "return PlanCardControlRail(showPlay:withIcon,selectMode:compact,isSelected:selected,displayIsDone:selected,toggleDoneEnabled:enabled,onToggleDone:enabled?()=>setState(()=>selected=!selected):null,onSelectToggle:enabled?()=>setState(()=>selected=!selected):null,onPlay:enabled?()=>setState(()=>selected=!selected):null);",
+          "line": 390
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardControlRail({\n    required this.showPlay,\n    required this.selectMode,\n    required this.isSelected,\n    required this.displayIsDone,\n    required this.toggleDoneEnabled,\n    this.onToggleDone,\n    this.onSelectToggle,\n    this.onPlay,\n    this.expandSpacer = false,\n    this.controlSize = PlanCardGeom.controlSize,\n  })",
+          "params": [
+            "showPlay",
+            "selectMode",
+            "isSelected",
+            "displayIsDone",
+            "toggleDoneEnabled",
+            "onToggleDone",
+            "onSelectToggle",
+            "onPlay",
+            "expandSpacer",
+            "controlSize"
+          ],
+          "line": 478
+        },
+        "caseArgs": {
+          "showPlay": "withIcon",
+          "selectMode": "compact",
+          "isSelected": "selected",
+          "displayIsDone": "selected",
+          "toggleDoneEnabled": "enabled",
+          "onToggleDone": "enabled?()=>setState(()=>selected=!selected):null",
+          "onSelectToggle": "enabled?()=>setState(()=>selected=!selected):null",
+          "onPlay": "enabled?()=>setState(()=>selected=!selected):null"
+        },
+        "unpassedParams": [
+          "controlSize",
+          "expandSpacer"
+        ]
+      }
+    ]
+  },
+  "plan-footer": {
+    "title": "Нижняя строка плана",
+    "level": "Молекулы",
+    "representative": "PlanCardFooterRow",
+    "rows": [
+      {
+        "name": "PlanCardFooterRow",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+        "declLine": 74,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 742,
+          "kind": "instantiate",
+          "guards": [
+            "ternary timelineFillHeight"
+          ],
+          "from": "TimelinePlanCardSmall.build",
+          "to": "PlanCardFooterRow"
+        },
+        "actualCase": {
+          "code": "return PlanCardFooterRow(categoryTrail:'Здоровье',timeLabel:'09:00 — 10:00',scheduleConflict:selected,categoryColor:Colors.green);",
+          "line": 459
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardFooterRow({\n    required this.categoryTrail,\n    required this.timeLabel,\n    required this.scheduleConflict,\n    required this.categoryColor,\n  })",
+          "params": [
+            "categoryTrail",
+            "timeLabel",
+            "scheduleConflict",
+            "categoryColor"
+          ],
+          "line": 90
+        },
+        "caseArgs": {
+          "categoryTrail": "'Здоровье'",
+          "timeLabel": "'09:00 — 10:00'",
+          "scheduleConflict": "selected",
+          "categoryColor": "Colors.green"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "icon-button": {
+    "title": "Кнопка с иконкой",
+    "level": "Атомы",
+    "representative": "AppIconButton",
+    "rows": [
+      {
+        "name": "PlanCardMenuButton",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 290,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 493,
+          "kind": "instantiate",
+          "guards": [
+            "if element timeViewTrailingMenu",
+            "if element trailingControlCount > 0"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "PlanCardMenuButton"
+        },
+        "actualCase": {
+          "code": "return PlanCardMenuButton(onOpenMenu:(_)=>setState(()=>clicks++));",
+          "line": 437
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardMenuButton({\n    required this.onOpenMenu,\n    this.size = PlanCardGeom.menuSize,\n    this.subtleBackground = false,\n  })",
+          "params": [
+            "onOpenMenu",
+            "size",
+            "subtleBackground"
+          ],
+          "line": 299
+        },
+        "caseArgs": {
+          "onOpenMenu": "(_)=>setState(()=>clicks++)"
+        },
+        "unpassedParams": [
+          "size",
+          "subtleBackground"
+        ]
+      },
+      {
+        "name": "PlanCardPlayButton",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 139,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 489,
+          "kind": "instantiate",
+          "guards": [
+            "if element timeViewTrailingPlay",
+            "if element trailingControlCount > 0"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "PlanCardPlayButton"
+        },
+        "actualCase": {
+          "code": "return PlanCardPlayButton(onPlay:action);",
+          "line": 435
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardPlayButton({\n    this.onPlay,\n    this.size = PlanCardGeom.controlSize,\n  })",
+          "params": [
+            "onPlay",
+            "size"
+          ],
+          "line": 148
+        },
+        "caseArgs": {
+          "onPlay": "action"
+        },
+        "unpassedParams": [
+          "size"
+        ]
+      },
+      {
+        "name": "AppIconButton",
+        "source": "lib/core/widgets/app_icon_button.dart",
+        "declLine": 40,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы",
+          "Календарь",
+          "Заметки",
+          "Категории",
+          "Пути",
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Виктор",
+          "Component Lab",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_view.dart",
+          "line": 631,
+          "kind": "instantiate",
+          "guards": [
+            "ternary !desktopCalendar && !_dayFocusActive"
+          ],
+          "from": "_CalendarViewState.build",
+          "to": "AppIconButton"
+        },
+        "actualCase": {
+          "code": "return AppIconButton(icon:chosenGlyph,tooltip:label.text,onPressed:action,variant:AppIconButtonVariant.values.byName(variant),size:AppIconButtonSize.values.byName(sz),shape:AppIconButtonShape.values.byName(shape),selected:selected,loading:loading);",
+          "line": 396
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppIconButton({\n    super.key,\n    required this.icon,\n    required this.tooltip,\n    required this.onPressed,\n    this.variant = AppIconButtonVariant.standard,\n    this.size = AppIconButtonSize.m,\n    this.shape = AppIconButtonShape.rounded,\n    this.selected = false,\n    this.loading = false,\n  })",
+          "params": [
+            "key",
+            "icon",
+            "tooltip",
+            "onPressed",
+            "variant",
+            "size",
+            "shape",
+            "selected",
+            "loading"
+          ],
+          "line": 42
+        },
+        "caseArgs": {
+          "icon": "chosenGlyph",
+          "tooltip": "label.text",
+          "onPressed": "action",
+          "variant": "AppIconButtonVariant.values.byName(variant)",
+          "size": "AppIconButtonSize.values.byName(sz)",
+          "shape": "AppIconButtonShape.values.byName(shape)",
+          "selected": "selected",
+          "loading": "loading"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "_CheckboxModeButton",
+        "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
+        "declLine": 923,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/notes_library_production_shell.dart",
+          "line": 786,
+          "kind": "instantiate",
+          "guards": [
+            "if element mobile"
+          ],
+          "from": "_HtmlNotesHeader.build",
+          "to": "_CheckboxModeButton"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _CheckboxModeButton({required this.adapter})",
+          "params": [
+            "adapter"
+          ],
+          "line": 925
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "adapter"
+        ]
+      },
+      {
+        "name": "_HtmlViewButton",
+        "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
+        "declLine": 883,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/notes_library_production_shell.dart",
+          "line": 866,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_ViewSwitch.build",
+          "to": "_HtmlViewButton"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _HtmlViewButton({\n    required this.icon,\n    required this.selected,\n    required this.onTap,\n  })",
+          "params": [
+            "icon",
+            "selected",
+            "onTap"
+          ],
+          "line": 885
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "icon",
+          "onTap",
+          "selected"
+        ]
+      },
+      {
+        "name": "_NoteCardMenuButton",
+        "source": "lib/features/notes/widgets/note_card.dart",
+        "declLine": 652,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/note_card.dart",
+          "line": 164,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_GridCard.build",
+          "to": "_NoteCardMenuButton"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _NoteCardMenuButton({required this.onPressed})",
+          "params": [
+            "onPressed"
+          ],
+          "line": 658
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "onPressed"
+        ]
+      },
+      {
+        "name": "PathOptionsButton",
+        "source": "lib/features/paths/widgets/path_edit_sheet.dart",
+        "declLine": 46,
+        "usage": "live-app",
+        "routes": [
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/paths/paths_page.dart",
+          "line": 913,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PathsPageState._pathDetail",
+          "to": "PathOptionsButton"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PathOptionsButton({\n    super.key,\n    required this.ru,\n    required this.onEdit,\n    this.tooltip,\n  })",
+          "params": [
+            "key",
+            "ru",
+            "onEdit",
+            "tooltip"
+          ],
+          "line": 49
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "onEdit",
+          "ru",
+          "tooltip"
+        ]
+      }
+    ]
+  },
+  "plan-progress": {
+    "title": "Прогресс плана",
+    "level": "Молекулы",
+    "representative": "PlanCardProgressRow",
+    "rows": [
+      {
+        "name": "PlanCardProgressRow",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+        "declLine": 359,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+          "line": 103,
+          "kind": "static owner",
+          "guards": [
+            "ternary widget.isRunning",
+            "ternary hasActual"
+          ],
+          "from": "_PlanCardProgressSlotState.build",
+          "to": "PlanCardProgressRow"
+        },
+        "actualCase": {
+          "code": "return PlanCardProgressRow(trackedSeconds:(level*3600).round(),estimatedSeconds:3000,categoryColor:Colors.green);",
+          "line": 461
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardProgressRow({\n    required this.trackedSeconds,\n    required this.estimatedSeconds,\n    required this.categoryColor,\n    this.compact = false,\n    this.alwaysShowTrack = false,\n    this.trackHeight = 2,\n  })",
+          "params": [
+            "trackedSeconds",
+            "estimatedSeconds",
+            "categoryColor",
+            "compact",
+            "alwaysShowTrack",
+            "trackHeight"
+          ],
+          "line": 360
+        },
+        "caseArgs": {
+          "trackedSeconds": "(level*3600).round()",
+          "estimatedSeconds": "3000",
+          "categoryColor": "Colors.green"
+        },
+        "unpassedParams": [
+          "alwaysShowTrack",
+          "compact",
+          "trackHeight"
+        ]
+      },
+      {
+        "name": "PlanCardProgressSlot",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_progress.dart",
+        "declLine": 10,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_time_task_card.dart",
+          "line": 260,
+          "kind": "instantiate",
+          "guards": [
+            "ternary useInvariantSlots"
+          ],
+          "from": "_PlanTimeTaskCardState.build",
+          "to": "PlanCardProgressSlot"
+        },
+        "actualCase": {
+          "code": "return PlanCardProgressSlot(planTrackedSeconds:(level*3600).round(),planEstimatedSeconds:3600,isRunning:selected,categoryColor:Colors.green);",
+          "line": 460
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardProgressSlot({\n    required this.planTrackedSeconds,\n    required this.categoryColor,\n    this.planEstimatedSeconds,\n    this.isRunning = false,\n    this.spacing = PlanCardVerticalSpacing.shared,\n  })",
+          "params": [
+            "planTrackedSeconds",
+            "categoryColor",
+            "planEstimatedSeconds",
+            "isRunning",
+            "spacing"
+          ],
+          "line": 11
+        },
+        "caseArgs": {
+          "planTrackedSeconds": "(level*3600).round()",
+          "planEstimatedSeconds": "3600",
+          "isRunning": "selected",
+          "categoryColor": "Colors.green"
+        },
+        "unpassedParams": [
+          "spacing"
+        ]
+      }
+    ]
+  },
+  "text-label": {
+    "title": "Текстовая метка",
+    "level": "Атомы",
+    "representative": "PlanCardTimeText",
+    "rows": [
+      {
+        "name": "PlanCardTimeText",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+        "declLine": 52,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_sections.dart",
+          "line": 120,
+          "kind": "instantiate",
+          "guards": [
+            "if element timeLabel.isNotEmpty"
+          ],
+          "from": "PlanCardFooterRow.build",
+          "to": "PlanCardTimeText"
+        },
+        "actualCase": {
+          "code": "return const PlanCardTimeText(label:'09:00 — 10:00');",
+          "line": 458
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardTimeText({required this.label})",
+          "params": [
+            "label"
+          ],
+          "line": 55
+        },
+        "caseArgs": {
+          "label": "'09:00 — 10:00'"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppBarLiveClock",
+        "source": "lib/core/widgets/app_bar_live_clock.dart",
+        "declLine": 11,
+        "usage": "live-app",
+        "routes": [
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/global_app_header.dart",
+          "line": 221,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "GlobalAppHeader.build",
+          "to": "AppBarLiveClock"
+        },
+        "actualCase": {
+          "code": "return const AppBarLiveClock();",
+          "line": 444
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppBarLiveClock({super.key, this.textStyle})",
+          "params": [
+            "key",
+            "textStyle"
+          ],
+          "line": 12
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "textStyle"
+        ]
+      },
+      {
+        "name": "AppCompactSegmentLabel",
+        "source": "lib/core/widgets/compact_nav_controls.dart",
+        "declLine": 33,
+        "usage": "conditional-app",
+        "routes": [
+          "Статистика"
+        ],
+        "proof": {
+          "file": "lib/features/stats/stats_view.dart",
+          "line": 195,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_StatsViewState._buildDayPager",
+          "to": "AppCompactSegmentLabel"
+        },
+        "actualCase": {
+          "code": "return const AppCompactSegmentLabel(text:'Сегмент');",
+          "line": 419
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppCompactSegmentLabel({super.key, required this.text})",
+          "params": [
+            "key",
+            "text"
+          ],
+          "line": 34
+        },
+        "caseArgs": {
+          "text": "'Сегмент'"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "_AxisLabel",
+        "source": "lib/features/stats/stats_visual_overview.dart",
+        "declLine": 680,
+        "usage": "conditional-app",
+        "routes": [
+          "Статистика"
+        ],
+        "proof": {
+          "file": "lib/features/stats/stats_visual_overview.dart",
+          "line": 560,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_DayCategoryChart.build",
+          "to": "_AxisLabel"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _AxisLabel({required this.text})",
+          "params": [
+            "text"
+          ],
+          "line": 687
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "text"
+        ]
+      }
+    ]
+  },
+  "PlanCardTitleRow": {
+    "title": "Название плана",
+    "level": "Молекулы",
+    "representative": "PlanCardTitleRow",
+    "rows": [
+      {
+        "name": "PlanCardTitleRow",
+        "source": "lib/core/widgets/plan_time_task_card/plan_card_controls.dart",
+        "declLine": 377,
+        "usage": "live-app",
+        "routes": [
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/plan_time_task_card/plan_card_layouts.dart",
+          "line": 732,
+          "kind": "instantiate",
+          "guards": [
+            "ternary timelineFillHeight"
+          ],
+          "from": "TimelinePlanCardSmall.build",
+          "to": "PlanCardTitleRow"
+        },
+        "actualCase": {
+          "code": "return const PlanCardTitleRow(title:'Утренняя прогулка',displayIsDone:false,hasRepeat:true,maxLines:2);",
+          "line": 438
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PlanCardTitleRow({\n    required this.title,\n    required this.displayIsDone,\n    required this.hasRepeat,\n    required this.maxLines,\n    this.metaIcons = const [],\n  })",
+          "params": [
+            "title",
+            "displayIsDone",
+            "hasRepeat",
+            "maxLines",
+            "metaIcons"
+          ],
+          "line": 386
+        },
+        "caseArgs": {
+          "title": "'Утренняя прогулка'",
+          "displayIsDone": "false",
+          "hasRepeat": "true",
+          "maxLines": "2"
+        },
+        "unpassedParams": [
+          "metaIcons"
+        ]
+      }
+    ]
+  },
+  "button": {
+    "title": "Кнопка",
+    "level": "Атомы",
+    "representative": "AppButton",
+    "rows": [
+      {
+        "name": "AppButton",
+        "source": "lib/core/widgets/app_button.dart",
+        "declLine": 15,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы",
+          "Календарь",
+          "Категории",
+          "Пути",
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Виктор",
+          "Component Lab",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_view.dart",
+          "line": 626,
+          "kind": "instantiate",
+          "guards": [
+            "ternary !desktopCalendar && !_dayFocusActive"
+          ],
+          "from": "_CalendarViewState.build",
+          "to": "AppButton"
+        },
+        "actualCase": {
+          "code": "return AppButton(label:label.text,onPressed:action,variant:AppButtonVariant.values.byName(variant),size:AppButtonSize.values.byName(sz),loading:loading,icon:startGlyph.icon,leading:startGlyph.custom,trailingIcon:endGlyph.icon,trailing:endGlyph.custom,fullWidth:wideButton);",
+          "line": 395
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppButton({\n    super.key,\n    required this.label,\n    required this.onPressed,\n    this.variant = AppButtonVariant.primary,\n    this.size = AppButtonSize.m,\n    this.icon,\n    this.leading,\n    this.leadingInkInsets,\n    this.trailingIcon,\n    this.trailing,\n    this.trailingInkInsets,\n    this.loading = false,\n    this.expand = false,\n    this.fullWidth,\n  })",
+          "params": [
+            "key",
+            "label",
+            "onPressed",
+            "variant",
+            "size",
+            "icon",
+            "leading",
+            "leadingInkInsets",
+            "trailingIcon",
+            "trailing",
+            "trailingInkInsets",
+            "loading",
+            "expand",
+            "fullWidth"
+          ],
+          "line": 20
+        },
+        "caseArgs": {
+          "label": "label.text",
+          "onPressed": "action",
+          "variant": "AppButtonVariant.values.byName(variant)",
+          "size": "AppButtonSize.values.byName(sz)",
+          "loading": "loading",
+          "icon": "startGlyph.icon",
+          "leading": "startGlyph.custom",
+          "trailingIcon": "endGlyph.icon",
+          "trailing": "endGlyph.custom",
+          "fullWidth": "wideButton"
+        },
+        "unpassedParams": [
+          "expand",
+          "leadingInkInsets",
+          "trailingInkInsets"
+        ]
+      },
+      {
+        "name": "_NewNoteButton",
+        "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
+        "declLine": 968,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/notes_library_production_shell.dart",
+          "line": 778,
+          "kind": "instantiate",
+          "guards": [
+            "if element mobile"
+          ],
+          "from": "_HtmlNotesHeader.build",
+          "to": "_NewNoteButton"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _NewNoteButton({required this.locale, required this.onPressed})",
+          "params": [
+            "locale",
+            "onPressed"
+          ],
+          "line": 970
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "locale",
+          "onPressed"
+        ]
+      }
+    ]
+  },
+  "AppQuickEntryRow": {
+    "title": "Быстрый ввод",
+    "level": "Молекулы",
+    "representative": "AppQuickEntryRow",
+    "rows": [
+      {
+        "name": "AppQuickEntryRow",
+        "source": "lib/core/widgets/compact_nav_controls.dart",
+        "declLine": 231,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы",
+          "Календарь",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_day_panel.dart",
+          "line": 217,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CalendarDayQuickAddState.build",
+          "to": "AppQuickEntryRow"
+        },
+        "actualCase": {
+          "code": "return SizedBox(width:400,child:AppQuickEntryRow(controller:input,focusNode:focus,hintText:'Введите запись',actionLabel:'Начать',actionIcon:AppUiIcons.playFilled,onAction:()=>setState(()=>selected=!selected)));",
+          "line": 423
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppQuickEntryRow({\n    super.key,\n    required this.controller,\n    required this.focusNode,\n    required this.hintText,\n    required this.actionLabel,\n    required this.actionIcon,\n    required this.onAction,\n    this.onSubmitted,\n    this.loading = false,\n  })",
+          "params": [
+            "key",
+            "controller",
+            "focusNode",
+            "hintText",
+            "actionLabel",
+            "actionIcon",
+            "onAction",
+            "onSubmitted",
+            "loading"
+          ],
+          "line": 186
+        },
+        "caseArgs": {
+          "controller": "input",
+          "focusNode": "focus",
+          "hintText": "'Введите запись'",
+          "actionLabel": "'Начать'",
+          "actionIcon": "AppUiIcons.playFilled",
+          "onAction": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": [
+          "loading",
+          "onSubmitted"
+        ]
+      }
+    ]
+  },
+  "switch-row": {
+    "title": "Строка переключателя",
+    "level": "Молекулы",
+    "representative": "AppSettingsControlRow",
+    "rows": [
+      {
+        "name": "AppSettingsControlRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 538,
+        "usage": "live-app",
+        "routes": [
+          "Настройки",
+          "Профиль",
+          "Планирование · настройки",
+          "Заметки · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_planning_settings_page.dart",
+          "line": 319,
+          "kind": "instantiate",
+          "guards": [
+            "ternary (range == null || ids == null)",
+            "ternary _openDefaultTimes"
+          ],
+          "from": "_LifeOsPlanningSettingsPageState.build",
+          "to": "AppSettingsControlRow"
+        },
+        "actualCase": {
+          "code": "return Material(color:cs.surfaceContainerHigh,child:AppSettingsControlRow(title:label.text,leading:withIcon?lead():null,value:selected,onChanged:enabled?(v)=>setState(()=>selected=v):null));",
+          "line": 403
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsControlRow({\n    super.key,\n    required this.title,\n    required this.value,\n    required this.onChanged,\n    this.subtitle,\n    this.leading,\n  })",
+          "params": [
+            "key",
+            "title",
+            "value",
+            "onChanged",
+            "subtitle",
+            "leading"
+          ],
+          "line": 540
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "leading": "withIcon?lead():null",
+          "value": "selected",
+          "onChanged": "enabled?(v)=>setState(()=>selected=v):null"
+        },
+        "unpassedParams": [
+          "subtitle"
+        ]
+      },
+      {
+        "name": "AppSettingsSwitchRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 254,
+        "usage": "live-app",
+        "routes": [
+          "Профиль"
+        ],
+        "proof": {
+          "file": "lib/features/settings/voice/desktop_voice_settings_section.dart",
+          "line": 123,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_DesktopVoiceSettingsSectionState.build",
+          "to": "AppSettingsSwitchRow"
+        },
+        "actualCase": {
+          "code": "return Material(color:cs.surfaceContainerHigh,child:AppSettingsSwitchRow(title:label.text,value:selected,onChanged:enabled?(v)=>setState(()=>selected=v):null));",
+          "line": 404
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsSwitchRow({\n    super.key,\n    required this.title,\n    this.subtitle,\n    required this.value,\n    required this.onChanged,\n  })",
+          "params": [
+            "key",
+            "title",
+            "subtitle",
+            "value",
+            "onChanged"
+          ],
+          "line": 256
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "value": "selected",
+          "onChanged": "enabled?(v)=>setState(()=>selected=v):null"
+        },
+        "unpassedParams": [
+          "subtitle"
+        ]
+      }
+    ]
+  },
+  "selection-row": {
+    "title": "Строка выбора",
+    "level": "Молекулы",
+    "representative": "AppSettingsSelectionRow",
+    "rows": [
+      {
+        "name": "AppSettingsSelectionRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 946,
+        "usage": "live-app",
+        "routes": [
+          "Пути",
+          "Настройки",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_notes_settings_page.dart",
+          "line": 121,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_LifeOsNotesSettingsPageState._showCompletionPicker",
+          "to": "AppSettingsSelectionRow"
+        },
+        "actualCase": {
+          "code": "return Material(color:cs.surfaceContainerHigh,child:AppSettingsSelectionRow(title:label.text,leading:withIcon?lead():null,selected:selected,onTap:action));",
+          "line": 405
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsSelectionRow({\n    super.key,\n    required this.title,\n    required this.selected,\n    required this.onTap,\n    this.leading,\n    this.subtitle,\n  })",
+          "params": [
+            "key",
+            "title",
+            "selected",
+            "onTap",
+            "leading",
+            "subtitle"
+          ],
+          "line": 961
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "leading": "withIcon?lead():null",
+          "selected": "selected",
+          "onTap": "action"
+        },
+        "unpassedParams": [
+          "subtitle"
+        ]
+      },
+      {
+        "name": "TimezonePickerOptionRow",
+        "source": "lib/core/widgets/timezone_quick_picker.dart",
+        "declLine": 359,
+        "usage": "live-app",
+        "routes": [
+          "Профиль",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/timezone_quick_picker.dart",
+          "line": 238,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "showTimezoneQuickPicker",
+          "to": "TimezonePickerOptionRow"
+        },
+        "actualCase": {
+          "code": "return TimezonePickerOptionRow(entry:kProfileTimezoneCatalog.firstWhere((e)=>e.profileValue==tz,orElse:()=>kProfileTimezoneCatalog.first),selected:selected);",
+          "line": 394
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const TimezonePickerOptionRow({\n    super.key,\n    required this.entry,\n    required this.selected,\n  })",
+          "params": [
+            "key",
+            "entry",
+            "selected"
+          ],
+          "line": 361
+        },
+        "caseArgs": {
+          "entry": "kProfileTimezoneCatalog.firstWhere((e)=>e.profileValue==tz,orElse:()=>kProfileTimezoneCatalog.first)",
+          "selected": "selected"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "input": {
+    "title": "Поле ввода",
+    "level": "Атомы",
+    "representative": "AppTextField",
+    "rows": [
+      {
+        "name": "AppTextField",
+        "source": "lib/core/widgets/app_text_field.dart",
+        "declLine": 14,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы",
+          "Календарь",
+          "Заметки",
+          "Категории",
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Виктор",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_view.dart",
+          "line": 337,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CalendarViewState._openCalendarSearch",
+          "to": "AppTextField"
+        },
+        "actualCase": {
+          "code": "return SizedBox(width:320,child:Form(key:fieldFormKey,child:AppTextField(controller:input,focusNode:focus,hintText:fieldHint.text,labelText:fieldLabel.text.isEmpty?null:fieldLabel.text,variant:AppTextFieldVariant.values.byName(mode),surface:AppTextFieldSurface.values.byName(fieldSurface),enabled:enabled,readOnly:fieldReadOnly,errorText:error?fieldError.text:null,obscureText:fieldObscure,showSearchIcon:fieldSearchIcon,prefixIcon:fieldPrefix.empty?null:fieldPrefix.specimen,suffixIcon:fieldTrailing.empty?null:(withTrailing&&fieldTrailing.icon!=null?AppIconButton(icon:fieldTrailing.icon!,tooltip:'Очистить',onPressed:enabled&&!fieldReadOnly?()=>setState(()=>input.clear()):null):fieldTrailing.specimen),suffixText:fieldSuffix.text.isEmpty?null:fieldSuffix.text,validator:fieldValidation?(v)=>v==null||v.isEmpty?fieldError.text:null:null,maxLines:mode=='multiline'?(index==1?3:6):null,onChanged:(_)=>setState((){}))));",
+          "line": 400
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppTextField({\n    super.key,\n    required this.controller,\n    this.focusNode,\n    this.hintText = '',\n    this.labelText,\n    this.errorText,\n    this.textInputAction,\n    this.textCapitalization = TextCapitalization.none,\n    this.keyboardType,\n    this.onChanged,\n    this.onSubmitted,\n    this.onEditingComplete,\n    this.onTap,\n    this.suffixIcon,\n    this.prefixIcon,\n    this.suffixText,\n    this.enableSuggestions = true,\n    this.showSearchIcon = false,\n    this.variant = AppTextFieldVariant.text,\n    this.surface = AppTextFieldSurface.standard,\n    this.inlineTitleStyle,\n    this.obscureText,\n    this.autofocus = false,\n    this.enabled = true,\n    this.readOnly = false,\n    this.autocorrect = true,\n    this.autofillHints,\n    this.inputFormatters,\n    this.minLines,\n    this.maxLines,\n    this.validator,\n  })",
+          "params": [
+            "key",
+            "controller",
+            "focusNode",
+            "hintText",
+            "labelText",
+            "errorText",
+            "textInputAction",
+            "textCapitalization",
+            "keyboardType",
+            "onChanged",
+            "onSubmitted",
+            "onEditingComplete",
+            "onTap",
+            "suffixIcon",
+            "prefixIcon",
+            "suffixText",
+            "enableSuggestions",
+            "showSearchIcon",
+            "variant",
+            "surface",
+            "inlineTitleStyle",
+            "obscureText",
+            "autofocus",
+            "enabled",
+            "readOnly",
+            "autocorrect",
+            "autofillHints",
+            "inputFormatters",
+            "minLines",
+            "maxLines",
+            "validator"
+          ],
+          "line": 18
+        },
+        "caseArgs": {
+          "controller": "input",
+          "focusNode": "focus",
+          "hintText": "fieldHint.text",
+          "labelText": "fieldLabel.text.isEmpty?null:fieldLabel.text",
+          "variant": "AppTextFieldVariant.values.byName(mode)",
+          "surface": "AppTextFieldSurface.values.byName(fieldSurface)",
+          "enabled": "enabled",
+          "readOnly": "fieldReadOnly",
+          "errorText": "error?fieldError.text:null",
+          "obscureText": "fieldObscure",
+          "showSearchIcon": "fieldSearchIcon",
+          "prefixIcon": "fieldPrefix.empty?null:fieldPrefix.specimen",
+          "suffixIcon": "fieldTrailing.empty?null:(withTrailing&&fieldTrailing.icon!=null?AppIconButton(icon:fieldTrailing.icon!,tooltip:'Очистить',onPressed:enabled&&!fieldReadOnly?()=>setState(()=>input.clear()):null):fieldTrailing.specimen)",
+          "suffixText": "fieldSuffix.text.isEmpty?null:fieldSuffix.text",
+          "validator": "fieldValidation?(v)=>v==null||v.isEmpty?fieldError.text:null:null",
+          "maxLines": "mode=='multiline'?(index==1?3:6):null",
+          "onChanged": "(_)=>setState((){})"
+        },
+        "unpassedParams": [
+          "autocorrect",
+          "autofillHints",
+          "autofocus",
+          "enableSuggestions",
+          "inlineTitleStyle",
+          "inputFormatters",
+          "keyboardType",
+          "minLines",
+          "onEditingComplete",
+          "onSubmitted",
+          "onTap",
+          "textCapitalization",
+          "textInputAction"
+        ]
+      }
+    ]
+  },
+  "tab": {
+    "title": "Вкладка",
+    "level": "Молекулы",
+    "representative": "AppTextModeTab",
+    "rows": [
+      {
+        "name": "AppCompactTextTab",
+        "source": "lib/core/widgets/compact_nav_controls.dart",
+        "declLine": 69,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 733,
+          "kind": "instantiate",
+          "guards": [
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "AppCompactTextTab"
+        },
+        "actualCase": {
+          "code": "return const AppCompactTextTab(text:'Вкладка');",
+          "line": 420
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppCompactTextTab({super.key, required this.text, this.fontSize = kAppCompactControlFontSize, this.inheritWeight = false})",
+          "params": [
+            "key",
+            "text",
+            "fontSize",
+            "inheritWeight"
+          ],
+          "line": 70
+        },
+        "caseArgs": {
+          "text": "'Вкладка'"
+        },
+        "unpassedParams": [
+          "fontSize",
+          "inheritWeight"
+        ]
+      },
+      {
+        "name": "AppTextModeTab",
+        "source": "lib/core/widgets/compact_nav_controls.dart",
+        "declLine": 109,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_header_controls.dart",
+          "line": 58,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelineHeaderControls.build",
+          "to": "AppTextModeTab"
+        },
+        "actualCase": {
+          "code": "return AppTextModeTab(label:label.text,selected:selected,onTap:action??(){});",
+          "line": 421
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppTextModeTab({\n    super.key,\n    required this.label,\n    required this.selected,\n    required this.onTap,\n  })",
+          "params": [
+            "key",
+            "label",
+            "selected",
+            "onTap"
+          ],
+          "line": 110
+        },
+        "caseArgs": {
+          "label": "label.text",
+          "selected": "selected",
+          "onTap": "action??(){}"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "header": {
+    "title": "Заголовок",
+    "level": "Молекулы",
+    "representative": "AppHeaderPage",
+    "rows": [
+      {
+        "name": "AppHeaderSection",
+        "source": "lib/core/widgets/app_header.dart",
+        "declLine": 105,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Категории",
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 931,
+          "kind": "instantiate",
+          "guards": [
+            "ternary wide"
+          ],
+          "from": "_CategoriesPageState.build",
+          "to": "AppDesktopSectionControlRow"
+        },
+        "actualCase": {
+          "code": "return AppHeader.section(title:label.text,controls:AppButton.ghost(label:'Добавить',onPressed:action));",
+          "line": 422
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "factory AppHeader.section({\n    Key? key,\n    required String title,\n    required Widget controls,\n  })",
+          "params": [
+            "key",
+            "title",
+            "controls"
+          ],
+          "line": 22
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "controls": "AppButton.ghost(label:'Добавить',onPressed:action)"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppHeaderPage",
+        "source": "lib/core/widgets/app_header.dart",
+        "declLine": 61,
+        "usage": "live-app",
+        "routes": [
+          "Категории",
+          "Пути",
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Виктор",
+          "Component Lab",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+          "line": 824,
+          "kind": "instantiate",
+          "guards": [
+            "if element _planningDefaultTimesOpen",
+            "ternary desktop"
+          ],
+          "from": "_LifeOsSettingsTabsPageState.build",
+          "to": "AppSettingsBackHeader"
+        },
+        "actualCase": {
+          "code": "return AppHeader.page(parentLabel:'Назад',title:label.text,onBack:()=>setState(()=>selected=!selected));",
+          "line": 416
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "factory AppHeader.page({\n    Key? key,\n    required String parentLabel,\n    required String title,\n    required VoidCallback onBack,\n    List<Widget> actions,\n  })",
+          "params": [
+            "key",
+            "parentLabel",
+            "title",
+            "onBack",
+            "actions"
+          ],
+          "line": 14
+        },
+        "caseArgs": {
+          "parentLabel": "'Назад'",
+          "title": "label.text",
+          "onBack": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": [
+          "actions"
+        ]
+      },
+      {
+        "name": "AppSettingsBreadcrumbBar",
+        "source": "lib/core/widgets/app_settings_breadcrumb_bar.dart",
+        "declLine": 10,
+        "usage": "live-app",
+        "routes": [
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Виктор",
+          "Component Lab",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/settings/people/people_settings_page_impl.dart",
+          "line": 145,
+          "kind": "instantiate",
+          "guards": [
+            "ternary embeddedInShell && desktop"
+          ],
+          "from": "_PeopleSettingsPageState.build",
+          "to": "AppSettingsBreadcrumbBar"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:72,child:AppSettingsBreadcrumbBar(parentLabel:'Назад',title:'Заголовок',onBack:()=>setState(()=>selected=!selected)));",
+          "line": 418
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsBreadcrumbBar({\n    super.key,\n    required this.parentLabel,\n    required this.title,\n    required this.onBack,\n    this.actions,\n    this.bottom,\n    this.alignWithSettingsBody = false,\n  })",
+          "params": [
+            "key",
+            "parentLabel",
+            "title",
+            "onBack",
+            "actions",
+            "bottom",
+            "alignWithSettingsBody"
+          ],
+          "line": 13
+        },
+        "caseArgs": {
+          "parentLabel": "'Назад'",
+          "title": "'Заголовок'",
+          "onBack": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": [
+          "actions",
+          "alignWithSettingsBody",
+          "bottom"
+        ]
+      },
+      {
+        "name": "AppHeaderEditor",
+        "source": "lib/core/widgets/app_header.dart",
+        "declLine": 151,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 625,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45Title"
+        },
+        "actualCase": {
+          "code": "return AppHeader.editor(controller:input,onChanged:(_){},onClose:()=>setState(()=>selected=!selected),creating:!compact,writing:selected);",
+          "line": 447
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "factory AppHeader.editor({\n    Key? key,\n    required TextEditingController controller,\n    required ValueChanged<String> onChanged,\n    required VoidCallback onClose,\n    required bool creating,\n    required bool writing,\n    String? contextLabel,\n    String? contextTime,\n    ValueChanged<String>? onSubmitted,\n  })",
+          "params": [
+            "key",
+            "controller",
+            "onChanged",
+            "onClose",
+            "creating",
+            "writing",
+            "contextLabel",
+            "contextTime",
+            "onSubmitted"
+          ],
+          "line": 31
+        },
+        "caseArgs": {
+          "controller": "input",
+          "onChanged": "(_){}",
+          "onClose": "()=>setState(()=>selected=!selected)",
+          "creating": "!compact",
+          "writing": "selected"
+        },
+        "unpassedParams": [
+          "contextLabel",
+          "contextTime",
+          "onSubmitted"
+        ]
+      },
+      {
+        "name": "PlanningSelectModeHeader",
+        "source": "lib/features/planning/widgets/planning_select_mode_header.dart",
+        "declLine": 7,
+        "usage": "live-app",
+        "routes": [
+          "Планы"
+        ],
+        "proof": {
+          "file": "lib/features/planning/planning_page.dart",
+          "line": 1271,
+          "kind": "instantiate",
+          "guards": [
+            "if element _planSelectMode"
+          ],
+          "from": "_PlanningPageState.build",
+          "to": "PlanningSelectModeHeader"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const PlanningSelectModeHeader({\n    super.key,\n    required this.scheme,\n    required this.onExit,\n    this.visiblePlans,\n    required this.allVisibleSelected,\n    this.onToggleSelectAll,\n  })",
+          "params": [
+            "key",
+            "scheme",
+            "onExit",
+            "visiblePlans",
+            "allVisibleSelected",
+            "onToggleSelectAll"
+          ],
+          "line": 9
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "allVisibleSelected",
+          "onExit",
+          "onToggleSelectAll",
+          "scheme",
+          "visiblePlans"
+        ]
+      },
+      {
+        "name": "CalendarChromeHeader",
+        "source": "lib/features/calendar/calendar_chrome_header.dart",
+        "declLine": 13,
+        "usage": "live-app",
+        "routes": [
+          "Календарь"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_view.dart",
+          "line": 559,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CalendarViewState.build",
+          "to": "CalendarChromeHeader"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const CalendarChromeHeader({\n    super.key,\n    required this.loc,\n    required this.scheme,\n    required this.mode,\n    required this.focusedMonth,\n    required this.selectedDay,\n    required this.weekAnchor,\n    required this.dayFocusActive,\n    required this.onModeChanged,\n    required this.onSearch,\n    required this.onToday,\n    required this.onCollapse,\n    required this.showToday,\n  })",
+          "params": [
+            "key",
+            "loc",
+            "scheme",
+            "mode",
+            "focusedMonth",
+            "selectedDay",
+            "weekAnchor",
+            "dayFocusActive",
+            "onModeChanged",
+            "onSearch",
+            "onToday",
+            "onCollapse",
+            "showToday"
+          ],
+          "line": 15
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "dayFocusActive",
+          "focusedMonth",
+          "loc",
+          "mode",
+          "onCollapse",
+          "onModeChanged",
+          "onSearch",
+          "onToday",
+          "scheme",
+          "selectedDay",
+          "showToday",
+          "weekAnchor"
+        ]
+      },
+      {
+        "name": "_NotesLibraryHeader",
+        "source": "lib/features/lists/lists_view.dart",
+        "declLine": 1057,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/lists/lists_view.dart",
+          "line": 952,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_ListsPageState.build",
+          "to": "_NotesLibraryHeader"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _NotesLibraryHeader({\n    required this.locale,\n    required this.searchController,\n    required this.searchFocus,\n    required this.searchQuery,\n    required this.onSearchChanged,\n    required this.onClearSearch,\n    required this.onOpenSettings,\n    required this.notesView,\n    required this.checkboxesOn,\n    required this.onViewChanged,\n    required this.onCheckboxModeChanged,\n  })",
+          "params": [
+            "locale",
+            "searchController",
+            "searchFocus",
+            "searchQuery",
+            "onSearchChanged",
+            "onClearSearch",
+            "onOpenSettings",
+            "notesView",
+            "checkboxesOn",
+            "onViewChanged",
+            "onCheckboxModeChanged"
+          ],
+          "line": 1059
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "checkboxesOn",
+          "locale",
+          "notesView",
+          "onCheckboxModeChanged",
+          "onClearSearch",
+          "onOpenSettings",
+          "onSearchChanged",
+          "onViewChanged",
+          "searchController",
+          "searchFocus",
+          "searchQuery"
+        ]
+      },
+      {
+        "name": "_HtmlNotesHeader",
+        "source": "lib/features/notes/widgets/notes_library_production_shell.dart",
+        "declLine": 741,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/notes_library_production_shell.dart",
+          "line": 143,
+          "kind": "instantiate",
+          "guards": [
+            "if element headerAdapter == null"
+          ],
+          "from": "NotesLibraryProductionShell.build",
+          "to": "_HtmlNotesHeader"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _HtmlNotesHeader({\n    required this.adapter,\n    required this.onNewNote,\n  })",
+          "params": [
+            "adapter",
+            "onNewNote"
+          ],
+          "line": 743
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "adapter",
+          "onNewNote"
+        ]
+      },
+      {
+        "name": "_NotesListHeader",
+        "source": "lib/features/notes/widgets/notes_library_body.dart",
+        "declLine": 391,
+        "usage": "live-app",
+        "routes": [
+          "Заметки"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/notes_library_body.dart",
+          "line": 294,
+          "kind": "instantiate",
+          "guards": [
+            "if element !compactList"
+          ],
+          "from": "_NotesLibraryBodyState._buildCollection",
+          "to": "_NotesListHeader"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _NotesListHeader()",
+          "params": [],
+          "line": 393
+        },
+        "caseArgs": {},
+        "unpassedParams": []
+      },
+      {
+        "name": "_CategoryTreePickerSheet.title",
+        "source": "lib/shared/categories/picker/category_tree_picker.dart",
+        "declLine": 165,
+        "usage": "local-role-used",
+        "routes": [],
+        "proof": {
+          "file": "lib/shared/categories/picker/category_tree_picker.dart",
+          "line": 56,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "showCategoryTreeSheet",
+          "to": "_CategoryTreePickerSheet"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": null,
+        "caseArgs": {}
+      },
+      {
+        "name": "AppHeaderSheet",
+        "source": "lib/core/widgets/app_header.dart",
+        "declLine": 48,
+        "usage": "local-role-used",
+        "routes": [],
+        "proof": {
+          "file": "lib/shared/categories/picker/category_tree_picker.dart",
+          "line": 56,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "showCategoryTreeSheet",
+          "to": "_CategoryTreePickerSheet"
+        },
+        "actualCase": {
+          "code": "return AppHeader.sheet(title:label.text);",
+          "line": 417
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "factory AppHeader.sheet({Key? key, required String title})",
+          "params": [
+            "key",
+            "title"
+          ],
+          "line": 28
+        },
+        "caseArgs": {
+          "title": "label.text"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "glass": {
+    "title": "Стеклянная поверхность",
+    "level": "Молекулы",
+    "representative": "AppFrostedNavigationPanel",
+    "rows": [
+      {
+        "name": "AppFrostedNavigationPanel",
+        "source": "lib/core/widgets/app_glass_edge_fade.dart",
+        "declLine": 140,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/phone/shell_bottom_navigation.dart",
+          "line": 80,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "ShellCompactBottomNav.build",
+          "to": "AppFrostedNavigationPanel"
+        },
+        "actualCase": {
+          "code": "return AppFrostedNavigationPanel(surfaceColor:cs.surface,child:const Padding(padding:EdgeInsets.all(20),child:Icon(AppUiIcons.home)));",
+          "line": 425
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppFrostedNavigationPanel({\n    super.key,\n    required this.surfaceColor,\n    required this.child,\n  })",
+          "params": [
+            "key",
+            "surfaceColor",
+            "child"
+          ],
+          "line": 141
+        },
+        "caseArgs": {
+          "surfaceColor": "cs.surface",
+          "child": "const Padding(padding:EdgeInsets.all(20),child:Icon(AppUiIcons.home))"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppGlassEdgeFade",
+        "source": "lib/core/widgets/app_glass_edge_fade.dart",
+        "declLine": 12,
+        "usage": "live-app",
+        "routes": [
+          "Категории",
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Виктор",
+          "Component Lab",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 885,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CategoriesPageState._mobileHeader",
+          "to": "AppGlassEdgeFade"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:140,child:Stack(children:[ListView(padding:EdgeInsets.zero,children:List.generate(4,(i)=>ListTile(title:Text('Строка ${i+1}')))),Positioned(top:0,left:0,right:0,height:100,child:AppGlassEdgeFade(edge:AppGlassEdge.top,surfaceColor:cs.surface))]));",
+          "line": 424
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppGlassEdgeFade({\n    super.key,\n    required this.edge,\n    required this.surfaceColor,\n    this.blurSigma = 14,\n  })",
+          "params": [
+            "key",
+            "edge",
+            "surfaceColor",
+            "blurSigma"
+          ],
+          "line": 13
+        },
+        "caseArgs": {
+          "edge": "AppGlassEdge.top",
+          "surfaceColor": "cs.surface"
+        },
+        "unpassedParams": [
+          "blurSigma"
+        ]
+      }
+    ]
+  },
+  "date-time-chrome": {
+    "title": "Панель даты и времени",
+    "level": "Молекулы",
+    "representative": "GlobalAppHeader",
+    "rows": [
+      {
+        "name": "GlobalAppHeader",
+        "source": "lib/core/widgets/global_app_header.dart",
+        "declLine": 142,
+        "usage": "live-app",
+        "routes": [
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/app/shell/shared/shell_chrome.dart",
+          "line": 220,
+          "kind": "instantiate",
+          "guards": [
+            "ternary desktopShell || (!desktopShell && shellPageIndex <= 3)"
+          ],
+          "from": "ShellChrome.buildShellDashboard",
+          "to": "GlobalAppHeader"
+        },
+        "actualCase": {
+          "code": "return Material(color:Theme.of(ctx).colorScheme.surfaceContainerHigh,child:GlobalAppHeader(selectedDate:date,onDateSelected:(v)=>setState(()=>date=v),compact:true,foregroundColor:cs.onSurface));",
+          "line": 387
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const GlobalAppHeader({\n    super.key,\n    required this.selectedDate,\n    required this.onDateSelected,\n    this.enabled = true,\n    this.compact = false,\n    this.foregroundColor,\n  })",
+          "params": [
+            "key",
+            "selectedDate",
+            "onDateSelected",
+            "enabled",
+            "compact",
+            "foregroundColor"
+          ],
+          "line": 144
+        },
+        "caseArgs": {
+          "selectedDate": "date",
+          "onDateSelected": "(v)=>setState(()=>date=v)",
+          "compact": "true",
+          "foregroundColor": "cs.onSurface"
+        },
+        "unpassedParams": [
+          "enabled"
+        ]
+      }
+    ]
+  },
+  "timezone-picker": {
+    "title": "Выбор часового пояса",
+    "level": "Организмы",
+    "representative": "TimezonePickerField",
+    "rows": [
+      {
+        "name": "HeaderTimezoneQuickSwitcher",
+        "source": "lib/core/widgets/timezone_quick_picker.dart",
+        "declLine": 15,
+        "usage": "live-app",
+        "routes": [
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/global_app_header.dart",
+          "line": 223,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "GlobalAppHeader.build",
+          "to": "HeaderTimezoneQuickSwitcher"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const HeaderTimezoneQuickSwitcher({\n    super.key,\n    required this.textStyle,\n    this.enabled = true,\n  })",
+          "params": [
+            "key",
+            "textStyle",
+            "enabled"
+          ],
+          "line": 17
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "enabled",
+          "textStyle"
+        ]
+      },
+      {
+        "name": "TimezonePickerField",
+        "source": "lib/core/widgets/timezone_quick_picker.dart",
+        "declLine": 102,
+        "usage": "live-app",
+        "routes": [
+          "Профиль"
+        ],
+        "proof": {
+          "file": "lib/features/profile/profile_view.dart",
+          "line": 432,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_ProfilePageState._buildTimeLocaleFields",
+          "to": "TimezonePickerField"
+        },
+        "actualCase": {
+          "code": "return TimezonePickerField(currentTimezone:tz,label:'Часовой пояс',onSelected:(v)=>setState(()=>tz=v));",
+          "line": 443
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const TimezonePickerField({\n    super.key,\n    required this.currentTimezone,\n    required this.label,\n    required this.onSelected,\n    this.enabled = true,\n  })",
+          "params": [
+            "key",
+            "currentTimezone",
+            "label",
+            "onSelected",
+            "enabled"
+          ],
+          "line": 104
+        },
+        "caseArgs": {
+          "currentTimezone": "tz",
+          "label": "'Часовой пояс'",
+          "onSelected": "(v)=>setState(()=>tz=v)"
+        },
+        "unpassedParams": [
+          "enabled"
+        ]
+      },
+      {
+        "name": "showTimezoneQuickPicker",
+        "source": "lib/core/widgets/timezone_quick_picker.dart",
+        "declLine": 173,
+        "usage": "live-app",
+        "routes": [
+          "Профиль",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/core/widgets/timezone_quick_picker.dart",
+          "line": 117,
+          "kind": "invoke",
+          "guards": [],
+          "from": "TimezonePickerField._openPicker",
+          "to": "showTimezoneQuickPicker"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "Future<String?> showTimezoneQuickPicker({\n  required BuildContext context,\n  required String currentTimezone,\n  List<String>? favoriteIds,\n  bool automatic = false,\n  String? deviceTimezone,\n})",
+          "params": [
+            "context",
+            "currentTimezone",
+            "favoriteIds",
+            "automatic",
+            "deviceTimezone"
+          ],
+          "line": 174
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "automatic",
+          "currentTimezone",
+          "deviceTimezone",
+          "favoriteIds"
+        ]
+      }
+    ]
+  },
+  "shell-mobile-nav": {
+    "title": "Нижняя навигация",
+    "level": "Организмы",
+    "representative": "PhoneShellBottomNavigation",
+    "rows": [
+      {
+        "name": "PhoneShellBottomNavigation",
+        "source": "lib/app/shell/phone/phone_shell_frame.dart",
+        "declLine": 62,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/shared/shell_chrome.dart",
+          "line": 305,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "ShellChrome.buildShellDashboard",
+          "to": "PhoneShellBottomNavigation"
+        },
+        "actualCase": {
+          "code": "return LayoutBuilder(builder:(_,box)=>SizedBox(width:box.maxWidth.clamp(0,460).toDouble(),child:PhoneShellBottomNavigation(viewportWidth:box.maxWidth.clamp(0,460).toDouble(),selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v))));",
+          "line": 391
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const PhoneShellBottomNavigation({\n    super.key,\n    required this.viewportWidth,\n    required this.selectedIndex,\n    required this.onDestinationSelected,\n  })",
+          "params": [
+            "key",
+            "viewportWidth",
+            "selectedIndex",
+            "onDestinationSelected"
+          ],
+          "line": 63
+        },
+        "caseArgs": {
+          "viewportWidth": "box.maxWidth.clamp(0,460).toDouble()",
+          "selectedIndex": "index",
+          "onDestinationSelected": "(v)=>setState(()=>index=v)"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "ShellCompactBottomNav",
+        "source": "lib/app/shell/phone/shell_bottom_navigation.dart",
+        "declLine": 13,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/phone/phone_shell_frame.dart",
+          "line": 76,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "PhoneShellBottomNavigation.build",
+          "to": "ShellCompactBottomNav"
+        },
+        "actualCase": {
+          "code": "return LayoutBuilder(builder:(_,box)=>SizedBox(width:box.maxWidth.clamp(0,460).toDouble(),child:ShellCompactBottomNav(viewportWidth:box.maxWidth.clamp(0,460).toDouble(),selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v))));",
+          "line": 392
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const ShellCompactBottomNav({\n    super.key,\n    required this.selectedIndex,\n    required this.onDestinationSelected,\n    required this.viewportWidth,\n  })",
+          "params": [
+            "key",
+            "selectedIndex",
+            "onDestinationSelected",
+            "viewportWidth"
+          ],
+          "line": 15
+        },
+        "caseArgs": {
+          "viewportWidth": "box.maxWidth.clamp(0,460).toDouble()",
+          "selectedIndex": "index",
+          "onDestinationSelected": "(v)=>setState(()=>index=v)"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "navigation-item": {
+    "title": "Переход в раздел",
+    "level": "Молекулы",
+    "representative": "AppSettingsNavigationRow",
+    "rows": [
+      {
+        "name": "ShellSideNavItem",
+        "source": "lib/app/shell/desktop/shell_side_navigation.dart",
+        "declLine": 109,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/app/shell/desktop/shell_side_navigation.dart",
+          "line": 39,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "ShellSideNavigation._entry",
+          "to": "ShellSideNavItem"
+        },
+        "actualCase": {
+          "code": "return ShellSideNavItem(icon:AppUiIcons.settings,selectedIcon:AppUiIcons.settings,label:'Настройки',selected:selected,onTap:()=>setState(()=>selected=!selected));",
+          "line": 384
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const ShellSideNavItem({\n    required this.icon,\n    required this.selectedIcon,\n    required this.label,\n    required this.selected,\n    required this.onTap,\n  })",
+          "params": [
+            "icon",
+            "selectedIcon",
+            "label",
+            "selected",
+            "onTap"
+          ],
+          "line": 110
+        },
+        "caseArgs": {
+          "icon": "AppUiIcons.settings",
+          "selectedIcon": "AppUiIcons.settings",
+          "label": "'Настройки'",
+          "selected": "selected",
+          "onTap": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppMenuActionTile",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 580,
+        "usage": "live-app",
+        "routes": [
+          "Заметки",
+          "Категории"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 564,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_CategoriesPageState._showCategoryActionSheet",
+          "to": "AppMenuActionTile"
+        },
+        "actualCase": {
+          "code": "return Material(color:cs.surfaceContainerHigh,child:AppMenuActionTile(title:Text(label.text),onTap:action,leading:withIcon?const Icon(AppUiIcons.edit):null));",
+          "line": 410
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppMenuActionTile({\n    super.key,\n    required this.title,\n    required this.onTap,\n    this.subtitle,\n    this.leading,\n    this.destructive = false,\n  })",
+          "params": [
+            "key",
+            "title",
+            "onTap",
+            "subtitle",
+            "leading",
+            "destructive"
+          ],
+          "line": 582
+        },
+        "caseArgs": {
+          "title": "Text(label.text)",
+          "onTap": "action",
+          "leading": "withIcon?const Icon(AppUiIcons.edit):null"
+        },
+        "unpassedParams": [
+          "destructive",
+          "subtitle"
+        ]
+      },
+      {
+        "name": "AppSettingsNavigationRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 436,
+        "usage": "live-app",
+        "routes": [
+          "Календарь",
+          "Пути",
+          "Настройки",
+          "Профиль",
+          "Планирование · настройки",
+          "Заметки · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_notes_settings_page.dart",
+          "line": 208,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_LifeOsNotesSettingsPageState.build",
+          "to": "AppSettingsNavigationRow"
+        },
+        "actualCase": {
+          "code": "return Material(color:cs.surfaceContainerHigh,child:AppSettingsNavigationRow(title:label.text,value:value,leading:withIcon?lead():null,onTap:action,compact:compact));",
+          "line": 401
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsNavigationRow({\n    super.key,\n    required this.title,\n    required this.onTap,\n    this.subtitle,\n    this.leading,\n    this.value,\n    this.showDivider = false, this.compact = false,\n  })",
+          "params": [
+            "key",
+            "title",
+            "onTap",
+            "subtitle",
+            "leading",
+            "value",
+            "showDivider",
+            "compact"
+          ],
+          "line": 438
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "value": "value",
+          "leading": "withIcon?lead():null",
+          "onTap": "action",
+          "compact": "compact"
+        },
+        "unpassedParams": [
+          "showDivider",
+          "subtitle"
+        ]
+      }
+    ]
+  },
+  "AppSettingsThemeModePicker": {
+    "title": "Выбор цветовой темы",
+    "level": "Организмы",
+    "representative": "AppSettingsThemeModePicker",
+    "rows": [
+      {
+        "name": "AppSettingsThemeModePicker",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 765,
+        "usage": "live-app",
+        "routes": [
+          "Профиль"
+        ],
+        "proof": {
+          "file": "lib/features/profile/profile_view.dart",
+          "line": 369,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_ProfilePageState._buildAppearanceFields",
+          "to": "AppSettingsThemeModePicker"
+        },
+        "actualCase": {
+          "code": "return AppSettingsThemeModePicker(value:['light','dark','system'][index%3],lightLabel:'Светлая',darkLabel:'Тёмная',systemLabel:'Системная',onChanged:(x)=>setState(()=>index=['light','dark','system'].indexOf(x).clamp(0,2).toInt()));",
+          "line": 414
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsThemeModePicker({\n    super.key,\n    required this.value,\n    required this.lightLabel,\n    required this.darkLabel,\n    required this.systemLabel,\n    required this.onChanged,\n    this.saving = false,\n  })",
+          "params": [
+            "key",
+            "value",
+            "lightLabel",
+            "darkLabel",
+            "systemLabel",
+            "onChanged",
+            "saving"
+          ],
+          "line": 780
+        },
+        "caseArgs": {
+          "value": "['light','dark','system'][index%3]",
+          "lightLabel": "'Светлая'",
+          "darkLabel": "'Тёмная'",
+          "systemLabel": "'Системная'",
+          "onChanged": "(x)=>setState(()=>index=['light','dark','system'].indexOf(x).clamp(0,2).toInt())"
+        },
+        "unpassedParams": [
+          "saving"
+        ]
+      }
+    ]
+  },
+  "icon-picker": {
+    "title": "Выбор иконки",
+    "level": "Организмы",
+    "representative": "CategoryIconCollectionPreference",
+    "rows": [
+      {
+        "name": "CategoryIconCollectionPreference",
+        "source": "lib/features/settings/categories/category_icon_collection_preference.dart",
+        "declLine": 10,
+        "usage": "live-app",
+        "routes": [
+          "Настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_settings_tabs_page.dart",
+          "line": 408,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_LifeOsSettingsTabsPageState._categories",
+          "to": "CategoryIconCollectionPreference"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const CategoryIconCollectionPreference({super.key, required this.isRussian})",
+          "params": [
+            "key",
+            "isRussian"
+          ],
+          "line": 12
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "isRussian"
+        ]
+      },
+      {
+        "name": "showCategoryIconPicker",
+        "source": "lib/features/settings/categories/category_icon_picker.dart",
+        "declLine": 9,
+        "usage": "live-app",
+        "routes": [
+          "Категории"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_editor_sheet.dart",
+          "line": 347,
+          "kind": "invoke",
+          "guards": [],
+          "from": "_CategoryEditorSheetState._showIconGallery",
+          "to": "showCategoryIconPicker"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "Future<CategoryIconSelection?> showCategoryIconPicker(\n  BuildContext context, {\n  required CategoryIconSelection initial,\n  Color? color,\n})",
+          "params": [
+            "initial",
+            "color"
+          ],
+          "line": 9
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "color",
+          "initial"
+        ]
+      }
+    ]
+  },
+  "category-picker": {
+    "title": "Выбор категории",
+    "level": "Организмы",
+    "representative": "CategoryTreeBody",
+    "rows": [
+      {
+        "name": "CategoryTreeBody",
+        "source": "lib/shared/categories/tree/category_tree_body.dart",
+        "declLine": 23,
+        "usage": "live-app",
+        "routes": [
+          "Категории",
+          "Пути"
+        ],
+        "proof": {
+          "file": "lib/features/paths/paths_page.dart",
+          "line": 276,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PathsPageState._openFolderSelector",
+          "to": "CategoryTreeBody"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:180,child:Material(color:cs.surfaceContainerHigh,child:CategoryTreeBody(roots:roots,selectedCategoryId:category,onSelect:(v)=>setState(()=>category=v),showEditChrome:false,expandAll:true)));",
+          "line": 440
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const CategoryTreeBody({\n    super.key,\n    required this.roots,\n    required this.selectedCategoryId,\n    this.checkedCategoryIds,\n    this.onCheckedChanged,\n    this.expandSelectionPath = false,\n    this.expandAll = false,\n    required this.onSelect,\n    required this.showEditChrome,\n    this.showPickerCreateChrome = false,\n    this.onPickerAddChild,\n    this.onFullSettingsTap,\n    this.onAppearanceTap,\n    this.onAddChild,\n  })",
+          "params": [
+            "key",
+            "roots",
+            "selectedCategoryId",
+            "checkedCategoryIds",
+            "onCheckedChanged",
+            "expandSelectionPath",
+            "expandAll",
+            "onSelect",
+            "showEditChrome",
+            "showPickerCreateChrome",
+            "onPickerAddChild",
+            "onFullSettingsTap",
+            "onAppearanceTap",
+            "onAddChild"
+          ],
+          "line": 25
+        },
+        "caseArgs": {
+          "roots": "roots",
+          "selectedCategoryId": "category",
+          "onSelect": "(v)=>setState(()=>category=v)",
+          "showEditChrome": "false",
+          "expandAll": "true"
+        },
+        "unpassedParams": [
+          "checkedCategoryIds",
+          "expandSelectionPath",
+          "onAddChild",
+          "onAppearanceTap",
+          "onCheckedChanged",
+          "onFullSettingsTap",
+          "onPickerAddChild",
+          "showPickerCreateChrome"
+        ]
+      },
+      {
+        "name": "CategoryTreeFormField",
+        "source": "lib/shared/categories/picker/category_tree_picker.dart",
+        "declLine": 493,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 695,
+          "kind": "instantiate",
+          "guards": [
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "CategoryTreeFormField"
+        },
+        "actualCase": {
+          "code": "return CategoryTreeFormField(value:category,onChanged:(v)=>setState(()=>category=v),decoration:const InputDecoration(labelText:'Категория'));",
+          "line": 441
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const CategoryTreeFormField({\n    super.key,\n    required this.value,\n    required this.onChanged,\n    required this.decoration,\n    this.enabled = true,\n  })",
+          "params": [
+            "key",
+            "value",
+            "onChanged",
+            "decoration",
+            "enabled"
+          ],
+          "line": 480
+        },
+        "caseArgs": {
+          "value": "category",
+          "onChanged": "(v)=>setState(()=>category=v)",
+          "decoration": "const InputDecoration(labelText:'Категория')"
+        },
+        "unpassedParams": [
+          "enabled"
+        ]
+      },
+      {
+        "name": "showCategoryTreeSheet",
+        "source": "lib/shared/categories/picker/category_tree_picker.dart",
+        "declLine": 38,
+        "usage": "live-app",
+        "routes": [
+          "Категории"
+        ],
+        "proof": {
+          "file": "lib/features/settings/categories/category_list_view.dart",
+          "line": 211,
+          "kind": "invoke",
+          "guards": [],
+          "from": "_CategoriesPageState._moveCategoryWithPicker",
+          "to": "showCategoryTreeSheet"
+        },
+        "actualCase": {
+          "code": "return AppButton.primary(label:'Открыть',onPressed:()=>showCategoryTreeSheet(ctx,showAllCategoriesRow:true));",
+          "line": 472
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "Future<CategoryTreeSheetResult?> showCategoryTreeSheet(\n  BuildContext context, {\n  int? initialCategoryId,\n  bool showAllCategoriesRow = false,\n})",
+          "params": [
+            "initialCategoryId",
+            "showAllCategoriesRow"
+          ],
+          "line": 40
+        },
+        "caseArgs": {
+          "showAllCategoriesRow": "true"
+        },
+        "unpassedParams": [
+          "initialCategoryId"
+        ]
+      },
+      {
+        "name": "EditorV45CategoryRow",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 213,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 954,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45CategoryRow"
+        },
+        "actualCase": {
+          "code": "return EditorV45CategoryRow(value:category,display:categoryIndex[category]?.name??'Без категории',onChanged:(v)=>setState(()=>category=v));",
+          "line": 464
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45CategoryRow({super.key, required this.value, required this.display, required this.onChanged})",
+          "params": [
+            "key",
+            "value",
+            "display",
+            "onChanged"
+          ],
+          "line": 142
+        },
+        "caseArgs": {
+          "value": "category",
+          "display": "categoryIndex[category]?.name??'Без категории'",
+          "onChanged": "(v)=>setState(()=>category=v)"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "date-time-picker": {
+    "title": "Выбор даты и времени",
+    "level": "Организмы",
+    "representative": "showAppDateOnlyPicker",
+    "rows": [
+      {
+        "name": "showAppDateOnlyPicker",
+        "source": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+        "declLine": 39,
+        "usage": "live-app",
+        "routes": [
+          "Настройки"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_sync_status_page.dart",
+          "line": 288,
+          "kind": "invoke",
+          "guards": [],
+          "from": "_LifeOsDataExportSectionState._pickDate",
+          "to": "showAppDateOnlyPicker"
+        },
+        "actualCase": {
+          "code": "return AppButton.primary(label:'Открыть',onPressed:()=>showAppDateOnlyPicker(context:ctx,initialDate:date,firstDate:DateTime(2020),lastDate:DateTime(2040),heading:'Дата'));",
+          "line": 469
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "Future<DateTime?> showAppDateOnlyPicker({\n  required BuildContext context,\n  required DateTime initialDate,\n  required DateTime firstDate,\n  required DateTime lastDate,\n  String? heading,\n})",
+          "params": [
+            "context",
+            "initialDate",
+            "firstDate",
+            "lastDate",
+            "heading"
+          ],
+          "line": 40
+        },
+        "caseArgs": {
+          "context": "ctx",
+          "initialDate": "date",
+          "firstDate": "DateTime(2020)",
+          "lastDate": "DateTime(2040)",
+          "heading": "'Дата'"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "showAppTimeOnlyPicker",
+        "source": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+        "declLine": 54,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Настройки",
+          "Планирование · настройки"
+        ],
+        "proof": {
+          "file": "lib/features/planning/settings/default_plan_times_settings_block.dart",
+          "line": 76,
+          "kind": "invoke",
+          "guards": [],
+          "from": "_DefaultPlanTimesSettingsBlockState._chooseTime",
+          "to": "showAppTimeOnlyPicker"
+        },
+        "actualCase": {
+          "code": "return AppButton.primary(label:'Открыть',onPressed:()=>showAppTimeOnlyPicker(context:ctx,initialTime:const TimeOfDay(hour:9,minute:0),heading:'Время'));",
+          "line": 470
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "Future<TimeOfDay?> showAppTimeOnlyPicker({\n  required BuildContext context,\n  required TimeOfDay initialTime,\n  String? heading,\n})",
+          "params": [
+            "context",
+            "initialTime",
+            "heading"
+          ],
+          "line": 55
+        },
+        "caseArgs": {
+          "context": "ctx",
+          "initialTime": "const TimeOfDay(hour:9,minute:0)",
+          "heading": "'Время'"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "showOmniDateTimePickerDialog",
+        "source": "lib/core/widgets/omni_date_time_picker_dialog.dart",
+        "declLine": 14,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/settings/people/people_person_editor.dart",
+          "line": 174,
+          "kind": "invoke",
+          "guards": [],
+          "from": "chooseBirthdayDate",
+          "to": "showOmniDateTimePickerDialog"
+        },
+        "actualCase": {
+          "code": "return AppButton.primary(label:'Открыть',onPressed:()=>showOmniDateTimePickerDialog(ctx,initial:date,firstDate:DateTime(2020),lastDate:DateTime(2040),heading:'Дата и время'));",
+          "line": 471
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "Future<DateTime?> showOmniDateTimePickerDialog(\n  BuildContext context, {\n  required DateTime initial,\n  required DateTime firstDate,\n  required DateTime lastDate,\n  Rect? sourceRect,\n  String? heading,\n})",
+          "params": [
+            "initial",
+            "firstDate",
+            "lastDate",
+            "sourceRect",
+            "heading"
+          ],
+          "line": 15
+        },
+        "caseArgs": {
+          "initial": "date",
+          "firstDate": "DateTime(2020)",
+          "lastDate": "DateTime(2040)",
+          "heading": "'Дата и время'"
+        },
+        "unpassedParams": [
+          "sourceRect"
+        ]
+      }
+    ]
+  },
+  "showConfirmDialog": {
+    "title": "Диалог подтверждения",
+    "level": "Организмы",
+    "representative": "showConfirmDialog",
+    "rows": [
+      {
+        "name": "showConfirmDialog",
+        "source": "lib/core/widgets/confirm_dialog.dart",
+        "declLine": 28,
+        "usage": "live-app",
+        "routes": [
+          "Профиль"
+        ],
+        "proof": {
+          "file": "lib/features/profile/calendar_integrations/calendar_integrations_section.dart",
+          "line": 76,
+          "kind": "invoke",
+          "guards": [],
+          "from": "_CalendarIntegrationsSectionState._disconnect",
+          "to": "showConfirmDialog"
+        },
+        "actualCase": {
+          "code": "return AppButton.primary(label:'Открыть',onPressed:()=>showConfirmDialog(ctx,title:'Подтверждение',body:'Продолжить?',confirmText:'Да'));",
+          "line": 468
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "Future<bool?> showConfirmDialog(\n  BuildContext context, {\n  required String title,\n  String? body,\n  String? confirmText,\n  String? cancelText,\n  bool destructive = false,\n  bool barrierDismissible = true,\n})",
+          "params": [
+            "title",
+            "body",
+            "confirmText",
+            "cancelText",
+            "destructive",
+            "barrierDismissible"
+          ],
+          "line": 28
+        },
+        "caseArgs": {
+          "title": "'Подтверждение'",
+          "body": "'Продолжить?'",
+          "confirmText": "'Да'"
+        },
+        "unpassedParams": [
+          "barrierDismissible",
+          "cancelText",
+          "destructive"
+        ]
+      }
+    ]
+  },
+  "editor-actions": {
+    "title": "Действия редактора",
+    "level": "Молекулы",
+    "representative": "EditorV45ActionOverlay",
+    "rows": [
+      {
+        "name": "EditorV45ActionOverlay",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 283,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 1008,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45ActionOverlay"
+        },
+        "actualCase": {
+          "code": "return SizedBox(height:180,child:EditorV45ActionOverlay(visible:true,content:const Center(child:Text('Содержимое')),actions:AppButton.primary(label:'Сохранить',onPressed:action)));",
+          "line": 451
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45ActionOverlay({super.key, required this.content, required this.actions, required this.visible})",
+          "params": [
+            "key",
+            "content",
+            "actions",
+            "visible"
+          ],
+          "line": 212
+        },
+        "caseArgs": {
+          "visible": "true",
+          "content": "const Center(child:Text('Содержимое'))",
+          "actions": "AppButton.primary(label:'Сохранить',onPressed:action)"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "EditorV45Actions",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 225,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 1009,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45Actions"
+        },
+        "actualCase": {
+          "code": "return EditorV45Actions(primaryLabel:'Сохранить',onPrimary:(){},onCancel:(){});",
+          "line": 449
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45Actions({super.key, required this.primaryLabel, required this.onPrimary, this.onCancel, this.onDelete, this.onStop})",
+          "params": [
+            "key",
+            "primaryLabel",
+            "onPrimary",
+            "onCancel",
+            "onDelete",
+            "onStop"
+          ],
+          "line": 154
+        },
+        "caseArgs": {
+          "primaryLabel": "'Сохранить'",
+          "onPrimary": "(){}",
+          "onCancel": "(){}"
+        },
+        "unpassedParams": [
+          "onDelete",
+          "onStop"
+        ]
+      },
+      {
+        "name": "AppSettingsActionRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 325,
+        "usage": "live-app",
+        "routes": [
+          "Профиль"
+        ],
+        "proof": {
+          "file": "lib/features/settings/voice/desktop_voice_settings_section.dart",
+          "line": 135,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_DesktopVoiceSettingsSectionState.build",
+          "to": "AppSettingsActionRow"
+        },
+        "actualCase": {
+          "code": "return AppSettingsActionRow(children:[AppButton.primary(label:'Сохранить',onPressed:action),AppButton.ghost(label:'Отмена',onPressed:action)]);",
+          "line": 408
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsActionRow({super.key, required this.children})",
+          "params": [
+            "key",
+            "children"
+          ],
+          "line": 327
+        },
+        "caseArgs": {
+          "children": "[AppButton.primary(label:'Сохранить',onPressed:action),AppButton.ghost(label:'Отмена',onPressed:action)]"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "EditorV45Collapsible": {
+    "title": "Сворачиваемый блок редактора",
+    "level": "Молекулы",
+    "representative": "EditorV45Collapsible",
+    "rows": [
+      {
+        "name": "EditorV45Collapsible",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 261,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 936,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45Collapsible"
+        },
+        "actualCase": {
+          "code": "return EditorV45Collapsible(collapsed:selected,child:const Text('Содержимое'));",
+          "line": 450
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45Collapsible({super.key, required this.collapsed, required this.child})",
+          "params": [
+            "key",
+            "collapsed",
+            "child"
+          ],
+          "line": 190
+        },
+        "caseArgs": {
+          "collapsed": "selected",
+          "child": "const Text('Содержимое')"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "value-row": {
+    "title": "Строка значения",
+    "level": "Молекулы",
+    "representative": "EditorV45MetadataRow",
+    "rows": [
+      {
+        "name": "EditorV45MetadataRow",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 192,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/timeline_record_edit_sheet.dart",
+          "line": 465,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelineRecordSheetContentState._buildPlanLinkDropdown",
+          "to": "EditorV45MetadataRow"
+        },
+        "actualCase": {
+          "code": "return EditorV45MetadataRow(icon:AppUiIcons.folder,label:label.text,value:'Работа',onTap:action);",
+          "line": 448
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45MetadataRow({super.key, required this.icon, required this.label, required this.value, this.onTap})",
+          "params": [
+            "key",
+            "icon",
+            "label",
+            "value",
+            "onTap"
+          ],
+          "line": 121
+        },
+        "caseArgs": {
+          "icon": "AppUiIcons.folder",
+          "label": "label.text",
+          "value": "'Работа'",
+          "onTap": "action"
+        },
+        "unpassedParams": []
+      },
+      {
+        "name": "AppSettingsInfoRow",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 285,
+        "usage": "live-app",
+        "routes": [
+          "Профиль",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/settings/voice/desktop_voice_settings_section.dart",
+          "line": 131,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_DesktopVoiceSettingsSectionState.build",
+          "to": "AppSettingsInfoRow"
+        },
+        "actualCase": {
+          "code": "return AppSettingsInfoRow(label:'Название',value:'10 минут');",
+          "line": 406
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsInfoRow({\n    super.key,\n    required this.label,\n    required this.value,\n  })",
+          "params": [
+            "key",
+            "label",
+            "value"
+          ],
+          "line": 287
+        },
+        "caseArgs": {
+          "label": "'Название'",
+          "value": "'10 минут'"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "EditorV45TimeCard": {
+    "title": "Карточка времени редактора",
+    "level": "Молекулы",
+    "representative": "EditorV45TimeCard",
+    "rows": [
+      {
+        "name": "EditorV45TimeCard",
+        "source": "lib/features/shared/edit_sheet/editor_v45_chrome.dart",
+        "declLine": 106,
+        "usage": "live-app",
+        "routes": [],
+        "proof": {
+          "file": "lib/features/shared/planning_task_edit_sheet.dart",
+          "line": 941,
+          "kind": "instantiate",
+          "guards": [
+            "if element !_startedAsUndatedBacklog",
+            "if element !notesEditing && _startedAsUndatedBacklog"
+          ],
+          "from": "PlanningTaskEditSheetState.build",
+          "to": "EditorV45TimeCard"
+        },
+        "actualCase": {
+          "code": "return EditorV45TimeCard(start:date,end:date.add(const Duration(hours:1)),running:selected,compact:compact,onStart:(_)=>setState(()=>date=date.add(const Duration(minutes:10))),onEnd:(_)=>setState(()=>date=date.add(const Duration(minutes:5))));",
+          "line": 463
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const EditorV45TimeCard({super.key, this.start, this.end, this.fallbackDate,\n    required this.onStart, this.onEnd, this.running = false, this.compact = false})",
+          "params": [
+            "key",
+            "start",
+            "end",
+            "fallbackDate",
+            "onStart",
+            "onEnd",
+            "running",
+            "compact"
+          ],
+          "line": 35
+        },
+        "caseArgs": {
+          "start": "date",
+          "end": "date.add(const Duration(hours:1))",
+          "running": "selected",
+          "compact": "compact",
+          "onStart": "(_)=>setState(()=>date=date.add(const Duration(minutes:10)))",
+          "onEnd": "(_)=>setState(()=>date=date.add(const Duration(minutes:5)))"
+        },
+        "unpassedParams": [
+          "fallbackDate"
+        ]
+      }
+    ]
+  },
+  "AppEmptyState": {
+    "title": "Пустое состояние",
+    "level": "Организмы",
+    "representative": "AppEmptyState",
+    "rows": [
+      {
+        "name": "AppEmptyState",
+        "source": "lib/core/widgets/app_state_views.dart",
+        "declLine": 76,
+        "usage": "live-app",
+        "routes": [
+          "Календарь",
+          "Заметки",
+          "Пути",
+          "Теги",
+          "Планирование · настройки",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/paths/paths_page.dart",
+          "line": 667,
+          "kind": "instantiate",
+          "guards": [
+            "if _catalog.paths.isEmpty"
+          ],
+          "from": "_PathsPageState._body",
+          "to": "AppEmptyState"
+        },
+        "actualCase": {
+          "code": "return AppEmptyState(message:label.text,action:enabled?AppButton.primary(label:'Добавить',onPressed:action):null);",
+          "line": 398
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppEmptyState({\n    super.key,\n    required this.message,\n    this.icon = AppUiIcons.mailInbox,\n    this.action,\n  })",
+          "params": [
+            "key",
+            "message",
+            "icon",
+            "action"
+          ],
+          "line": 78
+        },
+        "caseArgs": {
+          "message": "label.text",
+          "action": "enabled?AppButton.primary(label:'Добавить',onPressed:action):null"
+        },
+        "unpassedParams": [
+          "icon"
+        ]
+      }
+    ]
+  },
+  "AppErrorState": {
+    "title": "Ошибка",
+    "level": "Организмы",
+    "representative": "AppErrorState",
+    "rows": [
+      {
+        "name": "AppErrorState",
+        "source": "lib/core/widgets/app_state_views.dart",
+        "declLine": 18,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Планы",
+          "Пути",
+          "Теги",
+          "Планирование · настройки",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_view.dart",
+          "line": 310,
+          "kind": "instantiate",
+          "guards": [
+            "if kUseMountedDayStrip"
+          ],
+          "from": "_TimelineSwipeWrapperState.build",
+          "to": "AppErrorState"
+        },
+        "actualCase": {
+          "code": "return AppErrorState(message:label.text,onRetry:action,retryLabel:'Повторить');",
+          "line": 399
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppErrorState({\n    super.key,\n    required this.message,\n    this.onRetry,\n    this.retryLabel,\n    this.icon = AppUiIcons.errorCircle,\n  })",
+          "params": [
+            "key",
+            "message",
+            "onRetry",
+            "retryLabel",
+            "icon"
+          ],
+          "line": 20
+        },
+        "caseArgs": {
+          "message": "label.text",
+          "onRetry": "action",
+          "retryLabel": "'Повторить'"
+        },
+        "unpassedParams": [
+          "icon"
+        ]
+      }
+    ]
+  },
+  "AppLoading": {
+    "title": "Загрузка",
+    "level": "Атомы",
+    "representative": "AppLoading",
+    "rows": [
+      {
+        "name": "AppLoading",
+        "source": "lib/core/widgets/app_loading.dart",
+        "declLine": 30,
+        "usage": "live-app",
+        "routes": [
+          "Записи",
+          "Календарь",
+          "Заметки",
+          "Пути",
+          "Люди и связи",
+          "Профиль",
+          "Теги",
+          "Планирование · настройки",
+          "Wear",
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/settings/people/people_settings_page_impl.dart",
+          "line": 216,
+          "kind": "instantiate",
+          "guards": [
+            "if element _loading"
+          ],
+          "from": "_PeopleSettingsPageState.build",
+          "to": "AppLoading"
+        },
+        "actualCase": {
+          "code": "return SizedBox(width:100,height:100,child:AppLoading(size:AppLoadingSize.values.byName(mode)));",
+          "line": 397
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppLoading({\n    super.key,\n    this.size = AppLoadingSize.medium,\n    this.color,\n  })",
+          "params": [
+            "key",
+            "size",
+            "color"
+          ],
+          "line": 31
+        },
+        "caseArgs": {
+          "size": "AppLoadingSize.values.byName(mode)"
+        },
+        "unpassedParams": [
+          "color"
+        ]
+      }
+    ]
+  },
+  "card-grid": {
+    "title": "Сетка карточек",
+    "level": "Организмы",
+    "representative": "AppSettingsCardGrid",
+    "rows": [
+      {
+        "name": "AppSettingsCardGrid",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 334,
+        "usage": "live-app",
+        "routes": [
+          "Люди и связи"
+        ],
+        "proof": {
+          "file": "lib/features/settings/people/people_sources_section.dart",
+          "line": 308,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PeopleSourcesSectionState.build",
+          "to": "AppSettingsCardGrid"
+        },
+        "actualCase": {
+          "code": "return AppSettingsCardGrid(children:[AppSettingsGridCard(title:'Первый',child:const Text('Содержимое')),AppSettingsGridCard(title:'Второй',child:const Text('Содержимое'))]);",
+          "line": 411
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsCardGrid({super.key, required this.children})",
+          "params": [
+            "key",
+            "children"
+          ],
+          "line": 336
+        },
+        "caseArgs": {
+          "children": "[AppSettingsGridCard(title:'Первый',child:const Text('Содержимое')),AppSettingsGridCard(title:'Второй',child:const Text('Содержимое'))]"
+        },
+        "unpassedParams": []
+      }
+    ]
+  },
+  "neutral-card": {
+    "title": "Нейтральная карточка",
+    "level": "Организмы",
+    "representative": "AppSettingsGridCard",
+    "rows": [
+      {
+        "name": "AppSettingsGridCard",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 361,
+        "usage": "live-app",
+        "routes": [
+          "Люди и связи"
+        ],
+        "proof": {
+          "file": "lib/features/settings/people/people_sources_section.dart",
+          "line": 348,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_PeopleSourcesSectionState._buildProviderCard",
+          "to": "AppSettingsGridCard"
+        },
+        "actualCase": {
+          "code": "return AppSettingsGridCard(title:'Настройка',leading:const Icon(AppUiIcons.folder),child:const Text('Содержимое'));",
+          "line": 412
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsGridCard({\n    super.key,\n    this.title,\n    this.subtitle,\n    this.leading,\n    this.trailing,\n    required this.child,\n  })",
+          "params": [
+            "key",
+            "title",
+            "subtitle",
+            "leading",
+            "trailing",
+            "child"
+          ],
+          "line": 363
+        },
+        "caseArgs": {
+          "title": "'Настройка'",
+          "leading": "const Icon(AppUiIcons.folder)",
+          "child": "const Text('Содержимое')"
+        },
+        "unpassedParams": [
+          "subtitle",
+          "trailing"
+        ]
+      }
+    ]
+  },
+  "section-card": {
+    "title": "Группа настроек",
+    "level": "Организмы",
+    "representative": "AppSettingsNavigationGroup",
+    "rows": [
+      {
+        "name": "AppSettingsNavigationGroup",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 638,
+        "usage": "live-app",
+        "routes": [
+          "Заметки",
+          "Категории",
+          "Настройки",
+          "Теги",
+          "Планирование · настройки",
+          "Заметки · настройки",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/profile/menu/life_os_planning_settings_page.dart",
+          "line": 275,
+          "kind": "instantiate",
+          "guards": [
+            "ternary (range == null || ids == null)",
+            "ternary _openDefaultTimes"
+          ],
+          "from": "_LifeOsPlanningSettingsPageState.build",
+          "to": "AppSettingsNavigationGroup"
+        },
+        "actualCase": {
+          "code": "return AppSettingsNavigationGroup(children:[AppSettingsNavigationRow(title:'Первый ряд',leading:lead(),onTap:action),AppSettingsNavigationRow(title:'Средний ряд без значка',onTap:action),AppSettingsControlRow(title:'Настройка',value:selected,onChanged:(v)=>setState(()=>selected=v)),AppSettingsNavigationRow(title:'Последний ряд',leading:lead(),onTap:action)]);",
+          "line": 402
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsNavigationGroup({\n    super.key,\n    required this.children,\n    this.header,\n  })",
+          "params": [
+            "key",
+            "children",
+            "header"
+          ],
+          "line": 640
+        },
+        "caseArgs": {
+          "children": "[AppSettingsNavigationRow(title:'Первый ряд',leading:lead(),onTap:action),AppSettingsNavigationRow(title:'Средний ряд без значка',onTap:action),AppSettingsControlRow(title:'Настройка',value:selected,onChanged:(v)=>setState(()=>selected=v)),AppSettingsNavigationRow(title:'Последний ряд',leading:lead(),onTap:action)]"
+        },
+        "unpassedParams": [
+          "header"
+        ]
+      },
+      {
+        "name": "AppSettingsSectionCard",
+        "source": "lib/core/widgets/app_settings_layout.dart",
+        "declLine": 198,
+        "usage": "live-app",
+        "routes": [
+          "Настройки",
+          "Люди и связи",
+          "Профиль",
+          "Планирование · настройки",
+          "Диагностика синхронизации"
+        ],
+        "proof": {
+          "file": "lib/features/settings/people/people_settings_page_impl.dart",
+          "line": 276,
+          "kind": "instantiate",
+          "guards": [
+            "if element visible.isEmpty"
+          ],
+          "from": "_PeopleSettingsPageState._buildPeople",
+          "to": "AppSettingsSectionCard"
+        },
+        "actualCase": {
+          "code": "return AppSettingsSectionCard(title:label.text,child:const Text('Содержимое карточки'));",
+          "line": 407
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const AppSettingsSectionCard({\n    super.key,\n    required this.title,\n    this.subtitle,\n    required this.child,\n  })",
+          "params": [
+            "key",
+            "title",
+            "subtitle",
+            "child"
+          ],
+          "line": 200
+        },
+        "caseArgs": {
+          "title": "label.text",
+          "child": "const Text('Содержимое карточки')"
+        },
+        "unpassedParams": [
+          "subtitle"
+        ]
+      }
+    ]
+  },
+  "TimelineHeaderControls": {
+    "title": "Панель быстрого ввода записей",
+    "level": "Организмы",
+    "representative": "TimelineHeaderControls",
+    "rows": [
+      {
+        "name": "TimelineHeaderControls",
+        "source": "lib/features/timeline/timeline_header_controls.dart",
+        "declLine": 8,
+        "usage": "live-app",
+        "routes": [
+          "Записи"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_view.dart",
+          "line": 316,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "_TimelineSwipeWrapperState.build",
+          "to": "TimelineHeaderControls"
+        },
+        "actualCase": {
+          "code": "return TimelineHeaderControls(showStatsView:selected,visibleDate:DateTime.now(),visibleIsFuture:false,titleController:input,titleFocus:focus,onShowStatsViewChanged:(v)=>setState(()=>selected=v),onStart:()=>setState(()=>selected=!selected),onPlan:(){},onNewTaskForPastDate:(){});",
+          "line": 386
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const TimelineHeaderControls({\n    super.key,\n    required this.showStatsView,\n    required this.visibleDate,\n    required this.visibleIsFuture,\n    required this.titleController,\n    required this.titleFocus,\n    this.inputActive = true,\n    required this.onShowStatsViewChanged,\n    required this.onStart,\n    required this.onPlan,\n    required this.onNewTaskForPastDate,\n  })",
+          "params": [
+            "key",
+            "showStatsView",
+            "visibleDate",
+            "visibleIsFuture",
+            "titleController",
+            "titleFocus",
+            "inputActive",
+            "onShowStatsViewChanged",
+            "onStart",
+            "onPlan",
+            "onNewTaskForPastDate"
+          ],
+          "line": 11
+        },
+        "caseArgs": {
+          "showStatsView": "selected",
+          "visibleDate": "DateTime.now()",
+          "visibleIsFuture": "false",
+          "titleController": "input",
+          "titleFocus": "focus",
+          "onShowStatsViewChanged": "(v)=>setState(()=>selected=v)",
+          "onStart": "()=>setState(()=>selected=!selected)",
+          "onPlan": "(){}",
+          "onNewTaskForPastDate": "(){}"
+        },
+        "unpassedParams": [
+          "inputActive"
+        ]
+      }
+    ]
+  },
+  "TimelineRecordCard": {
+    "title": "Карточка записи · обычная и активная",
+    "level": "Организмы",
+    "representative": "TimelineRecordCard",
+    "rows": [
+      {
+        "name": "TimelineRecordCard",
+        "source": "lib/features/timeline/timeline_record_card.dart",
+        "declLine": 13,
+        "usage": "live-app",
+        "routes": [
+          "Записи"
+        ],
+        "proof": {
+          "file": "lib/features/timeline/timeline_day_page.dart",
+          "line": 265,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "TimelineLazyRecordListState.build",
+          "to": "TimelineRecordCard"
+        },
+        "actualCase": {
+          "code": "return TimelineRecordCard(vm:TimelineRecordRowVm(systemRowId:'demo-record',businessRecordId:'demo-record',rawData:const {},title:'Утренняя прогулка',subtitle:'09:00 — 10:00',categoryPath:'Здоровье',categoryColorArgb:0xFF388E3C,isPlanned:false,isCanonicalRunning:selected,showNotesIcon:false,showChecklistIcon:false,showParentIcon:false,showLinkedSubsIcon:false),onStop:(_)async{setState(()=>selected=false);},onDelete:(_)async{setState(()=>selected=false);},onEdit:()=>setState(()=>selected=!selected));",
+          "line": 385
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const TimelineRecordCard({\n    required this.vm,\n    this.currentActivityFromDate,\n    required this.onStop,\n    required this.onDelete,\n    required this.onEdit,\n  })",
+          "params": [
+            "vm",
+            "currentActivityFromDate",
+            "onStop",
+            "onDelete",
+            "onEdit"
+          ],
+          "line": 16
+        },
+        "caseArgs": {
+          "vm": "TimelineRecordRowVm(systemRowId:'demo-record',businessRecordId:'demo-record',rawData:const {},title:'Утренняя прогулка',subtitle:'09:00 — 10:00',categoryPath:'Здоровье',categoryColorArgb:0xFF388E3C,isPlanned:false,isCanonicalRunning:selected,showNotesIcon:false,showChecklistIcon:false,showParentIcon:false,showLinkedSubsIcon:false)",
+          "onStop": "(_)async{setState(()=>selected=false);}",
+          "onDelete": "(_)async{setState(()=>selected=false);}",
+          "onEdit": "()=>setState(()=>selected=!selected)"
+        },
+        "unpassedParams": [
+          "currentActivityFromDate"
+        ]
+      }
+    ]
+  },
+  "day-cell": {
+    "title": "Ячейка даты",
+    "level": "Молекулы",
+    "representative": "_CalendarDayNumberBadge",
+    "rows": [
+      {
+        "name": "_CalendarDayNumberBadge",
+        "source": "lib/features/calendar/calendar_month_grid.dart",
+        "declLine": 279,
+        "usage": "live-app",
+        "routes": [
+          "Календарь"
+        ],
+        "proof": {
+          "file": "lib/features/calendar/calendar_month_grid.dart",
+          "line": 248,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "CalendarMonthDayCell.build",
+          "to": "_CalendarDayNumberBadge"
+        },
+        "actualCase": null,
+        "metadataLive": false,
+        "constructor": {
+          "signature": "const _CalendarDayNumberBadge({\n    required this.label,\n    required this.inMonth,\n    required this.selected,\n    required this.isToday,\n    required this.scheme,\n  })",
+          "params": [
+            "label",
+            "inMonth",
+            "selected",
+            "isToday",
+            "scheme"
+          ],
+          "line": 280
+        },
+        "caseArgs": {},
+        "unpassedParams": [
+          "inMonth",
+          "isToday",
+          "label",
+          "scheme",
+          "selected"
+        ]
+      }
+    ]
+  },
+  "divider": {
+    "title": "Разделитель",
+    "level": "Атомы",
+    "representative": "NotesDividerBlock",
+    "rows": [
+      {
+        "name": "NotesDividerBlock",
+        "source": "lib/features/notes/widgets/notes_component_structural_blocks.dart",
+        "declLine": 93,
+        "usage": "live-app",
+        "routes": [
+          "Component Lab"
+        ],
+        "proof": {
+          "file": "lib/features/notes/widgets/note_editor_block_widgets.dart",
+          "line": 437,
+          "kind": "instantiate",
+          "guards": [],
+          "from": "NotesEditorBlockItem._buildCanonicalBlock",
+          "to": "NotesDividerBlock"
+        },
+        "actualCase": {
+          "code": "return const NotesDividerBlock();",
+          "line": 389
+        },
+        "metadataLive": true,
+        "constructor": {
+          "signature": "const NotesDividerBlock({super.key})",
+          "params": [
+            "key"
+          ],
+          "line": 94
+        },
+        "caseArgs": {},
+        "unpassedParams": []
+      }
+    ]
+  }
+}

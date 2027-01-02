@@ -1,0 +1,47 @@
+// Review-only visual host for the private number badge in the real calendar.
+// This file is imported exclusively by the standalone component catalog.
+import 'package:counter/features/calendar/calendar_month_grid.dart';
+import 'package:flutter/material.dart';
+
+/// The badge has no independent gesture or public constructor. Render the
+/// actual parent cell with synthetic dates and no events instead of copying
+/// the badge's visual implementation or exporting the private widget.
+class CalendarDayBadgeReviewHost extends StatelessWidget {
+  const CalendarDayBadgeReviewHost({
+    super.key,
+    required this.dayNumber,
+    required this.inMonth,
+    required this.selected,
+    required this.isToday,
+    required this.onDayTap,
+  }) : assert(dayNumber >= 1 && dayNumber <= 31);
+
+  final int dayNumber;
+  final bool inMonth, selected, isToday;
+  final ValueChanged<DateTime> onDayTap;
+
+  static final _focusedMonth = DateTime(2026, 12);
+
+  @override
+  Widget build(BuildContext context) {
+    final day = DateTime(2026, inMonth ? 12 : 13, dayNumber);
+    // These are fixture dimensions, not badge size parameters. A 56dp sample
+    // is the approximate width of a day in a 390dp edge-to-edge month grid.
+    return SizedBox(
+      width: 56,
+      height: 72,
+      child: CalendarMonthDayCell(
+        day: day,
+        focusedMonth: _focusedMonth,
+        highlightDay: selected ? day : null,
+        today: isToday ? day : DateTime(2026, 11, 1),
+        tasks: const [],
+        showEventPills: false,
+        maxVisibleEvents: 1,
+        browsing: true,
+        onTap: onDayTap,
+        onTaskTap: (_) {},
+      ),
+    );
+  }
+}

@@ -1,0 +1,7 @@
+import 'dart:ui_web' as ui_web;
+import 'package:counter/settings_component_review_main.dart' as review;
+// Deliberately omit the application plugin registrant. This review has no
+// platform channels, persistent stores, authentication, or external services.
+Future<void> main() async {
+ await ui_web.bootstrapEngine(runApp:review.main,registerPlugins:(){});
+}

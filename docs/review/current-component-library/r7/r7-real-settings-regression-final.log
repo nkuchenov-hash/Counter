@@ -1,0 +1,201 @@
+00:00 +0: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_leaf_routes_test.dart
+00:00 +0: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_leaf_routes_test.dart: (setUpAll)
+00:00 +0: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_leaf_routes_test.dart: approved Settings leaves stay inside shell and use actual owners
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+[TIME_VIEW_FIXED_TAGS_LOADED] count=1
+[PB] /api/health OK — http://10.0.2.2:8090
+[TIME_VIEW_FIXED_TAGS_LOADED] count=1
+00:13 +1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_leaf_routes_test.dart: (tearDownAll)
+00:14 +1: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart
+00:18 +1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: Export is a Settings destination on phone and desktop
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+00:23 +2: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: Export will not save a result prepared by a different owner
+00:24 +3: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: CSV preserves category paths and neutralizes spreadsheet formulas
+00:24 +4: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: shellFormFactorForWidth phone below calendar-pill compact band
+00:24 +5: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: shellFormFactorForWidth tablet mid-width still uses compact chrome band
+00:24 +6: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: shellFormFactorForWidth desktop at side-nav breakpoint
+00:24 +7: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: shellFormFactorForWidth desktop selection matches shellUsesSideNavigation
+00:24 +8: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: Tags and Style tab content stays in readable Settings width
+00:24 +9: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: Tags and Style use canonical width; Add Tag stays near the list
+00:24 +10: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: canonical mobile shell has one navigation owner and no hit-test overlap
+00:24 +11: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: mobile settings list leaves the actual glass backdrop visible
+00:24 +12: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: phone navigation uses clipped Telegram-style glass capsule
+00:24 +13: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: keyboard removes the dock fade without obscuring page content
+00:24 +14: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: record action cannot overlap any of five nav destinations
+00:25 +15: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: every phone tab has capsule blur without a full-width veil
+00:25 +16: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: tab switches only notify Timeline/Planning when active state changes
+00:25 +17: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: footer and floating actions respect the shared navigation safe area
+00:25 +18: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: screen actions use canonical LIFE OS controls
+00:25 +19: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: bottom dock feather never brightens either theme, including true black
+00:25 +20: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: all five phone tabs share one unbranched glass dock
+00:25 +21: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Settings use one native tab workspace across both shell entries
+00:25 +22: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Notes and notification settings edit feature-owned preferences
+00:25 +23: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Account and settings destinations stay logically separated
+00:25 +24: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Profile never opens a parallel desktop settings hub
+00:25 +25: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation specific settings use their own destinations
+00:25 +26: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation People stays inside the main shell instead of hiding the sidebar
+00:25 +27: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Menu uses the same persistent desktop header as People
+00:25 +28: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Embedded People screen has contextual Back without taking over the app
+00:25 +29: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Categories use pinned frosted Settings navigation and optional search
+00:25 +30: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation settings use neutral gray not blue and clear white cards
+00:25 +31: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation menu rows distinguish names from secondary captions
+00:26 +32: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation global typography uses bundled Onest in both themes
+00:26 +33: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation desktop brand, sidebar and Profile stay in one shell
+00:26 +34: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation menu groups provide one hover target per item and no card stroke
+00:26 +35: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation settings rows have balanced outer margins and open middle rhythm
+00:26 +36: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation hover targets exactly one row and naturally fades its dividers
+00:26 +37: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Menu hover is a static row paint, not layered animations
+00:26 +38: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Timeline scrolls full width while Planning retains readable page width
+00:26 +39: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Timeline divider matches quick-entry while scroll viewport reaches the right edge
+00:26 +40: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Timeline cards use centered content frames without narrowing list
+00:26 +41: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation Menu scroll viewport reaches the far-right page edge
+00:26 +42: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shell_form_factor_test.dart: single settings navigation settings stay within a readable desktop content column
+00:26 +43: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart
+00:28 +43: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: (setUpAll)
+00:28 +43: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 320.0 x1.0
+00:29 +44: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 320.0 x2.0
+00:30 +45: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 390.0 x1.0
+00:30 +46: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 390.0 x2.0
+00:30 +47: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 1440.0 x1.0
+00:30 +48: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: false 1440.0 x2.0
+00:30 +49: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 320.0 x1.0
+00:31 +50: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 320.0 x2.0
+00:31 +51: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 390.0 x1.0
+00:31 +52: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 390.0 x2.0
+00:31 +53: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 1440.0 x1.0
+00:31 +54: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: shared row: true 1440.0 x2.0
+00:31 +55: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_shared_responsive_row_test.dart: (tearDownAll)
+00:31 +55: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_ab_pinned_leaf_review_test.dart
+00:34 +55: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_ab_pinned_leaf_review_test.dart: (setUpAll)
+00:34 +55: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_ab_pinned_leaf_review_test.dart: A+B actual pinned route retains phone/desktop nav and local Lists menu, zero network writes
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+00:43 +56: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_ab_pinned_leaf_review_test.dart: (tearDownAll)
+00:43 +56: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart
+00:44 +56: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: (setUpAll)
+00:44 +56: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: existing device keys, legacy migration, order and manual filter invalidation
+00:44 +57: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: serialized rapid saves and reload retain newest order without stale overwrite
+00:44 +58: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: actual pinned editor tree Save/Cancel and parent return
+00:48 +59: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: mixed Lists menu draft retained across mode changes, save callback exact
+00:50 +60: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_pinned_categories_preferences_test.dart: (tearDownAll)
+00:50 +60: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_list_tags_owner_preference_test.dart
+00:51 +60: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_list_tags_owner_preference_test.dart: list-tag visibility reloads by owner; rapid writes retain last value
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+#0      FlutterLocalNotificationsPlatform._instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart)
+#1      FlutterLocalNotificationsPlatform.instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart:20:60)
+#2      FlutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:56:43)
+#3      FlutterLocalNotificationsPlugin.initialize (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:132:14)
+#4      NotificationService._initInner (package:counter/services/notification_service.dart:111:32)
+<asynchronous suspension>
+
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+PROFILE_HYDRATED id=notesowner00001 source=pb lang=en tz=UTC offset=0 isAdmin=false
+PROFILE_ADMIN_STATE isAdmin=false source=pb
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+PROFILE_BOOT_START authValid=true authId=notesowner00001 authEmail=-
+PROFILE_FETCH_REQUEST collection=profiles id=notesowner00001
+PROFILE_FETCH_SUCCESS id=notesowner00001 email=- name=- display_name=- lang=- tz=UTC offset=null is_admin=false
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+SYNC_BOOTSTRAP pending=0 records=0 plans=0 lastError=- authPaused=false backoff=false
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+PROFILE_HYDRATED id=notesowner00002 source=pb lang=en tz=UTC offset=0 isAdmin=false
+PROFILE_ADMIN_STATE isAdmin=false source=pb
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+PROFILE_BOOT_START authValid=true authId=notesowner00002 authEmail=-
+PROFILE_FETCH_REQUEST collection=profiles id=notesowner00002
+PROFILE_FETCH_SUCCESS id=notesowner00002 email=- name=- display_name=- lang=- tz=UTC offset=null is_admin=false
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+SYNC_BOOTSTRAP pending=0 records=0 plans=0 lastError=- authPaused=false backoff=false
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+PROFILE_HYDRATED id=notesowner00001 source=pb lang=en tz=UTC offset=0 isAdmin=false
+PROFILE_ADMIN_STATE isAdmin=false source=pb
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+PROFILE_BOOT_START authValid=true authId=notesowner00001 authEmail=-
+PROFILE_FETCH_REQUEST collection=profiles id=notesowner00001
+PROFILE_FETCH_SUCCESS id=notesowner00001 email=- name=- display_name=- lang=- tz=UTC offset=null is_admin=false
+PROFILE_UI_SETTINGS_APPLIED displayName= lang=en tz=UTC isAdmin=false
+SYNC_BOOTSTRAP pending=0 records=0 plans=0 lastError=- authPaused=false backoff=false
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@807271368' has not been initialized.
+00:52 +61: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart
+00:54 +61: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: (setUpAll)
+00:54 +61: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: list-domain only, no empty/plan-domain tag strip
+00:54 +62: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: actual ListsPage settings stream drives visible tags immediately
+00:54 +62: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: list-domain only, no empty/plan-domain tag strip
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+[PLAN_ALARM] init_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+#0      FlutterLocalNotificationsPlatform._instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart)
+#1      FlutterLocalNotificationsPlatform.instance (package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart:20:60)
+#2      FlutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:56:43)
+#3      FlutterLocalNotificationsPlugin.initialize (package:flutter_local_notifications/src/flutter_local_notifications_plugin.dart:132:14)
+#4      NotificationService._initInner (package:counter/services/notification_service.dart:111:32)
+<asynchronous suspension>
+
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+00:54 +62: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: actual ListsPage settings stream drives visible tags immediately
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+00:56 +63: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: actual library grid/list retains appearance for every chip mode, no blank strip
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: FlutterError:<A RenderFlex overflowed by 5.2 pixels on the bottom.>
+ON 320.0/NotesLibraryView.grid/CategoryDisplayMode.letterChip/Brightness.light
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart:205:15)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart line 205
+The test description was:
+  actual library grid/list retains appearance for every chip mode, no blank strip
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:58 +63 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: actual library grid/list retains appearance for every chip mode, no blank strip [E]
+  Test failed. See exception logs above.
+  The test description was: actual library grid/list retains appearance for every chip mode, no blank strip
+  
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+00:58 +63 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: desktop selected editor stays mounted, sidebar shares tag preference
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+[PLAN_ALARM] cancel_all_plans_failed LateInitializationError: Field '_instance@1735271368' has not been initialized.
+00:59 +64 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/notes_show_list_tags_on_cards_test.dart: (tearDownAll)
+00:59 +64 -1: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart
+01:01 +64 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: private view tokens map exact PB IDs and snapshot hierarchy, including archive
+01:01 +65 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: actual category tree: expand, nested search, archived, exact string, cancel, all
+01:06 +66 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: profile date default, canonical manual input, invalid interval, cancel, clear, types invalidation
+01:10 +67 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: snapshot revoked on owner change and rejects late load/rapid re-login
+01:11 +68 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: same-owner category snapshot refresh and foreign snapshot rejection
+01:11 +69 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_export_snapshot_test.dart: authoritative auth store loss closes snapshot even if profile alias is stale
+[PB_BASE_URL] http://10.0.2.2:8090
+[PB] PocketBase SDK ready — base URL http://10.0.2.2:8090 (auth prefs key DatabaseService._pbAuthPrefsKey)
+01:12 +70 -1: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart
+01:14 +70 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: (setUpAll)
+01:14 +70 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: typed permission result is shown; unsupported never requests
+01:17 +71 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: non-preset gap values survive; real selector persists chosen minutes
+01:18 +72 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: health state actions preserve real callbacks and supported recovery
+01:19 +73 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: health state matrix uses real shared components at phone and desktop widths
+01:22 +74 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/settings_notifications_health_review_test.dart: (tearDownAll)
+01:22 +74 -1: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/sleep_cloud_settings_contract_test.dart
+01:24 +74 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/sleep_cloud_settings_contract_test.dart: Android and Web use the same server-owned sleep connection
+01:24 +75 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/sleep_cloud_settings_contract_test.dart: cloud client uses canonical Xiaomi route and can reuse a connection
+01:24 +76 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/sleep_cloud_settings_contract_test.dart: setting exposes authentication, connection and no-data feedback
+01:24 +77 -1: loading /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shared_interactive_feedback_contract_test.dart
+01:26 +77 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shared_interactive_feedback_contract_test.dart: actual controls press, drag, keyboard and disabled Brightness.dark 390.0
+01:27 +78 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shared_interactive_feedback_contract_test.dart: actual controls press, drag, keyboard and disabled Brightness.dark 1440.0
+01:28 +79 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shared_interactive_feedback_contract_test.dart: actual controls press, drag, keyboard and disabled Brightness.light 390.0
+01:28 +80 -1: /workspace/scratch/95ef00e2bb28/lifeos-ds-r7-context/test/shared_interactive_feedback_contract_test.dart: actual controls press, drag, keyboard and disabled Brightness.light 1440.0
+01:28 +81 -1: Some tests failed.
