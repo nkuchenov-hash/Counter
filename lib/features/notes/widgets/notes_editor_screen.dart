@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
@@ -465,7 +466,7 @@ class _NotesBulkDoneAction extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_rounded, size: 18),
+                Icon(Icons.check_rounded, size: AppIconSizes.minimum),
                 SizedBox(width: 6),
                 Text('Done'),
               ],
@@ -557,7 +558,7 @@ class _NotesHeaderMoreMenu extends StatelessWidget {
           dimension: compact ? 32 : NotesFigmaTokens.nativeNotesLayout(context) ? 48 : 40,
           child: Icon(
             Icons.more_horiz_rounded,
-            size: NotesFigmaTokens.nativeNotesLayout(context) ? 26 : 19,
+            size: NotesFigmaTokens.nativeNotesLayout(context) ? 26 : AppIconSizes.minimum,
             color: NotesFigmaTokens.iconSecondary(context),
           ),
         ),
@@ -639,7 +640,7 @@ class _NotesHeaderAction extends StatelessWidget {
             dimension: compact ? 32 : NotesFigmaTokens.nativeNotesLayout(context) ? 48 : 40,
             child: Icon(
               icon,
-              size: compact ? 18 : NotesFigmaTokens.nativeNotesLayout(context) ? 26 : 17,
+              size: !compact && NotesFigmaTokens.nativeNotesLayout(context) ? 26 : AppIconSizes.minimum,
               color: foreground,
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/tag_contrast.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
@@ -71,6 +72,19 @@ class PlanCardTimeText extends StatelessWidget {
   }
 }
 
+/// Same 20dp warning in the footer or title rail, depending on space.
+class PlanCardScheduleConflictIcon extends StatelessWidget {
+  const PlanCardScheduleConflictIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.warning_amber_rounded,
+    size: AppIconSizes.minimum,
+    color: Theme.of(context).colorScheme.error.withValues(alpha: 0.75),
+    semanticLabel: t(currentLocale.value, 'time_conflict'),
+  );
+}
+
 class PlanCardFooterRow extends StatelessWidget {
   const PlanCardFooterRow({
     required this.categoryTrail,
@@ -86,7 +100,6 @@ class PlanCardFooterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final trailColor = PlanCardTokens.categoryTextFor(context, categoryColor);
     return ConstrainedBox(
       constraints: const BoxConstraints(
@@ -121,11 +134,7 @@ class PlanCardFooterRow extends StatelessWidget {
                   if (scheduleConflict)
                     Padding(
                       padding: const EdgeInsets.only(left: 4),
-                      child: Icon(
-                        Icons.warning_amber_rounded,
-                        size: 12,
-                        color: scheme.error.withValues(alpha: 0.75),
-                      ),
+                      child: const PlanCardScheduleConflictIcon(),
                     ),
                 ],
               ),

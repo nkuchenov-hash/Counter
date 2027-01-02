@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_settings_layout.dart';
@@ -761,7 +762,7 @@ class _PathsPageState extends State<PathsPage> {
         children: [
           Icon(
             category?.iconOrDefault ?? Icons.folder_off_outlined,
-            size: 19,
+            size: AppIconSizes.minimum,
             color: category?.colorOrDefault ?? scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 8),

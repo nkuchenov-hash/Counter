@@ -28,6 +28,17 @@ jobs:
       - name: Enforce canonical navigation and no interactive overlap
         run: python3 scripts/audit/canonical_navigation_law.py
 
+      - name: Set up Dart for icon size guard
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.11.4'
+
+      - name: Enforce minimum visible app icon size
+        working-directory: scripts/audit/icon_size_guard
+        run: |
+          dart pub get --enforce-lockfile
+          dart run bin/check.dart ../../..
+
       - name: Run strict architecture guard
         run: pwsh -NoProfile -NonInteractive -File ./scripts/audit/architecture_guard.ps1 -Strict
 

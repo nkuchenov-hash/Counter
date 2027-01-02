@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -401,7 +402,7 @@ class _DistributionLegend extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 9),
-                Icon(slice.icon, size: 17, color: slice.color),
+                Icon(slice.icon, size: AppIconSizes.minimum, color: slice.color),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -589,6 +590,8 @@ class _DayCategoryChart extends StatelessWidget {
                       final rawHeight = yFor(session.endWall) - top;
                       final height = math.max(3.0, rawHeight);
                       final showLabel = height >= 24;
+                      final showIcon = math.min(height, math.max(0.0, chartHeight - top)) >=
+                          AppIconSizes.minimum + 10;
                       final showTime = height >= 44;
                       return Positioned(
                         left: bodyLeft + 5,
@@ -615,12 +618,14 @@ class _DayCategoryChart extends StatelessWidget {
                           child: showLabel
                               ? Row(
                                   children: [
-                                    Icon(
-                                      session.icon,
-                                      size: 15,
-                                      color: _foregroundFor(session.color),
-                                    ),
-                                    const SizedBox(width: 6),
+                                    if (showIcon) ...[
+                                      Icon(
+                                        session.icon,
+                                        size: AppIconSizes.minimum,
+                                        color: _foregroundFor(session.color),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
                                     Expanded(
                                       child: Column(
                                         mainAxisAlignment:

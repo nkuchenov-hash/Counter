@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_colors.dart';
 import 'package:counter/core/category_icon_system.dart';
 import 'package:counter/data/database_service.dart';
@@ -456,12 +457,12 @@ class _PhysicalNotesTabState extends State<_PhysicalNotesTab> {
                           if (widget.category != null)
                             CategoryGlyph(
                               category: widget.category!,
-                              size: 16,
+                              size: AppIconSizes.minimum,
                               selected: widget.selected,
                               color: foreground.withValues(alpha: 0.82),
                             )
                           else
-                            Icon(widget.icon!, size: 16,
+                            Icon(widget.icon!, size: AppIconSizes.minimum,
                                 color: foreground.withValues(alpha: 0.82)),
                           const SizedBox(width: 7),
                         ],

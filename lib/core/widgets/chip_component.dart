@@ -3,13 +3,41 @@
 // FEATURE-FIRST shared UI. All package imports.
 // ---------------------------------------------------------------------------
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/tag_contrast.dart';
 import 'package:counter/core/widgets/tag_display_mode_scope.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/l10n/category_db_display.dart';
 import 'package:counter/l10n/dictionary.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
+/// Removable input chip variant. Material3 ships a hardcoded 18dp clear
+/// glyph in InputChip, so the shared variant owns the minimum-size override.
+class AppRemovableChip extends StatelessWidget {
+  const AppRemovableChip({
+    super.key,
+    required this.label,
+    required this.onDeleted,
+    this.backgroundColor,
+    this.avatar,
+  });
+
+  final Widget label;
+  final VoidCallback? onDeleted;
+  final Color? backgroundColor;
+  final Widget? avatar;
+
+  @override
+  Widget build(BuildContext context) => InputChip(
+    label: label,
+    onDeleted: onDeleted,
+    backgroundColor: backgroundColor,
+    avatar: avatar,
+    deleteIcon: const Icon(FluentIcons.dismiss_24_regular, size: AppIconSizes.minimum),
+  );
+}
 
 /// Hierarchical category breadcrumb, independent of tag display mode.
 ///
@@ -410,7 +438,7 @@ class CategoryChip extends StatelessWidget {
               solidColor,
               syntheticNoTags: syntheticNoTagsMonochrome,
             ),
-            size: large ? 24 : 18,
+            size: large ? AppIconSizes.standard : AppIconSizes.minimum,
           ),
         ),
       ),

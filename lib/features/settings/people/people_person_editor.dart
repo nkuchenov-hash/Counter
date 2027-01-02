@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/core/widgets/app_icon_button.dart';
@@ -561,7 +562,7 @@ Future<PeoplePersonEditorResult?> showPeoplePersonEditor({
                           runSpacing: 8,
                           children: [
                             for (final relationship in relationships)
-                              InputChip(
+                              AppRemovableChip(
                                 label: Text(relationship),
                                 onDeleted: saving
                                     ? null

@@ -1,5 +1,6 @@
 import 'package:counter/core/widgets/omni_date_time_picker_dialog.dart';
 import 'dart:async';
+import 'package:counter/core/app_icon_sizes.dart';
 
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:counter/data/database_service.dart';
@@ -479,7 +480,7 @@ class _MorningStartSheetState extends State<MorningStartSheet> {
                   textInputAction: TextInputAction.done,
                   onChanged: (_) => setState(() {}),
                   hintText: _copy('Something else…', 'Что-то другое…'),
-                  prefixIcon: const Icon(Icons.edit_outlined, size: 19),
+                  prefixIcon: const Icon(Icons.edit_outlined, size: AppIconSizes.minimum),
                 ),
               ],
               const SizedBox(height: 18),
@@ -551,7 +552,7 @@ class _TimeTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: scheme.primary),
+            Icon(icon, size: AppIconSizes.minimum, color: scheme.primary),
             const SizedBox(width: 9),
             Expanded(
               child: Column(

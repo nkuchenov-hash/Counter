@@ -74,7 +74,7 @@ class _ViktorTagDurationReviewDialogState
               children: [
                 Text(_range(previousStart, previousEnd),
                     style: TextStyle(fontSize: 16, color: secondary)),
-                Icon(Icons.arrow_forward, size: 16, color: secondary),
+                Icon(Icons.arrow_forward, size: AppIconSizes.minimum, color: secondary),
                 Text(_range(move.start, move.end),
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),

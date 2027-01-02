@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_geometry.dart';
 import 'package:counter/core/widgets/plan_time_task_card/plan_card_metrics.dart';
 import 'package:counter/data/models.dart';
@@ -114,15 +115,21 @@ class PlanCardCheckboxState extends State<PlanCardCheckbox>
               child: checked
                   ? Center(
                       child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.72, end: 1.0).animate(
-                          CurvedAnimation(
-                            parent: _checkPulseCtrl,
-                            curve: Curves.easeOutBack,
+                        scale: TweenSequence<double>([
+                          TweenSequenceItem(
+                            tween: Tween(begin: 1.0, end: 1.10)
+                                .chain(CurveTween(curve: Curves.easeOut)),
+                            weight: 45,
                           ),
-                        ),
+                          TweenSequenceItem(
+                            tween: Tween(begin: 1.10, end: 1.0)
+                                .chain(CurveTween(curve: Curves.easeInOut)),
+                            weight: 55,
+                          ),
+                        ]).animate(_checkPulseCtrl),
                         child: Icon(
                           Icons.check_rounded,
-                          size: widget.size * 0.56,
+                          size: AppIconSizes.atLeastMinimum(widget.size * 0.56),
                           color: PlanCardTokens.playFor(context),
                         ),
                       ),
@@ -334,7 +341,7 @@ class PlanCardMenuButtonState extends State<PlanCardMenuButton> {
                 ),
                 child: Icon(
                   Icons.more_vert_rounded,
-                  size: 18,
+                  size: AppIconSizes.minimum,
                   color: PlanCardTokens.menuStrokeFor(context),
                 ),
               ),
@@ -423,10 +430,7 @@ class PlanCardTitleRow extends StatelessWidget {
               ),
               if (hasRepeat) ...[
                 const SizedBox(width: PlanCardGeom.titleToRecurringGap),
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: PlanCardRecurringGlyph(displayIsDone: displayIsDone),
-                ),
+                PlanCardRecurringGlyph(displayIsDone: displayIsDone),
               ],
             ],
           ),

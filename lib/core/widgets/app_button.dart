@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
@@ -122,9 +123,9 @@ class AppButton extends StatelessWidget {
       };
 
   double get _iconSize => switch (size) {
-        AppButtonSize.s => 16,
-        AppButtonSize.m => 18,
-        AppButtonSize.l => 20,
+        AppButtonSize.s => AppIconSizes.minimum,
+        AppButtonSize.m => AppIconSizes.minimum,
+        AppButtonSize.l => AppIconSizes.minimum,
       };
 
   TextStyle? _textStyle(BuildContext context) => switch (size) {

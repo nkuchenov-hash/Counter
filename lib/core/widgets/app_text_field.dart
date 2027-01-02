@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -218,7 +219,7 @@ class AppTextField extends StatelessWidget {
                           child: prefixIcon ??
                               Icon(
                                 Icons.search_rounded,
-                                size: 18,
+                                size: AppIconSizes.minimum,
                                 color: meta,
                               ),
                         ),
@@ -295,7 +296,7 @@ class AppTextField extends StatelessWidget {
       hintText: hintText,
       hintStyle: TextStyle(fontSize: AppControlTokens.fontSize, color: meta),
       prefixIcon: prefixIcon ??
-          (search ? Icon(Icons.search_rounded, size: 18, color: meta) : null),
+          (search ? Icon(Icons.search_rounded, size: AppIconSizes.minimum, color: meta) : null),
       prefixIconConstraints: search || prefixIcon != null
           ? const BoxConstraints(minWidth: 40, minHeight: height)
           : null,

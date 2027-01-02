@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_audio_controller.dart';
 import 'package:counter/features/notes/notes_figma_tokens.dart';
@@ -330,7 +331,7 @@ class NotesEditorBlockItem extends StatelessWidget {
                       child: block.checked
                           ? Icon(
                               Icons.check_rounded,
-                              size: 14,
+                              size: AppIconSizes.minimum,
                               color: NotesFigmaTokens.selectedIcon(context),
                             )
                           : null,
@@ -590,7 +591,7 @@ class NotesEditorBlockItem extends StatelessWidget {
                       ),
                       Icon(
                         Icons.more_horiz_rounded,
-                        size: 18,
+                        size: AppIconSizes.minimum,
                         color: scheme.onSurfaceVariant,
                       ),
                     ],

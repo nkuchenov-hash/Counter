@@ -3,9 +3,9 @@ import 'package:intl/intl.dart';
 //
 // The production surface uses the versioned Life OS note document, stable block
 // ids, canonical Notes components, and local-first debounced persistence.
-
 import 'dart:async';
 import 'dart:convert';
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/app_snackbar.dart';
 import 'package:counter/data/database_service.dart';
 import 'package:counter/data/models.dart';
@@ -1639,18 +1639,18 @@ Positioned.fill(
         content,
         if (selectedForBulk)
 Positioned(
-  left: -24,
-  top: 6,
+  left: -28,
+  top: 4,
   child: Container(
-    width: 18,
-    height: 18,
+    width: 22,
+    height: 22,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.primary,
       shape: BoxShape.circle,
     ),
     child: Icon(
       Icons.check_rounded,
-      size: 12,
+      size: AppIconSizes.minimum,
       color: Theme.of(context).colorScheme.onPrimary,
     ),
   ),

@@ -1,0 +1,5 @@
+name: icon_size_audit
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+dependencies:
+  analyzer: 9.0.0

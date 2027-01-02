@@ -1,3 +1,4 @@
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:counter/core/shell_adaptive.dart';
 import 'package:counter/core/tag_contrast.dart' show tagSolidAccentOnSurface;
 import 'package:counter/data/database_service.dart';
@@ -91,36 +92,36 @@ class CategoryDepthLayout {
     if (depth <= 0) {
       return CategoryDepthLayout(
         side: side,
-        iconBrowse: 36 * scale,
+        iconBrowse: AppIconSizes.atLeastMinimum(36 * scale),
         fontSize: (15 * scale).clamp(11.0, 20.0),
         fontWeight: FontWeight.bold,
         contentPadding: (8 * scale).clamp(3.0, 12.0),
         borderRadius: (12 * scale).clamp(6.0, 14.0),
         elevation: 0.5,
-        addGlyphSize: 28 * scale,
+        addGlyphSize: AppIconSizes.atLeastMinimum(28 * scale),
       );
     }
     if (depth == 1) {
       return CategoryDepthLayout(
         side: side,
-        iconBrowse: 28 * scale,
+        iconBrowse: AppIconSizes.atLeastMinimum(28 * scale),
         fontSize: (12 * scale).clamp(9.0, 16.0),
         fontWeight: FontWeight.w600,
         contentPadding: (6 * scale).clamp(3.0, 10.0),
         borderRadius: (10 * scale).clamp(6.0, 12.0),
         elevation: 0.45,
-        addGlyphSize: 24 * scale,
+        addGlyphSize: AppIconSizes.atLeastMinimum(24 * scale),
       );
     }
     return CategoryDepthLayout(
       side: side,
-      iconBrowse: 22 * scale,
+      iconBrowse: AppIconSizes.atLeastMinimum(22 * scale),
       fontSize: (10.5 * scale).clamp(8.0, 14.0),
       fontWeight: FontWeight.w500,
       contentPadding: (4 * scale).clamp(2.0, 8.0),
       borderRadius: (8 * scale).clamp(5.0, 11.0),
       elevation: 0.4,
-      addGlyphSize: 20 * scale,
+      addGlyphSize: AppIconSizes.atLeastMinimum(20 * scale),
     );
   }
 }
@@ -184,6 +185,11 @@ class CategoryRowWidget extends StatelessWidget {
       color: textTheme.bodyLarge?.color,
     );
     final radius = layout.borderRadius;
+    final labelHeight = MediaQuery.textScalerOf(context)
+        .scale(layout.fontSize) * 1.15;
+    final availableLabelHeight = layout.side - 2 * layout.contentPadding -
+        layout.iconBrowse - 4;
+    final labelLines = availableLabelHeight >= 2 * labelHeight ? 2 : 1;
 
     return SizedBox(
       width: layout.side,
@@ -222,7 +228,7 @@ class CategoryRowWidget extends StatelessWidget {
                   ),
                   Text(
                     label,
-                    maxLines: 2,
+                    maxLines: labelLines,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: labelStyle,

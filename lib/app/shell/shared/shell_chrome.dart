@@ -186,7 +186,7 @@ mixin ShellChrome on ShellLifecycle, ShellMoreMenu {
                                             width: 28,
                                             child: Icon(
                                               Icons.auto_awesome_rounded,
-                                              size: 17,
+                                              size: AppIconSizes.minimum,
                                               color: AppNeutralTones.white,
                                             ),
                                           ),

@@ -3,6 +3,7 @@
 // owned by the existing Brain paths and are emitted only through callbacks.
 
 import 'dart:ui' show FontFeature;
+import 'package:counter/core/app_icon_sizes.dart';
 
 import 'package:counter/data/models.dart';
 import 'package:counter/features/notes/notes_glm_surface.dart';
@@ -483,7 +484,7 @@ class _CategoryBadge extends StatelessWidget {
             if (data.categoryIconCodePoint != null) ...[
               Icon(
                 IconData(data.categoryIconCodePoint!, fontFamily: 'MaterialIcons'),
-                size: 13,
+                size: AppIconSizes.minimum,
                 color: palette.accent,
               ),
               const SizedBox(width: 6),
@@ -565,7 +566,7 @@ class _DoneCheck extends StatelessWidget {
             child: isDone
                 ? Icon(
                     Icons.check_rounded,
-                    size: size >= 30 ? 18 : 13,
+                    size: AppIconSizes.minimum,
                     color: Colors.white,
                   )
                 : null,
@@ -594,7 +595,7 @@ class _StatusMeta extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (data.stats.hasChecklist) ...[
-          Icon(Icons.checklist_rounded, size: 13, color: color),
+          Icon(Icons.checklist_rounded, size: AppIconSizes.minimum, color: color),
           const SizedBox(width: 3),
           Text(
             '${data.stats.checklistChecked}/${data.stats.checklistTotal}',
@@ -681,7 +682,7 @@ class _NoteCardMenuButtonState extends State<_NoteCardMenuButton> {
               height: 26,
               child: Icon(
                 Icons.more_horiz_rounded,
-                size: 18,
+                size: AppIconSizes.minimum,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

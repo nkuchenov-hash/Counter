@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:counter/core/app_icon_sizes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:counter/shared/diagnostics/performance/rebuild_metrics.dart';
@@ -180,10 +181,10 @@ class _PlanTimeTaskCardState extends State<PlanTimeTaskCard>
           width: 28,
           height: 28,
           child: IconButton(
-            icon: const Icon(Icons.map_outlined, size: 18),
+            icon: const Icon(Icons.map_outlined, size: AppIconSizes.minimum),
             tooltip: loc.startsWith('ru') ? 'Открыть карту' : 'Open map',
             padding: EdgeInsets.zero,
-            iconSize: 18,
+            iconSize: AppIconSizes.minimum,
             onPressed: () {
               launchUrl(_mapUri!, mode: LaunchMode.externalApplication);
             },

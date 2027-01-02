@@ -1,3 +1,4 @@
+import 'package:counter/core/widgets/chip_component.dart';
 import 'package:counter/core/app_control_tokens.dart';
 import 'package:counter/core/widgets/app_button.dart';
 import 'package:counter/core/widgets/app_text_field.dart';
@@ -97,7 +98,7 @@ class _TagInputFieldState extends State<TagInputField> {
           runSpacing: 8,
           children: [
             for (final tag in widget.tags)
-              InputChip(
+              AppRemovableChip(
                 label: Text(tag, style: TextStyle(color: fg)),
                 backgroundColor: bg,
                 onDeleted: () {
