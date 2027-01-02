@@ -89,14 +89,28 @@ visual/behavior repairs still require explicit assent.
   `libfile_04b1d3f976108191b159c936ea861849`.
   Additional 6-hour variant overflow discovered in direct sweep, not yet
   repaired by this axis-only proposal.
-- Seven bespoke button consumer instances, actual canonical shared Button
-  44 hit targets, unchanged semantic behavior, real comparison12/12;
-  Plan `libfile_e51e227c18d88191bd0061cb74ff1ebb`,
-  Notes list `libfile_ffb942444e2481918d6a257f9597ec3a`,
-  Notes desktop `libfile_691fee19af0c81919d7318d4355cd2c3`,
-  Paths `libfile_4a0a535e46d48191820d6858d71a2d7d`.
-  Confirm actual card height changes before apply. Very compact/duration-bound
-  roles cannot be blindly stretched.
+- **Plan 44dp expanded legacy button proposal REJECTED** by Nick (2027-01-02):
+  do not apply `libfile_e51e227c18d88191bd0061cb74ff1ebb` or change current
+  PlanCard height, button geometry, spacing, appearance or behavior. Existing
+  normal list controls remain exactly as they are; timed variants remain
+  untouched. Source-only exact audit recovered from V5e archive:
+  `AppButton.iconOnly` already supports compact32 via AppIconButtonSize.s,
+  but ordinary substitution cannot preserve current pixels/behavior. Actual
+  Play custom rounded triangle24×26 offset+2, transparent idle and special
+  hover colors, Menu circle and actual PlanCardTokens alpha; legacy GestureDetector
+  semantics differ from common IconButton20 + material keyboard/focus/press/
+  disabled/tooltip. A possible future **typed common Button compatibility
+  variant** must preserve original painter/colors/geometry/interaction
+  exactly, only ordinary list scope; do not introduce arbitrary per-screen
+  style hooks. Prove real pixel/layout/state/callback parity before any source
+  changes; no timed migration. No source changes and no claimed pixel pass.
+  Cloud SDK reset, durable exact source archives intact; restore environment
+  for test-only proof. Any accessibility/visual changes are separate consent.
+- Other legacy button candidates still pending, not automatically approved:
+  Notes list `libfile_ffb942444e2481918d6a257f9597ec3a`, Notes desktop
+  `libfile_691fee19af0c81919d7318d4355cd2c3`, Paths
+  `libfile_4a0a535e46d48191820d6858d71a2d7d`. Preserve current geometry unless
+  specifically approved; never blindly stretch compact/duration-bound roles.
 - Proved unused non-Time direct Plan micro/compact/large branches, no real
   callsites (non-Time always medium, Time actually uses five bands).
   Old micro direct sample overflow26
