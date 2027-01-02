@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><base href="/Counter/design-ideas/component-library/candidate-r11/"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"><meta name="color-scheme" content="light dark"><title>LIFE OS — библиотека компонентов</title></head><body><script>(() => {
+  'use strict';
+  // Runs before any Flutter loader and fails closed if a browser primitive
+  // cannot be isolated. The only delivered origin access is public review assets.
+  const prefix = "/Counter/design-ideas/component-library/candidate-r11/";
+  const allowedFiles = new Set(["assets/AssetManifest.bin", "assets/AssetManifest.bin.json", "assets/FontManifest.json", "assets/NOTICES", "assets/assets/fonts/Onest-Variable.ttf", "assets/assets/licenses/category-icons.txt", "assets/component_library_index.json", "assets/font-fallback/notocoloremoji/OFL.txt", "assets/font-fallback/notocoloremoji/v32/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.2.woff2", "assets/font-fallback/notosanssc/OFL.txt", "assets/font-fallback/notosanssc/v37/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FrY9HbczS.woff2", "assets/font-fallback/notosanssymbols2/OFL.txt", "assets/font-fallback/notosanssymbols2/v24/I_uyMoGduATTei9eI8daxVHDyfisHr71-vrgfE71.woff2", "assets/fonts/MaterialIcons-Regular.otf", "assets/fonts/Roboto-Regular.ttf", "assets/fonts/Roboto_LICENSE.txt", "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Filled.ttf", "assets/packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf", "assets/packages/record_web/assets/js/record.fixwebmduration.js", "assets/packages/record_web/assets/js/record.worklet.js", "assets/shaders/ink_sparkle.frag", "assets/shaders/stretch_effect.frag", "canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm", "canvaskit/chromium/canvaskit.js", "canvaskit/chromium/canvaskit.wasm", "canvaskit/skwasm.js", "canvaskit/skwasm.wasm", "canvaskit/skwasm_heavy.js", "canvaskit/skwasm_heavy.wasm", "canvaskit/wimp.js", "canvaskit/wimp.wasm", "flutter.js", "flutter_bootstrap.js", "index.html", "main.dart.js"]);
+  const blocked = Object.create(null);
+  let ready = false;
+  const snapshot = () => ({ready, blockedCount: Object.values(blocked).reduce((a,b)=>a+b,0), attempts:{...blocked}});
+  Object.defineProperty(window,'__reviewPrivacyAudit',{get:snapshot,configurable:false,enumerable:false});
+  const deny = kind => {
+    blocked[kind]=(blocked[kind]||0)+1;
+    throw new DOMException('Standalone review privacy: denied '+kind,'SecurityError');
+  };
+  const define = (object,name,descriptor) => Object.defineProperty(object,name,{...descriptor,configurable:false});
+  const method = (object,name,fn) => { if(object && typeof object[name]==='function') define(object,name,{value:fn,writable:false}); };
+  const denyMethod=(object,name,kind)=>method(object,name,function(){return deny(kind);});
+  const denyProperty=(object,name,kind)=>{
+    if(object && name in object) define(object,name,{get(){return deny(kind);},set(){return deny(kind);}});
+  };
+  // Fall back to the exact immutable asset inventory, not merely same-origin.
+  const validateURL=(input,verb,kind)=>{
+    let target;
+    try {target=new URL(input instanceof Request?input.url:input,document.baseURI);} catch (_) {return deny(kind+':invalid-url');}
+    const upper=String(verb||'GET').toUpperCase();
+    if(upper!=='GET' && upper!=='HEAD')return deny(kind+':method');
+    if(target.protocol==='data:')return target;
+    if(target.protocol==='blob:' && target.origin===location.origin)return target;
+    if(target.origin!==location.origin || target.username || target.password ||
+       !target.pathname.startsWith(prefix))return deny(kind+':outside-review');
+    const relative=target.pathname.slice(prefix.length);
+    if(!allowedFiles.has(relative))return deny(kind+':unknown-asset');
+    return target;
+  };
+  try {
+    // Method/route/redirect and credential restrictions are enforced before fetch.
+    const realFetch=window.fetch;
+    define(window,'fetch',{value:function(input,options){
+      const opts=options||{};
+      validateURL(input,opts.method||(input instanceof Request?input.method:'GET'),'fetch');
+      const headers=new Headers(opts.headers??(input instanceof Request?input.headers:undefined));
+      const permitted=new Set(['accept','accept-language','cache-control','pragma','range','if-none-match','if-modified-since','content-type']);
+      for(const [name] of headers)if(!permitted.has(name.toLowerCase()))return deny('fetch:nonstatic-header');
+      return Reflect.apply(realFetch,this,[input,{...opts,headers,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}]);
+    },writable:false});
+    // Same-origin XHR cannot omit origin credentials; fail closed. CanvasKit must use fetch.
+    denyMethod(XMLHttpRequest.prototype,'open','xhr:credential-free-required');
+    denyMethod(XMLHttpRequest.prototype,'send','xhr:credential-free-required');
+    denyMethod(XMLHttpRequest.prototype,'setRequestHeader','xhr:credential-free-required');
+    // No origin-wide data is accessible (even if a separate production tab
+    // on the same origin has signed-in data). Block both accessor and methods.
+    for(const key of ['localStorage','sessionStorage'])denyProperty(window,key,key);
+    for(const key of ['getItem','setItem','removeItem','clear','key'])denyMethod(window.Storage?.prototype,key,'Storage.'+key);
+    denyProperty(window.Storage?.prototype,'length','Storage.length');
+    denyProperty(window,'indexedDB','indexedDB');
+    for(const key of ['open','deleteDatabase','databases','cmp'])denyMethod(window.IDBFactory?.prototype,key,'IDBFactory.'+key);
+    denyProperty(window,'caches','CacheStorage');
+    for(const key of ['match','has','open','delete','keys'])denyMethod(window.CacheStorage?.prototype,key,'CacheStorage.'+key);
+    for(const key of ['match','matchAll','add','addAll','put','delete','keys'])denyMethod(window.Cache?.prototype,key,'Cache.'+key);
+    for(const key of ['register','getRegistration','getRegistrations','startMessages'])denyMethod(window.ServiceWorkerContainer?.prototype,key,'ServiceWorker.'+key);
+    denyProperty(window.ServiceWorkerContainer?.prototype,'ready','ServiceWorker.ready');
+    // Also block the accessor itself: browser/testing implementations may
+    // expose an own registration function on the live container.
+    denyProperty(navigator,'serviceWorker','navigator.serviceWorker');
+    denyProperty(window.Navigator?.prototype,'serviceWorker','navigator.serviceWorker');
+    denyMethod(window.ServiceWorker?.prototype,'postMessage','ServiceWorker.postMessage');
+    denyProperty(window.Document?.prototype,'cookie','document.cookie');
+    denyProperty(window,'cookieStore','CookieStore');
+    for(const key of ['get','getAll','set','delete'])denyMethod(window.CookieStore?.prototype,key,'CookieStore.'+key);
+    denyProperty(window.Navigator?.prototype,'storage','navigator.storage');
+    for(const key of ['estimate','persist','persisted','getDirectory'])denyMethod(window.StorageManager?.prototype,key,'StorageManager.'+key);
+    denyMethod(window,'openDatabase','WebSQL');
+    denyMethod(window.Navigator?.prototype,'sendBeacon','navigator.sendBeacon');
+    // Synthetic structured editor clipboard is held exclusively in Dart review memory.
+    denyProperty(navigator,'clipboard','navigator.clipboard');
+    denyProperty(window.Navigator?.prototype,'clipboard','navigator.clipboard');
+    if(typeof window.Document?.prototype.execCommand==='function') {
+      const realExec=window.Document.prototype.execCommand;
+      method(window.Document.prototype,'execCommand',function(command,...args){
+        if(['copy','cut','paste'].includes(String(command).toLowerCase()))return deny('document.execCommand:clipboard');
+        return Reflect.apply(realExec,this,[command,...args]);
+      });
+    }
+    for(const kind of ['copy','cut','paste']) {
+      document.addEventListener(kind,event=>{blocked['clipboard-event:'+kind]=(blocked['clipboard-event:'+kind]||0)+1;event.preventDefault();event.stopImmediatePropagation();},{capture:true});
+    }
+
+    // No device or host capability is authorized in the synthetic catalogue.
+    for(const key of ['mediaDevices','geolocation','contacts','permissions','bluetooth','usb','serial','hid','credentials']) {
+      denyProperty(navigator,key,'navigator.'+key);
+      denyProperty(window.Navigator?.prototype,key,'navigator.'+key);
+    }
+    for(const key of ['getUserMedia','getDisplayMedia','enumerateDevices'])denyMethod(window.MediaDevices?.prototype,key,'MediaDevices.'+key);
+    for(const key of ['getCurrentPosition','watchPosition','clearWatch'])denyMethod(window.Geolocation?.prototype,key,'Geolocation.'+key);
+    for(const key of ['getUserMedia','webkitGetUserMedia','mozGetUserMedia','share','canShare'])denyMethod(window.Navigator?.prototype,key,'navigator.'+key);
+    for(const key of ['showOpenFilePicker','showDirectoryPicker','showSaveFilePicker','open'])denyMethod(window,key,'window.'+key);
+    if(typeof window.HTMLInputElement?.prototype.showPicker==='function') {
+      const realPicker=window.HTMLInputElement.prototype.showPicker;
+      method(window.HTMLInputElement.prototype,'showPicker',function(...args){if(this.type==='file')return deny('input:file-picker');return Reflect.apply(realPicker,this,args);});
+    }
+    document.addEventListener('click',event=>{const target=event.target;if(target instanceof HTMLInputElement&&target.type==='file'){blocked['input:file-picker']=(blocked['input:file-picker']||0)+1;event.preventDefault();event.stopImmediatePropagation();}},{capture:true});
+    for(const kind of ['dragover','drop'])document.addEventListener(kind,event=>{if(Array.from(event.dataTransfer?.types??[]).includes('Files')){blocked['file-event:'+kind]=(blocked['file-event:'+kind]||0)+1;event.preventDefault();event.stopImmediatePropagation();}},{capture:true});
+    for(const key of ['WebSocket','EventSource','BroadcastChannel','Worker','SharedWorker','WebTransport','RTCPeerConnection','webkitRTCPeerConnection']) {
+      if(key in window)define(window,key,{value:function(){return deny(key);},writable:false});
+    }
+    ready=true;
+    const loader=document.createElement('script');
+    loader.src=prefix+'flutter_bootstrap.js';
+    loader.async=true;
+    document.body.appendChild(loader);
+  } catch(error) {
+    ready=false;
+    console.error('Standalone review privacy initialization failed. Flutter was not started.');
+    document.body.textContent='Не удалось безопасно открыть тестовую библиотеку.';
+  }
+})();
+</script></body></html>
