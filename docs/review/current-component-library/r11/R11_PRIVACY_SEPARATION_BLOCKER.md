@@ -176,3 +176,69 @@ Additional newly tested existing local contexts:
 - Previous exact gates and source audit see R11_NEXT_CONCRETE_GATE.md; no
   claim of complete API coverage, no source changes beyond explicitly approved
   test candidate or test fixtures.
+
+## Morning continuation 2027-01-02: exact current freeze V4
+
+Recoverable source-only checkpoint 180 files + synthetic QA logs,
+`libfile_55b27a09702c81919d16d28dbca9be6b`, SHA256
+`a05520ee513dfe333c0647dda6e4987798c2e42fe114cecea3cbb352e41139bf`.
+No raw JS/user data in that archive. Current gh-pages R11 path absent (404);
+R10 index retained. No production/source release.
+
+- Prior V3b diagnostic completed after restart, correctly FAIL: only omitted
+  pure categoryDisplayIconForRecordData; seven direct live examples, ordered
+  Records, actual Stats/Guest/Calendar contexts reached; four other root
+  semantic label timeouts, not inferred unavailable. Zero off-prefix/network/
+  storage/guard/console/page errors. Source audit existing 104 positive
+  methods found zero missing transitive IDs.
+- V4 refreshed exact 576 app files (source fingerprint
+  `251f52c4f213519fddff0df0f629fc2191299354d4955bdb1f64f1c248b04008`),
+  approved main/gallery metadata key/order and Calendar direct default.
+  Restored one exact original pure category mapping helper only (105 kept,
+  734 failclosed, nine explicit synthetic projections), no broad allowlist.
+  Compile113s, JS 7,214,441 bytes SHA256
+  `d0b24d8131161ea60d723e0a258f1841ccd6ce6af67066f79752f8cd48775fb8`,
+  static **49+6/0**. Repeated negative39/39 PASS, synthetic pre-existing owner-
+  like storage unchanged, no unexpected request. No public deploy.
+- Strict fresh desktop browser 1440 actual four-section full traversal
+  **68/68** (8/20/36/4), each visited scroll zero placeholder, seven actual
+  direct detail examples, ordered Records and actual Stats chart reached.
+  No blocked service, off-prefix/network/console/page/guard violations.
+  Overall harness FAIL at Wear root locator exact text timeout; not an
+  accessibility or functional pass until actual physical route proven.
+- Actual independent Records/Plans physical root opening proves old locator
+  issue, no blocked capability. Records actual start/stop and editor open
+  separate browser receipt PASS, twelve exact static assets, all zeros.
+  Settings actual physical route opens but telemetry caught mixed profile
+  label helper `ProfileServiceExtension.resolveProfileDisplayLabelFor` twice.
+  Original function has auth fallback, cannot allow wholesale. Confirmed
+  narrow disposable memory adapter only explicit synthetic UserSettings,
+  identical supplied-data label semantics; no null/account fallback, negative
+  test required, no visual/product source changes. V4 still BLOCK, no public.
+- Native actual global scroll after approved order/key/Calendar default
+  corrections: 390 light/dark **2/2 all68** with no exceptions; 1440 light/dark
+  fail remaining6.4dp overflow, native diagnostics exact CalendarMonthGrid
+  day area49.4×105.6, two32dp event pills plus48dp wrapped remainder=112.
+  Test-only full-width actual existing EntryCard416→880dp both themes2/2,
+  same height780/data/event count2+1, no overflow, wider day cell ~115.7dp.
+  Comparison `libfile_ee8d5d9ab2f88191b28ba11af785ba07`.
+  Proposed desktop adjacent week/month full width separately in same order,
+  no app component changes, others unchanged/no blank slot. Exact source edit
+  denied; no source modification or retry before user explicitly approves.
+  Release-mode browser gallery visibility is not native geometry proof.
+- Additional native actual scoped 25/25 after test-only corrected physical
+  targets: Notes local bulk/create/filter/loading, child record edit+stop,
+  Paths popup/save both panes, People/Contacts error recovery, Plans actual
+  sub-item add/toggle (source has no edit/delete API), physical mobile
+  edge-hold and desktop resize/cancel, actual Calendar quick-add/create and
+  waiting→empty→populated. No fictitious callback. Separate desktop Notes
+  toolbar2/2 now validates physical new-note editor/save, checkbox state,
+  list/grid controls using actual no-result filter; no list-row overflow
+  claim. Remaining one genuinely unproven Notes search empty owner (exact
+  current vs real earlier comparison) plus partial/restricted/fallback/
+  denied variants. Raw 86 ledger after first25 was 39 scoped/29 partial/
+  5 missing/6 restricted/4 fallback/3 denied; extra desktop2 closes four
+  specific control proof gaps, not all public API coverage.
+
+Pending user five exact groups sent separately by root; do not apply without
+specific assent. Continue no production releases or partial readiness claims.
